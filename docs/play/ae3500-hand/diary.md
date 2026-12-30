@@ -1225,3 +1225,45 @@ Stock 97b819a0, Assyrian events, six original-units-1 rivals. Separate copy with
 | 298–310 | Killed infantry and farmer. Bought three chariots. Lost 252, Eshnunna and three spears. Killed ram and siege tower with 220, killed chariot with 251. Lost Larsa, Nina, Tutub and four chariots on northern route. |
 | 311–322 | Lost 208 attacking Nina. Nippur and Eridu fell. Recovered Nina and Nippur T315, killed Ramesses. Bought capital chariot. Lost both towns again. Siege tower killed palace guard, Persia took Ur after killing both chariots. Ram wiped out farmers outside Ur. |
 | 323–352 | 163 beat both defenders of Ur but had no moves left. Lost Tutul, Borsippa and Adab by T333. Unit 70 blocked by zone of control trying to get back to Ur. Only Kish survived. **Decisive defeat T352, 0/7, peak 2/7.** |
+
+## 20022 · Babylon · Prince and Roving Bands
+
+Stock 97b819a0, side 2, original-units-1 in six seats. Same separate Babylon copy and staged events. No reloads. Turn ranges include intervening production and travel turns. See raw orders for individual moves and end-turn boundaries.
+
+| Turn | Play and consequences |
+|---|---|
+| 2–16 | Set science to 60%. Escorted farmer 4 with 5 to 146,76. Founded Kish T4. Picked Alphabet, Pottery and Domestication. |
+| 17–33 | Ur to farmers. Sent 29 and 30 with 52 and 101 to 139,75 and 143,79. Chose Horse Training after Warrior Code. |
+| 34–54 | Nippur and Uruk. Pursued Wheel, Copper Age and Ceremonial Burial. |
+| 55–64 | Bought three guards. Sent four farmers out, switched first four towns to towers. City naming consumed a research reply. Repeated the founding order. |
+| 65–80 | Babylon, Eridu, Larsa and Lagash running. Kept tower production across eight cities. Research replies got out of step. |
+| 81–89 | Skirmisher 120 beat warriors at 136,72 with 1 HP left. Gathered towers at Babylon, sent reward farmer to 138,68. Plow discovered, default Food Surplus. |
+| 90–99 | Premature revolt, two turns without tax and back to despotism. Nina T94. Sent skirmishers and swordsmen there. |
+| 100–112 | Chose Leather Armor then Sickle Sword. Gathered 21 towers at Nina. Lost 120 and 152 attacking warriors on river T105. Bought two spears. |
+| 113–119 | Lost tower 18, 36 won. Gained Sippar and bought its guard. Sent 20 towers and three spears north via 136,56. Six reserve towers followed. Chose Ranged Fire Tactics. |
+| 120–128 | Persian surprise attack beaten off three times. Column stalled at 135,49. Lost 63 and 83 against mountain warriors. Picked Use of Tin. Moved east by hand to avoid zone of control. |
+| 129–133 | Fortified 187 outside Ecbatana. Six reserves stuck on hills at 134,48 beat off repeated attacks. Should have waited to bring them up. |
+| 134–138 | Attacked from 146,46. Lost ten towers before first kill. 147 and 149 killed two spears. Six more towers and all three escorts died, leaving palace guard and one spear at 1 HP each. Skirmishers killed both survivors. Chose Monarchy. Accepted 600 total for ceasefire and peace. |
+| 139–148 | Founded Eshnunna and Tutub just before ten farmers completed. Sent guards to planned sites. Seven new towns T145. Two eastern farmers stopped short. Bronze Age next. Bought guards at Adab and Borsippa after leaving them empty. |
+| 149–159 | Wall orders failed. Revolted, installed Monarchy T152. Set science 70%. Founded Ellipi and Akkad. Mistook 108's destination for its position. Ellipi fell to barbarians T156. Sent 189 to Akkad and bought guard. Founded Shuruppak and Agade. |
+| 160–170 | Fortified spears. Lost one at Sabaritu. Barbarians razed Eshnunna and Sippar despite multiple defenders. Switched to barracks after Bronze Weapons. Horseback Riding then Improved Harness. |
+| 171–186 | Hammurabi arrived. Bought five barracks. Banked production in Colossus. 287 killed warriors. Sent envoy and hero northwest. Learned 83 and chose Metal Axle. |
+| 187–193 | Hammurabi beat warriors. Lost Akkad. Two chariots arrived too late and both died with spear at ruins. Picked Civil Service. |
+| 194–202 | Lost Haridu and Lagash and a Larsa spear. Ransom question used research reply, default Empire. Bought Chariot III at Larsa, disbanded tower. Killed siege tower with 173. |
+| 203–212 | Missed chance to attack by assuming arrivals could still move. T209 Hammurabi killed cavalry in Lagash, 315 entered site but city gone. Chose Chariot Tactics. |
+| 213–221 | Lost envoy at 127,57. Persian emissary consumed reply. Chariot Tactics T220. Killed warriors, founded Larak. Switched 17 barracks towns to Chariot IV. Lost half stored shields in conversion. Tax 60%. |
+| 222–235 | Bought three more veterans, sent 288, 315 and 15 to 125,55. Bought seven more in two waves. Assyrian peace payment 300. Founded Zariqum at former Haridu site. Persian farmers blocked the crossing. |
+| 236–241 | Bypassed farmers via 125,53. Led with hero and 107 along river, waited at 113,37 until reinforcements could reach it. |
+| 242–243 | 107 and Hammurabi died attacking the palace guard. 80 won at 6 HP. **121 took Nineveh**, with walls. Fortified seven units and bought spear. Peace request refused but Assyria then offered ceasefire and 450 for peace. Lost two spears at Borsippa. |
+| 244–252 | Lost Borsippa, 319 and its supported chariot. 356 beat two barbarian chariots. Used capture funds to send nine veterans west across desert in two waves. Sent four veterans and cavalry from Nineveh toward Hattusas and three more over mountains. Egypt attacked at 85,81. |
+| 253–259 | Beat two units at 79,79, tower near pass, two farmers. Cleared five defenders near 64,78. Northern group stuck at 104,34 due to Hittite zone of control, doubled back to 106,34 then 108,28. |
+| 260–261 | Took Heliopolis and Hanging Gardens with 166 after two spear kills. Followed roads to 57,87 in same turn. Won five fights and **67 occupied Memphis**. Moved in six more. Bought walls. Peace refused. Hittite ram attacked Nineveh. |
+| 262–266 | Broke through to 91,27. 171 killed ram then Ramesses at 110,34, 370 killed Assyrian veteran chariot. Killed two at 90,26 and two farmers. Fortified three veterans on hill at 74,14. |
+| 267–269 | Lost spear and cavalry 15. Repelled attacks at Nineveh and Hattusas. Killed Persian chariot outside Nina, ram near Hattusas, infantry, farmer and spears on northern approach. |
+| 270 | Lost 121 on march. Lost 298, then won six attacks. **150 captured Hattusas**, fourth capital. Bought walls and moved in survivors. Killed five near 134,56 and 129,53. |
+| 271–274 | Bought barracks at Hattusas. Mursilis killed 150 then died. I moved 202 outside and lost it to ram. Persian chariot killed four veterans together at 136,56. Killed that chariot, infantry and a farmer. Lost both retreating chariots to tower on same tile and 370 to Assyria. Made two Memphis citizens entertainers. |
+| 275–279 | Lost two spears at Tutul and farmer at 130,64. Both peace requests refused. Beat Assyrian 331 and four Persian chariots, ram, infantry and tower. Lost Tutul after moving its mobile guard out to attack. |
+| 280–284 | Bought Hattusas chariot. Lost three spears and two veterans in Adab and one veteran at Nineveh to Ashurbanipal. Lost remaining reserve towers at 134,48. Bought walls in Adab. |
+| 285–292 | Lost Agade, Kish, two more units near Kish. Killed four besiegers at Hattusas and Assyrian chariot outside Adab. Bought five veterans. |
+| 293–297 | Defeated Kish troops but site gone. Killed northern ladder and four more defenders. Sent ten veterans in two groups toward 145,53. Cyrus appeared T294. He killed five in three attacks and a Chariot III killed the other five together at 136,56. Last confirmed board still held four capitals. |
+| 297 interrupted | Attacked twice at Hattusas and bought units at Tutub and Sabaritu. Proposal 1 in talks with Persia was unavailable. The prompt hung on the next end turn and could not answer a separate status request. Stopped the blocked engine to flush the recorder, which reports unfinished T297. No reload or continuation. Peak 4/7, no win. See 20022-t261.orders and 20022-interrupted.orders. |

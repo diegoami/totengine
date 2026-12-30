@@ -2503,8 +2503,8 @@ impl Game {
         let start = start.into();
         let sav = tot_kit::parse_sav(save).map_err(|e| e.to_string())?;
         let mut world = crate::boot(&sav, seed);
-        let start = start.for_file(&sav)?;
-        start.set_in(&mut world);
+        let start = start.for_file(&sav, human)?;
+        start.set_in(&mut world, human);
         let all_maps = start.all_maps;
         if all_maps {
             if !world.lives_elsewhere() {

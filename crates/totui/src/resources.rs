@@ -190,6 +190,9 @@ pub struct ScenarioFiles {
     pub difficulty: Option<u8>,
     /// The barbarians' level likewise, 0 villages only to 3 raging hordes.
     pub barbarians: Option<u8>,
+    /// The person's leader: a woman or a man, and the name, where they are not the file's.
+    pub woman: Option<bool>,
+    pub leader: Option<engine::tribes::Name>,
     /// The only corrections of the engine that the game may ask for, where a recording names them.
     pub only: Option<u64>,
 }
@@ -217,6 +220,8 @@ impl ScenarioFiles {
             all_maps: self.all_maps,
             difficulty: self.difficulty,
             barbarians: self.barbarians,
+            woman: self.woman,
+            leader: self.leader,
         }
     }
 
@@ -941,6 +946,8 @@ impl Resources {
             totpp_rules: true,
             difficulty: None,
             barbarians: None,
+            woman: None,
+            leader: None,
             only: None,
         };
         resources.look_for_parts(&mut files);

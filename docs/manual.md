@@ -760,7 +760,9 @@ long text. The author's title picture stands beside them, if there is one; **Lar
 **Begin** (Enter). **Difficulty** and **Barbarians** stand beside your side
 with the levels the author made the scenario for; a click, or Tab and Enter, takes the next one, for playing and for
 watching. The original asks the difficulty too. It never asks the barbarians' level in a scenario: that choice is an
-addition of ToTEngine's. A saved game goes on at its own levels and has no such choice. **Game > About This Scenario** and
+addition of ToTEngine's. A saved game goes on at its own levels and has no such choice. The button under **You
+play** names your leader; it opens a page for another name, up to 23 characters, and for a man or a woman. The ruler's
+title goes with it (King or Queen), and your reports carry both. **Game > About This Scenario** and
 the last screen say at which levels a game is played, and which were its author's. Some authors also made files of their own for harder or easier games: these are **Its
 author's level** among the options, and either choice leaves the other as it is. **Options** has the author's levels, the maps, ToTPP's rules and the opponents, as far as the
 scenario has such choices; **What is different here** says what is not as in the original. During the game

@@ -2342,6 +2342,8 @@ fn resumed_save_keeps_remembered_improvements_out_of_sight() {
         all_maps: false,
         difficulty: None,
         barbarians: None,
+        woman: None,
+        leader: None,
     });
     let s = HumanSession::with_game(
         game,

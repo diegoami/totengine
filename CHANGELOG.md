@@ -7,6 +7,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **Lead a scenario under your own name**: before a scenario begins you choose your leader's name and whether a man or a woman, as in the original; the ruler's title goes with it, and the reports name both.
 - **Choose a scenario's difficulty and barbarians**: the box before a scenario begins offers both, with the author's levels chosen beforehand, for playing and for watching; the barbarians' is an addition of ours. The game, its last screen and every recorded game say at which levels it was played. A save of a game at other levels cannot be read by an older ToTEngine; all others are as before.
 - **More than 100 advances.** Scenarios made for ToTPP with up to 253 advances can be played, by you and by the computer players, and their Lua scripts know all of them. An advance that a scenario's rules misspell no longer keeps the computers from playing it.
 - **Send an emissary.** Against the original's AI you can begin a talk yourself from the Foreign Minister (F3): ask for peace, an alliance, tribute or that troops withdraw, end an alliance, give an advance, gold or a unit, exchange knowledge, or pay for a war against another.

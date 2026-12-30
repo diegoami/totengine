@@ -728,6 +728,10 @@ pub struct ScenarioOrigin {
     pub difficulty: Option<u8>,
     /// The same of the barbarians ([`ScenarioStart::barbarians`]): `barbarians=N`.
     pub barbarians: Option<u8>,
+    /// Whether the person's leader is a woman, where the file says otherwise ([`ScenarioStart::woman`]): `woman=1` or `0`.
+    pub woman: Option<bool>,
+    /// The name the person's leader has instead of the file's: `leader=NAME`.
+    pub leader: Option<crate::tribes::Name>,
 }
 
 /// What a person chooses of a scenario before anything of it is computed. Each choice is a word at the end of the setup
@@ -742,6 +746,11 @@ pub struct ScenarioStart {
     /// 0 villages only to 3 raging hordes; `None` is the file's. The original asks it for a new world alone (`0x415d71`)
     /// and leaves a scenario at its file's: this choice is ours, by the owner's wish.
     pub barbarians: Option<u8>,
+    /// Whether the person's leader is a woman (`GENDER`, `0x418771`: the bit `0x200` of the civ's word `0x5f68a0`); `None`
+    /// is as in the file. The ruler's title goes by it.
+    pub woman: Option<bool>,
+    /// The leader's name (`NAME`, `0x418993`), up to 23 characters; `None` is the file's.
+    pub leader: Option<crate::tribes::Name>,
 }
 
 impl From<bool> for ScenarioStart {
@@ -760,7 +769,22 @@ fn setting(word: &str, name: &str, most: u8) -> Option<u8> {
     (digit.len() == 1 && level <= most).then_some(level)
 }
 
+/// The name of a civ's leader in a file, and whether she is a woman: what the original has chosen beforehand.
+pub fn filed_leader(sav: &tot_kit::SaveFile, civ: u8) -> (String, bool) {
+    let civ = usize::from(civ & 7);
+    let names = sav.civ_names.get(civ.wrapping_sub(1));
+    let name = names.and_then(|n| n.strings.first().cloned());
+    let woman = sav.ai_state.civ_flags[civ] & 0x200 != 0;
+    (name.unwrap_or_default(), woman)
+}
+
 impl ScenarioStart {
+    /// Whether anything but the maps is other than in the file.
+    fn chooses(&self) -> bool {
+        let levels = self.difficulty.is_some() || self.barbarians.is_some();
+        levels || self.woman.is_some() || self.leader.is_some()
+    }
+
     /// The choices at the end of a setup line.
     pub(crate) fn words(self) -> String {
         let maps = if self.all_maps { " all-maps" } else { "" };
@@ -768,14 +792,23 @@ impl ScenarioStart {
             level.map_or_else(String::new, |n| format!(" {name}={n}"))
         };
         let level = word("difficulty", self.difficulty);
-        format!("{maps}{level}{}", word("barbarians", self.barbarians))
+        let barbarians = word("barbarians", self.barbarians);
+        let woman = word("woman", self.woman.map(u8::from));
+        let leader = self.leader.map_or_else(String::new, |name| {
+            format!(" leader={}", crate::tribes::encode(name.as_str()))
+        });
+        format!("{maps}{level}{barbarians}{woman}{leader}")
     }
 
     /// The same without what the file says itself. Only a scenario's own file can be begun otherwise.
-    pub(crate) fn for_file(self, sav: &tot_kit::SaveFile) -> Result<Self, String> {
+    /// `human`: the person, whose leader it is.
+    pub(crate) fn for_file(self, sav: &tot_kit::SaveFile, human: u8) -> Result<Self, String> {
+        let (name, woman) = filed_leader(sav, human);
         let start = Self {
             difficulty: self.difficulty.filter(|&d| d != sav.difficulty),
             barbarians: self.barbarians.filter(|&b| b != sav.barbarian_level),
+            woman: self.woman.filter(|&w| w != woman),
+            leader: self.leader.filter(|n| n.as_str() != name),
             ..self
         };
         if start.difficulty.is_some_and(|d| d > 5) {
@@ -784,10 +817,9 @@ impl ScenarioStart {
         if start.barbarians.is_some_and(|b| b > 3) {
             return Err("the barbarians' level is a number from 0 to 3".into());
         }
-        let other = start.difficulty.is_some() || start.barbarians.is_some();
-        if other && !crate::scenario::is_scenario_file(sav) {
+        if start.chooses() && !crate::scenario::is_scenario_file(sav) {
             return Err(
-                "only a scenario's own file can be begun at another difficulty or with other barbarians"
+                "only a scenario's own file can be begun at another difficulty, with other barbarians or another leader"
                     .into(),
             );
         }
@@ -795,7 +827,18 @@ impl ScenarioStart {
     }
 
     /// Puts what is chosen into a world that has just been read, before anything goes by it.
-    pub(crate) fn set_in(self, world: &mut crate::WorldState) {
+    pub(crate) fn set_in(self, world: &mut crate::WorldState, human: u8) {
+        if let Some(woman) = self.woman {
+            let word = &mut world.ai_state.civ_flags[usize::from(human & 7)];
+            *word = *word & !0x200 | if woman { 0x200 } else { 0 };
+        }
+        let entry = world.civs.iter_mut().find(|c| c.id == human);
+        if let (Some(name), Some(entry)) = (self.leader, entry) {
+            match entry.names.first_mut() {
+                Some(first) => *first = name.as_str().into(),
+                None => entry.names.push(name.as_str().into()),
+            }
+        }
         if let Some(level) = self.difficulty {
             world.difficulty = level;
         }
@@ -811,6 +854,8 @@ impl ScenarioOrigin {
             all_maps: self.all_maps,
             difficulty: self.difficulty,
             barbarians: self.barbarians,
+            woman: self.woman,
+            leader: self.leader,
         }
     }
 
@@ -834,6 +879,18 @@ impl ScenarioOrigin {
         if barbarians.is_some() {
             word = f.next();
         }
+        let woman = word.and_then(|w| setting(w, "woman", 1));
+        if woman.is_some() {
+            word = f.next();
+        }
+        let leader = word.and_then(|w| {
+            let written = w.strip_prefix("leader=")?;
+            let name = crate::tribes::Name::new(&crate::tribes::decode(written).ok()?).ok()?;
+            (crate::tribes::encode(name.as_str()) == written).then_some(name)
+        });
+        if leader.is_some() {
+            word = f.next();
+        }
         word.is_none().then_some(Self {
             path,
             len,
@@ -842,6 +899,8 @@ impl ScenarioOrigin {
             all_maps,
             difficulty,
             barbarians,
+            woman: woman.map(|w| w == 1),
+            leader,
         })
     }
 }
@@ -959,9 +1018,9 @@ impl HumanSession {
         start: impl Into<ScenarioStart>,
     ) -> Result<Self, String> {
         let mut start = start.into();
-        if start.difficulty.is_some() || start.barbarians.is_some() {
+        if start.chooses() {
             let saved = tot_kit::parse_sav(input.snapshot).map_err(|e| e.to_string())?;
-            start = start.for_file(&saved)?;
+            start = start.for_file(&saved, human)?;
         }
         let ScenarioInput {
             path,
@@ -1011,6 +1070,8 @@ impl HumanSession {
             all_maps: start.all_maps,
             difficulty: start.difficulty,
             barbarians: start.barbarians,
+            woman: start.woman,
+            leader: start.leader,
         });
         let initial = match projection {
             Some(p) => InitialKnowledge::Saved(p, recipe),
@@ -1992,6 +2053,8 @@ impl HumanSession {
             all_maps: false,
             difficulty: None,
             barbarians: None,
+            woman: None,
+            leader: None,
         });
         let initial = InitialKnowledge::Engine { resumed: false };
         let policy = crate::campaign::AiPolicy::OriginalUnits1;

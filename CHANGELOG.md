@@ -42,6 +42,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- The original's AI plays Mafia, Warring States, Napoleon I and Frederick the Great as it should: its cities stood still or units lost their turn. Numbers in a scenario's Rules that the original does not accept are read as the original reads them, for roads, food and the like, in new games. *Constantine* plays differently by it: its cities grow faster.
 - A scenario opens although a city's name has a typographic apostrophe, an Œ or another such letter of Windows.
 - A scenario opens although its folder holds a text of more than 16 MiB, such as the log in *Sobieski*'s.
 - **Lost with their town**: units that vanish with their home town or by a scenario's script are no longer reported as attacked.

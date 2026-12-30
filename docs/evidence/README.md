@@ -11652,3 +11652,7 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 [`audience.json`](audience.json) and [`audience-vectors.txt`](audience-vectors.txt) (`tools/audience_check.py`): a person's audience, 4,000 whole talks; replayed by `native_audience_vectors`.
 
 [`totpp-techs.json`](totpp-techs.json) (`tools/totpp_techs_check.py`): ToTPP's further advances, and the original's answer to an unknown one. `crates/engine/tests/fixtures/totpp-research-value.txt` (`tools/totpp_research_check.py`): the worth of an advance with up to 253 of them.
+
+[`odd-rules.json`](odd-rules.json) and [`odd-rules-vectors.txt`](odd-rules-vectors.txt) (`tools/odd_rules_check.py`): the reader of `@COSMIC` with its bounds, and a unit's moves in the price of the production chooser, with and without ToTPP's patches; replayed by the tests of `odd_rules`.
+
+[`ai-porter-whole.json`](ai-porter-whole.json) and [`ai-porter-whole-vectors.txt`](ai-porter-whole-vectors.txt) (`tools/ai_porter_whole_check.py`): 258 whole turns of land units with the role of a transport; replayed by `native_porter_whole`.

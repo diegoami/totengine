@@ -456,3 +456,164 @@ Same engine, folder and opponents. I will allow an intermediate discovery after 
 
 | Turn | Orders and observations |
 |---:|---|
+| 2 | Science 60%, sent farmer northeast and scout to 119,39. |
+| 3 | Founded Calah, ordered scout. |
+| 4 | Moved Nineveh worker from 15 to 0. |
+| 5 | Learned 0 and chose 65. |
+| 6 | Sent 92 to support 8 and 99 west. |
+| 7 | Veteran cleared 120,40. Gained 50 and a farmer. |
+| 8 | Waited for another scout. |
+| 9 | Sent farmer to 111,33, second attacker west, veteran home and 92 south. Bought guard. |
+| 10 | Founded Khorsabad. Learned 65, chose 22. |
+| 11 | Lost both attacks at 106,36. Sent 109 to follow up. Bought two guards. |
+| 12 | Cleared post, fortified Khorsabad, sent two more southeast. |
+| 13–14 | Continued march each turn. |
+| 15 | Lost 92 then cleared 126,46 with 63. |
+| 16 | Sent farmer pairs to 108,38 and 106,36, scouts towards 93,25 and Ur. Learned 22, chose 1. |
+| 17–19 | Continued settlement marches each turn. |
+| 20 | Founded Arbela and Ashur. Fortified three units, bought reserve. |
+| 21–22 | Continued scouting. |
+| 23 | Research 11 rejected. Tried 86. Actual next discovery was 2. |
+| 24 | Repeated same rates after stale response. Bought two farmers, switched two towns to skirmishers. |
+| 25 | Sent farmer to 118,38. Fortified three garrisons. Lost 99 at 125,57. |
+| 26–27 | Advanced two west. |
+| 28 | Founded Tikrit. Lost two at 92,32. Sent 122 to Calah and bought guard in Tikrit. |
+| 29 | Continued production. |
+| 30 | Learned 2. Rejected 11, selected 13. Repeated rates after stale response. |
+| 31 | Reinforced two towns, sent three west, started farmers in four towns. |
+| 32–35 | Continued west. |
+| 36 | Sent two attackers towards 101,45. Lost 80 at 92,32. |
+| 37 | Lost 101 there too. |
+| 38 | Learned 13, chose 86. |
+| 39–40 | Three attackers assembled. |
+| 41 | Lost all three at 101,47. Reinforced Arbela and lost one defender there. Bought Ashur farmer. |
+| 42 | Waited for relief. |
+| 43 | Sent farmer and guard to 104,40. Fortified 117. |
+| 44–47 | Continued marches and skirmisher production. |
+| 48 | Learned 86, chose 11. |
+| 49 | Founded Nisibis. Sent pairs to 115,29 and 112,38. |
+| 50–53 | Continued marches. |
+| 54 | Founded Nimit Ishtar and Bastoon. Sent replacement to Nineveh, pair to 109,35. |
+| 55 | Let escorts arrive. |
+| 56 | Founded Dibshiya. Ten towns. |
+| 57 | Learned 11 and chose 87. |
+| 58–60 | Continued farmer production. |
+| 61 | Sent farmer to Dibshiya. |
+| 62–65 | Unrest in Ashur and Arbela. Should have switched to guards sooner. |
+| 66 | Hittite surprise attack, lost Ashur. |
+| 67 | Lost Arbela defender. |
+| 68 | Arbela gone. Learned 87. |
+| 69 | Switched eight towns to ladders, converted farmer and rushed one. Lost Khorsabad. Received 200 from Hittites for peace. |
+| 70 | Redistributed three guards and bought Nineveh ladder. |
+| 71 | Bought four more. |
+| 72 | Dibshiya razed. |
+| 73 | Failed counterattack by 59. Sent eight towers southwest past hostile infantry. An expensive error. |
+| 74 | Lost a tower. |
+| 75 | Lost three together. |
+| 76 | Lost two more. |
+| 77 | Lost another. |
+| 78 | Calah disorder continued. |
+| 79 | Killed the raider with tower 138. Lost 110 at 101,47. Bought Tikrit farmer. |
+| 80–81 | Calah recovered. |
+| 82 | Sent farmer and ladder escort to rebuild 111,33. Chariot name prefix failed. |
+| 83 | Learned 9, selected 23. |
+| 84–85 | Continued march. |
+| 86 | Founded Harada. |
+| 87–90 | Accumulated ladders. |
+| 91 | Ordered Early Chariot at six towns and sent scouts west and east. |
+| 92–96 | Continued mobile production. |
+| 97 | Learned 23 and started 6. |
+| 98 | Sent three chariots to 91,31 and three with towers to 101,45. Bought farmer. |
+| 99–100 | Continued march. |
+| 101 | Harada razed. |
+| 102 | Sent farmer and chariot back there. Rerouted both attacking groups. |
+| 103–105 | Converged on 101,45. |
+| 106 | Founded Ekallate. Lost 127 but cleared 101,47. Sent four units to second post and bought five chariots. |
+| 107–108 | Let them close. |
+| 109 | Lost three attackers at 92,32. Sent farmer pair to 109,35, four chariots east and four west. |
+| 110–112 | Towers caught up. |
+| 113 | Founded Arrapkha. Lost one tower then cleared 92,32. Lost 196 and 172 in east. |
+| 114 | Learned 6, started 24. |
+| 115 | Continued march. |
+| 116 | Lost two chariots at 129,37. Sent seven units towards Hattusas. |
+| 117 | Continued march. |
+| 118 | Lost two pairs to barbarian counterattacks. |
+| 119–120 | Tikrit disorder. |
+| 121 | Lost 166 then cleared 83,15. Recalled three ladders, lost one. Bought five chariots. |
+| 122–123 | Stalled farmer at storms. |
+| 124 | Lost Nisibis guard. |
+| 125–126 | Continued southern reconnaissance. |
+| 127 | Cleared 117,53. Rerouted farmer around storms. Sent another pair north, four units west and eight south. |
+| 128–131 | Approached Hattusas. Three spears and a guard. |
+| 132 | Lost farmer and escort at 111,29. |
+| 133 | Founded Halupe. Concentrated orders on Hattusas. Learned 24, chose 32. Lost two units to northern raiders. |
+| 134 | Nimit Ishtar captured after unpaid ransom. |
+| 135 | Capital in disorder. |
+| 136 | Founded Suri. |
+| 137–138 | Capital still unhappy. |
+| 139 | Bought six towers. Sent 225 home. Lost two chariots at 82,40. |
+| 140 | Blocked by zones of control. Nineveh restored. |
+| 141–142 | Calah disorder. |
+| 143 | Reinforced Calah. Ordered western groups via 93,25. |
+| 144 | Calah recovered. |
+| 145–149 | Continued west. Three towns in disorder by 149. |
+| 150 | Cleared 82,40. Reassigned three towers as guards and redirected stalled siege. |
+| 151–153 | Towns recovered. |
+| 154 | Learned 32, started 36. |
+| 155 | Fortified three guards. Ordered another wave towards Hattusas, bought seven towers. |
+| 156 | Storms blocked three towers at 107,29. |
+| 157–158 | Continued west. |
+| 159–160 | Lost one defender each turn in Tikrit. |
+| 161 | Tikrit razed. Lost its supported units as well. |
+| 162 | Suri razed. |
+| 163 | Diverted towers via 107,33. Sent envoy and chariot west. Lost Bastoon tower. |
+| 164 | Lost another and Bastoon itself after ransom. |
+| 165 | Nineveh starved. |
+| 166–169 | Calah disorder continued while the siege advanced. |
+| 170 | Renewed routes to 74,16. Sent 286 to Calah. |
+| 171 | Fortified 286, resumed movement of 283. |
+| 172–175 | Held staging position. |
+| 176 | Lost Calah skirmisher. |
+| 177 | Killed wounded raider. Manually moved five towers through 75,19, bought four more. Lost another skirmisher. |
+| 178 | Lost Calah and seven units from total strength. |
+| 179 | Renewed five routes, lost a tower at 114,34. |
+| 180–181 | Continued advance. |
+| 182 | Reissued western routes to separated groups. |
+| 183–188 | Let scattered towers move. |
+| 189 | Learned 36, started 33. |
+| 190 | Stepped five units north manually. |
+| 191 | Resumed approach. |
+| 192–197 | Held by zones of control. |
+| 198 | Reissued orders to three groups and bought two towers. |
+| 199–204 | Advanced each turn. |
+| 205 | Missed Babylonian peace offer. |
+| 206 | Four more towers at 75,21. |
+| 207–208 | Moved them via 75,19. Sent fresh chariot and envoy west. |
+| 209–215 | Concentrated forces. Envoy back at Nineveh. |
+| 216 | Renewed routes and sent an escort towards the farmer at 93,25. |
+| 217–224 | Waited for reinforcement. |
+| 225 | Founded Wassugani. Fortified guard. Sent three more west. |
+| 226 | Two towers blocked. |
+| 227–233 | Continued staging. 21 towers and one chariot beside Hattusas. |
+| 234 | Brought 393 in. Tried to pass 103,31. |
+| 235–243 | Learned 33. Costly delay waiting for more strength. |
+| 244 | Renewed orders. Hittite attack killed two defenders and a chariot. |
+| 245 | Nisibis razed. |
+| 246 | Army shrank from 29 to nine. Two individual attacks shown, main siege stack gone. I missed the chance to strike. |
+| 247 | Lost Arrapkha and Ekallate. |
+| 248 | Lost Wassugani and a tower. |
+| 249 | Lost Halupe. |
+| 250–253 | Held Nineveh. |
+| 254 | Tried sortie. Fortified two towers, bought replacement. |
+| 255–273 | Held remaining capital each turn. |
+| 274–301 | Tried switching to spears. Hittite tower killed the guard. Babylonian legion finished the garrison. |
+| 302 | Nineveh razed. Engine defeat. |
+
+20004-raw.orders contains the individual turn orders. As on 20001, the prompt rejected research answers and delayed results. I repeated the same tax setting after each error. No replay verification or reload. The prompt issue is tracked in [983](https://github.com/diegoami/totengine/issues/983).
+
+## Attempt 5 — Egyptians, seed 20005
+
+Stock seat with Egyptian staged events. Testing the Nile economy with less exposure to rival capitals.
+
+| Turn | Orders and observations |
+|---:|---|

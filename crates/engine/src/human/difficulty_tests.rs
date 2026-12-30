@@ -352,16 +352,18 @@ fn the_leader_is_chosen_and_saved() {
     play(&mut s, 2);
     assert_eq!(s.names_of(1).leader, "Galla Placidia, ä 100%");
     assert_eq!(s.female_leader(), !woman);
-    let flags = |s: &HumanSession| s.game.world.ai_state.civ_flags;
-    assert_eq!(
-        flags(&s)[1] & !0x200,
-        flags(&{
-            let mut p = begin(None, None).unwrap();
-            play(&mut p, 2);
-            p
-        })[1]
-            & !0x200
-    );
+    // Of the civ's marks only the one for a woman changes.
+    let mut world = begin(None, None).unwrap().game.world;
+    for (woman, marks) in [(false, 0xfdff), (true, 0xffff)] {
+        world.ai_state.civ_flags = [0xffff; 8];
+        let start = ScenarioStart {
+            woman: Some(woman),
+            ..ScenarioStart::default()
+        };
+        start.set_in(&mut world, 1);
+        assert_eq!(world.ai_state.civ_flags[1], marks);
+        assert_eq!(world.ai_state.civ_flags[2], 0xffff);
+    }
     for civ in 2..8 {
         assert_eq!(s.names_of(civ).leader, plain.names_of(civ).leader);
         assert_eq!(s.names_of(civ).female, plain.names_of(civ).female);

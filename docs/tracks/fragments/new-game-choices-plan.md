@@ -21,11 +21,11 @@ Read in `civ2.bak` (static, nothing of it was run) and in `Game.txt`. Measured: 
 1. **The length of the game by the size of the world.** A world of 6,000 squares or more sets bit 4 of `0x607640`, one of fewer than 3,000 bit 8 (`0x4179a3`). They change the years of the turns, the cost of advances (times 5/4 or 4/5), and with bit 4 the unhappiness of large empires and more. The engine knows both bits, but a new game never sets them. So **Small and Quick Start** (2,000 squares) and **Large** (9,000) play otherwise than in the original; Normal (4,000) is right.
 2. **Bit 1 of the options**, set by the original's standard and custom rules alike: barbarians who land later bring Pikemen, Musketeers and the like in place of older units (`0x46e97f`, `0x46ea49`, `0x46ea81`). Our new games do not have it.
 
-Both need a correction, asked by new generated games: **34359738368 (2^35)**, the next free one.
+Both need a correction, asked by new generated games only: **68719476736 (2^36)**. Communism's palace distance goes with them (`odd-rules.md`).
 
 ## Words for the setup line
 
-After the pattern of `race=0`: written only when the choice is made, every other line byte for byte as it is.
+Allowed by the owner, after the pattern of `race=0`: written only when the choice is made, every other line byte for byte as it is.
 
 | Word | For |
 | --- | --- |
@@ -41,7 +41,8 @@ A size of one's own needs no word.
 
 ## Slices
 
-1. **The three flags and the size**, and the two faults above. Both clients, `totctl`, MCP. A probe for the 13 places of Simplified Combat, and what the original's map maker does with a flat world.
+0. **The two faults and the palace distance**, alone and first.
+1. **The three flags and the size.** Both clients, `totctl`, MCP. A probe for the 13 places of Simplified Combat, and what the original's map maker does with a flat world.
 2. **One's own tribe**, titles with it: where the original shows them must be looked up first.
 3. **The opponents.**
 4. **Accelerated Startup**, the largest, with native vectors for the Original game.

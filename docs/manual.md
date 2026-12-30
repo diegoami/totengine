@@ -97,6 +97,9 @@ press **Start**.
 - As in the original, a civilization that starts in a worse place than the best
   one knows some advances from the first turn, and in a much worse place it has a
   second Settlers. On Deity you always have two Settlers, on Chieftain 50 gold.
+- As in the original, the size of the world sets the pace: on a small one years
+  pass and advances cost otherwise than on a large one, and caravans and the
+  score go by it too.
 - Under the barbarian activity stands **Bloodlust (No spaceships allowed)**, as
   in the original's custom features. Click it to turn it on: the game then has no
   space race, and nobody can build a spaceship. It is off for every new game,

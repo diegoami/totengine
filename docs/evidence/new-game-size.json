@@ -1,0 +1,14 @@
+{
+  "source": "civ2.bak",
+  "sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "addresses": {
+    "flags": "0x417988..0x4179ec",
+    "options": [
+      "0x415e9a",
+      "0x4161be"
+    ]
+  },
+  "vectors": "new-game-size-vectors.txt",
+  "vectors_sha256": "c7d9284b67a7ea6d2bf0e08c391fabeba9a9b644013ad60476393d9fae2d72cf",
+  "sizes": 20
+}

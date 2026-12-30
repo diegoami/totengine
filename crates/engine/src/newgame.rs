@@ -113,6 +113,32 @@ impl NewGameConfig {
     }
 }
 
+/// The correction ([`WorldState::corrected`]) by which a generated game begins as the original's do:
+/// * the size of the world sets a bit of `0x607640` ([`size_flags`]): the years of the turns, the price of advances, the
+///   trade of caravans, the unhappiness of large empires and the score go by it;
+/// * bit 1 of the options `0x607638` is set, as the standard and the customized rules have it: barbarians land later with
+///   Pikemen, Musketeers and the like;
+/// * communism's palace distance keeps the bound of the original's reader, which the game's own Rules are below.
+pub(crate) const AS_ORIGINAL: u64 = 1 << 36;
+const GUNPOWDER_LANDINGS: u16 = 1;
+
+/// What a world of so many squares sets in `0x607640` (`0x417988..0x4179ec`).
+fn size_flags(squares: usize) -> u16 {
+    match squares {
+        0..3000 => 8,
+        3000..6000 => 0,
+        _ => 4,
+    }
+}
+
+/// [`AS_ORIGINAL`] in a game that has just begun.
+pub(crate) fn begin_as_original(world: &mut WorldState, rules: &mut Rules) {
+    let squares = world.map.stored_w * world.map.stored_h;
+    world.research_settings.flags |= size_flags(squares);
+    world.game_flags |= GUNPOWDER_LANDINGS;
+    crate::odd_rules::keep_palace_distance(rules);
+}
+
 /// A game among computer players.
 pub fn generate(config: NewGameConfig, rules: &Rules) -> Result<WorldState, String> {
     generate_for(config, rules, None)
@@ -415,5 +441,31 @@ mod descriptor_tests {
             NewGameConfig::from_descriptor(" 1 2  80 50 47 7 7 3\t2 "),
             Ok(plain)
         );
+    }
+}
+
+#[cfg(test)]
+mod original_tests {
+    use super::*;
+
+    const VECTORS: &str = include_str!("../../../docs/evidence/new-game-size-vectors.txt");
+
+    #[test]
+    fn native_size_flags() {
+        let mut count = 0;
+        for line in VECTORS.lines() {
+            let (word, rest) = line.split_once(' ').unwrap();
+            if word == "options" {
+                // Both kinds of rules land the later barbarians.
+                assert!(rest
+                    .split(',')
+                    .all(|o| o.parse::<u16>().unwrap() & GUNPOWDER_LANDINGS != 0));
+                continue;
+            }
+            let n: Vec<usize> = rest.split(' ').map(|n| n.parse().unwrap()).collect();
+            assert_eq!(usize::from(size_flags(n[0] * n[1])), n[2], "{line}");
+            count += 1;
+        }
+        assert_eq!(count, 20);
     }
 }

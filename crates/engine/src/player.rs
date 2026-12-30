@@ -2308,6 +2308,8 @@ pub struct Game {
     pub(crate) filed_resources: crate::scripts::Resources,
     /// The original's end conditions ([`crate::victory`]).
     pub(crate) end: crate::victory::EndState,
+    /// The world was made here, not read from a file.
+    pub(crate) generated: bool,
     /// The civs whose players have yet to hear of the rules that scripts have changed (bit n = civ n).
     pub(crate) rules_news: u8,
 }
@@ -2372,6 +2374,7 @@ impl Game {
             about: 0,
             begins: 0,
             filed_resources: Vec::new(),
+            generated: true,
             log,
         })
     }
@@ -2440,6 +2443,7 @@ impl Game {
             about: 0,
             begins: 0,
             filed_resources: Vec::new(),
+            generated: false,
             log,
         })
     }
@@ -2575,6 +2579,7 @@ impl Game {
                 log,
                 deadline: None,
                 // Of an older edition's file the conversion made them.
+                generated: false,
                 filed_resources: (sav.maps.iter())
                     .map(|map| map.resources.clone().map(std::sync::Arc::new))
                     .collect(),
@@ -2812,6 +2817,7 @@ impl Game {
                 events.is_some_and(EventEngine::has_parts),
                 crate::file_sets::FILES_CHANGE,
             )
+            | when(self.generated, crate::newgame::AS_ORIGINAL)
             | when(self.is_filed_otherwise(), crate::filed::AS_FILED)
             | when(
                 self.who_begins().is_some(),
@@ -2836,6 +2842,9 @@ impl Game {
             let before = self.world.movement_parts(&self.rules);
             crate::odd_rules::keep_bounds(&mut self.rules);
             self.world.count_in_other_parts(before, &self.rules);
+        }
+        if corrections & crate::newgame::AS_ORIGINAL != 0 {
+            crate::newgame::begin_as_original(&mut self.world, &mut self.rules);
         }
         if corrections & crate::movement::ROAD_STEPS != 0 {
             self.world.count_in_road_steps(&self.rules);

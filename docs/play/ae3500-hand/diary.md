@@ -617,3 +617,131 @@ Stock seat with Egyptian staged events. Testing the Nile economy with less expos
 
 | Turn | Orders and observations |
 |---:|---|
+| 2 | Science 60%. Farmer south, veteran east. Sold walls for upkeep. |
+| 3 | Founded Heliopolis. Bought guard. |
+| 4–5 | Sent 99 to Heliopolis and fortified. Bought scout. |
+| 6–9 | Veteran explored east. Learned 0 and chose 1. |
+| 10–11 | Directed 11 towards Assyria, 8 south. Bought scout, then farmer production. |
+| 12–18 | Continued exploring. Learned 1, chose 65. |
+| 19 | Rerouted 8 west and 109 south. |
+| 20–23 | Both towns grew. Heliopolis produced a farmer. |
+| 24 | Cleared post at 84,62. Sent three towards 52,98. |
+| 25–27 | Continued south each turn. |
+| 28 | Heliopolis razed, farmer gone. Learned 65, chose 22. |
+| 29 | Lost 8 at 49,99 and farmer at old Heliopolis. Bought farmer. |
+| 30 | Cleared 49,99 with 109. Sent farmers north and south. Lost another at 54,90. |
+| 31 | Bought guard. |
+| 32–33 | Continued north. |
+| 34 | Founded Tanis. Sent 84 there. Lost sword at 55,79. |
+| 35–37 | Reassigned 84 to Tanis and fortified it. |
+| 38 | Received 100 for peace with Assyria. |
+| 39–40 | Recovered veteran. |
+| 41 | Cleared 101,47. Sent 118 south and started farmer. |
+| 42–45 | Two farmers available. Waited for research. |
+| 46 | Learned 22, chose 86. |
+| 47–50 | Healed and saved gold. |
+| 51 | Sent farmers to 54,90 and 52,98, bought two more. |
+| 52 | Founded Thebes. Fortified 109. |
+| 53–54 | Saw two barbarian swords approaching Tanis. |
+| 55 | Bought two guards, sent farmers to 60,84 and 56,92. |
+| 56 | Founded Abydos. Sent 139 east. Bought guard in Thebes. |
+| 57 | Founded Canopus and Rosetta. Cleared 110,52. Sent 122 south. Could no longer find 118. |
+| 58 | Learned 86, chose 11. |
+| 59 | Reassigned and fortified 122. |
+| 60–65 | Let scouts finish, veteran recovered. |
+| 66 | Sent 146 to Abydos, new pair to 50,92. Resumed farms in three towns. |
+| 67–69 | Continued movement. |
+| 70 | Founded Damietta and fortified two garrisons. Learned 11 and chose 87. |
+| 71 | Disorder in two towns. |
+| 72 | Canopus razed after losing guard. |
+| 73 | Abydos razed. |
+| 74–75 | Veteran reached next post. |
+| 76 | Lost veteran at 117,53. Bought three farmers. |
+| 77–78 | Ordered and bought escorts. |
+| 79 | Three settlement pairs deployed. Sent replacement to Damietta. |
+| 80–81 | Continued marches. |
+| 82 | Founded Bubastis and Sais. Assigned local guards. |
+| 83 | Founded Meidum. Learned 87, chose 2. |
+| 84–88 | Accumulated four spare guards. |
+| 89 | Started chariots everywhere. Reinforced towns. Bought three units. |
+| 90–93 | Memphis disorder. Fortified three guards. |
+| 94 | Learned 2, chose 41. |
+| 95–98 | Trained chariots. Tanis also in disorder. |
+| 99–100 | Reinforced Memphis and Tanis. Sent three chariots towards Hattusas. |
+| 101 | Fortified reinforcements. |
+| 102 | Sais razed. |
+| 103 | Lost two marching chariots. |
+| 104 | Damietta razed. |
+| 105 | Thebes and Bubastis razed. Tanis guard lost. |
+| 106 | Tanis razed. Learned 41, chose 13. |
+| 107 | Rosetta razed. |
+| 108 | Down to two towns. |
+| 109 | Killed one chariot. Recalled two. Ordered walls. |
+| 110–111 | Held. |
+| 112–114 | Split defenses, bought capital walls, resumed farmers. Sent 183 north. |
+| 115–122 | Fortified Meidum, continued scouting. |
+| 123 | Cleared 72,76. |
+| 124–129 | Both towns made farmers then switched to spears. |
+| 130–131 | Sent three farmers out. Bought spear. |
+| 132 | Founded Faiyum. Sent second escort to 56,92. |
+| 133 | Cleared 76,66 and bought spear. |
+| 134–135 | Recovered chariot. |
+| 136 | Founded Karnak and Amarna. Gave both spears. Bought two more. |
+| 137–139 | Farmer to 51,87. |
+| 140 | Faiyum razed. |
+| 141–142 | Recovered chariot. |
+| 143 | Advanced 183 again, sent 188 to farmer, bought two spears. Learned 13, chose 9. |
+| 144–147 | Waited for escort. |
+| 148 | Founded Asyut. Reassigned guard. |
+| 149–150 | Advanced north. |
+| 151 | Cleared 80,52. Reinforced Asyut, fortified three guards and ordered chariots. |
+| 152–161 | Produced three chariots. Left Memphis disorder far too long. |
+| 162–164 | Reinforced Memphis twice. Founded Minya. |
+| 165–171 | Learned 9, chose 12. Advanced 183. |
+| 172 | Lost 183 attacking 82,40. Sent five chariots after it. Began tower production. |
+| 173–183 | Lost one marching chariot, Minya, then Asyut. Received 1350 in two payments from Minos. |
+| 184 | Lost 265 then cleared 82,40. Bought walls in three towns. Two chariots lost to Hittites. |
+| 185 | Lost last chariot in the north. |
+| 186–188 | Bought three farmers. |
+| 189 | Founded Pithom, sent three tower and farmer pairs out. |
+| 190–192 | Capital unrest. Learned 12, chose 54. |
+| 193–194 | Founded Pelusium, Gaza and Askelon. Ordered local support and bought Pithom walls and two spears. |
+| 195–197 | Reinforced Memphis and Pithom. Bought two more walls. Returned to tower production. |
+| 198–206 | Memphis still unhappy despite third defender. |
+| 207 | Made entertainer. Hittites refused peace. Bought four towers. |
+| 208–219 | Learned 54. Lost Memphis to Hittite chariots, then Karnak and Askelon. Lost three towers in Pithom. |
+| 220 | Ramesses II (497) moved to 56,88, killed a spear and retook Memphis at full health. Killed wounded Chariot IV at 55,85. Called up six towers and began revolution. |
+| 221 | Killed another Chariot IV at 53,93 with 16 HP left. Bought Memphis spear. |
+| 222–224 | Recalled leader to heal. Government 2 confirmed. |
+| 225–229 | Sent Ramesses and four towers north. Leader down to 6 HP. |
+| 230 | Halted him to heal. Sent more troops north. |
+| 231–236 | Barbarians killed two marching towers, then took Pelusium, Meidum and Pithom. |
+| 237 | Lost counterattack at Meidum. Ordered Amarna spear. |
+| 238–239 | Waited on healing. |
+| 240–245 | Advanced fully recovered Ramesses via 81,53. |
+| 246–247 | Continued north. |
+| 248 | Mursilis killed Ramesses at 82,40. I let him outpace the column. |
+| 249–264 | Fortified capital. Remaining northern column disappeared before reaching Hattusas. |
+| 265–267 | Sent forces to recapture three towns. |
+| 268 | Lost 534 at Pithom. Assembled four towers against Meidum. |
+| 269–271 | Continued approach. Gaza disorder. |
+| 272 | Lost all four against veteran raider. |
+| 273 | Lost 426 at Pithom. |
+| 274–284 | Regrouped. Two towns in disorder. |
+| 285–304 | Pulled three workers. Luxuries 40%. Lost Memphis again, this time to barbarians. |
+| 305–306 | Sent ladder and two spears to attack Memphis. All lost. |
+| 307–320 | Sent more north. Slowed by Meidum zone of control. |
+| 321–336 | Increased luxury share and rerouted via 54,100. Still blocked. |
+| 337–345 | Detoured via 55,97. Three reinforcements made it. |
+| 346 | Lost 283, 572 and 588 attacking veteran iron infantry in Memphis. 606 won at 4 HP. Spear 496 followed through to occupy. |
+| 347–351 | Held Memphis, Amarna and Gaza each turn. |
+| 352 | Deadline. One capital of seven, decisive defeat. Board c2d1733774a16ec2. |
+
+20005-raw.orders records the individual turns. Both captures were recoveries of my own capital. Neither counts as taking a foreign objective.
+
+## Attempt 6 — Hittites, seed 20006
+
+Stock seat, Hittite staged folder. Test a concentrated land attack from the north.
+
+| Turn | Orders and observations |
+|---:|---|

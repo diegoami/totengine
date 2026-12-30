@@ -1,5 +1,7 @@
 # The Fall of Rome as the West Romans: the plan
 
+How to start the scenario and win it in the browser or desktop client: [how-to-start-and-win.md](how-to-start-and-win.md).
+
 We begin with 35 of 100 points, 43 cities and 10,000 gold on turn 0. The count is taken when turn 111 begins: 37 points are a marginal
 victory, 42 a decisive one. Who only ends his turns has 6 to 12 points left at the end against `original-units-1`.
 

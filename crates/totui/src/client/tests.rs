@@ -12956,6 +12956,28 @@ fn installed_sheets_of_sixteen_terrains_are_cut_along_their_grid() {
     }
 }
 
+/// Whether the pictures of this folder were looked at one by one, so that a pixel more is a fault of ours. A person's
+/// installation can have scenarios from anywhere, whose authors paint inside of a cell what colour they like; those are
+/// only reported.
+fn art_is_known(folder: &str) -> bool {
+    let folder = folder.trim_end_matches("/SCN");
+    let known = [
+        "Original",
+        "Fantasy",
+        "Scifi",
+        "Midgard",
+        "FallRome",
+        "Scenario/FallRome",
+        "Scenario/Hannibal",
+        "Scenario/china",
+        "Scenario/Roman Civil Wars",
+        "Scenario/ToT_AE-1200BC",
+        "Scenario/ToT_Constantine",
+        "Scenario/Caesar",
+    ];
+    known.contains(&folder) || folder.starts_with("Scenario/League/")
+}
+
 /// Every improvement and wonder has its own picture (#885): no cell of the installation's sheets is empty or
 /// cut across the magenta grid, and in the original's no two are the same.
 #[test]
@@ -12970,8 +12992,11 @@ fn installed_wonders_have_their_own_pictures() {
             let pixels = picture(id).as_chunks::<4>().0;
             let magenta = |p: &&[u8; 4]| p[0] > 240 && p[1] < 12 && p[2] > 240;
             let grid = pixels.iter().filter(magenta).count();
+            if grid >= 36 {
+                println!("{folder}: wonder {id} has {grid} pixels of the grid's colour");
+            }
             assert!(
-                grid < 36,
+                grid < 36 || !art_is_known(folder),
                 "{folder}: wonder {id} has {grid} pixels of the grid"
             );
             if folder == "Original" {
@@ -13009,6 +13034,7 @@ fn installed_art_shows_no_background_colour() {
         // Opaque pixels, in the original's 15-bit colour, of magenta, the background purple
         // and the background grey of the sheets.
         let mut count = [0usize; 3];
+        let mut whose: Vec<String> = Vec::new();
         for (name, sprite) in &atlas.sprites {
             // The stone of the panels and the improvement pictures are drawn whole.
             if matches!(name.as_str(), "chrome" | "panel" | "band" | "panel-mid")
@@ -13018,6 +13044,7 @@ fn installed_art_shows_no_background_colour() {
             {
                 continue;
             }
+            let before = count;
             for p in sprite.rgba.as_chunks::<4>().0 {
                 if p[3] == 0 {
                     continue;
@@ -13028,6 +13055,10 @@ fn installed_art_shows_no_background_colour() {
                     0x4210 => count[2] += 1,
                     _ => {}
                 }
+            }
+            let (magenta, purple) = (count[0] - before[0], count[1] - before[1]);
+            if magenta + purple > 0 {
+                whose.push(format!("{name} ({magenta} magenta, {purple} purple)"));
             }
         }
         println!(
@@ -13051,7 +13082,10 @@ fn installed_art_shows_no_background_colour() {
             _ => 0,
         };
         if count[0] > 0 || count[1] > painted {
-            shown.push(format!("{look}: {count:?}"));
+            println!("{look}: {}", whose.join(", "));
+            if art_is_known(folder) {
+                shown.push(format!("{look}: {count:?} in {}", whose.join(", ")));
+            }
         }
     }
     assert!(shown.is_empty(), "{shown:#?}");

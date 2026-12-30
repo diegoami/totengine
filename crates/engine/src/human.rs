@@ -4592,8 +4592,9 @@ impl HumanSession {
                             let world = &self.game.world;
                             let rules = &self.game.rules;
                             let events = self.game.events.as_ref();
-                            let seen =
+                            let mut seen =
                                 world.observe_for(rules, self.cursor, last, &*player, events);
+                            self.game.recall.tell(world, tribe.into(), &mut seen);
                             player.act(&seen)
                         }
                     };

@@ -28,8 +28,72 @@ coroutine.resume = function(co, ...)
   return passed(rawresume(co, ...))
 end
 
--- The same order each time: Lua's own hangs on addresses and on the hour.
-local keys, after = host.keys, host.after
+-- Tables and functions are named by a number of their own and not by their address.
+local names, named = setmetatable({}, {__mode = "k"}), 0
+local function name_of(v)
+  if not names[v] then
+    named = named + 1
+    names[v] = named
+  end
+  return names[v]
+end
+
+-- The same order each time: Lua's own hangs on addresses and on the hour. Keys that are tables, functions or threads have no
+-- order of their own. They go by the number they have already, else by what they and their values hold; if two still
+-- cannot be told apart, no order would be the same in the next run, and the script hears so.
+local hostkeys, where, charge_for = host.keys, host.where, host.charge
+local rawsort, concat, rawformat = table.sort, table.concat, string.format
+local DEEP = 4
+local function told(v, deep)
+  local kind = type(v)
+  if kind == "string" then return rawformat("%d:%s", #v, v) end
+  if kind == "userdata" then return "object " .. rawtostring(v) end
+  if kind ~= "table" and kind ~= "function" and kind ~= "thread" then return kind .. " " .. rawtostring(v) end
+  if names[v] then return rawformat("known %012d", names[v]) end
+  if kind == "function" then return "function " .. where(v) end
+  if kind == "thread" then return "thread" end
+  if deep == 0 then return "table ..." end
+  local order, plain = hostkeys(v)
+  local parts = {}
+  for i = 1, #order do
+    local part = told(order[i], deep - 1) .. "=" .. told(rawget(v, order[i]), deep - 1)
+    parts[i] = part
+    charge_for(1 + #part // 8)
+  end
+  if plain < #order then
+    local rest = {unpack(parts, plain + 1)}
+    rawsort(rest)
+    for i = 1, #rest do parts[plain + i] = rest[i] end
+  end
+  return "table {" .. concat(parts, ",") .. "}"
+end
+-- Whatever order Lua has them in, the same number of steps is taken: they count against the script's allowance.
+local function keys(t)
+  local order, plain = hostkeys(t)
+  if #order - plain < 2 then return order end
+  local alike = {}
+  for i = plain + 1, #order do
+    local text = told(order[i], DEEP)
+    local group = alike[text] or {}
+    alike[text] = group
+    group[#group + 1] = order[i]
+  end
+  local texts, key_of = {}, {}
+  for i = plain + 1, #order do
+    local text = told(order[i], DEEP)
+    if #alike[text] > 1 then text = text .. "=" .. told(rawget(t, order[i]), DEEP) end
+    if key_of[text] ~= nil then
+      error("two tables or functions that are keys of one table cannot be told apart, so they have no order", 3)
+    end
+    key_of[text] = order[i]
+    texts[#texts + 1] = text
+  end
+  charge_for(8 * #texts)
+  rawsort(texts)
+  for i = 1, #texts do order[plain + i] = key_of[texts[i]] end
+  for i = plain + 1, #order do name_of(order[i]) end
+  return order
+end
 pairs = function(t)
   local meta = getmetatable(t)
   local own = type(meta) == "table" and rawget(meta, "__pairs")
@@ -52,13 +116,23 @@ pairs = function(t)
   end, t, nil
 end
 next = function(t, key)
-  local found = after(t, key)
+  if type(t) ~= "table" then
+    error("bad argument #1 to 'next' (table expected, got " .. type(t) .. ")", 2)
+  end
+  local order = keys(t)
+  local at = key == nil and 1
+  for i = 1, at and 0 or #order do
+    if order[i] == key then
+      at = i + 1
+      break
+    end
+  end
+  if not at then error("invalid key to 'next'", 2) end
+  local found = order[at]
   if found == nil then return nil end
   return found, rawget(t, found)
 end
 
--- Tables and functions are named by a number of their own and not by their address.
-local names, named = setmetatable({}, {__mode = "k"}), 0
 tostring = function(...)
   if select("#", ...) == 0 then
     error("bad argument #1 to 'tostring' (value expected)", 2)
@@ -68,11 +142,7 @@ tostring = function(...)
   if kind == "table" or kind == "function" or kind == "thread" then
     local meta = getmetatable(v)
     if not (type(meta) == "table" and meta.__tostring) then
-      if not names[v] then
-        named = named + 1
-        names[v] = named
-      end
-      return string.format("%s: %08x", kind, names[v])
+      return string.format("%s: %08x", kind, name_of(v))
     end
   end
   return rawtostring(v)
@@ -81,7 +151,6 @@ end
 local function long(size)
   if size >= 1024 then host.charge(size // 4) end
 end
-local rawformat = string.format
 string.format = function(form, ...)
   local all = pack(...)
   for i = 1, all.n do

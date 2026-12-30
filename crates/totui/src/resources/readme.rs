@@ -26,6 +26,27 @@ pub struct ReadMe {
     path: PathBuf,
 }
 
+/// What is said of a page that has pictures and no words.
+fn pictured(page: &str) -> Option<String> {
+    let lower = page.to_ascii_lowercase();
+    let mut names: Vec<&str> = Vec::new();
+    for (at, _) in lower.match_indices("<img") {
+        let tag = &page[at..at + page[at..].find('>')?];
+        let Some(source) = lower[at..at + tag.len()].find("src=") else {
+            continue;
+        };
+        let name = tag[source + 4..].trim_start_matches(['"', '\'']);
+        let name = name.split(['"', '\'', ' ']).next().unwrap_or("");
+        if !name.is_empty() && !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    (!names.is_empty()).then(|| {
+        let all = names.join(", ");
+        format!("This page has no words, only pictures, which are not shown here: {all}")
+    })
+}
+
 impl ReadMe {
     /// Its paragraphs; an empty one stands between two parts. `None` if it cannot be read here.
     pub fn text(&self) -> Option<Vec<String>> {
@@ -37,7 +58,15 @@ impl ReadMe {
         }
         let paragraphs = match kind(&self.name)? {
             "txt" => joined(&windows_text(&bytes)),
-            "htm" | "html" => tidy(&page(&encoded(&bytes))),
+            "htm" | "html" => {
+                let text = encoded(&bytes);
+                let paragraphs = tidy(&page(&text));
+                match paragraphs.iter().any(|p| !p.is_empty()) {
+                    true => paragraphs,
+                    // It says which picture to look for, for none is shown here.
+                    false => pictured(&text).into_iter().collect(),
+                }
+            }
             "rtf" => tidy(&rtf(&bytes)?),
             "doc" if bytes.starts_with(b"{\\rtf") => tidy(&rtf(&bytes)?),
             // A plain text that is only called so.
@@ -626,6 +655,17 @@ mod tests {
                 "lines"
             ]
         );
+    }
+
+    #[test]
+    fn a_page_of_pictures_names_them() {
+        let page =
+            |body: &str| pictured(&format!("<html><title>T</title><body>{body}</body></html>"));
+        let told =
+            page("<IMG SRC=\"tree.png\"><img width=3 src='b.gif'><img src=\"tree.png\">").unwrap();
+        assert!(told.ends_with(": tree.png, b.gif"), "{told}");
+        assert_eq!(page("<p></p><img>"), None);
+        assert_eq!(pictured("<img src=\"cut"), None);
     }
 
     #[test]

@@ -77,6 +77,14 @@ pub(crate) fn keep_bounds(rules: &mut Rules) {
     }
 }
 
+/// The palace distance alone, for the generated games ([`crate::newgame::AS_ORIGINAL`]).
+pub(crate) fn keep_palace_distance(rules: &mut Rules) {
+    let rows = rows_out_of_bounds(rules).into_iter();
+    for (row, kept) in rows.filter(|&(row, _)| row == PALACE_DISTANCE) {
+        rules.set_cosmic_row(row, kept);
+    }
+}
+
 /// A type's allowance in parts of a move: as many whole moves as a byte holds.
 pub(crate) fn whole_moves(allowance: u32, parts: u32) -> u32 {
     if allowance > 255 {

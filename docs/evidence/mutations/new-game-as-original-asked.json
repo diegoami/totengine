@@ -1,0 +1,12 @@
+[
+ [
+  "nobody asks",
+  "            | when(self.generated, crate::newgame::AS_ORIGINAL)\n",
+  ""
+ ],
+ [
+  "scenarios ask too",
+  "            | when(self.generated, crate::newgame::AS_ORIGINAL)\n",
+  "            | crate::newgame::AS_ORIGINAL\n"
+ ]
+]

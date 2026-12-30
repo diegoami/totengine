@@ -1425,3 +1425,29 @@ Stock 97b819a0, Prince and Roving Bands on the separate Babylon copy, six origin
 | 321–329 | Killed siege tower and cleared Persian blockers. Lost four western chariots, 142 and then all six remaining northern veterans to one Persian chariot at 122,42. Repeating the same route put all six on one tile. |
 | 330–338 | Mari lost an infantry. Ecbatana lost its garrison to iron infantry, siege towers and chariots despite 169 killing three attackers and a last infantry purchase. Persia occupied on 338. |
 | 339–352 | Increased luxuries to reduce disorder. Lost the last Egypt and Nineveh columns by 342. Two attempts to return to Ecbatana failed. Nineveh kept producing infantry through Greek and Hittite attacks. Deadline defeat, Ur and Nineveh 2/7, board 7f390ebaa5115ced. |
+
+## Attempt 29 — Babylonians, 20029
+
+Stock 97b819a0, Prince and Roving Bands, six original-units-1 rivals. [Turn-by-turn orders](20029-raw.orders).
+
+| Turns | Decisions and consequences |
+| --- | --- |
+| 2–34 | Ran 60% science, settled Kish on 4, used two skirmisher escorts for Nippur and Uruk on 34. |
+| 35–65 | Bought skirmishers in Ur and Nippur and used a Chariot I at Larsa. Settled Babylon, Eridu, Larsa and Lagash. |
+| 66–81 | I let the opening run too long. Egypt broke through the chariot and skirmisher garrisons, razing Larsa, Nippur, Uruk and Lagash. A research choice went to an emissary. |
+| 82–98 | Spears unavailable. Bought two skirmishers and switched Babylon and Eridu to skirmishers. Settled Nina and Sippar on the ruins. |
+| 99–120 | Bought farmers in Ur and Kish. Founded Eshnunna on 105. Monarchy on 108, science to 70%. Lost spear 180 to barbarians on the planned northern site. Settled Tutub, Adab and Borsippa on 120. |
+| 121–142 | Settled Tutul and Sabaritu on 134. Set seven wall builds. Persia razed Eridu and took Nina, costing two skirmishers and the northern expedition. Founded Thilabus on 142. |
+| 143–164 | Lost 149, 30 and 203. Bought swords and walls. Lost Sabaritu, Thilabus, their spears and Babylon's skirmisher. Settled Haridu and Mari on 161. Lost Babylon on 162. Infantry 75 and spear 205 retook Nina on 163. Egypt took Eshnunna before my purchased infantry appeared. Peace brought 200 gold. |
+| 165–178 | Bought Nina walls. Lost a spear at 137,75, Mari and its guard, the royal envoy, Sippar's skirmisher and farmer and a spear at Tutub. Sippar razed on 176. Peace with Persia brought another 200. |
+| 179–204 | Bought four farmers. Ellipi on 185, Akkad, Shuruppak, Agade, Larak and Zariqum on 188. Izibia on 196. Lost a Chariot III at 133,65. Six core barracks, then four more and frontier walls. |
+| 205–238 | Assyria razed Izibia, killing its bronze infantry. Used the 950 gold peace payment for four walls and eight barracks. Diplomatic questions kept consuming research choices, slowing the chariot plan. |
+| 239–274 | Lost both Larak spears and the city to barbarians. Hammurabi killed their IV on 253 at a cost of 16 HP. Moved onto the site on 263. Sold barracks and Tutul walls to fund science. Selling those walls cost me the city later. |
+| 275–316 | Learned 50, 15 and finally 17 on 309. Borsippa rioted. Set all 13 towns to Chariot IV on 314. Despite hundreds of accumulated shields, each of 11 towns produced only one veteran immediately. |
+| 316–325 | Sent four west and eight including Hammurabi north. Split off three for Nineveh. Made peace with Assyria on 323 but had to break through Persian troops. Lost 429 at Nineveh, a Chariot II and spear 195. |
+| 326–329 | Stepped west manually to bypass the roadblock at 85,81. Lost 413 during the approach. Lost all three spears and Tutul on 328. Took Persepolis with 432 after 430 and 431 cleared the guards. Lost Akkad. |
+| 330–331 | Lost 360 and a Tutub spear. Three IVs reached 56,86 by road. 374 killed the Palace Guard, 427 and 428 cleared three other defenders and 428 took Memphis. Sold two barracks, bought walls, brought all three inside. Lost Persepolis, Tutub and 431. Bought four more IVs for the Nineveh push. |
+| 332–333 | Lost 414 and three Ellipi spears. Hammurabi died attacking Ecbatana. 433 and 432 killed three defenders. 430 killed the last spear and entered on 333 for 3/7. Took Tanis. Sent two Memphis veterans north. |
+| 334–340 | Lost 428, 433, Ellipi and a spear. Bought bronze infantry in both capitals but failed to wall Ecbatana. Persia razed it on 336, killing 432 and infantry. Lost Tanis, two IVs at 134,56, a Chariot II, 427, Borsippa, Adab and its two infantry, 307, 430, 334 and Haridu's spear. |
+| 341–346 | Haridu fell before production. Lost Kish's infantry. Light cavalry 222 recovered Borsippa. Lost Agade, Kish, Shuruppak and Nina. Egyptian chariots and ladders killed 374 and three infantry and retook Memphis on 346. |
+| 347–352 | Brought 155 back to Ur. Lost Zariqum, Borsippa, the cavalry and most captured farmers outside Ur. Deadline defeat, Ur alone. Engine counted 1/6 after Ecbatana was razed, board a0d1a644ec8a75eb. |

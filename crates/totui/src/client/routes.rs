@@ -428,6 +428,9 @@ impl Client {
             Modal::ScenarioStart(choice) => {
                 if choice.seats_open {
                     self.start_watching(choice)?;
+                } else if choice.page == brief::Page::Leader {
+                    self.keep_leader()?;
+                    return Ok(Some(false));
                 } else if choice.page != brief::Page::Front {
                     let next = choice.next_page();
                     self.start_box_page(next);

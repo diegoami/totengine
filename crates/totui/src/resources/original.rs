@@ -346,6 +346,8 @@ impl OriginalCapture {
                 totpp_rules: true,
                 difficulty: None,
                 barbarians: None,
+                woman: None,
+                leader: None,
                 only: None,
             },
             bytes: buffers,

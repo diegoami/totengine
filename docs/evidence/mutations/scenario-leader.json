@@ -1,0 +1,8 @@
+[
+ ["a woman is not set", "if woman { 0x200 } else { 0 }", "0"],
+ ["the other marks of the civ are lost", "*word = *word & !0x200 |", "*word ="],
+ ["the file's own name is a choice", "self.leader.filter(|n| n.as_str() != name)", "self.leader"],
+ ["the file's own sex is a choice", "self.woman.filter(|&w| w != woman)", "self.woman"],
+ ["the setup does not name the leader", "format!(\"{maps}{level}{barbarians}{woman}{leader}\")", "format!(\"{maps}{level}{barbarians}{woman}\")"],
+ ["the setup takes other ways to write a name", "(crate::tribes::encode(name.as_str()) == written).then_some(name)", "Some(name)"]
+]

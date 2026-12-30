@@ -1,10 +1,10 @@
 [
  ["a level is not checked", "start.difficulty.is_some_and(|d| d > 5)", "start.difficulty.is_some_and(|d| d > 9)"],
  ["the barbarians are not checked", "start.barbarians.is_some_and(|b| b > 3)", "start.barbarians.is_some_and(|b| b > 9)"],
- ["a saved game takes another level", "if other && !crate::scenario::is_scenario_file(sav) {", "if false {"],
+ ["a saved game takes another level", "if start.chooses() && !crate::scenario::is_scenario_file(sav) {", "if false {"],
  ["the file's own level is a choice", "self.difficulty.filter(|&d| d != sav.difficulty)", "self.difficulty"],
  ["the file's own barbarians are a choice", "self.barbarians.filter(|&b| b != sav.barbarian_level)", "self.barbarians"],
- ["the setup does not name the barbarians", "word(\"barbarians\", self.barbarians))", "word(\"barbarians\", None))"],
+ ["the setup does not name the barbarians", "let barbarians = word(\"barbarians\", self.barbarians);", "let barbarians = word(\"barbarians\", None);"],
  ["the setup takes other ways to write it", "(digit.len() == 1 && level <= most)", "(level <= most)"],
  ["the word beside the barbarians is lost", "world.seed_word & 0xff00 | u16::from(level)", "u16::from(level)"]
 ]

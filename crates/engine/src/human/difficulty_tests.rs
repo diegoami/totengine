@@ -301,8 +301,8 @@ fn only_a_scenarios_file_is_asked_and_only_for_a_level() {
     });
     played.research_settings.flags &= !flags.unwrap();
     let other = (played.difficulty + 1) % 6;
-    assert!(start(Some(other)).for_file(&played).is_err());
-    let same = start(Some(played.difficulty)).for_file(&played);
+    assert!(start(Some(other)).for_file(&played, 1).is_err());
+    let same = start(Some(played.difficulty)).for_file(&played, 1);
     assert_eq!(same, Ok(ScenarioStart::default()));
 }
 
@@ -323,4 +323,88 @@ fn a_watched_game_at_the_files_level_is_the_same_game() {
 fn play_watched(s: &mut HumanSession, turns: i16) {
     let until = s.game.world.turn + turns;
     while s.game.world.turn < until && s.watch_step().is_some() {}
+}
+
+/// A leader of the person's own: the name and whether a woman, through a save and its replay; the others keep theirs, and
+/// what the file says itself leaves no trace.
+#[test]
+fn the_leader_is_chosen_and_saved() {
+    let Some(f) = files() else { return };
+    let begin = |woman, leader: Option<&str>| {
+        let start = ScenarioStart {
+            woman,
+            leader: leader.map(|n| crate::tribes::Name::new(n).unwrap()),
+            ..ScenarioStart::default()
+        };
+        HumanSession::scenario_begun(f.input(), 1, AiPolicy::OriginalUnits1, 7, RESOURCES, start)
+    };
+    let sav = tot_kit::parse_sav(&f.save).unwrap();
+    let (name, woman) = filed_leader(&sav, 1);
+    let plain = begin(None, None).unwrap();
+    assert_eq!(
+        (plain.names_of(1).leader, plain.female_leader()),
+        (name.clone(), woman)
+    );
+    let same = begin(Some(woman), Some(&name)).unwrap();
+    assert_eq!(same.checkpoint(RESOURCES), plain.checkpoint(RESOURCES));
+
+    let mut s = begin(Some(!woman), Some("Galla Placidia, ä 100%")).unwrap();
+    play(&mut s, 2);
+    assert_eq!(s.names_of(1).leader, "Galla Placidia, ä 100%");
+    assert_eq!(s.female_leader(), !woman);
+    let flags = |s: &HumanSession| s.game.world.ai_state.civ_flags;
+    assert_eq!(
+        flags(&s)[1] & !0x200,
+        flags(&{
+            let mut p = begin(None, None).unwrap();
+            play(&mut p, 2);
+            p
+        })[1]
+            & !0x200
+    );
+    for civ in 2..8 {
+        assert_eq!(s.names_of(civ).leader, plain.names_of(civ).leader);
+        assert_eq!(s.names_of(civ).female, plain.names_of(civ).female);
+    }
+    let text = s.checkpoint(RESOURCES);
+    let words = " woman=1 leader=Galla%20Placidia%2C%20%C3%A4%20100%25";
+    assert!(setup(&text).ends_with(words), "{}", setup(&text));
+    let again = f.restore(&text).unwrap();
+    assert_eq!(again.checkpoint(RESOURCES), text);
+    assert_eq!(again.names_of(1).leader, "Galla Placidia, ä 100%");
+    assert!(f.restore(&text.replace(words, "")).is_err());
+}
+
+#[test]
+fn the_setup_names_a_leader_in_one_way_only() {
+    let parse = |end: &str| ScenarioOrigin::parse(&format!("scenario 61 1 2 3{end}"));
+    let all = " all-maps difficulty=5 barbarians=0 woman=0 leader=Ann%20B.";
+    for end in [" woman=1", " leader=Ann", all] {
+        assert_eq!(parse(end).unwrap().start().words(), end);
+    }
+    for wrong in [
+        " woman=2",
+        " leader=",
+        " leader=%41nn",
+        " leader=Ann%2",
+        " leader=Ann woman=1",
+        " leader=%20",
+        " leader=abcdefghijklmnopqrstuvwx",
+    ] {
+        assert!(parse(wrong).is_none(), "{wrong:?}");
+    }
+}
+
+/// Nobody leads in a game that is only watched.
+#[test]
+fn a_watched_game_keeps_its_leaders() {
+    let Some(f) = files() else { return };
+    let start = ScenarioStart {
+        woman: Some(true),
+        leader: Some(crate::tribes::Name::new("Ann").unwrap()),
+        ..ScenarioStart::default()
+    };
+    let bot = AiPolicy::OriginalUnits1;
+    let s = HumanSession::watch_scenario_begun(f.input(), 1, bot, None, 7, (0, start)).unwrap();
+    assert_eq!(s.names_of(1).leader, f.watch(None).names_of(1).leader);
 }

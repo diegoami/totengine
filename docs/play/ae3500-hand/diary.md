@@ -61,3 +61,28 @@ The previous program judgement, automated opening tests, experimental watched ch
 | 52 | Sent 112 to cover the rebuilt Khorsabad site. Nine towns, disorder in Bastoon. |
 | 53 | Took a worker off square 6 in Bastoon. Switched seven towns to walls. This time I want to keep what I build. |
 | 54 | Sent 143 and escort toward 93,25, a rich tile I saw in practice. |
+| 55 | Detoured around the western post. Sent the southern scout toward 74,68. |
+| 56 | Continued the march while saving for walls. |
+| 57 | Saw new infantry approaching Harada. Switched its walls to a guard. Sent 133 around a blocked route. |
+| 58 | Reinforced Harada by river. Lost the sortie and the town. I had switched away from the walls and the build change cost shields. |
+| 59 | Restored Bastoon's worker. Fortified the escort at 93,25. The Hittite exchange prompt closed without a trade. |
+| 60 | Continued the crossing. Bastoon was in disorder again. |
+| 61 | Removed the worker again. The farmer doubled back. Chose advance 9 as 11 finished. |
+| 62 | Steered 143 north by hand. Sent 128 southeast. |
+| 63 | Resumed both go-to orders. |
+| 64 | Waited for the farmer to arrive. Nineveh grew into disorder. |
+| 65 | Took a worker off the land. A scout gained Arrapkha. |
+| 66 | Founded Halupe under guard and bought walls at Ekallate. Ten towns. |
+| 67 | Quieted two western towns. Recalled 128 to defend Arrapkha. Started Halupe's walls. |
+| 68 | Withdrew 22 from the northern guard. |
+| 69 | Fortified at Arrapkha. Egypt paid for peace. |
+| 70 | Sent a second guard to Calah and bought its walls. Sent 86 southwest. |
+| 71 | Waited for reinforcements. |
+| 72 | Secured Calah, sent 155 south, chose 88 after learning 9. |
+| 73 | Sent 4 to help against a wounded invader, could not afford the walls. |
+| 74 | First sortie died, second killed the invader with two hit points left. Started Pyramids in Calah to help growth. Nisibis lost population. |
+| 75 | Fortified both survivors at Nimit Ishtar, returned to walls. |
+| 76 | Waited on the scouts. The nearest post has a full-strength defender. |
+| 77 | Sent 173 to Bastoon. Sent scouts farther south. Ordered a temple in Ekallate. |
+| 78 | Let them move. Storms south of 86. |
+| 79 | Fortified 173 and restored a worker at Bastoon. Sent 22 west and 155 southeast. |

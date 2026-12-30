@@ -772,3 +772,36 @@ Stock seat, Hittite staged folder. Test a concentrated land attack from the nort
 | 335–deadline | Held Hattusas. Assyrian Legion IV killed palace guard on final interturn. Deadline defeat, 1/7. |
 
 Full turn record in [20006-raw.orders](20006-raw.orders), unverified. T164 prompt issue as in #983.
+
+## Attempt 7 — Babylonians, seed 20007
+
+Stock engine 97b819a0, matching Babylonian staging, six original-units-1 opponents. No reloads. Open with clustered river towns and research Monarchy before siege.
+
+| Turn | Orders and observations |
+|---:|---|
+| 2–7 | Set 60% science. Founder west, veteran northwest. Founded Kish T3, ordered skirmisher T5. T7 fortified 102 and sent 103 to veteran at 137,67. |
+| 8–17 | Chose 65. Both attackers died at 137,65 T10. Sent replacements and started two farmers T12. Chose 86 T13. Lost 18 T15. Zone of control blocked bypass. |
+| 23–31 | Chose 22. Kish too small for farmer, switched to walls. Scout to 142,72. T29 sent farmer north and horsemen to post, ordered guard. Lost horsemen T31. Moved scout to farmer. |
+| 36–45 | Ur back to farmer. Chose 11 T38. Lost time waiting to settle with reply queued. Nippur T40, rehomed 5 and fortified 117 there T45. |
+| 49–61 | Chose 1. Kish completed walls T50, switched to farmer. T55 escorted farmer north. Tried shifting west after farmer ran out of moves. Founded Uruk T59 with escort one tile off. Learned 1, started 2. Corrected escort T61 and bought second guard. |
+| 62–70 | Founded Babylon T62 and Eridu T64 with guards. Started walls, chose 88 T70. Gathered five at second post, switched Ur and Kish to farmers. |
+| 71–75 | Lost 120, won with 66 at 136,72. Bought farmer, four skirmishers to 137,67. T73 lost 116 and 163 but 64 cleared 137,65. Sent veteran farmers south and north. T75 Larsa with wounded veteran. |
+| 76–90 | Sent 26 south and 161 north. Chose 9 T80, Uruk disorder. T84 Lagash and Nina, bought Babylon walls and redistributed guards to restore order. Chose 12 T89. Reinforced Larsa and Babylon. |
+| 91–108 | Let Kish riot too long. Chose 13 T98, sent 71 to Kish, rehomed six, ordered farmers and Nippur walls. Bought walls in Uruk, Larsa and Eridu. T108 chose 54, three guards with farmer to 135,61, ordered four farmers. |
+| 112–117 | Founded Sippar. Two guards back to rioting towns. T114 bought guard and Lagash walls, sent 72 with 140 toward 135,67. Lost all three Uruk defenders to bronze infantry over three turns. Sent four replacements from river towns, 59 to meet farmer. |
+| 118–123 | Fourth guard died. Sold Nina walls to fund upkeep. 140 killed attacker with 2 HP left. Shifted garrisons, sent farmers west. Founded Eshnunna T119. Chose 41 T120. Five towns rioted. Moved five reserves to cover them and started revolution T123. |
+| 124–127 | Monarchy after one interturn. At 40% tax revenue net +9 gold. Eridu still in disorder. |
+| 127–134 | Founded Tutub and Adab. Four skirmishers northwest. T132 changed ten builds to farmers. Chose 27 T133. Lost 70 then cleared 129,57 with 149 T134. Failed to find library under that name. |
+| 139–144 | Sent three to 125,57. Chose 16 T142. Lost 188 and 264 but veteran 149 cleared second post. Ordered eleven Schools of Scribes, bought Larsa's, sent four founders with escorts north and west. |
+| 145–152 | Larsa and Eridu rioted. Rerouted farmer, sent spare guard, bought two schools and chose Bronze Age T151. |
+| 153–155 | Borsippa, Tutul, Sabaritu. Five guards between them. Borsippa razed immediately by Persian sneak attack. Thilabus and Haridu T154, corrected Haridu escort one square T155. Ten towns rioting. Overextended and lacked nearby reserves. |
+| 156–160 | Lost spear, killed chariot with 209. Sold Eridu walls. Tried entertainers in three towns. Bought spear but Sippar fell T157. Attacked both towers from Tutul and bought spear. Assigned six more entertainers. Tutul fell T158. Killed both towers beside Sabaritu T159, lost both wounded defenders and town T160. |
+| 161–165 | Lost Eshnunna after two guards died. Research choice went to emissary. Lost guard Tutub. Spears killed sword and chariot T163. Peace refused. Lost second guard, spear and Tutub, then relief chariot. Bronze Age, started 23. Killed three ladders, moved 250 into danger. |
+| 166–171 | Lost 250. Ordered swords. Lost distant chariot T169. Thilabus razed after two defenders died T171. Hammurabi and five spears toward Lagash. Killed sword with 185. |
+| 172–176 | Hero killed sword and tower, repelled tower, killed sword T173 and healed in Lagash. Lost envoy, skirmisher, two spears. Peace refused again. Killed chariot at Haridu but lost town and three guards T176. Two successful hero sorties, two wins each, returned to city both times. |
+| 178–185 | Hero killed chariot and tower. Lost 226 attacking wounded sword. Started 29 T180. T181 swords killed two chariots, hero won twice. Sent five swords north. Lost 228 attacking farmer T182. Hero two wins T182 and two T184, peace refused. Moved swords to cover flanks. Killed two towers T185. |
+| 187–191 | Lost spear and two skirmishers in Uruk, guard at Nina, two swords at 137,67. T189 hero won three attacks. Last Uruk guard killed ram with 3 HP left, rushed in five swords. T190 hero won three more. Lost sword and southern guard T191, killed tower with 343. |
+| 192–196 | Lost Chariot III. Two research replies went to emissaries, default 6 T195. Shifted swords against disorder. T196 captured farmer and killed sword, returned hero to Lagash. |
+| 197–202 | Adab razed and guard lost at Larsa. 343 killed ram. Hero reached Larsa and killed cavalry. Sold Nina school. T199 assigned entertainers. T200 sent three spears and five swords together, lost all to one chariot. Lost defenders at Nina, last counterattack failed. T201 hero killed chariot and followed river to Borazjan. Beat spear, lost Nina. T202 beat remaining spear and ram and occupied Borazjan. HP jumped from 13 to 20. Bought spear. |
+| 203–205 | Lost farmer. Killed bronze infantry. Scouted east then west around water. T204 captured another farmer. T205 moved northwest to 129,55. |
+| 206 | Lost sword in Larsa. Captured farmer. Lost spear 263 attacking tower near Borazjan. |

@@ -349,7 +349,9 @@ impl HumanSession {
         (unwanted, mut start): (u64, super::ScenarioStart),
     ) -> Result<Self, String> {
         let saved = tot_kit::parse_sav(input.snapshot).map_err(|e| e.to_string())?;
-        start = start.for_file(&saved)?;
+        // Nobody is there to lead.
+        (start.woman, start.leader) = (None, None);
+        start = start.for_file(&saved, viewer)?;
         let scenario = scenario_key(&saved);
         if sheet.is_some_and(|s| s.scenario != scenario) {
             return Err(format!(
@@ -372,6 +374,8 @@ impl HumanSession {
             all_maps: start.all_maps,
             difficulty: start.difficulty,
             barbarians: start.barbarians,
+            woman: None,
+            leader: None,
         });
         let (mut game, resumed) = Game::scenario_human_on(
             input.path,

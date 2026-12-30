@@ -19,6 +19,7 @@ mod facts;
 mod figures;
 mod ground;
 mod isotrident;
+mod leader;
 mod levels;
 mod maps;
 mod marks;
@@ -781,6 +782,9 @@ enum Action {
     /// The next level of difficulty for the scenario, and of its barbarians ([`levels`]).
     NextDifficulty,
     NextBarbarians,
+    /// The page of the person's leader, and a man or a woman on it ([`leader`]).
+    OpenLeader,
+    LeaderSex(bool),
     /// The next of the files a new game may begin from, or have its events from, instead of the lot.
     NextStart,
     NextEvents,
@@ -2997,6 +3001,9 @@ impl Client {
             Action::ScenarioCiv(i) => {
                 if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
                     if i < choice.preflight.civs.len() {
+                        if choice.civ != i {
+                            choice.leader.forget();
+                        }
                         choice.civ = i;
                         choice.seats = choice.seats.filter(|_| choice.offers_original());
                         if choice.policy == AiPolicy::OriginalUnits1 && !choice.offers_original() {
@@ -3011,6 +3018,8 @@ impl Client {
                     let civ = choice.preflight.civs.get(choice.civ).map(|c| c.civ);
                     let (path, all) = (choice.path.clone(), !choice.all_maps);
                     let page = choice.page;
+                    let levels = (choice.difficulty.chosen, choice.barbarians.chosen);
+                    let leader = choice.leader.clone();
                     let focus = self.focus_button;
                     self.pick_scenario_on(&path, Some(all))?;
                     self.start_box_page(page);
@@ -3019,6 +3028,11 @@ impl Client {
                         let civs = choice.preflight.civs.iter();
                         let same = civs.map(|c| c.civ).position(|c| Some(c) == civ);
                         choice.civ = same.unwrap_or(choice.civ);
+                        // Choices of their own, which the maps do not touch.
+                        (choice.difficulty.chosen, choice.barbarians.chosen) = levels;
+                        if same.is_some() {
+                            choice.leader.take_from(&leader);
+                        }
                     }
                 }
             }
@@ -3032,6 +3046,8 @@ impl Client {
                     choice.difficulty.next();
                 }
             }
+            Action::OpenLeader => self.open_leader(),
+            Action::LeaderSex(woman) => self.draft_leader(woman),
             Action::NextBarbarians => {
                 if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
                     choice.barbarians.next();
@@ -5216,6 +5232,16 @@ impl Client {
                 w: 600.,
                 h: 42.,
             }),
+            Some(Modal::ScenarioStart(ref choice)) if choice.page == brief::Page::Leader => {
+                Some(Entry {
+                    id: format!("dialog-{}", self.modal_id),
+                    value: self.entry.clone(),
+                    x: choice.across().0 + 32. + self.dx(),
+                    y: 230.,
+                    w: 600.,
+                    h: 42.,
+                })
+            }
             _ => None,
         }
     }
@@ -5969,11 +5995,19 @@ impl Client {
                 Some(date) => format!("{t} · {date}"),
                 None => t.to_string(),
             };
-            // Reports and advisors name the tribe, in a game with one.
-            let tribe = self.loaded.as_ref().and_then(|l| l.session.tribe());
-            let dated = |t: &str| match &tribe {
-                Some((_, people)) => format!("{} · {people}", dated(t)),
-                None => dated(t),
+            // And whose they are: the ruler by title and name with the people, where there is room for both or for one.
+            let whose = self.view().and_then(|v| self.whole_name(&v));
+            let dated = |t: &str| {
+                let date = dated(t);
+                let Some((ruler, people)) = &whose else {
+                    return date;
+                };
+                let whole = [format!("{ruler} of the {people}"), ruler.clone()];
+                let whole = whole.map(|w| format!("{date} · {w}"));
+                // The number of the page stands at the right.
+                let fits = |t: &String| style::letters_width(t, style::TYPE_TITLE) * 1.06 <= 455.;
+                let whole = whole.into_iter().find(fits);
+                whole.unwrap_or_else(|| format!("{date} · {people}"))
             };
             let wizard_title = self.wizard.as_ref().map(|w| w.title()).unwrap_or_default();
             let title: String = match modal {

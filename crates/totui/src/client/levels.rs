@@ -121,20 +121,25 @@ fn names(boxes: impl Fn(&str) -> Option<ending::GameBox>, key: &str, ours: &[&st
     names.into_iter().map(bare).collect()
 }
 
-/// Both by name for the scenario `path`: its own words, else the installation's.
-pub(super) fn names_beside(home: &Path, path: &str) -> [Vec<String>; 2] {
+/// The boxes of `Game.txt` for the scenario `path`: its own folder's, else the installation's.
+pub(super) fn boxes_beside(home: &Path, path: &str) -> impl Fn(&str) -> Option<ending::GameBox> {
     let own = path.rsplit_once('/').map(|(folder, _)| folder);
-    let folders: Vec<_> = own.into_iter().chain(["Original", ""]).collect();
-    let boxes = |key: &str| {
+    let folders = own.into_iter().chain(["Original", ""]);
+    let folders: Vec<_> = folders.map(|folder| home.join(folder)).collect();
+    move |key: &str| {
         folders.iter().find_map(|folder| {
-            let file = crate::resources::file_in(&home.join(folder), "Game.txt")?;
+            let file = crate::resources::file_in(folder, "Game.txt")?;
             let bytes = std::fs::read(file).ok()?;
             ending::game_box(&tot_kit::latin1(&bytes), key)
         })
-    };
+    }
+}
+
+/// Both by name, in the words of these boxes.
+pub(super) fn names_in(boxes: impl Fn(&str) -> Option<ending::GameBox>) -> [Vec<String>; 2] {
     [
-        names(boxes, "DIFFICULTY", &DIFFICULTIES),
-        names(boxes, "BARBARITY", &BARBARIANS),
+        names(&boxes, "DIFFICULTY", &DIFFICULTIES),
+        names(&boxes, "BARBARITY", &BARBARIANS),
     ]
 }
 
@@ -144,11 +149,7 @@ impl Client {
     pub(super) fn played_at(&self) -> Option<String> {
         let loaded = self.loaded.as_ref()?;
         let session = &loaded.session;
-        let boxes = |key: &str| self.game_box(key);
-        let words = [
-            names(boxes, "DIFFICULTY", &DIFFICULTIES),
-            names(boxes, "BARBARITY", &BARBARIANS),
-        ];
+        let words = names_in(|key| self.game_box(key));
         let name = |n: usize, level: u8| {
             let last = words[n].len() - 1;
             words[n][usize::from(level).min(last)].as_str()

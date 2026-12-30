@@ -195,7 +195,7 @@ fn plain(b: u8) -> bool {
     b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-')
 }
 
-fn encode(text: &str) -> String {
+pub(crate) fn encode(text: &str) -> String {
     let mut out = String::new();
     for &b in text.as_bytes() {
         if plain(b) {
@@ -207,7 +207,7 @@ fn encode(text: &str) -> String {
     out
 }
 
-fn decode(text: &str) -> Result<String, String> {
+pub(crate) fn decode(text: &str) -> Result<String, String> {
     let bad = || "invalid generated-game setup".to_string();
     let mut out = Vec::new();
     let mut rest = text.as_bytes();

@@ -30,6 +30,7 @@ pub(super) struct ScenarioChoice {
     /// What a person may take otherwise than the author ([`levels`]).
     pub difficulty: levels::Level,
     pub barbarians: levels::Level,
+    pub leader: leader::Leader,
     /// How many files a new game may begin from and how many files of events it may have, by lot; and which the person has
     /// chosen instead.
     pub starts: usize,
@@ -372,13 +373,18 @@ impl Client {
             None => text(start),
         });
         let asked = engine::scenario::is_scenario_file(&sav);
-        let [hard, wild] = levels::names_beside(home, &files.path);
+        let boxes = levels::boxes_beside(home, &files.path);
+        let [hard, wild] = levels::names_in(&boxes);
         let filed = |level| asked.then_some(level);
         let own = files.lent_by.is_none();
         let meant_at = engine::totpp::meant_difficulties(&resources.rules).filter(|_| own);
         let difficulty =
             levels::Level::of("Difficulty", hard, filed(sav.difficulty)).meant_for(meant_at);
         let barbarians = levels::Level::of("Barbarians", wild, filed(sav.barbarian_level));
+        let leader = match asked {
+            true => leader::Leader::of(&sav, &resources.rules, &preflight.civs, &boxes),
+            false => leader::Leader::default(),
+        };
         let about = brief::introduction(home, &files.path, &sav, resources.labels.as_ref());
         self.open(Modal::ScenarioStart(Box::new(ScenarioChoice {
             date,
@@ -399,6 +405,7 @@ impl Client {
             levels: files.levels,
             difficulty,
             barbarians,
+            leader,
             starts,
             start: None,
             lots,
@@ -457,7 +464,8 @@ impl Client {
     /// Starts the game the preflight showed.
     pub(super) fn start_scenario(&mut self, choice: &ScenarioChoice) -> Result<(), String> {
         let seed: u64 = random_seed()?.parse().map_err(|_| "seed")?;
-        let (resources, files, drawn) = self.drawn_scenario(choice, seed)?;
+        let (resources, mut files, drawn) = self.drawn_scenario(choice, seed)?;
+        (files.woman, files.leader) = choice.leader.chosen();
         let identity = resources.scenario_identity();
         let atlas = Atlas::load(&resources)?;
         let civ = choice

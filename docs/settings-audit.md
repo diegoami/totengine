@@ -10,7 +10,7 @@ The program asks, one box after another (`0x418453` to `0x418993`): the scenario
 | --- | --- |
 | Civilization | yes |
 | Difficulty | yes, since 2026-12-30: the file's level beforehand, for playing and for watching |
-| Man or woman; the leader's name | **no** |
+| Man or woman; the leader's name | yes, since 2026-12-30: the file's beforehand, on a page of the start box |
 | Barbarians | yes, since 2026-12-30, with the file's level beforehand. **This is an addition of ours, by the owner's wish**: the original asks `BARBARITY` for a new world alone (`0x415d71`, `0x4f715f`) and plays a scenario at its file's level |
 
 ## A new game
@@ -46,7 +46,7 @@ Civilization, seed, computer players, ToTPP's rules, difficulty (`difficulty=0..
 
 ## Order of work
 
-1. A scenario's difficulty and barbarians, in both clients and the seat: **done**. Then man or woman and the name.
+1. A scenario's difficulty and barbarians, in both clients and the seat: **done**, and man or woman and the name in both clients.
 2. A new game: the five custom rules, a size of one's own, one's own tribe.
 3. Ready-made worlds.
 4. The six Game Options and the Graphic Options, as far as they mean something here.

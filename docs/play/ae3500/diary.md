@@ -13,3 +13,22 @@ I played the opening moves through Seat on seed 1. In Persia I sent the two farm
 * Seed 1, early skirmisher rush followed by ladders. Seven towns on turn 60, ten ladders, but they travelled piecemeal. Back to one town by 210, eliminated on 262.
 * Seed 1, expand first, keeping light units back after the opening and waiting for several attackers near the capital. Four towns by 60, two by 90. The army could not protect those river towns. Eliminated on 282.
 * I tried to put monarchy first and accept exchanges. I stopped one practice run because waiting in front of a capital could repeat forever. Changed the movement loop to stop on a revisit. On seed 1 the new opening still fell to one city by turn 120. On seed 2 it reached eleven by turn 80.
+
+## What I tried next
+
+I used seed 1 throughout unless stated otherwise, with each seat's own staged scenario. Counts below are elimination turns except where stated.
+
+| Practice approach | Hittites | Babylonians | Assyrians | Egyptians | Persians |
+|---|---|---|---|---|---|
+| Monarchy and exchange | – | – | 270 and 294 (seed 2) | – | – |
+| Raid nearby towns with light troops | – | 271 | 270 | – | 181 |
+| Fortify first, march late | 314 | – | – | 265 | 1 objective at deadline |
+| More farmers before guards | – | – |  see below | 238 | 227 |
+| Walls before siege | 273 | – | 1 objective at deadline | – | 291 |
+| Earlier ladder columns | 302 | 271 | 293 | 270 | – |
+| Sell the starting walls and invest in research | 282 | – | – | 243 | 298 |
+| Wait for eight attackers, four near the prize | – | – | 249, 267, 288 (seeds 1–3) | – | – |
+
+Persia reached thirteen towns on turn 100 in the raid, then lost them all. The Egyptian economy reached 22 towns by turn 160 in the research trial. Enemy chariots came before comparable units of our own. The Hittite leader reached the approaches to Nineveh, then the loss of a home town pulled the army back. In a separate arena test I tried a Hittite character with temper 1 1 1, purse 800, six envoys and a price ceiling of 1200. It held 11, 42 and 64 towns on seeds 1–3 and exactly one objective each time.
+
+For the test I chose the central land route and added ram research after monarchy. Ladders alone were too easily lost. I have no practice win. The purpose of a fixed test is to count the failures as well as any victory.

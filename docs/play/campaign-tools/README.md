@@ -19,7 +19,7 @@ In a second terminal, ask only for analysis.
 printf 's\nreport\nobjectives\njson defence Pella\nchecklist\n' | python3 tools/player/hand.py ask /tmp/alex.sock
 ```
 
-Use `?` for a command list. Plain reports show a selection. Prefix a command with `json` for its full result in a single object with `command`, `turn` and `data`. An explicit `advice` prefix also restricts dispatch to analysis. Use indexes from the latest observation. A missing value means unknown or inapplicable. An empty list means no observed matches. Never infer that a square is safe from an empty contact list.
+Use `?` for a command list. Plain reports show a selection. Prefix a command with `json` for its full result in a single object with `command`, `turn` and `data`. Invalid arguments return `error` instead of `data`. An explicit `advice` prefix also restricts dispatch to analysis. Use indexes from the latest observation. A missing value means unknown or inapplicable. An empty list means no observed matches. Never infer that a square is safe from an empty contact list.
 
 ## Command reference
 
@@ -28,7 +28,7 @@ Use `?` for a command list. Plain reports show a selection. Prefix a command wit
 | `report`, `urgent`, `checklist` | Same summary with points, margin in JSON, garrison gaps, danger, recent sightings, time since losing objectives, build prices, city trouble, idle count and stationary moves. Inspect details before acting. |
 | `victory`, `objectives` | File thresholds, deadline, points held and effect of losing each objective. Totals are an upper bound until the player observes destruction. The original objective list is static. Other protagonists, script conditions, newly created objectives, critical units and special scoring can require reading the scenario's own briefing. |
 | `changes`, `history` | Recent events and turn totals or the full notebook, including opening garrisons and travelling unit slots. The previous turn is its last observation. |
-| `threats [CITY]`, `fronts`, `enemies` | Potential attackers, plain-ground times and contact details. Last sightings stay separate from current enemies. Reports flag sightings for three turns. IDs of foreigners are slots and may be reused. |
+| `threats [CITY]`, `fronts`, `enemies` | Potential attackers, plain-ground times and contact details. Specifying a city adds known land routes as described in the tactical reference. Last sightings stay separate from current enemies. Reports flag sightings for three turns. IDs of foreigners are slots and may be reused. |
 | `exposed`, `losses` | Own groups outside cities within three steps of visible armed foreigners, including peaceful contacts. Repeated losses group two or more reported defensive casualties or failed attacks at a square over ten turns. A lost attack is recorded at its target. |
 | `blocked`, `idle` | Move requests without immediate displacement since the last position change and units with movement and no orders. Delayed goto, refusals and waiting can all look like a stall. |
 | `economy`, `budget` | Treasury, city taxes less upkeep and five turns at that rate. The budget highlights the first quoted current build in a short-handed threatened or objective city. Check that the build would actually help. |

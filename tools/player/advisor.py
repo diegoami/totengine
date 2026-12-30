@@ -45,6 +45,7 @@ def victory(p, memory):
         rows.append(dict(c, status=status, last_known_owner=p.civ if at in own else
                          None if status == 'razed' else foreign.get(at)))
     score = sum(c['points'] for c in rows if c['status'] == 'held')
+    available = sum(c['points'] for c in rows if c['status'] != 'razed')
     goal = limits.get('marginal_victory')
     if limits.get('protagonist') not in (None, p.civ) or not rows:
         goal = None
@@ -55,9 +56,10 @@ def victory(p, memory):
     return dict(turn=p.state['turn'], remaining=last-p.state['turn'] if last else None,
                 thresholds=limits or None, held=score, target=goal, margin=margin,
                 required=max(0, -margin) if margin is not None else None,
-                available_upper_bound=sum(c['points'] for c in rows if c['status'] != 'razed'),
+                available_upper_bound=available,
                 advice=('threshold unknown or another protagonist' if margin is None else
-                        'hold through deadline' if margin >= 0 else 'gain points'),
+                        'hold through deadline' if margin >= 0 else
+                        'insufficient listed points' if available < goal else 'gain points'),
                 objectives=rows)
 
 
@@ -149,7 +151,8 @@ def economy(p, guards):
             return sum(c[key] for c in cities)
     tax, upkeep = total('tax'), total('upkeep')
     net = tax-upkeep if None not in (tax, upkeep) else None
-    priority = {g['index'] for g in guards if g['short'] and (g['points'] or g['threats'])}
+    priority = {g['index']: (-bool(g['threats']), -g['points'], -g['short'])
+                for g in guards if g['short'] and (g['points'] or g['threats'])}
     builds, sales = [], []
     for c in cities:
         price = c.get('price')
@@ -161,7 +164,7 @@ def economy(p, guards):
         for item in c.get('improvements', []):
             if not item['wonder']:
                 sales.append(dict(city=c['name'], **item))
-    builds.sort(key=lambda b: (not b['priority'], b['index']))
+    builds.sort(key=lambda b: (priority.get(b['index'], (1,)), b['index']))
     reserve = next((b['price'] for b in builds if b['priority'] and b['price'] is not None), None)
     return dict(gold=gold, tax=tax, upkeep=upkeep, estimated_net=net,
                 projected_5_turns=gold+5*net if net is not None else None,
@@ -265,8 +268,12 @@ def query(p, m, command, args=()):
         contacts = {u['index']: u for u in intelligence(p, m) if u['status'] == 'visible'}
         view = tactics.View(p)
         places = {c['index']: xy(c) for c in s['cities']}
-        return [dict(g, estimates=view.danger(places[g['index']]), contacts=[contacts[i] for i in g['threats']]) for g in select(guards, args)
-                if g['threats'] or args]
+        rows = []
+        for g in select(guards, args):
+            if g['threats'] or args:
+                estimates = view.danger(places[g['index']], routes=bool(args))
+                rows.append(dict(g, estimates=estimates, contacts=[contacts[e['unit']] for e in estimates]))
+        return rows
     money = economy(p, guards)
     builds = money.pop('builds')
     sales = money.pop('sale_candidates')
@@ -320,7 +327,12 @@ def render(p, memory, words):
     if structured:
         words = words[1:]
     command = words[0] if words else 'report'
-    data = query(View(p), memory, command, words[1:])
+    try:
+        data = query(View(p), memory, command, words[1:])
+    except ValueError as exc:
+        if structured:
+            return json.dumps(dict(command=command, turn=p.state['turn'], error=str(exc)))
+        raise
     if structured:
         return json.dumps(dict(command=command, turn=p.state['turn'], data=data), ensure_ascii=False)
     if command in ('report','urgent','checklist'):

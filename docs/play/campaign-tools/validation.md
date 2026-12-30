@@ -27,7 +27,7 @@ python3 tools/player/advisor_replay.py docs/play/alexander-hand/hand-20003.order
 python3 tools/player/campaign_trace.py docs/play/rome/program-seed20001.orders --replay
 ```
 
-All 36 player tests passed. The synthetic checks include fog, score, loss reports, restored memory, repeated queries, random state, quote handling, observed identity changes and combat arithmetic. The historical Rome specialist replay (West Romans, Deity / Raging Hordes, seed 20001) matched board `ba49a48433a5ab76` on 7c03ec61. All 49 commands returned JSON on both native openings with state, squares, orders and rules unchanged. On this cloud machine 100 reports averaged 0.14 ms for Alexander (27 own units, 4,000 squares) and 2.41 ms for Rome (162, 3,516). Local save, turn end and load restored each opening. No general accuracy bound is established for special combat rules, routes or inferred enemy intent.
+All 37 player tests passed. The synthetic checks include fog, score, loss reports, restored memory, repeated queries, random state, quote handling, observed identity changes and combat arithmetic. The historical Rome specialist replay (West Romans, Deity / Raging Hordes, seed 20001) matched board `ba49a48433a5ab76` on 7c03ec61. All 49 commands returned JSON on both native openings with state, squares, orders and rules unchanged. On this cloud machine 100 reports averaged 0.14 ms for Alexander (27 own units, 4,000 squares) and 2.41 ms for Rome (162, 3,516). Local save, turn end and load restored each opening. No general accuracy bound is established for special combat rules, routes or inferred enemy intent.
 
 ## Next games
 

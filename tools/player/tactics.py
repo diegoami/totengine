@@ -86,13 +86,31 @@ class View:
         return [u for u in self.hostiles if u["y"] // 1024 == target[1] // 1024
                 and self.apart(at(u), target) <= max(5, (self.kind(u)["move"] or 0) // self.parts)]
 
-    def danger(self, target):
+    def danger(self, target, routes=False):
         rows = []
-        for u in self.nearby(target):
+        # For a requested city, also screen distant units connected by roads.
+        # Price terrain in the direction of attack. Enemy movement remaining,
+        # passage and enemy-specific zones are unknown, so assume free passage.
+        fields = {}
+        near = self.nearby(target)
+        for u in self.hostiles if routes else near:
+            if at(u)[1] // 1024 != target[1] // 1024:
+                continue
             k = self.kind(u)
             steps = self.apart(at(u), target)
             turns = math.ceil(steps * self.parts / k["move"]) if k["move"] else None
+            estimate = None
+            if routes and k["domain"] == LAND and target in self.squares and k["move"]:
+                flags = (k["flags"] or 0) & 0x200
+                if flags not in fields:
+                    fields[flags] = self.field(LAND, target, flags, reverse=True, passage=True)[0]
+                cost = fields[flags].get(at(u))
+                if cost is not None:
+                    estimate = max(1, math.ceil(cost / k["move"]))
+            if u not in near and (estimate is None or estimate > 2):
+                continue
             rows.append(dict(unit=u["index"], attack=k["attack"], steps=steps, full_moves_plain_estimate=turns,
+                             known_land_moves_estimate=estimate,
                              relation=self.ties.get(u["owner"], "unknown")))
         return rows
 
@@ -126,7 +144,7 @@ class View:
             return (self.hello.get("ways") or {}).get("road", 1) or 1
         return Player.cost(self, domain, p, q)
 
-    def field(self, domain, start, flags=0, goal=None, budget=None, careful=False, reverse=False):
+    def field(self, domain, start, flags=0, goal=None, budget=None, careful=False, reverse=False, passage=False):
         """Known squares only. Reverse search prices each forward edge, including its destination."""
         best, via, heap = {start: 0}, {}, [(0, start)]
         while heap:
@@ -135,7 +153,7 @@ class View:
                 continue
             if p == goal:
                 break
-            if p != start and (p in self.away or p in self.theirs or domain == SEA and p in self.home):
+            if not passage and p != start and (p in self.away or p in self.theirs or domain == SEA and p in self.home):
                 continue
             if budget is not None and (d >= budget or domain == AIR and p != start and self.airbase(p)):
                 continue
@@ -146,7 +164,7 @@ class View:
                 if domain == LAND and water or domain == SEA and not water and q not in self.home:
                     continue
                 a, b = (q, p) if reverse else (p, q)
-                if domain == LAND and not flags & 2 and a in self.zones and b in self.zones \
+                if not passage and domain == LAND and not flags & 2 and a in self.zones and b in self.zones \
                         and b not in self.ours and b not in self.theirs:
                     continue
                 n = d + self.cost(domain, a, b, flags) + (self.parts * 3 if careful and b in self.risk else 0)
@@ -388,7 +406,7 @@ def query(seat, command, args):
     if command == "reinforce":
         return v.arrive(p, v.reserves())
     c = v.home[p]
-    return dict(**v.guard(p), nearby_estimates=v.danger(p), walls=v.walled(p), terrain_defence=v.footing(p) if p in v.squares else None,
+    return dict(**v.guard(p), nearby_estimates=v.danger(p, routes=True), walls=v.walled(p), terrain_defence=v.footing(p) if p in v.squares else None,
                 fortified=ids(u for u in v.ours.get(p, []) if u.get("orders") == 2),
                 veteran=ids(u for u in v.ours.get(p, []) if u["veteran"]),
                 buildable_defenders=[v.kinds[i]["name"] for i in c.get("can_build", {}).get("units", [])

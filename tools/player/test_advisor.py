@@ -72,6 +72,16 @@ class Advice(unittest.TestCase):
         p.memory.observe(p)
         self.assertFalse(self.data('report')['last_seen_risk'])
 
+    def test_city_specific_road_threat(self):
+        p = self.p
+        for square in p.squares.values():
+            square[5] = 0x10
+        row, = self.data('threats Home')[0]['estimates']
+        self.assertEqual(row['full_moves_plain_estimate'], 4)
+        self.assertEqual(row['known_land_moves_estimate'], 2)
+        self.assertIn('error', json.loads(p.run('json incite 2 3')))
+        self.assertIn('error', json.loads(p.run('json route 999 Home')))
+
     def test_budget_and_quotes(self):
         p = self.p
         self.assertEqual(self.data('economy')['projected_5_turns'], 115)

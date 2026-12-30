@@ -30,3 +30,34 @@ The previous program judgement, automated opening tests, experimental watched ch
 | 21 | Sent the recovered veteran back toward 106,36. Scout 8 blocked near 146,56. |
 | 22 | Sent 59 east. My unused ransom answer reached the research prompt and was invalid. Answered 13 on the repeat. No reload. |
 | 23 | Bought Calah's farmers, sent 58 west and started another farmer in Khorsabad. The prompt misattributed the purchase result to the next order. The new farmer arrived on 24. The saved order stream has an extra answer 1 and omits the buy at city 9. Preserve the original and verify the transcription separately. |
+| 24 | Sent the farmer toward 108,38. Ordered more scouts at Calah. |
+| 25 | Attacked the western post with two units. Lost 58, then 106 won with three hit points left. A lone attack at 146,56 failed. Rushed a guard at Calah. |
+| 26 | Sent the liberated farmer to 106,36 with 106. Sortied from Ashur successfully. Lost two men attacking from Calah. Rushed a replacement. |
+| 27 | Fortified at Calah, Ashur and the western post. Gained a town in the north. |
+| 28 | Bought another guard at Ashur and killed an adjacent threat with 114. Sent 59 back to the northern town. |
+| 29 | Settled at 108,38 with horse escort. Rushed a reserve at Nineveh. |
+| 30 | Settled the captured western post. Lost 80, then killed the attacker with 134. Acquired 13. The prompt chose 23. |
+| 31 | Fortified 112 and 134. Switched Ashur back to farming. |
+| 32 | Tried a production improvement at Calah. Scout 92 went north. |
+| 33 | Switched Ashur back to guards on seeing infantry. Lost both Ashur and Khorsabad to barbarians. Losing the latter cost three units it supported. |
+| 34 | Emergency purchases in Nineveh and Bastoon. Switched Calah and Nimit Ishtar to guards. |
+| 35 | Killed the barbarian envoy, lost an attacker at Calah. Quieted the northern town and rushed another guard at Calah. |
+| 36 | Bought a northern guard and sent scouts north. |
+| 37 | Put the northern worker back on the land. Sent 116 toward the razed site. Tikrit completed farmers. |
+| 38 | The farmer missed a partial move. Ordered escort at Tikrit and farmers at Nineveh. |
+| 39 | Reached 84,38. Bought the escort. |
+| 40 | Founded Dibshiya under escort. Chose advance 86. |
+| 41 | Fortified at Dibshiya and sent scouts northwest and southeast. |
+| 42 | Another attempt to leave a blocked northern route. Missed exchanges with the Hittites. |
+| 43 | Recalled the blocked scout toward Calah. |
+| 44 | Routed the scout south to the Ashur site. |
+| 45 | Let the scouts march and saved gold. |
+| 46 | Bought farmers at Nineveh. Switched the western towns to scouts. |
+| 47 | Sent the farmers to the Ashur site already held by 92. Two formerly supported scouts disappeared when the capital shrank. |
+| 48 | Rebuilt at 118,38. Redirected 111 to cover Tikrit. |
+| 49 | Fortified in Tikrit and requested advance 11 next. |
+| 50 | Sent 128 southwest. Returned Tikrit to producing farmers. |
+| 51 | Sent Calah's farmers to the ruins of Khorsabad. Took 86 and began 11. |
+| 52 | Sent 112 to cover the rebuilt Khorsabad site. Nine towns, disorder in Bastoon. |
+| 53 | Took a worker off square 6 in Bastoon. Switched seven towns to walls. This time I want to keep what I build. |
+| 54 | Sent 143 and escort toward 93,25, a rich tile I saw in practice. |

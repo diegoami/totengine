@@ -17,6 +17,8 @@ pub(super) enum Page {
     /// The ReadMe files, one after the other.
     Manual(usize),
     Options,
+    /// The leader's sex and name ([`super::leader`]).
+    Leader,
     Different(usize),
     /// The title picture as large as the box.
     Picture,
@@ -449,7 +451,7 @@ impl ScenarioChoice {
             Page::Words(n) => (n, self.words_pages().len()),
             Page::Manual(n) => (n, self.manual_pages().len()),
             Page::Different(n) => (n, self.different_pages().len()),
-            Page::Front | Page::Options | Page::Picture => (0, 1),
+            Page::Front | Page::Options | Page::Leader | Page::Picture => (0, 1),
         }
     }
 
@@ -596,6 +598,9 @@ impl Client {
                     add(left + ROOM - 90., y, 90., 24., label, page(Page::Words(0)));
                 }
                 let top = choice.above_the_civs(front.civs) - 1.;
+                if let Some(label) = choice.leader.button(choice.civ, 198.) {
+                    add(left, front.civs - 31., 214., 26., label, Action::OpenLeader);
+                }
                 for (i, (label, action)) in choice.level_buttons().into_iter().enumerate() {
                     let (wide, y) = (376., top + i as f64 * LEVEL_STEP);
                     add(left + ROOM - wide, y, wide, 26., label, action);
@@ -669,6 +674,27 @@ impl Client {
                     "Done [Enter]".into(),
                     Action::Accept,
                 );
+            }
+            Page::Leader => {
+                for (i, (label, woman)) in choice
+                    .leader
+                    .sex_buttons(choice.civ)
+                    .into_iter()
+                    .enumerate()
+                {
+                    let x = left + 154. * i as f64;
+                    add(x, 300., 144., 30., label, Action::LeaderSex(woman));
+                }
+                add(
+                    left,
+                    FOOT,
+                    200.,
+                    FOOT_H,
+                    "Done [Enter]".into(),
+                    Action::Accept,
+                );
+                let back = "Back [Esc]".into();
+                add(left + 480., FOOT, 120., FOOT_H, back, Action::Cancel);
             }
             Page::Options => {
                 for (i, (label, _, action)) in self.start_options(choice).into_iter().enumerate() {
@@ -844,7 +870,8 @@ impl Client {
                     let y = y + i as f64 * SMALL;
                     draws.push(text(x, y, note, style::TYPE_SMALL, style::WARN));
                 }
-                let y = front.civs - 24.;
+                // Above whom one is, where a leader is chosen.
+                let y = choice.above_the_civs(front.civs) + 6.;
                 draws.push(text(
                     left,
                     y,
@@ -886,6 +913,25 @@ impl Client {
                     head(&paged(name.clone()), draws);
                     draw_lines(lines, left, 156., draws);
                 }
+            }
+            Page::Leader => {
+                let (asks, called) = choice.leader.words(choice.civ, &self.entry);
+                head(&asks, draws);
+                small(150., &choice.title, style::TEXT_DIM, draws);
+                let y = 196.;
+                small(
+                    y,
+                    "Leave it empty for the author's.",
+                    style::TEXT_DIM,
+                    draws,
+                );
+                draws.push(text(
+                    left,
+                    356.,
+                    &called,
+                    style::TYPE_TITLE,
+                    style::TEXT_BRIGHT,
+                ));
             }
             Page::Options => {
                 head("Options", draws);

@@ -15,7 +15,7 @@ Asked by the owner, 2026-12-30.
 - **Which settings a game was played with** is always said: `hello` and every record (`difficulty`, `barbarian_level`), the prompt's first line and `s`, `seat.py replay` (on the error stream), `judge.py`, `arena`, `scenario_survey`; in the clients the start box, About This Scenario and the last screen (`client/levels.rs`), with the author's where they are others. Older records name none and mean the file's own.
 - **Clients**: two lines beside "You play" in the start box, in the words of `@DIFFICULTY` and `@BARBARITY`. The author's levels, which are other files, are "Its author's level" in the options, with the difficulty below it. Watching has both too, and `--watch=FILE --difficulty=0..5 --barbarians=0..3`. There is no word on the command line to open a scenario for playing.
 - **`PlayableDifficulties`** of ToTPP (the lowest bit is Chieftain): the line says of a chosen level whether the author means it too, "What is different here" names them all, and any can be taken. No installed scenario has the row in use.
-- **Open**: sex and name of the leader in a scenario; the bit `0x100` of `0x60763a`, which this engine does not keep.
+- **Open**: the bit `0x100` of `0x60763a`, which this engine does not keep.
 
 ## Checks
 

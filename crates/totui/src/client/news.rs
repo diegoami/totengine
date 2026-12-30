@@ -163,10 +163,14 @@ impl Client {
     pub(super) fn ruler_title(&self, v: &HumanView) -> String {
         let title = || {
             let l = self.loaded.as_ref()?;
-            let rows = &l.session.rules_in_force().section("GOVERNMENTS")?.rows;
-            let row = rows.get(usize::from(v.observation.government))?;
-            let title = row.get(if l.session.female_leader() { 2 } else { 1 })?;
-            Some(title.trim().to_string()).filter(|t| !t.is_empty())
+            let titles = leader::titles(l.session.rules_in_force(), v.observation.government)?;
+            let [man, woman] = titles;
+            let title = if l.session.female_leader() {
+                woman
+            } else {
+                man
+            };
+            Some(title).filter(|t| !t.is_empty())
         };
         title().unwrap_or_else(|| "ruler".into())
     }

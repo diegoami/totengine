@@ -1122,3 +1122,34 @@ Stock 97b819a0, Assyrian events, six original-units-1 rivals. Separate copy with
 | 315–322 | 239 beat infantry. Lost two chariots together at 117,77 and three together at 123,77 to Babylonian chariots. Mursilis killed 164, 346 and 398. Bought three replacements. |
 | 322–339 | Killed ram at 52,84 but lost two infantry at Damietta and 331 near Pelusium. Reinforced. Killed wounded Mursilis with 355 T331. Lost bireme. Sent 218 toward Nineveh again. |
 | 339–352 | Attacked Minoan farmers, lost infantry at Damietta. Counterattacked ram T346 and won three home battles T349. 218 reached 113,37 T349 with half a move left. I advanced through T350 without attacking, then the deadline prevented any more orders. **Decisive defeat T352, 1/7, nine towns.** |
+
+## 20018 · Babylonians · Prince and Roving Bands
+
+97b819a0, separate Babylonian copy, six original-units-1 rivals. [Raw hand orders](20018-raw.orders). No reload. Replay unverified. A research answer failed around T190 after an emissary consumed the previous one. Repeated the current rates to resynchronize after the duplicated discovery.
+
+| Turn | Decisions and results |
+| --- | --- |
+| 2–23 | 60% science. Escorted farmer 4 east with 5. Kish T4. Chose 1, 65 and 22. Three skirmishers from Ur. |
+| 24–33 | Chose 86 then 11. Sent guards to 139,75, 143,79 and 149,77. Bought Ur farmer T31. Founded Nippur and Uruk T32–33. |
+| 34–56 | Kept both garrisons and moved eastern guard away from jungle. Chose 9, 88, 12. Four farmers available. |
+| 57–74 | Built guards in three towns. Babylon and Eridu T58. Larsa T59. Founded Lagash T65 despite guard 18 blocked at earthquake, left empty too long. Chose 13 then 54. Sent 66 to cover, two more west, 18 to Babylon. Bought Larsa walls. |
+| 75–95 | Other towns started walls. Chose 41. Revolution T84, monarchy T88. Nina T88, two skirmishers. 70% research. Discovery 2 then chose 27. Sippar and Eshnunna T95. Bought Kish walls, schools in Larsa and Ur. |
+| 96–122 | Reinforced with spears, moved 148 to Eridu. Chose 29, 16, 8, 30. Eleven towns, slow production at Eshnunna. Started banking shields in Colossus in eight towns. Bought Nina walls, ordered two more sets and redistributed spears. |
+| 123–162 | Chose 87, 36, 33 and 83. Switched remaining towns to Colossus after walls. Default 23 then 51. |
+| 163–191 | Chose 50. T178 sent Hammurabi and two Chariot IIs north. Emissary consumed 15, got 6. Lost 265 at 134,56. Answer 17 invalid without Empire. Resynchronized, continued with 15. |
+| 192–208 | Lost 254 at 142,70. Emissary consumed 17 but default matched. Lost Lagash, Larsa and four defenders to barbarians. Recalled hero. Learned 17. Switched nine cities to Chariot IV and 70% tax. Killed warriors. |
+| 209–213 | Six Chariot IVs plus two purchased. Hero killed cavalry and tower, recovered Larsa T209. Had to step out of empty Lagash and attack back in T210. Garrisoned both, assembled at 133,65. T213 cleared chariot, farmer and spear, occupied 135,61. |
+| 214–218 | 320 killed by ladder, 285 by another after killing chariot. Cleared farmer and spear. Six chariots at 146,54, left wounded 321 behind. Lost Sippar spear and killed tower. |
+| 219 | 318 killed another tower at home. Entered 146,46 with five chariots. 316 and 317 died, 319, 332 and 333 killed three spears, 333 killed palace guard, 319 **captured Ecbatana**. |
+| 220–223 | Counterattack killed 319. Moved hero, 332 and 333 into Ecbatana. Killed attacker and ram. Bought walls, infantry and three replacement chariots. Killed two towers. |
+| 224–228 | Cleared ram, swordsmen, two chariots and spear. Left 321 and infantry to hold Ecbatana. Sent hero and two veterans toward Nineveh. A Persian ram killed both southern reinforcements at 123,47. Lost Eshnunna spear. Cleared two siege units, a spear and tower. |
+| 229–235 | Another spear lost. Killed two swords and ram, occupied 141,41. Cleared four units around 134,38, occupied it and bought two chariots. Killed two towers, infantry and another ram. Sent 332 west too, left 321 on defense. |
+| 236–240 | Killed two Assyrian Chariot IVs and cleared intervening Persians. Lost 333 and 332 separately to Nineveh palace guard T237–238. Killed ram outside Ecbatana. Held hero back, killed farmer. Bought five chariots. Lost 117 at 135,59. |
+| 241–245 | Egypt took Larsa, killing two spears. 321 killed infantry and tower. One ram killed four reinforcements at 138,62. Lost 334, 297 and 318 attacking Nineveh together T245. Hammurabi finished the guard at 6 HP with no movement left. 351 killed both towers near Larsa. |
+| 246–251 | Hammurabi repelled Egyptian chariot but died to Hittite Chariot III before occupying. Recovered Larsa, bought infantry and moved 321 west, a mistake with Persian siege still active. Lost 127 and infantry. 321 reached 113,35 T251. No city remained. 177 killed tower. Sent four farmers toward site. |
+| 252–259 | Lost 351 and 237 to Hittites. Bought relief in Ecbatana, lost five infantry across the attacks. 321 died at 104,36. Persia retook Ecbatana by T259. |
+| 260–267 | Killed tower, lost three farmers at 140,62. T266 killed ram, chariot and Ramesses II for 500 gold. Killed iron infantry and Persian bronze infantry T267. Bought four chariots. |
+| 268–280 | Lost 317 and last forward farmer. Killed ram, two towers, spears and farmers. Took 144,62 T275, left it exposed and Hittites took Borazjan. Two western chariots lost to one ram. Six reached Persian mountains. |
+| 281–289 | Lost all six to Persian Chariot IVs at 146,46. Nina fell after losing two spears. Killed Persian chariot. Bought six more chariots. T284 killed Hittite Chariot IV, both Chariot IIIs and infantry. Recovered Nina. Lost 335 there. |
+| 289–301 | Killed Egyptian chariot. Three northbound losses. Egypt killed two infantry and chariot at Larsa. Recalled 307 and 330 and bought 194. T293 killed two chariots and a tower. Left too long between checks. Lost Sippar, Larsa, Uruk, Lagash, Nina, Eshnunna, Eridu and Kish with their defenders. |
+| 301–308 | Bought Ur chariot, lacked funds for the others. Persia took Babylon and Egypt took Ur and Nippur. **Defeat T308, score 0, 0/7, peak 2/7.** |

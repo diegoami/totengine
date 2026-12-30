@@ -4094,6 +4094,15 @@ fn a_road_multiplier_of_nought_is_one() {
         assert_eq!(loaded.game.rules.cosmic_row(0), Some(parts % 3));
         assert_eq!(moves(&loaded), moves(&s));
     }
+    // The original's AI counts in the file's road steps as soon as it takes the plans over, and then in no more than ten.
+    let mut many = rules();
+    many.set_cosmic_row(0, 20);
+    let mut s = start(many);
+    s.game.world.count_in_road_steps(&s.game.rules);
+    assert_eq!(moves(&s) * 3, whole * 20);
+    s.ask_corrections().unwrap();
+    assert_eq!(s.game.world.movement_parts(&s.game.rules), 10);
+    assert_eq!(moves(&s) * 3, whole * 10);
     // Ordinary Rules know no such correction.
     let mut s = start(rules());
     s.ask_corrections().unwrap();

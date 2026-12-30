@@ -1095,3 +1095,30 @@ Stock 97b819a0, Assyrian events, six original-units-1 rivals. Separate copy with
 | 128–177 | Learned 13. Fortified remaining three mobile units T147 while besieged. Peace refused again T177. Tried resettling Rhagae. Faster guards reached the site first and tower killed farmer alone. |
 | 178–242 | Bought farmer T209 and recalled guards. Sent horse and Chariot II with farmer to 145,41. Samaria T212, lost to Bronze Infantry along with chariot. Learned 55. |
 | 242–299 | Tried southeast instead. Tower killed both escorts and farmer at 148,44. Learned 6. Switched capital to horse T293. Chariot IV killed palace guard, then horse and farmer, razing Ecbatana as Cyrus appeared outside. **Defeat T299, score 0, 0/7, peak 1/7.** Recorder summary shows 298, terminal event 299. |
+
+## 20017 · Egyptians · Prince and Roving Bands
+
+97b819a0, Egyptian staging, six original-units-1 rivals. Separate copy, settings only. [Raw hand orders](20017-raw.orders). No reload, replay unverified.
+
+| Turn | Decisions and results |
+| --- | --- |
+| 2–29 | 60% science. Memphis walls sold automatically T3. Heliopolis T4 with veteran skirmisher. Chose 1 T8, switched capital to farmer T10. Chose 65 then 22. |
+| 30–44 | First sites too close. Bought guard and settled Tanis and Thebes T31. Chose 88. Sword 113 killed warriors T43, earned farmer. Built another guard. Research defaulted to 2 T44. |
+| 45–60 | Abydos T45, Canopus T49, Rosetta T51. Bought Heliopolis guard. Tried building walls before unlocking them. Defaulted to 13 then chose 86. Sent extra guards to Tanis and Thebes. |
+| 61–73 | Barbarians razed Abydos, Rosetta, Heliopolis and Thebes, costing veteran and replacement guards and farmer. Chose 11. Bought walls in Tanis and Memphis. Rebuilt Damietta and Bubastis T73, the latter lacked escort until purchased guard. |
+| 74–101 | Bought two guards. Ransom prompt took answer meant for research. Tanis and Canopus razed despite defenders. Learned 11, then 9. Bought Damietta walls, reinforced and switched to farmers. Chose 12. |
+| 102–123 | Chose monarchy. Bought Memphis farmer T113 after earlier refusal. Settled Sais and Meidum T121 with escorts. Faiyum T123. Moved 119 to cover Damietta after losing its original guard to support. |
+| 124–154 | Built guards in four towns. Learned 54, chose 41. Revolution T138, monarchy T140. Karnak and Amarna T142 with two escorts each. 70% science, chose 27. Eight towns gave 14 bulbs. |
+| 155–175 | Bought Karnak walls, lost Faiyum and guards before finishing walls there. Lost 132 from escort. Asyut T163, Minya and Pithom T167. Massed spears. Chose 29 then 16. |
+| 176–197 | Sent two spears north. Minya razed again. Bought Asyut walls, started schools. Learned 16, 8 and 30, default 23. Founded Pelusium T197. |
+| 198–224 | Chose 36 then 87 then 33. Switched completed schools to infantry, bought Pelusium walls T212. Sold Pithom school T217. Ramesses appeared. Ordered Colossus across empire to bank shields. |
+| 225–238 | Ramesses went east, killed warriors T232. Lost four guards at Karnak and Asyut and two at Sais. Sent infantry to Sais and bought more. Chose 83. Ransom intercepted 51, Asyut fell after losing three infantry and skirmisher. |
+| 239–254 | Chose 51. Lost two guards then Damietta T242. Ramesses killed warriors. Sea Peoples 295 killed raiders at Damietta T243 and Asyut T254. Infantry 121 and 269 retook towns. Chose 50. |
+| 255–276 | Ramesses cleared warriors at 84,62 and 87,47. Lost sword at 83,63. Emissary consumed 15, got 6 then chose 15. Hittite peace money. Hero stalled at 86,46. |
+| 277–294 | Minoan peace paid 1700. Chose 17 and learned it by T294. Raiders killed two defenders, took Amarna. Converted nine towns to Chariot IV, bought two. |
+| 295–301 | Seven chariots ready, bought two more. Ramesses killed Minoan spear. 218 recaptured Amarna T296. Three chariots north and five east. Terrain, storm and caravan interrupted both routes. 60% tax. |
+| 301–306 | Cleared infantry, caravan, warriors, two spears at 77,25 and field spear and chariot. Ramesses repelled two attackers but died to Mursilis T306. |
+| 306–315 | Killed spear T306. Bought Pelusium chariot. Raised luxuries. Minoans razed Asyut and killed two infantry and two farmers. Veteran 228 died attacking the lone palace guard at Nineveh T315. |
+| 315–322 | 239 beat infantry. Lost two chariots together at 117,77 and three together at 123,77 to Babylonian chariots. Mursilis killed 164, 346 and 398. Bought three replacements. |
+| 322–339 | Killed ram at 52,84 but lost two infantry at Damietta and 331 near Pelusium. Reinforced. Killed wounded Mursilis with 355 T331. Lost bireme. Sent 218 toward Nineveh again. |
+| 339–352 | Attacked Minoan farmers, lost infantry at Damietta. Counterattacked ram T346 and won three home battles T349. 218 reached 113,37 T349 with half a move left. I advanced through T350 without attacking, then the deadline prevented any more orders. **Decisive defeat T352, 1/7, nine towns.** |

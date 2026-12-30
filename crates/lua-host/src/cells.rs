@@ -103,10 +103,9 @@ pub fn advance(rules: &Rules, section: &str, row: usize, column: usize) -> Optio
     }
 }
 
-/// The three letters of an advance.
+/// An advance's identifier: three letters, or `X64` and on for ToTPP's further ones.
 pub fn letters(advance: Option<usize>) -> String {
-    let id = advance.and_then(|a| tot_kit::ADVANCE_IDS.get(a));
-    id.map_or("nil", |id| *id).to_string()
+    advance.map_or("nil".into(), tot_kit::advance_id)
 }
 
 /// A terrain by the letters of its remark in `@TERRAIN`, "Drt".

@@ -11,8 +11,8 @@
   ],
   [
     "an unknown name counts as known",
-    "self.corrections & MORE_ADVANCES != 0 && tree.fixed && tree.by_abbrev(raw).is_none()",
-    "self.corrections & MORE_ADVANCES == 0 && tree.fixed && tree.by_abbrev(raw).is_none()"
+    "self.corrections & MORE_ADVANCES != 0 && tree.lacks(raw)",
+    "self.corrections & MORE_ADVANCES == 0 && tree.lacks(raw)"
   ],
   [
     "the original refuses a unit for it",

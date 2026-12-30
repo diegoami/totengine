@@ -304,7 +304,7 @@ pub fn act(
         "getTribe" => numbered(8, Obj::Tribe),
         "getUnitType" => numbered(shared.rules().unit_names().len(), Obj::UnitType),
         "getImprovement" => numbered(40, Obj::Improvement),
-        "getTech" => numbered(100, Obj::Tech),
+        "getTech" => numbered(w.advances(&shared.rules()).max(100), Obj::Tech),
         "getWonder" => numbered(28, Obj::Wonder),
         "getMap" => numbered(w.map.maps().max(1), Obj::Map),
         "getCommodity" => {

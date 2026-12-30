@@ -7,6 +7,7 @@
 
 use super::figures::turns;
 use super::*;
+use engine::research::TechTree;
 use std::collections::BTreeMap;
 use tot_kit::Rules;
 
@@ -72,8 +73,10 @@ enum Needs {
     Never,
 }
 
-fn needs(rules: &Rules, raw: Option<&str>) -> Needs {
+/// `met`: a name that no advance has asks for nothing in this game, for things of this kind.
+fn needs(rules: &Rules, raw: Option<&str>, met: bool) -> Needs {
     match raw.map(str::trim) {
+        Some(raw) if met && TechTree::of(rules).lacks(raw) => Needs::Nothing,
         Some("nil") => Needs::Nothing,
         Some(raw) => match rules.advance_slot(raw) {
             Some(id) => Needs::Advance(id),
@@ -102,7 +105,8 @@ impl Client {
         let l = self.loaded.as_ref()?;
         let rules = l.session.rules_in_force();
         let v = self.view()?;
-        let had = |raw: Option<&str>| !matches!(needs(rules, raw), Needs::Never);
+        let met = |unit| l.session.nobodys_advance_is_met(unit);
+        let had = |raw: Option<&str>, unit| !matches!(needs(rules, raw, met(unit)), Needs::Never);
         let entries: Vec<(usize, String)> = match section {
             "ADVANCE" => {
                 // Nobody can learn it, and the person has not begun with it.
@@ -135,7 +139,7 @@ impl Client {
                     kinds.any(|k| k == id)
                 };
                 let all = rules.unit_names().into_iter().enumerate();
-                all.filter(|&(id, _)| had(rules.unit_prereq_raw(id)) || seen(id))
+                all.filter(|&(id, _)| had(rules.unit_prereq_raw(id), true) || seen(id))
                     .map(|(id, n)| (id, n.trim().to_string()))
                     .collect()
             }
@@ -145,7 +149,7 @@ impl Client {
                     let mut cities = v.observation.city_economy.iter();
                     id < 40 && cities.any(|c| c.buildings[id / 8] >> (id % 8) & 1 != 0)
                 };
-                ids.filter(|&id| had(rules.improvement_prereq_raw(id)) || own(id))
+                ids.filter(|&id| had(rules.improvement_prereq_raw(id), false) || own(id))
                     .filter_map(|id| Some((id, improvement_name(rules, id)?)))
                     .collect()
             }
@@ -178,8 +182,10 @@ impl Client {
         self.pedia_words.get(key)?.get(line).cloned()
     }
 
-    fn needs_line(&self, rules: &Rules, raw: Option<&str>) -> String {
-        match needs(rules, raw) {
+    fn needs_line(&self, rules: &Rules, raw: Option<&str>, unit: bool) -> String {
+        let loaded = self.loaded.as_ref();
+        let met = loaded.is_some_and(|l| l.session.nobodys_advance_is_met(unit));
+        match needs(rules, raw, met) {
             Needs::Nothing => "Needs no advance.".into(),
             Needs::Advance(id) => format!("Needs {}.", self.rules_tech(rules, id)),
             Needs::Never => "Cannot be built.".into(),
@@ -221,8 +227,7 @@ impl Client {
                 None => own,
             })
         });
-        let needs_it =
-            |raw: Option<&str>| matches!(needs(rules, raw), Needs::Advance(needed) if needed == id);
+        let needs_it = |raw: Option<&str>| matches!(needs(rules, raw, false), Needs::Advance(needed) if needed == id);
         let units = rules.unit_names().into_iter().enumerate();
         let units = units.filter(|&(u, _)| needs_it(rules.unit_prereq_raw(u)));
         let built = |ids: std::ops::Range<usize>| -> Vec<String> {
@@ -268,7 +273,7 @@ impl Client {
                 n(rules.unit_firepower(id))
             ),
             format!("Cost {} shields.", n(rules.unit_cost(id)) * rows),
-            self.needs_line(rules, rules.unit_prereq_raw(id)),
+            self.needs_line(rules, rules.unit_prereq_raw(id), true),
         ];
         match n(rules.unit_range(id)) {
             0 => {}
@@ -300,7 +305,7 @@ impl Client {
                 ),
             });
         }
-        lines.push(self.needs_line(rules, rules.improvement_prereq_raw(id)));
+        lines.push(self.needs_line(rules, rules.improvement_prereq_raw(id), false));
         if let Some(end) = id.checked_sub(40).and_then(|w| rules.wonder_expiry(w)) {
             lines.push(format!(
                 "Loses its effect with {}.",

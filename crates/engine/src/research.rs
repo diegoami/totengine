@@ -162,6 +162,11 @@ impl TechTree {
         slot_of(&self.slot_ids, self.fixed, abbrev).filter(|&k| k < self.techs.len())
     }
 
+    /// Whether a full table of advances has none of this name (-3 of `0x490440`).
+    pub fn lacks(&self, abbrev: &str) -> bool {
+        self.fixed && !matches!(abbrev, "nil" | "no") && self.by_abbrev(abbrev).is_none()
+    }
+
     /// Can `id` be researched given the known set? (All prereqs known.)
     pub fn can_research(&self, id: usize, known: &[bool]) -> bool {
         match self.techs.get(id) {
@@ -245,9 +250,7 @@ pub(crate) const MORE_ADVANCES: u64 = 17_179_869_184;
 /// Whether a full table of advances is asked for one that it does not have (-3 of `0x490440`).
 fn names_unknown(rules: &Rules) -> bool {
     let tree = TechTree::of(rules);
-    let unknown = |raw: Option<&str>| {
-        raw.is_some_and(|raw| !matches!(raw, "nil" | "no") && tree.by_abbrev(raw).is_none())
-    };
+    let unknown = |raw: Option<&str>| raw.is_some_and(|raw| tree.lacks(raw));
     tree.fixed
         && (!tree.unresolved_prereqs.is_empty()
             || (0..rules.unit_names().len()).any(|u| unknown(rules.unit_prereq_raw(u)))
@@ -296,7 +299,7 @@ impl crate::WorldState {
 
     /// Whether `raw` is a name of no advance, and this game takes that as the original does.
     pub(crate) fn nobodys_advance(&self, tree: &TechTree, raw: &str) -> bool {
-        self.corrections & MORE_ADVANCES != 0 && tree.fixed && tree.by_abbrev(raw).is_none()
+        self.corrections & MORE_ADVANCES != 0 && tree.lacks(raw)
     }
 
     /// Whether a unit can be built whose advance has a name that none has: the original refuses it (`0x49ee1a`), ToTPP's

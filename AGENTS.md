@@ -281,6 +281,13 @@ its unit AI sees the whole world and nothing of that may reach an observation, a
 (`asking_live_units`).
 
 
+### v0.31.0 release (2026-12-30): scenarios play as they are meant to
+
+**v0.31.0 is RELEASED** by the owner's decision after one review round (Codex (GPT-6) BLOCK on #993 at `95cbbc2e`; all eight findings fixed in PR 1010,
+not reviewed again; the tag is the merge of the release documents). Rules learned: a script's keys that are tables have no order of their own (`prelude.lua`, `keys`);
+whatever a player is told of a foreign city goes through `engine::recall`, never the live city; a test over an installation may be strict only
+about files that were looked at here. Readiness: `docs/v0.31.0-readiness.md`; notes: `CHANGELOG.md` `[0.31.0]`.
+
 ### v0.29.0 release (2026-12-23): ending a game
 
 **v0.29.0 is RELEASED** at exactly reviewed SHA

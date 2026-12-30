@@ -14,7 +14,7 @@ The [diary](diary.md) records 30 attempts including interruptions. The [ten poin
 
 ## Reproduce the result
 
-Use a separate local copy of the complete staged Babylonians folder, including its matching events, named `Scenario/AE3500 Babylon Prince Roving`. Only the scenario header differs. Set offsets 684 and 685 (zero-based bytes) to 2 for Prince and 1 for Roving Bands. The supplied original has 5 and 3. This win applies to the separate copy.
+Use a separate local copy of the complete staged Babylonians folder, including its matching events, named `Scenario/AE3500 Babylon Prince Roving`. Only the scenario header differs. Set offsets 684 and 685 (zero-based bytes) to 2 for Prince and 1 for Roving Bands. The supplied original has 5 Deity and 3 Raging Hordes. This win applies to the separate copy.
 
 With the original engine commit built and CIVTOT_HOME pointing to that installation, give the stock seat the absolute path of the [recorder export](20030-raw.orders).
 
@@ -23,3 +23,5 @@ python3 tools/player/seat.py replay /path/to/20030-raw.orders
 ```
 
 I replayed both that record and the [prompt export](hand-seed20030.orders) independently. Both ended on the board above with won true, deciding 5, own 5, total 7 and reason deadline. The recorder includes the board for automatic comparison. The prompt export lacks that metadata. Their 1,744 order and answer entries are identical, with 350 end turns from turn 2. A replay verifies the outcome. The no-takeback statement describes how I played.
+
+The [annotated replay](babylon-prince-20030.orders) adds the two verified level fields to the original recorder output. The original exports above are unchanged.

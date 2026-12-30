@@ -968,7 +968,7 @@ ours before it. Each turn it sells buildings that do not earn their keep and sen
 it lost; then the original's AI has the turn. It sees what its civilization sees and pays what a city asks. In 60 games
 that it had not been tuned on it won 54, the original's AI in the same seat 11. It is for watching only, and it is not
 the original's AI. **◊ All characters** chooses it in one click.
-On the command line it is `--bots=original-units-1,1=character-1`.
+On the command line it is `--bots=original-units-1,1=character-1`. Step-by-step instructions to start the Fall of Rome and win it in the browser or desktop client are in [the Fall of Rome guide](play/rome/how-to-start-and-win.md).
 
 The Falklands War has one too, for the British: before the original's AI has the turn, their aircraft strike the towns
 where they can beat who holds them, fly home to a carrier or a city of theirs, and a helicopter takes a town that is empty. In 60

@@ -298,3 +298,139 @@ Same stock engine and six original-units-1 opponents. Persian staged folder. Aim
 
 | Turn | Orders and observations |
 |---:|---|
+| 2 | Science 60%. Split the two farmers north and southwest. The capital sold its walls for upkeep. |
+| 3 | Continued both moves. |
+| 4 | Founded Rhagae with veteran guard and rushed skirmisher. |
+| 5 | Founded Behistun on special hill. Sent 100 to defend. Ordered farmers and scouts. |
+| 6–7 | Continued the march each turn. |
+| 8 | Fortified 100. Two scouts completed. |
+| 9 | Sent 14 west and 36 towards Ur. Started farmers. |
+| 10–12 | Continued scouting each turn. |
+| 13 | Learned 0 and chose 1. |
+| 14 | Tried detours around two posts. |
+| 15 | Missed peace with Babylon. |
+| 16 | Lost 36 to Babylonian sword. |
+| 17–21 | Waited each turn for farmer production. Didn't notice 14 stalled. |
+| 22 | Capital grew. |
+| 23–24 | Waited for capital farmer. Zone of control blocked 14. |
+| 25 | Changed three towns to scouts. |
+| 26 | Sent 114 and 117 to 143,37 and 118 south. Rerouted 14 and resumed farmers. |
+| 27 | Learned 1. Invalid 86, prompt selected 2. |
+| 28–29 | Continued march each turn. A response was delayed after research. |
+| 30 | Gained 36. Founded Nush-i Jan. Sent 14 towards Assyria. |
+| 31 | Fortified 117. Ordered horsemen. Only one purchase affordable. |
+| 32–33 | Waited on production. |
+| 34 | Sent two horsemen and skirmisher against 146,56. Tried to pass Nineveh. |
+| 35 | Received 150 for peace from Assyria. |
+| 36–37 | Converged on warrior post. |
+| 38 | Lost all three attackers. Bought two replacements. |
+| 39 | Sent both south. Resumed farmers. |
+| 40 | Lost a horse near the capital. |
+| 41 | Barbarians razed Behistun. Two skirmishers lost with it. |
+| 42 | Learned 2, started 24. |
+| 43 | Switched to skirmishers. Lost another horse. |
+| 44 | Failed sortie from Nush-i Jan. Lost the town after ransom went unpaid. Gained 9. |
+| 45 | Recalled skirmishers, lost 36. Started two farmers. |
+| 46–50 | Waited for capital growth and production each turn. |
+| 51 | Bought farmer. |
+| 52 | Sent veteran 14 and farmer 66 east. |
+| 53–54 | Repelled a chariot each turn. |
+| 55 | Founded Susa under veteran cover. |
+| 56–57 | Produced an escort. |
+| 58 | Bought Rhagae farmer, sent 141 north. |
+| 59 | Resumed skirmishers. |
+| 60–63 | Waited on production. Left farmer idle too long. |
+| 64 | Killed skirmisher near capital. Sent farmer north with 141 waiting. Gained 23. |
+| 65–69 | Continued the march. |
+| 70 | Founded Godin on old Behistun site. Sent 125 east. Learned 24, chose 6. |
+| 71–76 | Continued scouting east. |
+| 77 | Bought capital farmer. Sent 150 to join 125. |
+| 78–79 | Waited on second horseman. |
+| 80 | Lost 158 attacking a skirmisher. Sent 156 to the eastern post and farmer to 154,44. |
+| 81 | Continued march. |
+| 82 | Switched Susa to farmer. |
+| 83 | Veteran 125 cleared 158,42 alone. Gained 50 and a farmer. Founded Hasanlu with horse escort. |
+| 84–87 | Recovered and accumulated gold. |
+| 88 | Sent farmer to 158,42, redirected horses west. |
+| 89–91 | New troops and ship near Babylon. Continued west. |
+| 92 | Learned 6. Invalid 11, chose 41. I lacked 22. |
+| 93–94 | Delayed prompt. Cleared 141,41 and killed a Babylonian farmer. Two farmers gained. Sent ship to Ur. |
+| 95 | Held near post. |
+| 96 | Founded Ziwiye. Sent two pairs to new sites. Lost infantry to chariot. |
+| 97–98 | Capital in disorder while escorts moved. |
+| 99 | Enemy tower killed two horses together at 147,53. |
+| 100 | Saw two spears and a veteran guard at Ur. |
+| 101 | Founded Pasargadae, sent two farmers northwest and bought two guards. |
+| 102 | Reinforced capital to end disorder. |
+| 103 | Lost Ziwiye to barbarians. Capital restored. |
+| 104 | Bought another farmer. |
+| 105 | Waited for escorts. |
+| 106 | Founded Bactra and Samaria. Sent pair to rebuild Ziwiye. |
+| 107–109 | Continued settling. |
+| 110 | Learned 41, started 65. Rhagae disorder. |
+| 111 | Founded Hamadan. Ordered spears at four towns. Paid for Susa. |
+| 112 | Accepted Babylonian ceasefire. |
+| 113 | Rhagae restored. |
+| 114 | Sent spear to 140,38. Fortified three other garrisons. |
+| 115 | Continued escort. |
+| 116 | Founded Ctesiphon, tenth town. Godin disorder. |
+| 117–121 | Let spear production continue. Missed five turns of unrest in Godin. |
+| 122 | Reinforced Godin and Susa. Bought Bactra spear. Talks unavailable. |
+| 123–125 | Waited for relief. Godin recovered. |
+| 126 | Leftover talks reply intercepted research. Learned 65, started 13. |
+| 127–128 | Fortified seven defenders. Ordered horses at six towns. Babylon attacked Rhagae. |
+| 129 | Lost Pasargadae, three spears and a horse. |
+| 130 | Lost Hasanlu and Rhagae. |
+| 131 | Held. |
+| 132 | Lost Hamadan spear. |
+| 133 | Lost Hamadan and its remaining guard. |
+| 134–135 | Continued training horses. |
+| 136 | Lost Susa. |
+| 137 | Peace refused. Ordered walls in capital and Godin. Two horses towards 129,37. |
+| 138–140 | Capital repelled three attacks. |
+| 141 | Lost both horses at the post and a skirmisher outside Rhagae. Bought Ctesiphon horse. |
+| 142 | Held. |
+| 143 | Lost Samaria. |
+| 144–148 | Continued wall construction. |
+| 149 | Fortified two defenders and brought 293 home. |
+| 150–153 | Awaited walls. |
+| 154 | Learned 13, chose 22. |
+| 155–158 | Saved money for defenses. |
+| 159 | Bought capital walls and two units. Horse lost attacking 147,45. |
+| 160 | Resumed horses. |
+| 161–167 | Trained reinforcements. |
+| 168 | Fortified Ctesiphon. Sent a horse to the capital and lost it. |
+| 169–179 | Continued building defenses. Lost ship at Ur. Emissary consumed intended research reply. Treasury reached 553. |
+| 180 | Bought two walls. Sent four horses towards western post, lost one. |
+| 181–185 | Other three stalled in the west. |
+| 186 | Lost 368 attacking an enemy farmer. Redirected the other two. |
+| 187–191 | Continued march, Egyptian contact. |
+| 192 | Learned 22, started 11. |
+| 193 | Lost another horse at 139,39. |
+| 194 | Peace refused. Science 50%. |
+| 195–207 | Accumulated six mobile units under walls. |
+| 208 | Lost two horses attacking a sword, sent four west. |
+| 209–211 | Continued advance. |
+| 212 | Lost two more horses to a tower. |
+| 213 | Recalled two and sent one to the capital. Bought another. |
+| 214–229 | Continued reinforcement. Lost horse and envoy, gained 55. |
+| 230 | Killed two enemy farmers and one tower. Lost a horse. Both captured farmers killed before I could move them. |
+| 231–234 | Held, trying to break out west. |
+| 235 | Lost three horses together. |
+| 236–239 | Regrouped. |
+| 240 | Killed wounded chariot and recalled two horses. |
+| 241–255 | Defended four towns. Learned 11, missed 87 because envoy took my reply. Started 27. |
+| 256 | Sent four horses south, bought two units, switched capital to spear. |
+| 257–260 | Lost all four horses and two Ctesiphon spears against Chariot IV. |
+| 261 | Switched remaining towns to spears and fortified horses. |
+| 262–275 | Held each turn. Lost Ctesiphon, Bactra and Ecbatana. Last view was Godin in disorder without defenders. |
+| 276 | Babylon eliminated my last position. Engine defeat, zero capitals. |
+
+20002-raw.orders records the individual turns, including rejected replies. Turn 275 is the final human view, 276 the ending. I relied too much on horsemen with attack 2. A more serious error was delaying 65 and 22, prerequisites for 11 and then 87.
+
+## Attempt 3 — Assyrians, seed 20003
+
+Same stock settings. Open with the research path to 87, use the rivers and new towns for rapid production, then concentrate on one siege at a time.
+
+| Turn | Orders and observations |
+|---:|---|

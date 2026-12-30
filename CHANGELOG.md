@@ -7,6 +7,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **Choose a scenario's difficulty and barbarians**: the box before a scenario begins offers both, with the author's levels chosen beforehand, for playing and for watching; the barbarians' is an addition of ours. The game, its last screen and every recorded game say at which levels it was played. A save of a game at other levels cannot be read by an older ToTEngine; all others are as before.
 - **More than 100 advances.** Scenarios made for ToTPP with up to 253 advances can be played, by you and by the computer players, and their Lua scripts know all of them. An advance that a scenario's rules misspell no longer keeps the computers from playing it.
 - **Send an emissary.** Against the original's AI you can begin a talk yourself from the Foreign Minister (F3): ask for peace, an alliance, tribute or that troops withdraw, end an alliance, give an advance, gold or a unit, exchange knowledge, or pay for a war against another.
 - **A new game without spaceships.** Under the barbarians' activity in New game… you can turn on the original's "Bloodlust (No spaceships allowed)". In scenarios whose authors left the space race out, as The Fall of Rome, the parts of a spaceship are no longer on offer in new games.

@@ -566,3 +566,16 @@ fn the_words_of_a_script_change_the_rules() {
         ("1a".into(), vec!["winter ONE"])
     );
 }
+
+/// The rows of `@COSMIC` of a later part are read as those of the first ([`crate::odd_rules`]).
+#[test]
+fn odd_rules_of_a_later_part_stay_in_their_bounds() {
+    let mut game = game(two(1));
+    let later = rules_with(&[]);
+    let mut odd = (*later).clone();
+    odd.set_cosmic_row(0, 0);
+    let steps = |game: &Game| game.as_this_game_has(&odd).cosmic_row(0);
+    assert_eq!(steps(&game), Some(0));
+    game.world.corrections |= crate::odd_rules::ODD_RULES;
+    assert_eq!(steps(&game), Some(1));
+}

@@ -1,0 +1,7 @@
+[
+ [
+  "a later part has its own rows",
+  "            crate::odd_rules::keep_bounds(&mut rules);\n",
+  ""
+ ]
+]

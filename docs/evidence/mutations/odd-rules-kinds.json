@@ -1,0 +1,27 @@
+[
+ [
+  "the kinds are not known",
+  "            true => UNIT_TYPES..rule_count,",
+  "            true => UNIT_TYPES..UNIT_TYPES,"
+ ],
+ [
+  "one kind too few",
+  "            true => UNIT_TYPES..rule_count,",
+  "            true => UNIT_TYPES..13 + UNIT_TYPES,"
+ ],
+ [
+  "older games know them too",
+  "            false => 0..0,",
+  "            false => UNIT_TYPES..rule_count,"
+ ],
+ [
+  "a byte with a sign",
+  "                    true => crate::odd_rules::whole_moves(moves, parts) as i16,",
+  "                    true => i16::from(moves as u8 as i8),"
+ ],
+ [
+  "older games read none",
+  "                    false => i16::from(moves as u8 as i8),",
+  "                    false => moves as i16,"
+ ]
+]

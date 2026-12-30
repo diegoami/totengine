@@ -11,6 +11,10 @@ use pilot::{send, Pilot};
 use std::collections::BTreeMap;
 use tot_kit::Rules;
 
+/// The correction that keeps the rows of `@COSMIC` in the original's bounds. The fixture's are outside, and these seeds were
+/// found without it.
+const BOUNDS: u64 = 1 << 35;
+
 fn rules() -> Rules {
     tot_kit::parse_rules(&format!(
         "{}\n{}",
@@ -84,7 +88,7 @@ fn open_questions(seed: u32, whole: bool, turns: i16, expected: &[&str]) {
     {
         let mut s = start(seed);
         if whole {
-            s.ask_corrections().unwrap();
+            s.ask_corrections_but(BOUNDS).unwrap();
         }
         let mut pilot = Pilot::new(&rules(), 1, |key, id| match key {
             "EMISSARY" => id % 5 != 0,
@@ -183,7 +187,7 @@ fn an_audience_is_saved_and_replayed() {
     for (seed, turns) in [(13, 120), (164, 150)] {
         let mut s = start(seed);
         assert_eq!(s.audience(2), Err(engine::human::NO_SUCH_TALKS));
-        s.ask_corrections().unwrap();
+        s.ask_corrections_but(BOUNDS).unwrap();
         assert_eq!(s.audience(1), Err("this is the person's own civilization"));
         assert_eq!(s.audience(2), Err(engine::human::NOBODY_HAS_MOVED));
         let mut pilot = Pilot::new(&rules(), 1, |_, id| id % 3 != 0);

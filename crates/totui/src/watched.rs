@@ -165,6 +165,9 @@ impl Watched {
         // Each game draws its own events; many games may be under way at once.
         let mut own = Self::load(&self.root, &self.root.join(&self.files.path))?;
         own.files.totpp_rules = self.files.totpp_rules;
+        if self.files.all_maps {
+            own.play_all_maps()?;
+        }
         own.resources.draw_events(&mut own.files, seed, None);
         session(&own.resources, &own.files, own.viewer, lineup, sheet, seed)
     }

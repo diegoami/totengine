@@ -1,0 +1,72 @@
+[
+ [
+  "the road's most",
+  "        (1, 10),\n        (1, 100),",
+  "        (1, 11),\n        (1, 100),"
+ ],
+ [
+  "the road's least",
+  "        (1, 10),\n        (1, 100),",
+  "        (0, 10),\n        (1, 100),"
+ ],
+ [
+  "citizens eat more",
+  "        (1, 100),\n        (0, 10),\n        (4, 20),",
+  "        (1, 100),\n        (0, 12),\n        (4, 20),"
+ ],
+ [
+  "thirty rows of shields",
+  "        (4, 20),\n        (4, 20),\n        (0, 10),",
+  "        (4, 20),\n        (4, 30),\n        (0, 10),"
+ ],
+ [
+  "content cities",
+  "        (4, 12),",
+  "        (4, 14),"
+ ],
+ [
+  "the riot factor",
+  "        (10, 100),",
+  "        (8, 100),"
+ ],
+ [
+  "the paradigm",
+  "        (3, 10),",
+  "        (3, 20),"
+ ],
+ [
+  "ten units free",
+  "        (0, 8),\n        (1, 20),",
+  "        (0, 10),\n        (1, 20),"
+ ],
+ [
+  "the palace distance",
+  "        (1, 20),",
+  "        (0, 20),"
+ ],
+ [
+  "the thrust",
+  "        (25, 200),",
+  "        (1, 200),"
+ ],
+ [
+  "the score",
+  "    let mut bounds = [(-100, 100); 30];",
+  "    let mut bounds = [(0, 100); 30];"
+ ],
+ [
+  "an odd food box",
+  "        .filter_map(|(at, (row, (least, most)))| {",
+  "        .filter_map(|(at, (row, (least, most)))| {\n            let at = if at == FOOD_ROWS { 99 } else { at };"
+ ],
+ [
+  "no more than a byte",
+  "    if allowance > 255 {",
+  "    if allowance > 999 {"
+ ],
+ [
+  "the most of a byte",
+  "        255 - 255 % parts.max(1)",
+  "        255"
+ ]
+]

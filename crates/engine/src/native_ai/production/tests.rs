@@ -1,5 +1,5 @@
 use crate::campaign::{AiPolicy, Campaign};
-use crate::native_ai::tests::{campaign, config, rules, tally, with_types};
+use crate::native_ai::tests::{campaign, config, rules, rules_text, tally, with_types};
 use crate::player::Order;
 
 /// Only the opt-in caller asks, it waits for the retained city totals, and
@@ -236,6 +236,61 @@ fn types_past_the_originals_are_built_and_counted() {
     assert!(further(99) > 0);
     let counted = |from: usize| (ai.tables.iter()).any(|t| t.types[from..].iter().any(|&n| n > 0));
     assert!(counted(99));
+}
+
+/// ToTPP lets a scenario place units of 189 kinds, of which cities build the first 127 (Warring States), and count a move in
+/// so many parts that an allowance passes 127 (Napoleon I). One such unit or kind kept every city from choosing.
+#[test]
+fn kinds_past_those_that_cities_build_stop_no_choice() {
+    use crate::odd_rules::{useful_corrections, ODD_RULES};
+    let game = campaign(3, 30);
+    let civ = game.game.world.living_civs()[0];
+    let own = |c: &crate::City| c.city_id != 0 && c.owner == u16::from(civ);
+    let asked = |rules: &tot_kit::Rules, kind: Option<u8>, corrections| {
+        let mut w = game.game.world.clone();
+        w.corrections |= corrections;
+        if let Some(kind) = kind {
+            w.units
+                .iter_mut()
+                .find(|u| u.id != 0 && u.owner == civ)
+                .unwrap()
+                .type_id = kind;
+        }
+        let before = w.native_ai.as_ref().unwrap().tally.production_refusals;
+        for city in (0..w.cities.len()).filter(|&city| own(&game.game.world.cities[city])) {
+            w.ask_production(rules, city);
+        }
+        w.native_ai.unwrap().tally.production_refusals - before
+    };
+    let mut many = with_types(150);
+    crate::odd_rules::keep_bounds(&mut many);
+    assert_eq!(useful_corrections(&many), ODD_RULES);
+    assert_eq!(asked(&many, None, 0), 0);
+    assert_eq!(asked(&many, Some(140), 0), 1);
+    assert_eq!(asked(&many, Some(140), ODD_RULES), 0);
+    // A kind of no row at all is still refused.
+    assert_eq!(asked(&many, Some(170), ODD_RULES), 1);
+
+    let text = rules_text();
+    let row = "@UNITS\n";
+    let line = "Quick, nil, 0, 24., 0, 3a, 3d, 1h, 1f, 1, 0, 1, nil, 000000000000000\n";
+    let mut quick = tot_kit::parse_rules(&text.replacen(row, &format!("{row}{line}"), 1));
+    crate::odd_rules::keep_bounds(&mut quick);
+    assert_eq!(useful_corrections(&quick), 0);
+    quick.set_cosmic_row(0, 10);
+    assert_eq!(useful_corrections(&quick), ODD_RULES);
+    let faster = text.replacen(row, &format!("{row}{line}").replace("24.", "40."), 1);
+    let mut fast = tot_kit::parse_rules(&faster);
+    fast.set_cosmic_row(0, 10);
+    assert_eq!(asked(&quick, None, 0), 1);
+    assert_eq!(asked(&quick, None, ODD_RULES), 0);
+    // And on the board: no more than a byte holds, 25 moves of 10 parts.
+    let mut w = game.game.world.clone();
+    let mut left = |bit| {
+        w.corrections = crate::movement::ROAD_STEPS | bit;
+        w.movement_allowance(&fast, 0, civ, 0)
+    };
+    assert_eq!((left(0), left(ODD_RULES)), (400, 250));
 }
 
 /// Once the Apollo Program stood and a civ knew what a ship's part takes, or somebody built one, no computer city chose

@@ -1,5 +1,5 @@
 //! What becomes of a scenario file here, in one line of JSON: its version, maps, limit and civs, what the
-//! preflight says is missing, why the original's AI refuses it, and with a bot how far a game with nobody in any
+//! preflight says is missing (on all its maps, as the clients open it), why the original's AI refuses it, and with a bot how far a game with nobody in any
 //! seat comes in the time given.
 //!
 //! cargo run --release -p totui --example scenario_survey -- SCENARIO [BOT SECONDS [SEED]]
@@ -91,15 +91,20 @@ fn play(files: &Watched, bot: &str, limit: Duration, seed: u64) -> Result<String
             break "time";
         }
     };
+    let kinds = s.unported_kinds();
+    let kinds: Vec<_> = (kinds.iter())
+        .map(|(what, detail, times)| format!("{what} {detail:#x}: {times}"))
+        .collect();
     let slow = slowest.2.map_or("null".into(), |c: u8| c.to_string());
     Ok(format!(
-        "\"bot\":{},\"end\":{},\"first\":{first},\"reached\":{turn},\"orders\":{orders},\"seconds\":{:.1},\"slowest\":{:.1},\"slowest_turn\":{},\"slowest_civ\":{slow},\"unported\":{}",
+        "\"bot\":{},\"end\":{},\"first\":{first},\"reached\":{turn},\"orders\":{orders},\"seconds\":{:.1},\"slowest\":{:.1},\"slowest_turn\":{},\"slowest_civ\":{slow},\"unported\":{},\"unported_kinds\":{}",
         quoted(bot),
         quoted(end),
         began.elapsed().as_secs_f64(),
         slowest.0,
         slowest.1,
-        s.unported_reads()
+        s.unported_reads(),
+        list(&kinds)
     ))
 }
 
@@ -108,7 +113,12 @@ fn main() {
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let path = args.first().copied().unwrap_or_default();
     let seconds = |t: &str| t.parse().map(Duration::from_secs).map_err(|_| "SECONDS");
-    let line = from_words(path, None).and_then(|(files, _)| match args[..] {
+    let opened = from_words(path, None).and_then(|(mut files, _)| {
+        // As the clients do.
+        files.play_all_maps()?;
+        Ok(files)
+    });
+    let line = opened.and_then(|files| match args[..] {
         [_] => describe(&files),
         [_, bot, time] => play(&files, bot, seconds(time)?, 1),
         [_, bot, time, seed] => play(

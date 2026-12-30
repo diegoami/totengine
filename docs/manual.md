@@ -754,7 +754,12 @@ during a game — lists the `.scn` and `.sav` files in your installation
 and opens a box before anything starts. First stands what the scenario is called and what its author tells
 about it, as in the original: the words come from the text file beside the scenario. **… more** shows the rest of a
 long text. The author's title picture stands beside them, if there is one; **Larger** shows it large. What you must know before you begin stands in orange below it. Choose your side at **You play**, then
-**Begin** (Enter). **Options** has the author's levels, the maps, ToTPP's rules and the opponents, as far as the
+**Begin** (Enter). **Difficulty** and **Barbarians** stand beside your side
+with the levels the author made the scenario for; a click, or Tab and Enter, takes the next one, for playing and for
+watching. The original asks the difficulty too. It never asks the barbarians' level in a scenario: that choice is an
+addition of ToTEngine's. A saved game goes on at its own levels and has no such choice. **Game > About This Scenario** and
+the last screen say at which levels a game is played, and which were its author's. Some authors also made files of their own for harder or easier games: these are **Its
+author's level** among the options, and either choice leaves the other as it is. **Options** has the author's levels, the maps, ToTPP's rules and the opponents, as far as the
 scenario has such choices; **What is different here** says what is not as in the original. During the game
 **Game > About This Scenario** shows the author's words again.
 
@@ -968,7 +973,7 @@ ours before it. Each turn it sells buildings that do not earn their keep and sen
 it lost; then the original's AI has the turn. It sees what its civilization sees and pays what a city asks. In 60 games
 that it had not been tuned on it won 54, the original's AI in the same seat 11. It is for watching only, and it is not
 the original's AI. **◊ All characters** chooses it in one click.
-On the command line it is `--bots=original-units-1,1=character-1`.
+On the command line it is `--bots=original-units-1,1=character-1`. Step-by-step instructions to start the Fall of Rome and win it in the browser or desktop client are in [the Fall of Rome guide](play/rome/how-to-start-and-win.md).
 
 The Falklands War has one too, for the British: before the original's AI has the turn, their aircraft strike the towns
 where they can beat who holds them, fly home to a carrier or a city of theirs, and a helicopter takes a town that is empty. In 60

@@ -294,7 +294,14 @@ impl HumanSession {
         seed: u64,
         unwanted: u64,
     ) -> Result<Self, String> {
-        Self::watch_scenario_on(input, viewer, lineup.into(), sheet, seed, (unwanted, true))
+        Self::watch_scenario_on(
+            input,
+            viewer,
+            lineup.into(),
+            sheet,
+            seed,
+            (unwanted, true.into()),
+        )
     }
 
     /// The same with this sheet of characters for the seats of `character-1`, not our own one for the
@@ -306,7 +313,7 @@ impl HumanSession {
         sheet: Option<Sheet>,
         seed: u64,
     ) -> Result<Self, String> {
-        Self::watch_scenario_on(input, viewer, lineup.into(), sheet, seed, (0, false))
+        Self::watch_scenario_on(input, viewer, lineup.into(), sheet, seed, (0, false.into()))
     }
 
     /// The same without the corrections in `unwanted` ([`HumanSession::ask_corrections_but`]).
@@ -318,7 +325,19 @@ impl HumanSession {
         seed: u64,
         unwanted: u64,
     ) -> Result<Self, String> {
-        Self::watch_scenario_on(input, viewer, lineup.into(), sheet, seed, (unwanted, false))
+        Self::watch_scenario_begun(input, viewer, lineup, sheet, seed, (unwanted, false.into()))
+    }
+
+    /// The same with what is chosen before a scenario begins ([`super::ScenarioStart`]).
+    pub fn watch_scenario_begun(
+        input: ScenarioInput<'_>,
+        viewer: u8,
+        lineup: impl Into<LineUp>,
+        sheet: Option<Sheet>,
+        seed: u64,
+        (unwanted, start): (u64, super::ScenarioStart),
+    ) -> Result<Self, String> {
+        Self::watch_scenario_on(input, viewer, lineup.into(), sheet, seed, (unwanted, start))
     }
 
     fn watch_scenario_on(
@@ -327,9 +346,10 @@ impl HumanSession {
         lineup: LineUp,
         sheet: Option<Sheet>,
         seed: u64,
-        (unwanted, all_maps): (u64, bool),
+        (unwanted, mut start): (u64, super::ScenarioStart),
     ) -> Result<Self, String> {
         let saved = tot_kit::parse_sav(input.snapshot).map_err(|e| e.to_string())?;
+        start = start.for_file(&saved)?;
         let scenario = scenario_key(&saved);
         if sheet.is_some_and(|s| s.scenario != scenario) {
             return Err(format!(
@@ -349,7 +369,9 @@ impl HumanSession {
             len: input.snapshot.len(),
             fingerprint: crate::player::fnv64(input.snapshot),
             seed,
-            all_maps,
+            all_maps: start.all_maps,
+            difficulty: start.difficulty,
+            barbarians: start.barbarians,
         });
         let (mut game, resumed) = Game::scenario_human_on(
             input.path,
@@ -360,7 +382,7 @@ impl HumanSession {
             viewer,
             true,
             mode,
-            all_maps,
+            start,
         )?;
         // Every seat's plans are taken over, so nobody may be a person by now.
         game.world.human_mask = 0;
@@ -569,6 +591,13 @@ impl HumanSession {
         ai.map_or(0, |ai| {
             ai.tally.missing + ai.tally.off_the_map + ai.tally.production_refusals
         })
+    }
+
+    /// What [`Self::unported_reads`] counts: names of the port's own, a detail and how often.
+    pub fn unported_kinds(&self) -> Vec<(&'static str, u32, u64)> {
+        let ai = self.game.world.native_ai.as_ref();
+        let gaps = ai.map_or([("", 0, 0); 8], |ai| ai.tally.gaps);
+        gaps.into_iter().filter(|g| g.2 > 0).collect()
     }
 
     /// The whole board of a game nobody plays, for tools that count what the bots do.

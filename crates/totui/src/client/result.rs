@@ -197,6 +197,7 @@ impl Client {
             title: "The end of the scenario",
             words,
             lines: below,
+            foot: self.played_at(),
             keep: None,
         }));
         self.status = self.game_over_line().into();
@@ -297,6 +298,7 @@ impl Client {
             title: "Scenario complete",
             words: Vec::new(),
             lines,
+            foot: self.played_at(),
             // "Stop here" is the box's No.
             keep: goes_on.then(|| ("Stop here [Esc]".into(), "Play on [Enter]".into())),
         }));
@@ -547,6 +549,8 @@ mod tests {
                 panic!("no result");
             };
             assert!(screen.lines.len() <= 21, "{} lines", screen.lines.len());
+            let foot = screen.foot.unwrap();
+            assert!(foot.ends_with(", as its author made it."), "{foot}");
             let text: Vec<&str> = screen.lines.iter().map(|l| l.1.as_str()).collect();
             let text = text.join("\n");
             // The others in short; the one followed has the window's own lines.

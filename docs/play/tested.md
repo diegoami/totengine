@@ -1,6 +1,6 @@
 # Scenarios tested here
 
-Each scenario was asked with `tools/scenario_survey.py`, both computer players (`original-units-1` and `builtin-1`), 60 seconds each, on 2026-12-29 with ToTEngine commit `4faedf20`. Names and numbers only; no scenario file, picture or text is kept here.
+Each row records a run of `tools/scenario_survey.py` with both computer players (`original-units-1` and `builtin-1`) on the listed date and engine commit. The 2026-12-29 survey allowed 60 seconds per bot. The 2026-12-30 retests allowed 120 seconds per bot and also covered 15 turns by hand and the browser start. Names and numbers only.
 
 | Scenario | Age | Date | Engine | Opens | Original's AI | Own AI | Missing |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ Each scenario was asked with `tools/scenario_survey.py`, both computer players (
 | The Fall of Rome (West Romans) | Ancient | 2026-12-29 | `4faedf20` | yes | yes — to its end, turn 111 (59 s) | yes — to its end, turn 111 (20 s) | - |
 | Warring States | Ancient | 2026-12-29 | `4faedf20` | yes | only turn 15 (61 s) | only turn 24 (60 s) | Lua |
 | American War of Independence | Age of Discovery | 2026-12-29 | `4faedf20` | yes | yes — to its end, turn 91 (55 s) | only turn 80 (60 s) | Lua |
-| Colonialism | Age of Discovery | 2026-12-29 | `4faedf20` | yes | no — unresolved research scoring reference: X68 | no — unresolved research scoring reference: X68 | - |
+| Colonialism | Age of Discovery | 2026-12-30 | `230301fd` | yes | yes — to its end, turn 274 (99.8 s) | only turn 251 (120 s) | - |
 | Conquista | Age of Discovery | 2026-12-29 | `4faedf20` | yes | only turn 249 (60 s) | only turn 242 (60 s) | - |
 | Frederick the Great | Age of Discovery | 2026-12-29 | `4faedf20` | yes | only turn 49 (60 s) | only turn 38 (60 s) | - |
 | Napoléon I | Age of Discovery | 2026-12-29 | `4faedf20` | yes | yes — ended by its own event, turn 25 (37 s) | only turn 14 (60 s) | Lua |
@@ -48,7 +48,7 @@ Each scenario was asked with `tools/scenario_survey.py`, both computer players (
 | Carolus | Renaissance to 18th century | 2026-12-29 | `4faedf20` | yes | only turn 73 (60 s) | only turn 99 (60 s) | - |
 | Casus Belli | Renaissance to 18th century | 2026-12-29 | `4faedf20` | yes | only turn 92 (60 s) | only turn 93 (60 s) | - |
 | Sengoku Jidai | Renaissance to 18th century | 2026-12-29 | `4faedf20` | yes | yes — to its end, turn 120 (38 s) | yes — to its end, turn 120 (58 s) | - |
-| Sobieski | Renaissance to 18th century | 2026-12-29 | `4faedf20` | no — resource exceeds 16 MiB | - | - | resource exceeds 16 MiB |
+| Sobieski | Renaissance to 18th century | 2026-12-30 | `230301fd` | yes | yes — ended by its own event, turn 37 (3.5 s) | yes — to its end, turn 174 (64.1 s) | - |
 | Struggle for Empire | Renaissance to 18th century | 2026-12-30 | `fbab9f1d` | yes | yes — to its end, turn 99 (22 s) | yes — to its end, turn 99 (18 s) | - |
 | Thirty Years War | Renaissance to 18th century | 2026-12-29 | `4faedf20` | yes | only turn 98 (60 s) | only turn 101 (60 s) | - |
 | Bonaparte II | Napoleonic | 2026-12-29 | `4faedf20` | yes | only turn 41 (60 s) | only turn 59 (60 s) | - |

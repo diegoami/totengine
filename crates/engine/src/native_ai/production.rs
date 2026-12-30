@@ -312,6 +312,7 @@ impl WorldState {
             Err(reason) => {
                 ai.tally.production_refusals += 1;
                 ai.tally.last_production_refusal = Some(reason);
+                ai.tally.note_gap(reason, 0);
             }
         }
         self.native_ai = Some(ai);

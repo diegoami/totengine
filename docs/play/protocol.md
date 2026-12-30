@@ -9,11 +9,16 @@ Nothing goes out that the seat does not see in a client.
 What differs:
 
 - `hello.scenario` has the civs, the last turn, the objective cities with their points and the thresholds.
+- `hello.difficulty` (0 Chieftain, 1 Warlord, 2 Prince, 3 King, 4 Emperor, 5 Deity) and `hello.barbarian_level` (0 Villages Only,
+  1 Roving Bands, 2 Restless Tribes, 3 Raging Hordes) are the levels the game is played at; `difficulty_of_file` and
+  `barbarian_level_of_file` are the scenario's own.
 - a unit also has `hp_most`, `fuel` and `name`; a foreign unit in sight has `index` and `hp`.
 - a city of `seen_cities` has `walled`, as the map's picture shows it.
 - a city of ours also has `price`, `required`, `turns` and `support`; the items of `building` are named.
 - `sure: true` on `move`, `paradrop` or `pillage` is the yes to a treaty question. Without it the order is refused.
 - `question` for `ransom`, `rates`, `emissary` and `talks` are this engine's own; `messages` are the news before it.
+- an answer that the game does not take is told as `error`, and the same `question` comes again. It is no part of a record. `hand.py`
+  then gives the proposed answer and says REFUSED; a program's seat stops with the reason (`Seat.on_refused`).
 - `key` (`key`: a letter or digit, or `code`: ToTPP's number; `unit`: the one in hand, if any) presses a key that the
   scenario's scripts listen to, and `pick` (`unit`) takes a unit in hand. The result has `active`, the unit in hand after it:
   a unit without movement left is in nobody's hand, and both refuse it. In Napoléon `k` with a gun makes its shells, which are then the active unit. A box of the script is the question `script`.
@@ -28,11 +33,17 @@ What differs:
 
 `tools/player/seat.py` is the other end: a class `Seat` for player programs and `replay`,
 which gives the orders of a finished game again and must end on the same board. Files `*.orders` hold a scenario's
-path, seat, seed and orders, and the checksum of the board it ended on (`board`) and
-the commit of the engine's build (`commit`), both not in older files; that is how a win
+path, seat, seed, difficulty/barbarian levels and orders, and the checksum of the board it ended on (`board`) and
+the commit of the engine's build (`commit`), not in older files; that is how a win
 is shown again: as a result by `replay`, and on the map by both clients with `--replay=FILE`. The orders stand in their
 order, and an answer stands before the order that brought the question. `crates/totui/src/seat.rs` reads them for all.
 `hand.py` is a prompt for a person.
+
+Other levels than the file's: `seat SCENARIO CIV SEED POLICY difficulty=2 barbarians=0`,
+`Seat(..., difficulty=2, barbarians=0)`, `hand.py serve SOCKET SCENARIO CIV SEED [POLICY] difficulty=2 barbarians=0`,
+`judge.py MODULE SEEDS --difficulty 2 --barbarians 0`. Every record names both levels (`difficulty`, `barbarian_level`), also when
+they are the file's own, and `replay` and both clients play it at those. A record without them is an older one and means the
+file's own.
 
     cargo build --release -p totui --example seat
     python3 tools/player/hand.py serve /tmp/a.sock Scenario/Falklands/falkland.scn 6 1 &

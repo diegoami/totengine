@@ -1,6 +1,6 @@
 # Handover: playing scenarios to win
 
-Written on 2026-12-28 by the session that played the scenarios, for somebody who knows nothing of it. The task was: take one seat of a scenario, win it by hand as an honest person would, then write a program that repeats the
+Written on 2026-12-28 by the session that played the scenarios, for somebody who knows nothing of it. The catalogue of all specialized players and programs (scenario/seat, judged fresh seeds, controls, baseline and status) is [SPECIALISTS.md](https://github.com/diegoami/totengine-lab/blob/main/SPECIALISTS.md). The task was: take one seat of a scenario, win it by hand as an honest person would, then write a program that repeats the
 win, then prove it on games nobody has looked at. This is separate from the computer players of the engine: a program here sits in a person's seat and sees only what the seat sees.
 
 ## 1. Where things stand
@@ -87,7 +87,7 @@ The other two arms cost a quarter of that at most. Replaying Napoléon's 51 turn
 | --- | --- |
 | Falklands | 1 to 21, 1001 to 1024, 7001 to 7024, 8001 to 8024, 10001 to 10024 |
 | Hannibal, both programs | 31 to 65, 3101 to 3124, 3201 to 3212, 3401 to 3424, 3501 to 3524, 3601 to 3624, 3701 to 3724, 9401 to 9404 |
-| Rome | 1 to 16, 77, 2001 to 2024, 4001 to 4024, 5001 to 5024, 9001 to 9012, 9101 to 9112 |
+| Rome | 1 to 16, 77, 2001 to 2024, 4001 to 4024, 5001 to 5024, 9001 to 9012, 9101 to 9112, 20001 to 20024 (retired after partial run) |
 | American Revolution | 41 to 88 |
 | Alexander | 1 to 3, 11 to 14, 21 |
 | Napoléon | 1, 2 |

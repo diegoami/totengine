@@ -481,6 +481,14 @@ impl Rules {
             .and_then(|f| f.trim().parse().ok())
     }
 
+    /// Another value for a row of `@COSMIC`, which the readers take from then on. The file's own lines stay.
+    pub fn set_cosmic_row(&mut self, idx: usize, value: i64) {
+        let row = (self.sections.get_mut("COSMIC")).and_then(|s| s.rows.get_mut(idx));
+        if let Some(field) = row.and_then(|r| r.first_mut()) {
+            *field = value.to_string();
+        }
+    }
+
     fn unit_num_strip(&self, id: usize, field: usize, suffixes: &[char]) -> Option<u32> {
         self.section("UNITS")
             .and_then(|s| s.rows.get(id))

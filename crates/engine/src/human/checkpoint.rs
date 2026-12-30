@@ -210,7 +210,7 @@ impl HumanSession {
                         resources,
                         ScenarioInitializer::recipe_from_descriptor(initializer)?,
                         initializer.contains(" mode fresh-turn "),
-                        o.all_maps,
+                        o.start(),
                     )?
                 } else {
                     Self::scenario_with_knowledge(
@@ -226,7 +226,7 @@ impl HumanSession {
                         None,
                         crate::human::ScenarioKnowledgeRecipe::EngineSightV1,
                         None,
-                        o.all_maps,
+                        o.start(),
                     )?
                 }
             }

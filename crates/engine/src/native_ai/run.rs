@@ -486,7 +486,10 @@ impl WorldState {
             }
             Verdict::Missing(off) => {
                 self.units[unit].moves_left = 0;
-                self.tally(|t| (t.missing, t.last_missing) = (t.missing + 1, off));
+                self.tally(|t| {
+                    (t.missing, t.last_missing) = (t.missing + 1, off);
+                    t.note_gap("unwritten local", off);
+                });
                 0
             }
             Verdict::Cross(crossing) => {
@@ -501,7 +504,10 @@ impl WorldState {
             }
             Verdict::Ship | Verdict::Pillage => {
                 self.units[unit].moves_left = 0;
-                self.tally(|t| t.off_the_map += 1);
+                self.tally(|t| {
+                    t.off_the_map += 1;
+                    t.note_gap("section of another kind", 0);
+                });
                 0
             }
             Verdict::Settle(_) => unreachable!("settler effects finish before writing the record"),
@@ -666,7 +672,8 @@ impl Thought<'_> {
                 Exit::FoundCity => Verdict::Settle(SettlerEffect::FoundCity),
                 Exit::DisbandEnvoy => Verdict::DisbandEnvoy,
                 Exit::Composed(entry) => match self.compose(w, rules, entry) {
-                    Verdict::Ship if self.f(0x144) == 2 => {
+                    // `0x5125af`: all but ships go on at `0x515af3`.
+                    Verdict::Ship if self.f(0x144) == 2 || w.knows_odd_rules() => {
                         exit = self.sea_then_rest(w, rules);
                         continue;
                     }

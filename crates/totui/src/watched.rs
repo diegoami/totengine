@@ -64,10 +64,8 @@ pub(crate) fn session(
         events: files.event_engine(),
     };
     let but = files.unwanted();
-    if files.all_maps {
-        return HumanSession::watch_on_all_maps(input, viewer, lineup, sheet, seed, but);
-    }
-    HumanSession::watch_scenario_but(input, viewer, lineup, sheet, seed, but)
+    let start = (but, files.start());
+    HumanSession::watch_scenario_begun(input, viewer, lineup, sheet, seed, start)
 }
 
 /// A scenario of an installation, ready to be watched many times.
@@ -165,6 +163,11 @@ impl Watched {
         // Each game draws its own events; many games may be under way at once.
         let mut own = Self::load(&self.root, &self.root.join(&self.files.path))?;
         own.files.totpp_rules = self.files.totpp_rules;
+        (own.files.difficulty, own.files.barbarians) =
+            (self.files.difficulty, self.files.barbarians);
+        if self.files.all_maps {
+            own.play_all_maps()?;
+        }
         own.resources.draw_events(&mut own.files, seed, None);
         session(&own.resources, &own.files, own.viewer, lineup, sheet, seed)
     }

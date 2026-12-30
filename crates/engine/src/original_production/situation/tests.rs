@@ -124,6 +124,7 @@ fn replay(line: &str) {
         cities: &cities,
         units: &units,
         unit_types: &unit_types,
+        more_types: &[],
         wonders: &wonders,
         plan_notes: &plan_notes,
         advance_knowers: &advance_knowers,
@@ -293,6 +294,7 @@ fn native_situation_rejects_contexts_outside_the_slice() {
         cities: &[],
         units: &[],
         unit_types: &types,
+        more_types: &[],
         wonders: &[Wonder {
             active_city: None,
             works_for_owner: false,

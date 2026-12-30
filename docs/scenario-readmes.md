@@ -15,7 +15,7 @@ The ReadMes and title texts of the scenarios in the owner's collection, read as 
 | Copy events, rules or pictures by a batch file, before the game or during it | **done** for every program that was found ([file sets](totpp.md)) |
 | Install patches 1.1 or ToTPP, remove sprites, copy sounds, menus or DLLs | **not needed** |
 | Keep house rules (no new cities, no stacks of aircraft with ships, no bribing …) | **shown**: they stand in the ReadMe and are the player's to keep |
-| Choose a difficulty | **shown**: a scenario begins at the level of its file; the box offers another only where the author made files for it |
+| Choose a difficulty | **done**: the first page of the box has the six levels, the author's chosen beforehand, as the original asks when a scenario is opened. Where the author made files for levels, those are a second choice among the options. **Not done**: the original also asks for the leader's sex and name |
 | Watch a film | **not done**: a message names it |
 | Play with two persons at one computer or by mail | **not done** |
 

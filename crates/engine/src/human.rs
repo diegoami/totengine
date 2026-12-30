@@ -708,7 +708,7 @@ impl Origin {
                     s.len,
                     s.fingerprint,
                     s.seed
-                ) + if s.all_maps { " all-maps" } else { "" }
+                ) + &s.start().words()
             }
         }
     }
@@ -724,9 +724,96 @@ pub struct ScenarioOrigin {
     pub seed: u64,
     /// The game is played on all maps of the file ([`crate::several_maps`]); the word `all-maps` ends its setup.
     pub all_maps: bool,
+    /// The level chosen instead of the file's ([`ScenarioStart::difficulty`]); its setup has `difficulty=N` then.
+    pub difficulty: Option<u8>,
+    /// The same of the barbarians ([`ScenarioStart::barbarians`]): `barbarians=N`.
+    pub barbarians: Option<u8>,
+}
+
+/// What a person chooses of a scenario before anything of it is computed. Each choice is a word at the end of the setup
+/// line, and one that is not made leaves no trace there.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ScenarioStart {
+    /// See [`ScenarioOrigin::all_maps`].
+    pub all_maps: bool,
+    /// 0 Chieftain to 5 Deity, as the original asks for it when a scenario is opened (`0x4186d4..0x41876f`, with the
+    /// file's level chosen beforehand); `None` is the file's.
+    pub difficulty: Option<u8>,
+    /// 0 villages only to 3 raging hordes; `None` is the file's. The original asks it for a new world alone (`0x415d71`)
+    /// and leaves a scenario at its file's: this choice is ours, by the owner's wish.
+    pub barbarians: Option<u8>,
+}
+
+impl From<bool> for ScenarioStart {
+    fn from(all_maps: bool) -> Self {
+        Self {
+            all_maps,
+            ..Self::default()
+        }
+    }
+}
+
+/// A setting as a word of the setup line, `name=N`: as it is written, and no other way.
+fn setting(word: &str, name: &str, most: u8) -> Option<u8> {
+    let digit = word.strip_prefix(name)?.strip_prefix('=')?;
+    let level = digit.parse().ok()?;
+    (digit.len() == 1 && level <= most).then_some(level)
+}
+
+impl ScenarioStart {
+    /// The choices at the end of a setup line.
+    pub(crate) fn words(self) -> String {
+        let maps = if self.all_maps { " all-maps" } else { "" };
+        let word = |name: &str, level: Option<u8>| {
+            level.map_or_else(String::new, |n| format!(" {name}={n}"))
+        };
+        let level = word("difficulty", self.difficulty);
+        format!("{maps}{level}{}", word("barbarians", self.barbarians))
+    }
+
+    /// The same without what the file says itself. Only a scenario's own file can be begun otherwise.
+    pub(crate) fn for_file(self, sav: &tot_kit::SaveFile) -> Result<Self, String> {
+        let start = Self {
+            difficulty: self.difficulty.filter(|&d| d != sav.difficulty),
+            barbarians: self.barbarians.filter(|&b| b != sav.barbarian_level),
+            ..self
+        };
+        if start.difficulty.is_some_and(|d| d > 5) {
+            return Err("a difficulty is a number from 0 to 5".into());
+        }
+        if start.barbarians.is_some_and(|b| b > 3) {
+            return Err("the barbarians' level is a number from 0 to 3".into());
+        }
+        let other = start.difficulty.is_some() || start.barbarians.is_some();
+        if other && !crate::scenario::is_scenario_file(sav) {
+            return Err(
+                "only a scenario's own file can be begun at another difficulty or with other barbarians"
+                    .into(),
+            );
+        }
+        Ok(start)
+    }
+
+    /// Puts what is chosen into a world that has just been read, before anything goes by it.
+    pub(crate) fn set_in(self, world: &mut crate::WorldState) {
+        if let Some(level) = self.difficulty {
+            world.difficulty = level;
+        }
+        if let Some(level) = self.barbarians {
+            world.seed_word = world.seed_word & 0xff00 | u16::from(level);
+        }
+    }
 }
 
 impl ScenarioOrigin {
+    fn start(&self) -> ScenarioStart {
+        ScenarioStart {
+            all_maps: self.all_maps,
+            difficulty: self.difficulty,
+            barbarians: self.barbarians,
+        }
+    }
+
     /// Parses a checkpoint `setup` value written for a scenario session.
     pub fn parse(setup: &str) -> Option<Self> {
         let mut f = setup.strip_prefix("scenario ")?.split(' ');
@@ -734,17 +821,27 @@ impl ScenarioOrigin {
         let len = f.next()?.parse().ok()?;
         let fingerprint = u64::from_str_radix(f.next()?, 16).ok()?;
         let seed = f.next()?.parse().ok()?;
-        let all_maps = match f.next() {
-            None => false,
-            Some("all-maps") => true,
-            Some(_) => return None,
-        };
-        f.next().is_none().then_some(Self {
+        let mut word = f.next();
+        let all_maps = word == Some("all-maps");
+        if all_maps {
+            word = f.next();
+        }
+        let difficulty = word.and_then(|w| setting(w, "difficulty", 5));
+        if difficulty.is_some() {
+            word = f.next();
+        }
+        let barbarians = word.and_then(|w| setting(w, "barbarians", 3));
+        if barbarians.is_some() {
+            word = f.next();
+        }
+        word.is_none().then_some(Self {
             path,
             len,
             fingerprint,
             seed,
             all_maps,
+            difficulty,
+            barbarians,
         })
     }
 }
@@ -859,8 +956,13 @@ impl HumanSession {
         projection: Option<crate::saved_knowledge::SavedMapKnowledge>,
         recipe: ScenarioKnowledgeRecipe,
         mode: Option<ScenarioStartMode>,
-        all_maps: bool,
+        start: impl Into<ScenarioStart>,
     ) -> Result<Self, String> {
+        let mut start = start.into();
+        if start.difficulty.is_some() || start.barbarians.is_some() {
+            let saved = tot_kit::parse_sav(input.snapshot).map_err(|e| e.to_string())?;
+            start = start.for_file(&saved)?;
+        }
         let ScenarioInput {
             path,
             snapshot: save,
@@ -890,7 +992,7 @@ impl HumanSession {
             human,
             projection.is_none(),
             mode,
-            all_maps,
+            start,
         )?;
         if policy == crate::campaign::AiPolicy::OriginalUnits1 {
             game.take_over_plans(save, resumed)?;
@@ -906,7 +1008,9 @@ impl HumanSession {
             len: save.len(),
             fingerprint: crate::player::fnv64(save),
             seed,
-            all_maps,
+            all_maps: start.all_maps,
+            difficulty: start.difficulty,
+            barbarians: start.barbarians,
         });
         let initial = match projection {
             Some(p) => InitialKnowledge::Saved(p, recipe),
@@ -946,23 +1050,8 @@ impl HumanSession {
         seed: u64,
         dependencies: &str,
     ) -> Result<Self, String> {
-        if input.snapshot.len() > 16 * 1024 * 1024 {
-            return Err("scenario snapshot exceeds 16 MiB".into());
-        }
-        let saved = tot_kit::parse_sav(input.snapshot).map_err(|e| e.to_string())?;
-        let recipe = if crate::scenario::saved_view_blocker(
-            &saved,
-            &input.rules,
-            input.events.as_ref().map(|e| &e.file),
-            human,
-        )
-        .is_none()
-        {
-            ScenarioKnowledgeRecipe::SavedInitialThenEngineV1
-        } else {
-            ScenarioKnowledgeRecipe::EngineSightV1
-        };
-        Self::scenario_initialized_recipe(input, human, policy, seed, dependencies, recipe)
+        let start = ScenarioStart::default();
+        Self::scenario_begun(input, human, policy, seed, dependencies, start)
     }
 
     /// [`Self::scenario_initialized_current`] on all maps of the file ([`crate::several_maps`]); it knows what the engine
@@ -974,7 +1063,31 @@ impl HumanSession {
         seed: u64,
         dependencies: &str,
     ) -> Result<Self, String> {
-        let recipe = ScenarioKnowledgeRecipe::EngineSightV1;
+        Self::scenario_begun(input, human, policy, seed, dependencies, true.into())
+    }
+
+    /// Either of them, with what the person has chosen before it begins.
+    pub fn scenario_begun(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+        start: ScenarioStart,
+    ) -> Result<Self, String> {
+        if input.snapshot.len() > 16 * 1024 * 1024 {
+            return Err("scenario snapshot exceeds 16 MiB".into());
+        }
+        let blocked = || -> Result<bool, String> {
+            let saved = tot_kit::parse_sav(input.snapshot).map_err(|e| e.to_string())?;
+            let events = input.events.as_ref().map(|e| &e.file);
+            Ok(crate::scenario::saved_view_blocker(&saved, &input.rules, events, human).is_some())
+        };
+        let recipe = if start.all_maps || blocked()? {
+            ScenarioKnowledgeRecipe::EngineSightV1
+        } else {
+            ScenarioKnowledgeRecipe::SavedInitialThenEngineV1
+        };
         Self::scenario_initialized_as(
             input,
             human,
@@ -983,7 +1096,7 @@ impl HumanSession {
             dependencies,
             recipe,
             false,
-            true,
+            start,
         )
     }
 
@@ -1710,9 +1823,10 @@ impl HumanSession {
         dependencies: &str,
         recipe: ScenarioKnowledgeRecipe,
         fresh: bool,
-        all_maps: bool,
+        start: impl Into<ScenarioStart>,
     ) -> Result<Self, String> {
-        if all_maps && recipe != ScenarioKnowledgeRecipe::EngineSightV1 {
+        let start = start.into();
+        if start.all_maps && recipe != ScenarioKnowledgeRecipe::EngineSightV1 {
             return Err("a saved view knows the first map alone".into());
         }
         if !dependencies.starts_with("totengine-scenario-dependencies 1\n")
@@ -1803,7 +1917,7 @@ impl HumanSession {
             projection,
             base_recipe,
             Some(mode),
-            all_maps,
+            start,
         )?;
         if matches!(
             base_recipe,
@@ -1876,6 +1990,8 @@ impl HumanSession {
             fingerprint: 0,
             seed: 7,
             all_maps: false,
+            difficulty: None,
+            barbarians: None,
         });
         let initial = InitialKnowledge::Engine { resumed: false };
         let policy = crate::campaign::AiPolicy::OriginalUnits1;
@@ -2013,6 +2129,16 @@ impl HumanSession {
         }
         session.require_choices();
         Ok(session)
+    }
+
+    /// The level the game is played at, 0 Chieftain to 5 Deity.
+    pub fn difficulty(&self) -> u8 {
+        self.game.world.difficulty
+    }
+
+    /// The barbarians' level: 0 villages only to 3 raging hordes.
+    pub fn barbarian_level(&self) -> u8 {
+        self.game.world.seed_word as u8
     }
 
     /// The policy of the computer civs.
@@ -4686,6 +4812,8 @@ use seen::Sights;
 
 #[cfg(test)]
 mod advance_tests;
+#[cfg(test)]
+mod difficulty_tests;
 mod dispatch;
 #[cfg(test)]
 mod ship_tests;

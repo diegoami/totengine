@@ -2494,10 +2494,14 @@ impl Game {
         human: u8,
         refresh_sight: bool,
         mode: crate::human::ScenarioStartMode,
-        all_maps: bool,
+        start: impl Into<crate::human::ScenarioStart>,
     ) -> Result<(Game, bool), String> {
+        let start = start.into();
         let sav = tot_kit::parse_sav(save).map_err(|e| e.to_string())?;
         let mut world = crate::boot(&sav, seed);
+        let start = start.for_file(&sav)?;
+        start.set_in(&mut world);
+        let all_maps = start.all_maps;
         if all_maps {
             if !world.lives_elsewhere() {
                 return Err("nobody lives on another map of this scenario".into());
@@ -2554,7 +2558,7 @@ impl Game {
             crate::scenario::hex(path.as_bytes()),
             save.len(),
             fnv64(save),
-            if all_maps { " all-maps" } else { "" },
+            start.words(),
             canonical_rules.len(),
             fnv64(canonical_rules.as_bytes()),
             world.checksum()
@@ -2768,6 +2772,7 @@ impl Game {
                 )
                 | crate::totpp::useful_corrections(rules)
                 | crate::research::useful_corrections(rules)
+                | crate::odd_rules::useful_corrections(rules)
         });
         of_rules
             | when(
@@ -2826,6 +2831,11 @@ impl Game {
         use crate::native_ai::parley::whole::TALKS;
         if corrections == 0 || corrections & !(self.useful_corrections() | TALKS) != 0 {
             return Err("these rules have no such correction");
+        }
+        if corrections & crate::odd_rules::ODD_RULES != 0 {
+            let before = self.world.movement_parts(&self.rules);
+            crate::odd_rules::keep_bounds(&mut self.rules);
+            self.world.count_in_other_parts(before, &self.rules);
         }
         if corrections & crate::movement::ROAD_STEPS != 0 {
             self.world.count_in_road_steps(&self.rules);

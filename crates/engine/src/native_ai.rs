@@ -206,6 +206,8 @@ pub struct Tally {
     pub production_without_totals: u64,
     pub production_refusals: u64,
     pub last_production_refusal: Option<&'static str>,
+    /// What was missing, for the three counts above: a name, a detail (the local's offset) and how often. The first eight.
+    pub gaps: [(&'static str, u32, u64); 8],
     /// Choices that used zero for an unresolved wonder-overlap byte.
     pub production_unresolved_wonder_overlap: u64,
     /// City purchase payments, gold spent/refunded and payments on wonders.
@@ -219,6 +221,15 @@ pub struct Tally {
     pub relations: relations::Relations,
     /// Native almost-finished wonder results, suppressed in autoplay.
     pub production_almost_wonders: u64,
+}
+
+impl Tally {
+    fn note_gap(&mut self, what: &'static str, detail: u32) {
+        let same = |g: &&mut (&str, u32, u64)| g.2 == 0 || (g.0, g.1) == (what, detail);
+        if let Some(gap) = self.gaps.iter_mut().find(same) {
+            *gap = (what, detail, gap.2 + 1);
+        }
+    }
 }
 
 /// Where the civ's unit loop stands.
@@ -476,7 +487,7 @@ fn odd_land_kind(rules: &Rules, type_id: u8) -> bool {
         && rules.unit_hold(t).unwrap_or(0) == 0
 }
 
-fn admits(rules: &Rules, corrections: u64, type_id: u8) -> bool {
+pub(crate) fn admits(rules: &Rules, corrections: u64, type_id: u8) -> bool {
     WorldState::native_kind(rules, type_id)
         || corrections & EVERY_LAND_ROLE != 0 && odd_land_kind(rules, type_id)
         || corrections & LAND_CARRIERS != 0 && land_carrier(rules, type_id)

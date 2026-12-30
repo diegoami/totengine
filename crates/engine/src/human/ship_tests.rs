@@ -20,7 +20,9 @@ fn begin(save: &[u8], corrected: bool) -> HumanSession {
     let policy = crate::campaign::AiPolicy::AiV1;
     let mut s = HumanSession::scenario("ship.sav", save, rules(), None, 1, policy, 9).unwrap();
     let without = if corrected { 0 } else { SPACESHIP };
-    s.ask_corrections_but(without).unwrap();
+    // The fixture's mass/thrust paradigm is below the original's least, which would leave no ship a chance.
+    s.ask_corrections_but(without | crate::odd_rules::ODD_RULES)
+        .unwrap();
     project(&mut s);
     let unit = s.view().units[0];
     send(&mut s, Command::BeginFound { unit }).unwrap();

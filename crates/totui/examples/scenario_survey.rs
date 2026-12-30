@@ -1,5 +1,5 @@
 //! What becomes of a scenario file here, in one line of JSON: its version, maps, limit and civs, what the
-//! preflight says is missing, why the original's AI refuses it, and with a bot how far a game with nobody in any
+//! preflight says is missing (on all its maps, as the clients open it), why the original's AI refuses it, and with a bot how far a game with nobody in any
 //! seat comes in the time given.
 //!
 //! cargo run --release -p totui --example scenario_survey -- SCENARIO [BOT SECONDS [SEED]]
@@ -37,7 +37,7 @@ fn describe(files: &Watched) -> Result<String, String> {
     let blocker = engine::native_ai::scenario_blocker(sav, files.on_all_maps());
     let (units, cities) = (look.civs.iter()).fold((0, 0), |n, c| (n.0 + c.units, n.1 + c.cities));
     Ok(format!(
-        "\"rules_above\":{},\"version\":{},\"maps\":{},\"width\":{},\"height\":{},\"turn\":{},\"limit\":{},\"options\":{},\"scenario\":{},\"objectives\":{},\"civs\":{},\"units\":{units},\"cities\":{cities},\"refused\":{},\"gaps\":{}",
+        "\"rules_above\":{},\"version\":{},\"maps\":{},\"width\":{},\"height\":{},\"turn\":{},\"limit\":{},\"options\":{},\"scenario\":{},\"difficulty\":{},\"barbarian_level\":{},\"objectives\":{},\"civs\":{},\"units\":{units},\"cities\":{cities},\"refused\":{},\"gaps\":{}",
         files.lent_by().is_some(),
         sav.version,
         sav.maps.len(),
@@ -47,6 +47,8 @@ fn describe(files: &Watched) -> Result<String, String> {
         sav.calendar.map_or(0, |c| c.maximum_turns),
         sav.ai_state.scenario_flags.unwrap_or(0),
         engine::scenario::is_scenario_file(sav),
+        sav.difficulty,
+        sav.barbarian_level,
         sav.objectives.is_some(),
         list(&look.civs.iter().map(|c| c.name.clone()).collect::<Vec<_>>()),
         blocker.map_or("null".into(), |b| quoted(&b)),
@@ -91,15 +93,22 @@ fn play(files: &Watched, bot: &str, limit: Duration, seed: u64) -> Result<String
             break "time";
         }
     };
+    let kinds = s.unported_kinds();
+    let kinds: Vec<_> = (kinds.iter())
+        .map(|(what, detail, times)| format!("{what} {detail:#x}: {times}"))
+        .collect();
     let slow = slowest.2.map_or("null".into(), |c: u8| c.to_string());
     Ok(format!(
-        "\"bot\":{},\"end\":{},\"first\":{first},\"reached\":{turn},\"orders\":{orders},\"seconds\":{:.1},\"slowest\":{:.1},\"slowest_turn\":{},\"slowest_civ\":{slow},\"unported\":{}",
+        "\"bot\":{},\"difficulty\":{},\"barbarian_level\":{},\"end\":{},\"first\":{first},\"reached\":{turn},\"orders\":{orders},\"seconds\":{:.1},\"slowest\":{:.1},\"slowest_turn\":{},\"slowest_civ\":{slow},\"unported\":{},\"unported_kinds\":{}",
         quoted(bot),
+        s.difficulty(),
+        s.barbarian_level(),
         quoted(end),
         began.elapsed().as_secs_f64(),
         slowest.0,
         slowest.1,
-        s.unported_reads()
+        s.unported_reads(),
+        list(&kinds)
     ))
 }
 
@@ -108,7 +117,12 @@ fn main() {
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let path = args.first().copied().unwrap_or_default();
     let seconds = |t: &str| t.parse().map(Duration::from_secs).map_err(|_| "SECONDS");
-    let line = from_words(path, None).and_then(|(files, _)| match args[..] {
+    let opened = from_words(path, None).and_then(|(mut files, _)| {
+        // As the clients do.
+        files.play_all_maps()?;
+        Ok(files)
+    });
+    let line = opened.and_then(|files| match args[..] {
         [_] => describe(&files),
         [_, bot, time] => play(&files, bot, seconds(time)?, 1),
         [_, bot, time, seed] => play(

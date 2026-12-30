@@ -2340,6 +2340,8 @@ fn resumed_save_keeps_remembered_improvements_out_of_sight() {
         fingerprint: crate::player::fnv64(&save),
         seed: 9,
         all_maps: false,
+        difficulty: None,
+        barbarians: None,
     });
     let s = HumanSession::with_game(
         game,
@@ -3965,7 +3967,7 @@ fn a_new_game_asks_for_the_corrections_its_rules_need() {
     let mut plain = start(rules());
     plain.ask_corrections().unwrap();
     // The help for a late first city (4) is for all rules; these need no other.
-    assert!(plain.checkpoint("x").contains(" corrections 13962182676\n"));
+    assert!(plain.checkpoint("x").contains(" corrections 48321921044\n"));
     let spending = || {
         let mut rules = rules();
         let land = (0..rules.sections["UNITS"].rows.len())
@@ -3993,18 +3995,18 @@ fn a_new_game_asks_for_the_corrections_its_rules_need() {
     choose(&mut s);
     send(&mut s, Command::EndTurn);
     let text = s.checkpoint("x");
-    assert_eq!(text.matches(" corrections 13962182677\n").count(), 1);
+    assert_eq!(text.matches(" corrections 48321921045\n").count(), 1);
     let loaded = HumanSession::restore_with(spending(), "x", &text, Some((&save, None))).unwrap();
     assert!(loaded.game.world.corrected(crate::air::SPENT_ATTACKERS));
     // A later build's save asks for one that nobody knows here: it is refused, not played by the lower half.
     let later = (1u64 << 40) + 1077280789;
     let later = text.replace(
-        " corrections 13962182677\n",
+        " corrections 48321921045\n",
         &format!(" corrections {later}\n"),
     );
     assert!(HumanSession::restore_with(spending(), "x", &later, Some((&save, None))).is_err());
     assert_eq!((loaded.view(), loaded.checkpoint("x")), (s.view(), text));
-    assert!(s.game.log().contains(" 1 corrections 13962182677\n"));
+    assert!(s.game.log().contains(" 1 corrections 48321921045\n"));
     // Too late: a game that has begun without goes on without.
     let mut late = start(spending());
     choose(&mut late);
@@ -4054,6 +4056,61 @@ fn a_new_game_reads_the_resources_of_sixteen_grounds() {
     }
 }
 
+/// The scenario Mafia has a 0 for the road steps to a move, which the original reads as 1. A new game has it so, the units'
+/// moves with it, after a save too; one that began before goes on in threes.
+#[test]
+fn a_road_multiplier_of_nought_is_one() {
+    use crate::odd_rules::ODD_RULES;
+    let save = crate::tests_support::rail_loop_save((23, 7), (40, 32), false);
+    let policy = crate::campaign::AiPolicy::AiV1;
+    let rules = || {
+        let mut rules = rules();
+        crate::odd_rules::keep_bounds(&mut rules);
+        rules
+    };
+    let nought = || {
+        let mut rules = rules();
+        rules.set_cosmic_row(0, 0);
+        rules
+    };
+    let start =
+        |rules| HumanSession::scenario("test.sav", &save, rules, None, 1, policy, 9).unwrap();
+    let moves = |s: &HumanSession| -> u32 {
+        let own = |u: &&crate::Unit| u.id != 0 && u.owner == 1;
+        let units = s.game.world.units.iter().filter(own);
+        units.map(|u| u.moves_left).sum()
+    };
+    let whole = moves(&start(rules()));
+    assert!(whole >= 3);
+    for (but, parts) in [(0, 1), (ODD_RULES | crate::movement::ROAD_STEPS, 3)] {
+        let mut s = start(nought());
+        s.ask_corrections_but(but).unwrap();
+        assert_eq!(s.game.world.movement_parts(&s.game.rules), parts);
+        assert_eq!(moves(&s) * 3, whole * parts);
+        choose(&mut s);
+        send(&mut s, Command::EndTurn);
+        let text = s.checkpoint("x");
+        let source = Some((save.as_slice(), None));
+        let loaded = HumanSession::restore_with(nought(), "x", &text, source).unwrap();
+        assert_eq!(loaded.checkpoint("x"), text);
+        assert_eq!(loaded.game.rules.cosmic_row(0), Some(parts % 3));
+        assert_eq!(moves(&loaded), moves(&s));
+    }
+    // The original's AI counts in the file's road steps as soon as it takes the plans over, and then in no more than ten.
+    let mut many = rules();
+    many.set_cosmic_row(0, 20);
+    let mut s = start(many);
+    s.game.world.count_in_road_steps(&s.game.rules);
+    assert_eq!(moves(&s) * 3, whole * 20);
+    s.ask_corrections().unwrap();
+    assert_eq!(s.game.world.movement_parts(&s.game.rules), 10);
+    assert_eq!(moves(&s) * 3, whole * 10);
+    // Ordinary Rules know no such correction.
+    let mut s = start(rules());
+    s.ask_corrections().unwrap();
+    assert_eq!(s.corrections_in_force() & ODD_RULES, 0);
+}
+
 /// The rules a scenario asks ToTPP for (`crate::totpp`): a new game has them, unless the player leaves them out; a saved
 /// one goes on as it began; and rules without a row that differs know no such correction.
 #[test]
@@ -4076,7 +4133,9 @@ fn a_new_game_follows_the_rules_its_scenario_asks_totpp_for() {
         | crate::treasury::UNTAXED_BARBARIANS
         | crate::happiness::MOOD_AS_ORIGINAL
         | crate::spaceship::SPACESHIP
-        | crate::spaceship::COMPUTERS_SHIPS;
+        | crate::spaceship::COMPUTERS_SHIPS
+        // The fixture's rows of `@COSMIC` are out of the original's bounds.
+        | crate::odd_rules::ODD_RULES;
     for (rows, unwanted, written) in [
         ("NoStackKills, 1", 0, PLAIN | SCENARIO_RULES | UNASKED),
         ("NoStackKills, 1", crate::totpp::ALL_PARTS, PLAIN),
@@ -4147,7 +4206,7 @@ fn a_remark_of_the_file_is_no_unit() {
         if asks {
             s = HumanSession::generated(config(), with_remark(), 1).unwrap();
             s.ask_corrections().unwrap();
-            assert!(s.checkpoint("x").contains(" corrections 13962182684\n"));
+            assert!(s.checkpoint("x").contains(" corrections 48321921052\n"));
             while s.view().phase == Phase::Opponents {
                 s.advance(256);
             }
@@ -4214,16 +4273,16 @@ fn the_files_own_groups_of_advances_hold() {
     for same in [file(&|_| ()), file(&|g| g[3][5] = 1)] {
         assert!(asked(&same)
             .checkpoint("x")
-            .contains(" corrections 13962182676\n"));
+            .contains(" corrections 48321921044\n"));
     }
     let who = leader(&asked(&plain));
     assert!(asked(&file(&|g| g[who][3] = 0))
         .checkpoint("x")
-        .contains(" corrections 13962248212\n"));
+        .contains(" corrections 48321986580\n"));
     let other = file(&|g| (g[who][3], g[who][0]) = (0, 1));
     let s = asked(&other);
     let text = s.checkpoint("x");
-    assert!(text.contains(&format!(" corrections {}\n", 13962182676u64 + 65536)));
+    assert!(text.contains(&format!(" corrections {}\n", 48321921044u64 + 65536)));
     assert_eq!((flag(&s, 0), flag(&s, 1)), (0, 1));
     let source = Some((other.as_slice(), None));
     let again = HumanSession::restore_with(with_groups(), "x", &text, source).unwrap();

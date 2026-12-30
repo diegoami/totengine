@@ -1397,3 +1397,31 @@ Stock 97b819a0, six original-units-1 rivals. Separate Hittite copy, verified onl
 | 271–279 | Lost Minya, Homs, Kussara, Ugarit, Catal Huyuk and 23. Cleared Zohak. Retook Minya. Lost two to ram near Rhagae, two Ancyra defenders and Alishar chariot. |
 | 280–294 | Lost Ancyra and Alishar, field troops unsupported. Minya razed with 193. Lost Senjirli, Til Barsib, Harran and 45. Barbarian attack destroyed farmer and envoy stack. Recalled veterans, lost Tarsus. |
 | 295–313 | Lost 145 trying to retake Tarsus and returning infantry. Lost palace guard. 32 killed a damaged chariot T309. Egypt killed both remaining veterans, spear and envoy and took Hattusas. **Defeat 0/7**. |
+
+## Attempt 28 — Babylonians, 20028
+
+Stock 97b819a0, Prince and Roving Bands on the separate Babylon copy, six original-units-1 rivals. [Turn-by-turn orders](20028-raw.orders).
+
+| Turns | Decisions and consequences |
+| --- | --- |
+| 2–34 | Founded Kish on 4, Nippur and Uruk on 34. Ran 60% science and trained two skirmishers. |
+| 35–65 | Bought escorts in Ur and Nippur. Founded Babylon, Eridu, Larsa and Lagash. |
+| 66–91 | Bought a farmer in Ur. Monarchy on 84, science to 70%. |
+| 92–109 | Delayed settlement too long. Barbarians killed farmer 154 and spear 188 at 138,68. Founded Nina, Sippar, Eshnunna, Tutub, Adab, Borsippa and Tutul. |
+| 110–174 | Added Sabaritu, Thilabus, Haridu and Mari by 139. Walled the frontier, buying Haridu and Sabaritu walls. Set up 15 barracks. |
+| 175–190 | Cleared warriors at 136,72 and 137,65. Set 40% tax. Larsa and Nippur rioted. Switched 15 cities to Chariot IV on learning Chariot Tactics on 190. |
+| 191–200 | Sent only three veterans with Hammurabi. Lost Adab's spear and Chariot II, Babylon's skirmisher and unit 60. Recovered both cities on 199–200. Lost 229, 248 and Hammurabi at Nineveh on 199. |
+| 201–215 | Naue sword on 204, switched nine border cities to Bronze Infantry II. Cleared Merv and Borazjan. Lost 275 on the march. Ten veterans attacked Nineveh, losing 133, 229 and 272. Unit 324 occupied on 215. |
+| 216–226 | Bought walls, barracks and two bronze infantry. Stationed 336 and 161. Sent six west, cleared Calah, lost it and an event Chariot III on 224. One ladder killed all six at 98,32 on 226. |
+| 227–239 | 313 killed Ramesses II on 231. Assyrian IV killed 162, 298, 401, Nina's two guards and 436. Mursilis killed an infantry at Nineveh. Bounty on 234 suggested he died. Took Faiyum on 238. |
+| 240–250 | Lost 315, 61, 313, Nina and Faiyum. Retook Nina and lost it again with 312 on 245. Lost 323 outside Tanis. Sent more west. |
+| 251–260 | Took Jinjan. Lost a Chariot II, 304, three veterans stacked at 136,56 on 257, 341 and four more outside Amarna on 260. |
+| 261–272 | Bought five veterans. Two killed five attackers at Nineveh. Took Altin Tepe on 267 and Dariush Kabir on 268. Lost 278 and four veterans on the mountain road on 270. Six reached Ecbatana by two roads. Lost 421. Unit 94 occupied on 272. |
+| 273–283 | Ecbatana already had walls. Mistakenly tried buying barracks twice. Built infantry. Lost Jinjan, Altin Tepe with its new spear and Dariush. Took Suri. Persian chariot killed a chariot and infantry at Ecbatana on 282. Ashurbanipal killed 161 but fell to 336 at Nineveh on 283. |
+| 284–294 | Egypt killed 491, 516, 479 and 195. Persia killed 295 and 75. Lost Suri and 460. Cyrus killed 4 and 100 before 2 killed him on 294. Took Arbela and Dariush. |
+| 295–306 | Lost both and 133. Two brief occupations of Amarna cost 206, 461 and 161. Cleared Bunyan, took and lost Jinjan. Reinforced Ecbatana with two veterans on 301. Lost 193. Retook and lost Arbela. Took Arawanna on 306. |
+| 307–313 | Lost four chariots in pairs at 92,30 and 94,28 and lost Arawanna. Starvation at Ecbatana, lost last two veterans and a bronze infantry there. Three infantry held. Lost 303 near Memphis. 199 took Tanis. After the Palace Guard sailed away, 199 and 253 killed two defenders. 253 occupied Memphis on 313 for 4/7. Bought walls. Egypt retook both cities immediately and Minoans killed 199. Retook Jinjan. |
+| 314–321 | Cleared Ezion Geber. Sent three IVs to Ecbatana. Took and lost Arbela, cleared Arawanna and Yazilikaya. Lost 336, 350 and 208 to Hittite chariots, lost Jinjan and was down to two IVs in Ecbatana. |
+| 321–329 | Killed siege tower and cleared Persian blockers. Lost four western chariots, 142 and then all six remaining northern veterans to one Persian chariot at 122,42. Repeating the same route put all six on one tile. |
+| 330–338 | Mari lost an infantry. Ecbatana lost its garrison to iron infantry, siege towers and chariots despite 169 killing three attackers and a last infantry purchase. Persia occupied on 338. |
+| 339–352 | Increased luxuries to reduce disorder. Lost the last Egypt and Nineveh columns by 342. Two attempts to return to Ecbatana failed. Nineveh kept producing infantry through Greek and Hittite attacks. Deadline defeat, Ur and Nineveh 2/7, board 7f390ebaa5115ced. |

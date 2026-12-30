@@ -12,7 +12,7 @@ BEACH = {TYRE: ((27, 35), (28, 36)), PELUSIUM: ((16, 50), (15, 51))}
 
 class Convoy(Coast):
     def play(self):
-        self.rule.update(honest=True, tribute=100)
+        self.rule.update(honest=False, tribute=0)
         self.last = set()
         self.sailing = {}
         self.jobs = {}
@@ -66,7 +66,9 @@ class Convoy(Coast):
             imps = {i["id"] for i in c["improvements"]}
             guards = len(self.here(p, 0))
             if t < 25:
-                for k in (3, 7, 2):
+                for k in (3, 7, 2, 5):
+                    if k == 5 and p not in (PELLA, MILETUS, THEBES, HAL):
+                        continue
                     if k in imps and (k != 2 or p in (PELLA, EPHESUS, MILETUS)):
                         self.act("sell", city=c["index"], improvement=k)
                         break
@@ -80,8 +82,8 @@ class Convoy(Coast):
                 self.rush(c, GUN, 0)
             elif p == PELLA:
                 self.rush(c, 3)
-            elif p in (EPHESUS, MILETUS, HAL, THEBES, ATHENS) and guards < 3:
-                self.rush(c, GUN, 80)
+            elif p in (EPHESUS, MILETUS, HAL, THEBES, ATHENS) and guards < 2:
+                self.rush(c, 2, 0)
             elif p in (EPHESUS, MILETUS) and any(self.foreign_city_at(q) for q in (SARDIS, MILETUS, HAL)) and not self.group(p, DIP):
                 self.rush(c, DIP, 600)
             elif p in PORTS:
@@ -121,6 +123,10 @@ class Convoy(Coast):
                 self.travel(u, sea)
                 continue
             if not target:
+                continue
+            if p in (THEBES, ATHENS) and self.group(p, DIP) and u["moves_left"] and self.city_at(EPHESUS):
+                self.act("sentry", unit=self.group(p, DIP)[0]["index"])
+                self.travel(u, EPHESUS)
                 continue
             if p in PORTS and u["moves_left"]:
                 guns = [g for g in self.group(p, GUN, HORSE) if g["moves_left"]]
@@ -169,10 +175,14 @@ class Convoy(Coast):
         if now != self.last:
             self.began.setdefault("cities", []).append([t, sorted(now-self.last), sorted(self.last-now)])
             self.last = now
-        if t == 1:
-            self.offer_peace(5)
         if t <= 6:
-            return super().turn()
+            super().turn()
+            if t == 1:
+                for i in [3, 4, 5, 79, 80, 0, 1, 2]:
+                    self.travel(self.unit(i), THEBES)
+            if t == 4:
+                self.rule.update(honest=True, tribute=50)
+            return
         if t % 10 == 0:
             self.note(str((t, self.state["civ"]["gold"], [(u['index'],self.at(u), len(self.here(self.at(u),0)), self.sailing.get(u['id'])) for u in self.units if u['type']==SHIP], [(p,len(self.group(p,GUN))) for p in PORTS])))
         for u in self.group((12, 16), GUN):
@@ -187,12 +197,16 @@ class Convoy(Coast):
         if self.city_at(PELUSIUM) and self.foreign_city_at(MEMPHIS):
             for u in self.group(PELUSIUM, GUN):
                 self.jobs[u["id"]] = MEMPHIS
+        self.sally()
         self.quiet()
         if t % 6 == 0:
             self.busy()
         self.envoys()
         self.sail(t)
         self.economy(t)
+        for u in list(self.units):
+            if self.city_at(self.at(u)) and u["type"] in (2, 3, 4):
+                self.fortify(u)
 
 
 PLAYER = Convoy

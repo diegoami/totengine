@@ -1,0 +1,31 @@
+# Military and advisory capability inventory
+
+Read this alongside the [seat protocol](../protocol.md), the [specialist catalogue](https://github.com/diegoami/totengine-lab/blob/main/SPECIALISTS.md) and the [handover](../handover/player.md). The Python entries name callers using a capability. Inheritance alone says little about what a player does.
+
+| Capability and source | Users or evidence | Reuse decision and gaps |
+| --- | --- | --- |
+| Observation, accepted commands, answers and replay in `seat.py` | `hand.py`, every `Player`, `judge.py` | Observe the stock seat. An order file alone lacks rejected moves, arrival positions and unit IDs. Track the observed ID across turns and issue orders by current index. |
+| Battle rounds, defender modifiers, `chance`, `odds`, sampled `forecast` in `skills.py` | `LandWar.clear`, `campaign`, Falklands via `take`. Caesar has separate `chance` and `worst`. | Reuse probability primitives. Actual defender, remaining movement, river setting, unseen defenders and special rules affect estimates. Never consume a player's random stream in a query. |
+| Terrain and roads in `skills.Player.cost/field/way`, refusal handling in `walk/go` | `LandWar.travel`, Independence overrides `walk`, Caesar owns `path/walk`. Assyria has its own `distances`. | Reuse known-ground routing for recovery. A finite path cost cannot establish legal passage through enemy control. Seat refusals can inform later orders. |
+| Campaigns by front, rally, escorts, stall eviction, group size limits, storm forecast, relief in `landwar.py` | `alexander.py` and `independence.py` call `campaign`. Rome calls `garrisons`. Babylon inherits LandWar but writes its own `assign/march/assault`. | Keep `campaign` for known cities. It needs a seen target and a cost field. For a route to a distant objective add explicit checkpoints and record releases separately from observed arrivals. Preserve the strongest guards. |
+| Site scoring in `settling.py`, city order and production in `landwar.py` | Macedon calls `settle`. Both Ancient Empires players implement `expand/towns`. Babylon uses `quiet`. | Site quality, available escorts and the timing of new towns are separate decisions. Keep scenario opening schedules outside shared tools. A city count or raw stack size does not establish defensive strength. |
+| Treasury, sales and envoy assignments in `purse.py`, quotes and purchase timing in `rome.py` | Rome calls `shopping`, `voyages`, `workshops` and its own `purchases`. Hannibal uses regional buying rules. | Use actual human prices when supplied. Estimates, old quotes, cash on hand and the reserve for another city must stay distinct. An advisor cannot issue even a price query to the engine. |
+| Sea crossings, cargo, landings, air sorties in `skills.py`, convoys in `fleet.py` | Falklands uses `landing/take/guard`, Macedon calls `invade` and `ferry`. Hannibal uses `cross/shipping` and the road variant gates objectives. | Reuse port and landing tests. Available hulls alone cannot prove a landing is feasible. A rendezvous can gate departure while the caller owns cargo and safety. |
+| Scenario-specific priorities and recovery | Caesar uses `hosts`, `rest`, `guards`. Hannibal uses `guards`, `storm`, `enter`. Babylon has quotas and a five-turn siege wait. | Extract readiness and progress decisions, leave unique units, scripting and objective order with the specialist. Check who can still occupy after combat. |
+
+The historical [Falklands](../falklands/judged.md) and [Rome](../rome/judged.md) results show the value of combining these skills. British play won 24/24 at Chieftain / Villages Only on 10001–10024 and West Rome 23/24 at Deity / Raging Hordes on 5001–5024 with the specialists at `81a3d6e`. Those outcomes apply to complete policies, not isolated functions. The [Hannibal road](../hannibal/road.md) result at Emperor / Villages Only used an earlier player than today's working copy. [Babylon](../ae3500-hand/judged.md) at Prince / Roving Bands, 0/24, illustrates why successful expansion and assignment counts cannot stand in for arrivals.
+
+## Rust boundaries
+
+Paths below are relative to `crates/engine/src`.
+
+| Policy | Useful behavior | Boundary |
+| --- | --- | --- |
+| `ai.rs`, `ai/strategy.rs` (`builtin-1`) | Keeps defenders, explores, settles and chooses production. | Existing reference for minimum protection and exploration. Leave its ordering and random choices unchanged. |
+| `ai/second.rs` (`builtin-2`) | `count_need` considers nearby foreign land attackers, foreign cities and objective value. `guards` selects defenders. Uses `skills/{odds,tiles,keep,landing}.rs`. | Treat counts as policy heuristics. A nearby peaceful unit and a hostile unit immediately able to move have different implications. Scenario knowledge in `keep` is unavailable unless revealed to the seat. |
+| `character/layer.rs`, `ai/second/road.rs` | Character plans can add purse, envoy, strike and sequenced capture/transport skills. West Rome, Falklands and Hannibal sheets demonstrate these options. | The ordered road is opt-in. A character issues orders and belongs in automated evaluation. |
+| `native_ai.rs`, `native_ai/step`, `native_ai/production.rs` (`original-units-1`) | Opponent and control with original decision logic and ordinary order execution. | Its decision state sees the entire world. Exclude its caches, targeting and private data from all competing players and advisors. |
+
+The Rust skills are internal. Python already receives the human view through `crates/totui/examples/seat.rs`. Keeping this increment in the player tree avoids a second protocol or a change to combat resolution. For future engine work, expose pure calculations over the seat's observations behind an independently tested interface. Keep order execution separate.
+
+The [OpenCiv2 provenance review](../../openciv2-reuse.md) and [crosswalk](../../evidence/openciv2-crosswalk.json) distinguish the reconstruction's deterministic comparison harness from the Cleanroom's authored conformance vectors and CLI. Both concern MGE. The useful patterns here are repeatable inputs, explicit uncertainty and checking the first divergence. This audit used the repository's reference documentation. No external rule, implementation, vector or asset was imported or treated as ToT evidence.

@@ -157,6 +157,7 @@ class Seat:
         for _ in self.pipe.stdout:  # after the end of a game its last message may still wait to be read, and so the engine to stop
             pass
         self.pipe.wait(20)
+        self.pipe.stdout.close()
 
     # The map: x is doubled, a step east is x + 2.
 
@@ -192,7 +193,7 @@ class Seat:
         return (dx + dy) // 2
 
 
-def replay(path, show=None):
+def replay(path, show=None, initial=None):
     """Plays the orders of a file again in a new game; returns the seat."""
     with open(path) as f:
         game = json.load(f)
@@ -205,6 +206,8 @@ def replay(path, show=None):
 
     seat = Again(game["scenario"], game["civ"], game["seed"], game["policy"], corrections=game.get("corrections"),
                  difficulty=game.get("difficulty"), barbarians=game.get("barbarian_level"))
+    if initial:
+        initial(seat)
     for o in orders:
         if "action" not in o:
             continue

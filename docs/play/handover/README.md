@@ -56,3 +56,7 @@ A walkthrough is not saved until it is pushed. There are three homes, and a sess
 6. Our own AIs are for watched games. Nobody makes them opponents of a person.
 7. No file of an installation, no picture, sound, save or text of the game goes into a repository, an issue or a chat; `.orders` files may. No secrets. No tags, releases or version numbers; no force-push.
 8. Downloaded scenarios are strangers' files: unpack them into a folder of their own and run nothing in them. Since 2026-12-29 the session outside may download scenarios without asking, by the rules in [PROMPT.md](PROMPT.md).
+
+## Recording assistance
+
+Use the [campaign tools](../campaign-tools/README.md) and state the category in the diary. **Unassisted hand play** uses ordinary seat observations. **Advisor-assisted hand play** also uses read-only analysis in the stock prompt. In both categories the player chooses and issues every order, including each turn end. **Automated play** uses programs, characters or macros to decide or execute play. Keep these records separate. Earlier games retain their original labels.

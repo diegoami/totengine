@@ -34,6 +34,7 @@ export CIVTOT_HOME=/path/to/CIVTOT          # in every shell
 | File in `tools/player` | What it is |
 | --- | --- |
 | `seat.py` | the seat: `Seat(scenario, civ, seed)`, `act(order, ...)`, `state`; `replay`, `resume`. What the orders are: [protocol](../protocol.md). `SEAT=` picks another engine build |
+| `advisor.py`, `tactics.py`, `army.py`, `campaign_trace.py` | [Read-only advice, checkpoint tracking and replay](../campaign-tools/README.md). Label assisted hand games separately. |
 | `skills.py`, `landwar.py`, `fleet.py`, `purse.py` | what every program shares: odds, paths, garrisons; the war on land; ships; money |
 | `falklands.py`, `rome.py`, `hannibal.py`, `hannibal_road.py`, `independence.py`, `alexander.py` | one program a scenario, each with `SCENARIO`, `CIV`, `PLAYER` |
 | `hand.py` | a prompt for playing by hand; the engine stays up between two calls. `?` lists the orders, `py EXPR` runs anything on the seat `p`, `H` is your own file of shorthands (`PLAYER_HELPER`), read afresh each time |

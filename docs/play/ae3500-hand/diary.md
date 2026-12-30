@@ -1342,3 +1342,37 @@ Stock 97b819a0, side 2, original-units-1 in six seats. Same separate Babylon cop
 | 281–299 | Assyrian and Persian chariots razed Eshnunna and Nippur and took Adab. Hero recovered Adab. Lost two veterans and stack of envoy, cavalry and farmers. Killed ten attackers T299. |
 | 300–318 | Lost 163, Nina defenders, western chariot 18, northern chariot and both hero and escort. Persia took Uruk, Adab, Babylon, Nina, Borsippa, Eridu, Tutul and Ur. Only Larsa left. |
 | 319–324 | 13 killed all three defenders of Ur but ran out of moves and died to infantry. Sent 109 toward Memphis. Lost Larsa and game T324. **Defeat 0/7.** |
+
+### 20026 · Babylonians · Prince and Roving Bands
+
+Separate copy, 97b819a0, original-units-1 in all other seats. [Raw hand orders](20026-raw.orders).
+
+| Turns | Decisions and consequences |
+|---|---|
+| 2–34 | Sent veteran pair east to Kish. Kept two skirmishers for Nippur and Uruk, founded both on 34. Science 60%. |
+| 35–65 | Four farmers to the river and southern edge. Bought guards at Ur and Nippur. Founded Babylon, Eridu, Larsa and Lagash. |
+| 66–94 | Leather Armor answers rejected twice, default Star Observations then Plow. Repeated rates to clear prompt lag both times. Monarchy T84, science 70%. Nina, Sippar and Eshnunna T94. |
+| 95–112 | Lost 36 trying to force the warrior blockade. Detoured through Nina. Added Tutub, Adab, Borsippa, Tutul, Sabaritu and Thilabus. Accidentally selected Temple of Solomon as temporary production in four towns. |
+| 113–137 | Persian contact intercepted research choice. Waited too long at 136,64 and lost 52 and 56 together T120. Founded Haridu and Mari, accepted Persian peace. |
+| 138–159 | Bronze Weapons. Name lookup failed so used single build orders by improvement ID. Bought frontier walls. Barracks in eleven towns. Wheel, riding, harness, then default Class Structure. |
+| 160–177 | Ordered eight more barracks, researched spoked wheels and kept the new chariots in reserve. |
+| 178–200 | Sent hero north. Upkeep cost Tutub walls, raised tax and assigned Larsa entertainer late. Borsippa lost two spears, fell to barbarians T198. 243 killed the siege tower and recovered it T200. |
+| 201–215 | Chariot Tactics by 207. Set 18 towns to Chariot IV and 70% tax. Sent first ten veterans west, kept reinforcements home. Two warriors blocked the march, killed both. |
+| 216–225 | Ramesses II killed the vanguard in groups of one, three, four and one. Stacking on open ground cost me nine. Hammurabi killed him at 66,84 T225 and took the other chariot too. Sent six replacements to separate waypoints. |
+| 226–236 | Research 47 rejected, default 18, repeated rates. Hero survived three attacks and healed. Barbarians razed Sippar, took Mari costing 249, recovered it with 393. Set Nina entertainer. Took Egyptian cash for ceasefire and attacked again immediately. |
+| 237–242 | Hammurabi destroyed Heliopolis (occupation message but no town remained). 263 and 276 killed four Memphis defenders and 263 occupied T237. **2/7.** Bought walls, barracks and one veteran. Three fortified. Lost 314 to ladder tower. Four western veterans diverted north toward Hatti. Persia attacked Sabaritu. |
+| 243–244 | Barbarians razed Mari, killed two spears and farmers at Sabaritu and took the town. Lost 102 and 213 from the field roster. |
+| 244–249 | Killed the barbarian chariot, Sabaritu gone. 347 took Dakyanus and 132 took Alaje. First Ecbatana assault cost 361, 393 and 220. Lost 132 to a ladder. Second assault lost 260 and 394. 384, 370, 347 and 190 finished the defenders, 190 occupied T249. **3/7.** Walls survived. |
+| 250–256 | Bought Ecbatana barracks and reinforcements. Lost 367. Took Hamath, Catal Huyuk, Zohak, Bubastis and Ugarit, lost Alaje and Dakyanus with their new guards, then Catal Huyuk, Hamath and Ugarit. A single bronze infantry killed four chariots at 123,49. |
+| 257–263 | Took Merv, Ziwiye and Behistun, lost Merv defender, Ziwiye lost and retaken. Hittites killed both forward veterans at 75,21 and 289 near Ziwiye. Lost a veteran to Assyria at Ecbatana. Hero cleared Faiyum and Karnak sites. Advanced via Behistun. |
+| 264–269 | Lost first 115 at Tutul. Killed supporting ram and infantry outside Nineveh. Lost 240, then three wins and 196 occupied T265. **4/7.** Bought walls and barracks immediately. Lost Bubastis, Behistun (Persia gained Chariot Tactics) and a Tutul spear. Left Hammurabi healing on exposed ground after repelling four assaults, killed by Hittite ram T269. |
+| 270–278 | Fought off eight attackers at Nineveh T272–273. Bought four more veterans. Sent field troops toward 97,31 to approach Hatti from the east. Zohak lost a spear. |
+| 279–285 | Persian chariots killed three Ecbatana veterans and 382. Lost Ziwiye and a spear. Thilabus starved after entertainer assignment. Took Calah, lost 499, 246, 350, 387 and Calah. Ashurbanipal killed 95 and 173 before 196 killed him T283. Used bounty to reinforce Nineveh. Lost two spears each at Haridu and Zohak. |
+| 286–294 | Changed route toward 87,35 via the south. Killed three attackers at Ecbatana T290. Lost veterans there T290 and T294, at Nineveh T292 and Memphis T294. Cyrus killed 313 but 171 killed him T294. Bought Nineveh replacement. |
+| 295–299 | Siege tower left Ecbatana with just one veteran and spear. Sent 134 and 136 into town. Retook Hamath. Lost a Zohak veteran T297, Memphis veteran T298 and both forward chariots 314 and 246 to Hittite chariots. Three more veteran kills at Nineveh plus farmers T298. |
+| 300–304 | Lost two more Ecbatana veterans, Tutul spear, Tutul and Hamath (two veterans and ladder). Lost 222, 173 and stack of 94, 196 and 217 in Hittite territory. Asked all five contacts for peace, all refused. |
+| 305–311 | Lost 348. Persia killed two veterans and spear and took Ecbatana T307. Killed two Nush-i Jan defenders, occupied then lost that town. Lost 239, 485, 217, 196 and 411 in relief attempts. Egypt killed three Memphis veterans. 201 killed the attacking chariot. Recovered Tutul. Larsa starved. |
+| 312–318 | Attacked bronze infantry with last Memphis guard and left it at 1 HP. Minoan ram killed it and Minoans took Memphis. Lost Zohak, three Nineveh veterans and Haridu. Bought replacements. Lost 188 retaking Haridu site, then Adab fell with 263. |
+| 319–324 | Retook Dakyanus but lost 462, then 302 and 489 together. Tutul razed. Lost Dakyanus and Thilabus. Nineveh lost both veterans and fell T323. Recovered Thilabus with 275. |
+| 325–334 | Lost 66 and 145 on northern push. Nina, Eridu, Nippur, Kish, Larsa, Lagash, Babylon fell. Lost 275 and Nippur relief unit. Uruk and Borsippa starved. 139 and 30 killed enemy chariots. Lost Borsippa, Thilabus, Tutub defenders and the whole unused farmer stack outside Ur. |
+| 335–352 | Briefly recovered Babylon, then lost it, Tutub, Uruk and Eshnunna. Both field veterans gone with their home towns. Kept final veteran 35 at Ur, killed bronze infantry and held against ram. Deadline **defeat 1/7**. Peak 4/7 from 265 through 306. |

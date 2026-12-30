@@ -24,6 +24,14 @@ Owner, 2026-12-28: the sessions that play scenarios finish here; another tool ta
 
 A change to `crates/engine/src/ai/second*`, `skills*` or `character/*.rs` (an army that plays better) is allowed outside too, in a pull request of its own with the full gate, for these files belong to watched play alone. It must show that `builtin-1` and `original-units-1` play as before.
 
+## Where walkthrough records are saved
+
+A walkthrough is not saved until it is pushed. There are two homes, and a session must not leave its only copy in `/tmp`, a session directory or an uncommitted local checkout:
+
+- **Canonical judged record:** this repository, `docs/play/<scenario>/` on a `play/*` branch, merged by pull request: the plan (`strategy.md`), diary (`diary.md`), judgement (`judged.md`) and replayable `.orders` files, plus the row in `docs/play/README.md`. This is the record a person reads and replays.
+- **Private index, working records and scenario history:** `diegoami/totengine-walkthroughs` (private): `walkthroughs.json` and `WALKTHROUGHS.md` list the canonical records, `records/<name>/` holds working or hand-played records made with `tools/walkthrough.py`, and `scenarios/` holds scenario management, smoke-test results and dated survey reports. Its `WORKFLOW.md` is the full workflow; read it before starting a walkthrough. Its `scenarios/README.md` says where survey history goes.
+- A session that cannot reach the private repository still pushes the canonical record in `docs/play/` and tells the owner which private index entry or working record remains to sync. Never leave a report or walkthrough only in `/tmp` or a local session folder.
+
 ## Rules
 
 1. **By hand first.** Win a scenario once, write the plan in ten points a person can follow, then write the program or the character.

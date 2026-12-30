@@ -49,7 +49,7 @@ Each scenario was asked with `tools/scenario_survey.py`, both computer players (
 | Casus Belli | Renaissance to 18th century | 2026-12-29 | `4faedf20` | yes | only turn 92 (60 s) | only turn 93 (60 s) | - |
 | Sengoku Jidai | Renaissance to 18th century | 2026-12-29 | `4faedf20` | yes | yes — to its end, turn 120 (38 s) | yes — to its end, turn 120 (58 s) | - |
 | Sobieski | Renaissance to 18th century | 2026-12-29 | `4faedf20` | no — resource exceeds 16 MiB | - | - | resource exceeds 16 MiB |
-| Struggle for Empire | Renaissance to 18th century | 2026-12-29 | `4faedf20` | no — the unit/city counts (@698/@700) do not frame valid city records | - | - | the unit/city counts (@698/@700) do not frame valid city records |
+| Struggle for Empire | Renaissance to 18th century | 2026-12-30 | `fbab9f1d` | yes | yes — to its end, turn 99 (22 s) | yes — to its end, turn 99 (18 s) | - |
 | Thirty Years War | Renaissance to 18th century | 2026-12-29 | `4faedf20` | yes | only turn 98 (60 s) | only turn 101 (60 s) | - |
 | Bonaparte II | Napoleonic | 2026-12-29 | `4faedf20` | yes | only turn 41 (60 s) | only turn 59 (60 s) | - |
 | Bonaparte II (older edition) | Napoleonic | 2026-12-29 | `4faedf20` | yes | yes — to its end, turn 75 (40 s) | yes — to its end, turn 75 (38 s) | - |

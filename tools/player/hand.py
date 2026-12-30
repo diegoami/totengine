@@ -8,9 +8,12 @@ import os
 import socket
 import sys
 
+import advisor
 from alexander import Macedon
 
-HELP = """w [N]  days as the program plays them    d [N]  days without a campaign
+HELP = """report | checklist | json COMMAND | advice COMMAND (read only)
+""" + " ".join(sorted(advisor.COMMANDS)) + """
+w [N]  days as the program plays them    d [N]  days without a campaign
 b [X Y [R]]        the board around a place (terrain letter; own units A.., foreign a..)
 u [NAME]           own units            f  foreign units in sight      c  own cities
 C                  known foreign cities  s  the civ and its neighbours  o  objectives
@@ -58,6 +61,23 @@ class Prompt(Macedon):
     def __init__(self, *a, **k):
         self.out, self.replies = [], []
         super().__init__(*a, log=lambda t: self.out.append(t), **k)
+
+        self.memory = advisor.Memory()
+        self.memory.observe(advisor.View(self))
+
+    def apply(self, order, result):
+        # A price quote contains no unit delta. Applying it would erase the envoy.
+        if order["action"] != "price":
+            super().apply(order, result)
+
+    def act(self, action, **what):
+        before = len(self.messages)
+        result = super().act(action, **what)
+        if action == "load" and result.get("ok"):
+            self.memory = advisor.Memory()
+        if not self.over:
+            self.memory.observe(advisor.View(self), action, what, result, self.messages[before:])
+        return result
 
     targets, workshop = [], None
 
@@ -155,6 +175,8 @@ class Prompt(Macedon):
             return ""
         k, s, n = w[0], self.state, lambda i: int(w[i])
         at = lambda t: [int(p) for p in t.split(",")]
+        if k in advisor.COMMANDS or k in ("advice", "json"):
+            return advisor.render(self, self.memory, (w[1:] or ["report"]) if k == "advice" else w)
         if k == "?":
             return HELP
         if k == "b":
@@ -255,11 +277,14 @@ class Prompt(Macedon):
             r = self.act(k, file=os.path.abspath(w[1]))
             if r["ok"] and k == "save":
                 with open(w[1] + ".orders", "w") as f:
-                    json.dump({**self.start, "orders": self.orders}, f)
+                    json.dump({**self.start, "orders": self.orders, "advisor": self.memory.snapshot()}, f)
             elif r["ok"]:
                 self.messages, self.over = [], None
                 with open(w[1] + ".orders") as f:
-                    self.orders = json.load(f)["orders"]
+                    checkpoint = json.load(f)
+                    self.orders = checkpoint["orders"]
+                    if "advisor" in checkpoint:
+                        self.memory.restore(advisor.View(self), checkpoint["advisor"])
                 return self.head()
             return "ok" if r["ok"] else r["error"]
         if k == "price":
@@ -268,6 +293,7 @@ class Prompt(Macedon):
         if k == "incite":
             r = self.act("incite", unit=n(1), city=n(2))
             self.look()
+            self.memory.observe(advisor.View(self))
             return self.result(r)
         if k == "py":
             value = eval(text.split(None, 1)[1], {"p": self, "math": math, "H": helper()})
@@ -287,7 +313,7 @@ class Prompt(Macedon):
                 said = f"? {type(e).__name__} {e}"
             out += self.out
             self.out = []
-            quiet = line.strip() and line.split()[0] not in ("b", "u", "f", "c", "C", "s", "o", "q", "n", "?")
+            quiet = line.strip() and line.split()[0] not in ("json", "b", "u", "f", "c", "C", "s", "o", "q", "n", "?")
             if said:
                 out.append((f"> {line.strip()}: " if quiet else "") + said)
         return "\n".join(out) + "\n"

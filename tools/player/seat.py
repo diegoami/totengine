@@ -157,6 +157,7 @@ class Seat:
         for _ in self.pipe.stdout:  # after the end of a game its last message may still wait to be read, and so the engine to stop
             pass
         self.pipe.wait(20)
+        self.pipe.stdout.close()
 
     # The map: x is doubled, a step east is x + 2.
 

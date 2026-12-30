@@ -6,6 +6,11 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "player"))
+# Keep the fixture-free advisor and campaign tests in the existing player gate.
+from test_advisor import Advice  # noqa: E402,F401
+from test_tactics import Tactics  # noqa: E402,F401
+from test_trace import Diagnostics  # noqa: E402,F401
+from test_army import ArmyTest  # noqa: E402,F401
 from hand import Prompt  # noqa: E402
 from seat import Seat  # noqa: E402
 from skills import LAND, OCEAN, SEA, Player, battle, round_chance  # noqa: E402

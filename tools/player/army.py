@@ -96,3 +96,21 @@ class Column:
                 goals[u["index"]] = goal
                 self.events.append([turn, "released", uid, stage])
         return goals
+
+
+def loss_sites(reports, turn, window=10, minimum=2):
+    """Rank repeated losses by square from (turn, position, loss count) observations.
+
+    Count the defender's position or the square an attacker failed to take.
+    Neither tells us the current enemy position. Supply each report only once.
+    """
+    if window < 1 or minimum < 1:
+        raise ValueError("window and minimum must be positive")
+    sites = {}
+    for when, at, count in reports:
+        if turn-window < when <= turn and count:
+            row = sites.setdefault(tuple(at), dict(at=tuple(at), losses=0, latest=when))
+            row["losses"] += count
+            row["latest"] = max(row["latest"], when)
+    return sorted((row for row in sites.values() if row["losses"] >= minimum),
+                  key=lambda row: (-row["losses"], -row["latest"], row["at"]))

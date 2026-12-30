@@ -42,3 +42,7 @@ Replay of [782403](program-782403.orders) confirmed a stalemate on turn 352, 4/7
 | Frozen builtin-2, [experiment 04](https://github.com/diegoami/totengine-lab/tree/main/results/04-one-seat-wins) | 0/12 | Mean 0.2, all decisive defeats |
 
 The [lab records](https://github.com/diegoami/totengine-lab/tree/main/results/ae-babylon) cover all 72 registered games. The historical comparison remains separate. It used seeds 1–12 at Deity / Raging Hordes on caf8dbe1.
+
+## Follow-up analysis
+
+The [replay postmortem](../campaign-tools/babylon-postmortem.md) follows all 54 assignments. A separate [development attempt](../campaign-tools/validation.md) reused 782403. It changes no judged result here.

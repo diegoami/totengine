@@ -1,5 +1,7 @@
 # Scenarios played to win
 
+[Campaign tools and replay diagnostics](campaign-tools/README.md) · [Alexander and Babylon retry instructions](campaign-tools/validation.md)
+
 One seat of a scenario is played as a person would play it: first by hand, turn by turn, with a diary; then a program
 is written that follows the plan by itself, and it is judged on games nobody has looked at. The other seats are played by
 the original's AI (`original-units-1`).

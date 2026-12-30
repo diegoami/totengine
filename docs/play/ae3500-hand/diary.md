@@ -1055,3 +1055,25 @@ Separate copy of Babylonian staging named AE3500 Babylon Prince Roving. Only zer
 | 306–319 | Sent three rams on staggered routes. Killed spear and ram T308. Lost rams T311–312. Reduced workers to end two riots. Cleared farmers, killed one defender of Ecbatana T313. Lost four chariots T313–317. Killed Chariot IV and farmers T318 but lost 207 and last forward ram T319. |
 | 320–332 | Ziwiye lost T321. Kish starved, Eshnunna fell T323. Killed two chariots. Nina fell T324 despite purchase. Another chariot and infantry killed T325, lost 560 attacking Eshnunna. Babylon fell T327. Lost 135 T328. Lagash and Nippur fell T329. Ur lost palace guard T331. Larsa and Ur fell T332. |
 | 333–343 | Farmers and cavalry stacked outside Ur destroyed. Uruk fell T334, Sippar T335. Eridu in disorder, couldn't buy relief. Kish fell T343, then Eridu. **Defeat T343, score 0, 0/7, peak 2/7.** |
+
+## 20015 · Assyrians · Prince and Roving Bands
+
+Stock 97b819a0, Assyrian events, six original-units-1 rivals. Separate copy with only offsets 684 and 685 changed. [Raw hand orders](20015-raw.orders).
+
+| Turn | Decisions and results |
+| --- | --- |
+| 2–19 | 60% science. Escorted farmer 7 with 8 to 115,33. Calah T3. Chose 1 T6. Tried moving Nineveh's worker from 15 to 0, reversed T10. Sent guard 100 to 117,35. Chose 65 T11 and 22 T19. |
+| 20–46 | Khorsabad T27. Chose 86 T29. Farmer 110 and guard 28 founded Arbela T36. Emissary consumed my answer and research went to 2 T38. Chose 11 T46. |
+| 47–71 | Reinforced too late. Persia razed Arbela T54. Chose 9 T55. Founded Ashur T59, bought skirmisher. Lost 103 T60. Sent two escorted farmers T67. Chose 88 T69. Tikrit and Nisibis T71. |
+| 72–98 | Bought Khorsabad walls T72. Chose 12 T81. Reinforced Ashur and Nisibis. Babylon gave 200 T86. Failed to buy Calah walls in time, both guards and town lost T90. T93 bought three sets of walls and a skirmisher. Chose 13 T95. Rebuilt two lost sites as Nimit Ishtar and Bastoon T98. |
+| 99–139 | Chose 54 T109. Hittite gold paid for walls T110. Reinforced Tikrit and Bastoon. Chose 41 T124. Dibshiya and Harada T127. Revolted T128 for monarchy. Persia razed Harada T131 despite chariot. Ekallate T132, 70% science, sold two schools. Lost Ekallate T137. Emissary intercepted research answer T139, got 23. |
+| 140–166 | Bought Dibshiya walls and made spears. Chose 27 T151. Sold school, disbanded six surplus guards T154. Arrapkha and Halupe T157. Both razed despite two guards each. Chose 29. |
+| 167–195 | Four escorted farmers west and south. Lost two guards and farmer T169, Bastoon T170, four spears and farmer at 117,37. Suri and Wassugani T172. Sold school. Lost Wassugani T173, both defenders and Nisibis T175. Founded Kirkuk, Arwad and Harhar T175. Chose 16 T180, reinforced border. Default 6 after emissary. Sold Dibshiya school and bought Suri and Kirkuk walls T195. |
+| 196–231 | Sold Khorsabad school T200. Chose 87 T209. Sold four schools T214. Five spears, envoy and Chariot III to Suri. Invalid 18 around T224, repeated rates to clear stale prompt without reloading. Default 8. All ten towns to towers, 70% tax. |
+| 231–253 | Gathered at Suri. Sent eight towers and two spears T237, six and two T239, ten and one T243. First two columns stopped by control at 93,25 T247–249. Discovery 8 T252. Tower 50 defeated spear, 58 occupied 91,25 T253. Town disappeared. |
+| 254–262 | Resumed toward 75,15 and 74,16 a turn apart. Lost the entire westbound army except wounded tower 50 by T262. The bottleneck defeated my spacing. Hittites refused peace. Bought spears and shifted remaining production east to Kirkuk. |
+| 263–283 | Tikrit starved T264. Suri lost spear T267. Sent two groups of towers with spears T269 and 271. Lost Suri T271. Both groups stalled together at 127,37. Redirected T277 and 279. Mursilis killed both skirmishers T278. Tikrit razed T280, Dibshiya lost T283. |
+| 284–290 | Ashurbanipal killed ram T284 and Mursilis T285, survived counterattack and withdrew to heal T288. Lost relief spears 31 and 418. Seven towers and two spears outside Ecbatana. Sent hero and two chariots east and bought spear in Ashur. |
+| 291–300 | Persian raiders killed hero in the open T292 and stripped two garrisons. Khorsabad fell T294, costing some supported units too. T297 four surviving towers died attacking palace guard, only reduced it to 13/20. Lost 322 to farmers and four more towers to a chariot T298. Bought three spears. Lost forward spear T299, Nimit Ishtar and both chariots T300. |
+| 301–316 | Bought more spears T304. Cyrus and towers broke Harhar. Rams cleared Kirkuk despite five spears. Three towns left. |
+| 316–351 | Bought spears in all three towns and held position. Arwad fell to Hittites. Persia took Nineveh going into T351 and Ashur at the end of T351. **Defeat T351, score 0, 0/7, peak 1/7.** |

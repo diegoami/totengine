@@ -1,4 +1,5 @@
-//! A scenario begun at another level than that of its file ([`ScenarioStart::difficulty`]), with those of the installation.
+//! A scenario begun at another difficulty than that of its file, or with other barbarians ([`ScenarioStart`]), with those
+//! of the installation.
 use super::*;
 use crate::campaign::AiPolicy;
 use crate::scenario::is_scenario_file;
@@ -51,16 +52,16 @@ impl Files {
 
     fn begin(&self, policy: AiPolicy, difficulty: Option<u8>) -> Result<HumanSession, String> {
         let start = ScenarioStart {
-            all_maps: false,
             difficulty,
+            ..ScenarioStart::default()
         };
         HumanSession::scenario_begun(self.input(), 1, policy, 7, RESOURCES, start)
     }
 
     fn watch(&self, difficulty: Option<u8>) -> HumanSession {
         let start = ScenarioStart {
-            all_maps: false,
             difficulty,
+            ..ScenarioStart::default()
         };
         let bot = AiPolicy::OriginalUnits1;
         HumanSession::watch_scenario_begun(self.input(), 1, bot, None, 7, (0, start)).unwrap()
@@ -128,10 +129,12 @@ fn setup(text: &str) -> &str {
 #[test]
 fn the_setup_names_a_level_in_one_way_only() {
     let parse = |end: &str| ScenarioOrigin::parse(&format!("scenario 61 1 2 3{end}"));
-    let chosen = |end: &str| parse(end).map(|o| (o.all_maps, o.difficulty));
-    assert_eq!(chosen(""), Some((false, None)));
-    assert_eq!(chosen(" difficulty=0"), Some((false, Some(0))));
-    assert_eq!(chosen(" all-maps difficulty=5"), Some((true, Some(5))));
+    let chosen = |end: &str| parse(end).map(|o| (o.all_maps, o.difficulty, o.barbarians));
+    assert_eq!(chosen(""), Some((false, None, None)));
+    assert_eq!(chosen(" difficulty=0"), Some((false, Some(0), None)));
+    assert_eq!(chosen(" barbarians=3"), Some((false, None, Some(3))));
+    let all = " all-maps difficulty=5 barbarians=0";
+    assert_eq!(chosen(all), Some((true, Some(5), Some(0))));
     for wrong in [
         " difficulty=6",
         " difficulty=",
@@ -141,12 +144,84 @@ fn the_setup_names_a_level_in_one_way_only() {
         " difficulty=1 difficulty=1",
         " difficulty=1 ",
         " difficulty",
+        " barbarians=4",
+        " barbarians=03",
+        " barbarians=1 difficulty=1",
+        " barbarians=1 barbarians=1",
     ] {
         assert_eq!(chosen(wrong), None, "{wrong:?}");
     }
-    for end in ["", " all-maps", " difficulty=3", " all-maps difficulty=3"] {
+    for end in [
+        "",
+        " all-maps",
+        " difficulty=3",
+        " all-maps barbarians=3",
+        all,
+    ] {
         assert_eq!(parse(end).unwrap().start().words(), end);
     }
+}
+
+/// The barbarians' level goes the same way, alone and with a difficulty; the word beside it in the world stays.
+#[test]
+fn the_barbarians_are_chosen_like_the_level() {
+    let Some(f) = files() else { return };
+    let begin = |difficulty, barbarians| {
+        let start = ScenarioStart {
+            difficulty,
+            barbarians,
+            ..ScenarioStart::default()
+        };
+        HumanSession::scenario_begun(f.input(), 1, AiPolicy::OriginalUnits1, 7, RESOURCES, start)
+    };
+    let sav = tot_kit::parse_sav(&f.save).unwrap();
+    let filed = sav.barbarian_level;
+    let plain = begin(None, None).unwrap();
+    assert_eq!(plain.barbarian_level(), filed);
+    let same = begin(None, Some(filed)).unwrap();
+    assert_eq!(same.checkpoint(RESOURCES), plain.checkpoint(RESOURCES));
+    for barbarians in (0..=3).filter(|&b| b != filed) {
+        for difficulty in [None, Some((f.filed() + 1) % 6)] {
+            let mut s = begin(difficulty, Some(barbarians)).unwrap();
+            assert_eq!(s.barbarian_level(), barbarians);
+            assert_eq!(s.game.world.seed_word >> 8, sav.seed_word >> 8);
+            assert_eq!(s.difficulty(), difficulty.unwrap_or(f.filed()));
+            play(&mut s, 2);
+            let text = s.checkpoint(RESOURCES);
+            let word = format!(" barbarians={barbarians}");
+            assert!(setup(&text).ends_with(&word), "{}", setup(&text));
+            let again = f.restore(&text).unwrap();
+            assert_eq!(again.barbarian_level(), barbarians);
+            assert!(f.restore(&text.replace(&word, "")).is_err());
+        }
+    }
+    let refused = begin(None, Some(4));
+    assert!(refused.is_err_and(|why| why.contains("0 to 3")));
+}
+
+/// Barbarians land by the chosen level: none where they keep to the villages.
+#[test]
+fn barbarians_land_by_the_chosen_level() {
+    let Some(f) = files() else { return };
+    let landings = |level| {
+        let start = ScenarioStart {
+            barbarians: Some(level),
+            ..ScenarioStart::default()
+        };
+        // Raids go for a person's cities.
+        let bot = AiPolicy::BuiltIn1;
+        let s = HumanSession::scenario_begun(f.input(), 1, bot, 7, RESOURCES, start);
+        let mut game = s.unwrap().game;
+        // The rule itself, turn after turn on the same board.
+        let mut landed = 0;
+        for turn in 100..400 {
+            game.world.turn = turn;
+            landed += game.world.barbarian_arrivals(&game.rules).len();
+        }
+        landed
+    };
+    assert_eq!(landings(0), 0);
+    assert!(landings(3) > 0);
 }
 
 /// A chosen level is played, saved, and played again from the save; the file's own leaves no trace.
@@ -216,8 +291,8 @@ fn only_a_scenarios_file_is_asked_and_only_for_a_level() {
     let mut played = tot_kit::parse_sav(&f.save).unwrap();
     assert!(is_scenario_file(&played));
     let start = |difficulty| ScenarioStart {
-        all_maps: false,
         difficulty,
+        ..ScenarioStart::default()
     };
     let flags = (0..16).map(|bit| 1 << bit).find(|bit| {
         let mut save = tot_kit::parse_sav(&f.save).unwrap();
@@ -226,8 +301,9 @@ fn only_a_scenarios_file_is_asked_and_only_for_a_level() {
     });
     played.research_settings.flags &= !flags.unwrap();
     let other = (played.difficulty + 1) % 6;
-    assert!(start(Some(other)).level_for(&played).is_err());
-    assert_eq!(start(Some(played.difficulty)).level_for(&played), Ok(None));
+    assert!(start(Some(other)).for_file(&played).is_err());
+    let same = start(Some(played.difficulty)).for_file(&played);
+    assert_eq!(same, Ok(ScenarioStart::default()));
 }
 
 /// A game that nobody chose a level for is the one it was: the same moves with and without the file's own level named.

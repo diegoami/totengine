@@ -9,9 +9,9 @@ The program asks, one box after another (`0x418453` to `0x418993`): the scenario
 | Setting | Here |
 | --- | --- |
 | Civilization | yes |
-| **Difficulty** | **no**: always the level of the file. Being built, first of all |
+| Difficulty | yes, since 2026-12-30: the file's level beforehand, for playing and for watching |
 | Man or woman; the leader's name | **no** |
-| Barbarians | the original does not ask either; the file's level holds |
+| Barbarians | yes, since 2026-12-30, with the file's level beforehand. **This is an addition of ours, by the owner's wish**: the original asks `BARBARITY` for a new world alone (`0x415d71`, `0x4f715f`) and plays a scenario at its file's level |
 
 ## A new game
 
@@ -42,11 +42,11 @@ The program asks, one box after another (`0x418453` to `0x418993`): the scenario
 
 ## The seat for programs and play by hand (`seat`, `hand.py`)
 
-Civilization, seed, computer players and ToTPP's rules can be set. **Difficulty cannot**; it comes with the first item.
+Civilization, seed, computer players, ToTPP's rules, difficulty (`difficulty=0..5`) and the barbarians' level (`barbarians=0..3`) can be set. The first message, the prompt and every record name the last two, also when they are the file's own.
 
 ## Order of work
 
-1. A scenario's difficulty, in both clients and the seat. Then man or woman and the name.
+1. A scenario's difficulty and barbarians, in both clients and the seat: **done**. Then man or woman and the name.
 2. A new game: the five custom rules, a size of one's own, one's own tribe.
 3. Ready-made worlds.
 4. The six Game Options and the Graphic Options, as far as they mean something here.

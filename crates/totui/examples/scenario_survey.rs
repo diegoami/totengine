@@ -37,7 +37,7 @@ fn describe(files: &Watched) -> Result<String, String> {
     let blocker = engine::native_ai::scenario_blocker(sav, files.on_all_maps());
     let (units, cities) = (look.civs.iter()).fold((0, 0), |n, c| (n.0 + c.units, n.1 + c.cities));
     Ok(format!(
-        "\"rules_above\":{},\"version\":{},\"maps\":{},\"width\":{},\"height\":{},\"turn\":{},\"limit\":{},\"options\":{},\"scenario\":{},\"objectives\":{},\"civs\":{},\"units\":{units},\"cities\":{cities},\"refused\":{},\"gaps\":{}",
+        "\"rules_above\":{},\"version\":{},\"maps\":{},\"width\":{},\"height\":{},\"turn\":{},\"limit\":{},\"options\":{},\"scenario\":{},\"difficulty\":{},\"barbarian_level\":{},\"objectives\":{},\"civs\":{},\"units\":{units},\"cities\":{cities},\"refused\":{},\"gaps\":{}",
         files.lent_by().is_some(),
         sav.version,
         sav.maps.len(),
@@ -47,6 +47,8 @@ fn describe(files: &Watched) -> Result<String, String> {
         sav.calendar.map_or(0, |c| c.maximum_turns),
         sav.ai_state.scenario_flags.unwrap_or(0),
         engine::scenario::is_scenario_file(sav),
+        sav.difficulty,
+        sav.barbarian_level,
         sav.objectives.is_some(),
         list(&look.civs.iter().map(|c| c.name.clone()).collect::<Vec<_>>()),
         blocker.map_or("null".into(), |b| quoted(&b)),
@@ -97,8 +99,10 @@ fn play(files: &Watched, bot: &str, limit: Duration, seed: u64) -> Result<String
         .collect();
     let slow = slowest.2.map_or("null".into(), |c: u8| c.to_string());
     Ok(format!(
-        "\"bot\":{},\"end\":{},\"first\":{first},\"reached\":{turn},\"orders\":{orders},\"seconds\":{:.1},\"slowest\":{:.1},\"slowest_turn\":{},\"slowest_civ\":{slow},\"unported\":{},\"unported_kinds\":{}",
+        "\"bot\":{},\"difficulty\":{},\"barbarian_level\":{},\"end\":{},\"first\":{first},\"reached\":{turn},\"orders\":{orders},\"seconds\":{:.1},\"slowest\":{:.1},\"slowest_turn\":{},\"slowest_civ\":{slow},\"unported\":{},\"unported_kinds\":{}",
         quoted(bot),
+        s.difficulty(),
+        s.barbarian_level(),
         quoted(end),
         began.elapsed().as_secs_f64(),
         slowest.0,

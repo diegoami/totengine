@@ -2341,6 +2341,7 @@ fn resumed_save_keeps_remembered_improvements_out_of_sight() {
         seed: 9,
         all_maps: false,
         difficulty: None,
+        barbarians: None,
     });
     let s = HumanSession::with_game(
         game,

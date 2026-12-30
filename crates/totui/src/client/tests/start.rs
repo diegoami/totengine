@@ -56,6 +56,9 @@ fn a_wrong_word_says_what_fits() {
         ("--difficulty=3", "goes with --watch=FILE"),
         ("--watch=x|--difficulty=6", "from 0, Chieftain, to 5"),
         ("--replay=x|--difficulty=3", "does not go with --replay"),
+        ("--barbarians=3", "goes with --watch=FILE"),
+        ("--watch=x|--barbarians=4", "from 0, villages only, to 3"),
+        ("--replay=x|--barbarians=3", "does not go with --replay"),
         (
             "--replay=x|--totpp=off",
             "--totpp does not go with --replay",
@@ -134,9 +137,13 @@ fn a_level_can_be_asked_for() {
         let Some(mut c) = client(scratch.path()) else {
             return;
         };
-        let line = format!("--watch={FILE}|--seed=1|--bots=builtin-1|--difficulty={level}");
+        let wild = level % 4;
+        let both = format!("--difficulty={level}|--barbarians={wild}");
+        let line = format!("--watch={FILE}|--seed=1|--bots=builtin-1|{both}");
         start(&mut c, &line).unwrap();
-        assert_eq!(c.loaded.as_ref().unwrap().session.difficulty(), level);
+        let session = &c.loaded.as_ref().unwrap().session;
+        let now = (session.difficulty(), session.barbarian_level());
+        assert_eq!(now, (level, wild));
     }
 }
 

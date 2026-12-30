@@ -205,7 +205,7 @@ impl Client {
             "Watching {} · {}{} · seed {seed}",
             choice.path,
             whole_words(&lineup),
-            choice.chosen_difficulty()
+            choice.chosen_levels()
         );
         Ok(())
     }

@@ -17,11 +17,12 @@ To watch a scenario play itself:
   --follow=CIV   whom the camera follows: a civilization's name or number, or everybody
   --speed=1..4   slow, normal, fast, fastest
   --difficulty=N the level, 0 Chieftain to 5 Deity; without it the one its author made it for
+  --barbarians=N the barbarians' level, 0 villages only to 3 raging hordes; without it the author's
   --totpp=WHAT   the rules the scenario asks ToTPP for: scenario (followed, the default) or off
   --film         only the map, with captions and the civs (the key H)
   --turn=N       plays on to this turn at once, without telling (the key G)
 To watch a recorded game, where one side is played to a plan:
-  --replay=FILE  the file with its orders, in place of --watch, --seed, --bots and --difficulty
+  --replay=FILE  the file with its orders, in place of --watch, --seed, --bots, --difficulty and --barbarians
 CIVTOT_HOME names the Test of Time folder.";
 
 const BOTS: &str = "\
@@ -44,6 +45,7 @@ pub struct Watch {
     totpp: Option<bool>,
     /// The level, if not the one of the file.
     difficulty: Option<u8>,
+    barbarians: Option<u8>,
     turn: Option<i16>,
 }
 
@@ -69,6 +71,7 @@ pub fn watch_of(args: &mut Vec<OsString>) -> Result<Option<Watch>, String> {
             "--turn",
             "--totpp",
             "--difficulty",
+            "--barbarians",
         ]
         .contains(&name)
         {
@@ -100,6 +103,12 @@ pub fn watch_of(args: &mut Vec<OsString>) -> Result<Option<Watch>, String> {
             "--bots" => {
                 let bots = LineUp::parse(value);
                 watch.bots = Some(bots.map_err(|why| format!("--bots={value}: {why}.\n{BOTS}"))?);
+            }
+            "--barbarians" => {
+                let level = value.parse().ok().filter(|b| *b <= 3);
+                watch.barbarians = Some(level.ok_or_else(|| {
+                    format!("--barbarians={value}: a level is a number from 0, villages only, to 3, raging hordes")
+                })?);
             }
             "--difficulty" => {
                 let level = value.parse().ok().filter(|d| *d <= 5);
@@ -138,7 +147,14 @@ pub fn watch_of(args: &mut Vec<OsString>) -> Result<Option<Watch>, String> {
     }
     *args = rest;
     if watch.replay.is_some() {
-        let has = ["--watch", "--seed", "--bots", "--totpp", "--difficulty"];
+        let has = [
+            "--watch",
+            "--seed",
+            "--bots",
+            "--totpp",
+            "--difficulty",
+            "--barbarians",
+        ];
         if let Some(word) = seen.iter().find(|s| has.contains(&s.as_str())) {
             return Err(format!(
                 "{word} does not go with --replay: the file says it.\n\n{USAGE}"
@@ -200,12 +216,14 @@ impl Client {
             choice.seats = Some(bots);
         }
         choice.totpp_rules = watch.totpp.unwrap_or(true);
-        if watch.difficulty.is_some() && choice.filed_difficulty.is_none() {
-            return Err(wrong("a saved game goes on at its own difficulty".into()));
+        let asked = watch.difficulty.is_some() || watch.barbarians.is_some();
+        if asked && choice.difficulty.filed.is_none() {
+            return Err(wrong(
+                "a saved game goes on at its own difficulty, with its own barbarians".into(),
+            ));
         }
-        choice.difficulty = watch
-            .difficulty
-            .filter(|_| watch.difficulty != choice.filed_difficulty);
+        choice.difficulty.choose(watch.difficulty);
+        choice.barbarians.choose(watch.barbarians);
         let civs: Vec<_> = (choice.preflight.civs.iter())
             .map(|c| (c.civ, c.name.clone()))
             .collect();

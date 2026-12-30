@@ -430,8 +430,8 @@ fn the_difficulty_is_chosen_on_the_first_page() {
     let Some(mut c) = box_of(scratch.path(), HANNIBAL) else {
         return;
     };
-    let filed = choice(&c).filed_difficulty.unwrap();
-    let names = choice(&c).difficulties.clone();
+    let filed = choice(&c).difficulty.filed.unwrap();
+    let names = choice(&c).difficulty.names.clone();
     let name = |d: u8| names[usize::from(d % 6)].clone();
     assert_eq!((name(0).as_str(), name(5).as_str()), ("Chieftain", "Deity"));
     let as_made = format!("Difficulty: {} (as the author made it) ▸", name(filed));
@@ -439,14 +439,14 @@ fn the_difficulty_is_chosen_on_the_first_page() {
     assert_room(&c, "difficulty");
     for step in 1..6 {
         button(&mut c, "Difficulty: ");
-        assert_eq!(choice(&c).difficulty, Some((filed + step) % 6));
+        assert_eq!(choice(&c).difficulty.chosen, Some((filed + step) % 6));
         let (now, his) = (name(filed + step), name(filed));
         let label = format!("Difficulty: {now} (the author's is {his}) ▸");
         assert!(labels(&c).contains(&label), "{:?}", labels(&c));
         assert_room(&c, "another difficulty");
     }
     button(&mut c, "Difficulty: ");
-    assert_eq!(choice(&c).difficulty, None, "once round");
+    assert_eq!(choice(&c).difficulty.chosen, None, "once round");
     // By the keyboard.
     while !matches!(c.buttons()[c.focus_button].action, Action::NextDifficulty) {
         key(&mut c, "Tab");
@@ -464,7 +464,7 @@ fn the_difficulty_is_chosen_on_the_first_page() {
     let level = choice(&c).level;
     button(&mut c, "Its author's level: ");
     assert_ne!(choice(&c).level, level);
-    assert_eq!(choice(&c).difficulty, Some(chosen));
+    assert_eq!(choice(&c).difficulty.chosen, Some(chosen));
     c.start_box_page(Page::Front);
     button(&mut c, "Begin");
     let session = &c.loaded.as_ref().unwrap().session;
@@ -500,7 +500,7 @@ fn a_scenario_is_watched_at_the_chosen_difficulty() {
         return;
     };
     button(&mut c, "Difficulty: ");
-    let chosen = choice(&c).difficulty.unwrap();
+    let chosen = choice(&c).difficulty.chosen.unwrap();
     button(&mut c, "Watch");
     assert_eq!(c.loaded.as_ref().unwrap().session.difficulty(), chosen);
     c.begin_again().unwrap();
@@ -533,4 +533,88 @@ fn every_scenario_has_the_choice_and_no_saved_game() {
         }
     }
     eprintln!("{asked} scenarios");
+}
+
+/// The barbarians' line does the same; the game says at which both it is played, among its author's words and at its end.
+#[test]
+fn the_barbarians_are_chosen_and_the_game_says_both() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = box_of(scratch.path(), HANNIBAL) else {
+        return;
+    };
+    let filed = choice(&c).barbarians.filed.unwrap();
+    let names = choice(&c).barbarians.names.clone();
+    assert_eq!(names[3], "Raging Hordes");
+    let of = |d: u8| names[usize::from(d % 4)].clone();
+    let as_made = format!("Barbarians: {} (as the author made it) ▸", of(filed));
+    assert!(labels(&c).contains(&as_made), "{:?}", labels(&c));
+    for step in 1..4 {
+        button(&mut c, "Barbarians: ");
+        let chosen = Some((filed + step) % 4);
+        assert_eq!(choice(&c).barbarians.chosen, chosen);
+        assert_room(&c, "other barbarians");
+    }
+    button(&mut c, "Barbarians: ");
+    assert_eq!(choice(&c).barbarians.chosen, None);
+    let hard = choice(&c).difficulty.now().unwrap().to_string();
+
+    // As the author made it.
+    let mut plain = box_of(scratch.path(), HANNIBAL).unwrap();
+    key(&mut plain, "Enter");
+    let as_made = format!(
+        "Difficulty {hard}, barbarians {}, as its author made it.",
+        of(filed)
+    );
+    assert_eq!(plain.played_at(), Some(as_made));
+
+    button(&mut c, "Barbarians: ");
+    button(&mut c, "Begin");
+    let session = &c.loaded.as_ref().unwrap().session;
+    assert_eq!(session.barbarian_level(), (filed + 1) % 4);
+    assert!(c
+        .status
+        .contains(&format!(", barbarians {}", of(filed + 1))));
+    let said = format!(
+        "Difficulty {hard}, barbarians {} (its author's: {hard}, {}).",
+        of(filed + 1),
+        of(filed)
+    );
+    assert_eq!(c.played_at(), Some(said));
+    // The longest names have room beside "You play" and on the last screen.
+    let long = "Barbarians: Restless Tribes (the author's is Raging Hordes) ▸";
+    assert!(style::letters_width(long, style::TYPE_SMALL) <= 360.);
+    let long = "Difficulty: Chieftain (the author means it for this too) ▸";
+    assert!(style::letters_width(long, style::TYPE_SMALL) <= 360.);
+    let long = "Difficulty Chieftain, barbarians Restless Tribes (its author's: Chieftain, Raging Hordes).";
+    assert!(style::letters_width(long, style::TYPE_SMALL) <= 600.);
+    c.modal = None;
+    c.read_about().unwrap();
+    assert!(texts_of(&c).join(" ").contains("(its author's: "));
+}
+
+/// The levels that the rules name for ToTPP are the author's meaning, and any other can be taken.
+#[test]
+fn the_levels_an_author_means_are_told() {
+    let names = || {
+        crate::client::levels::DIFFICULTIES
+            .map(String::from)
+            .to_vec()
+    };
+    let level =
+        |meant| crate::client::levels::Level::of("Difficulty", names(), Some(3)).meant_for(meant);
+    let mut l = level(Some(0b01_1000));
+    assert_eq!(
+        l.button().unwrap(),
+        "Difficulty: King (as the author made it) ▸"
+    );
+    l.next();
+    assert!(l.button().unwrap().contains("means it for this too"));
+    l.next();
+    assert!(l.button().unwrap().contains("the author's is King"));
+    assert!(l.meant_said().unwrap().contains("King, Emperor;"));
+    assert_eq!(level(None).meant_said(), None);
+    // A saved game is not asked.
+    let mut save = crate::client::levels::Level::of("Difficulty", names(), None);
+    save.next();
+    assert_eq!((save.button(), save.chosen), (None, None));
 }

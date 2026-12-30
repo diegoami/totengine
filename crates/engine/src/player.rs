@@ -2496,13 +2496,11 @@ impl Game {
         mode: crate::human::ScenarioStartMode,
         start: impl Into<crate::human::ScenarioStart>,
     ) -> Result<(Game, bool), String> {
-        let mut start = start.into();
+        let start = start.into();
         let sav = tot_kit::parse_sav(save).map_err(|e| e.to_string())?;
         let mut world = crate::boot(&sav, seed);
-        start.difficulty = start.level_for(&sav)?;
-        if let Some(level) = start.difficulty {
-            world.difficulty = level;
-        }
+        let start = start.for_file(&sav)?;
+        start.set_in(&mut world);
         let all_maps = start.all_maps;
         if all_maps {
             if !world.lives_elsewhere() {

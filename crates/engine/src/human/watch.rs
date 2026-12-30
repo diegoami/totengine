@@ -349,7 +349,7 @@ impl HumanSession {
         (unwanted, mut start): (u64, super::ScenarioStart),
     ) -> Result<Self, String> {
         let saved = tot_kit::parse_sav(input.snapshot).map_err(|e| e.to_string())?;
-        start.difficulty = start.level_for(&saved)?;
+        start = start.for_file(&saved)?;
         let scenario = scenario_key(&saved);
         if sheet.is_some_and(|s| s.scenario != scenario) {
             return Err(format!(
@@ -371,6 +371,7 @@ impl HumanSession {
             seed,
             all_maps: start.all_maps,
             difficulty: start.difficulty,
+            barbarians: start.barbarians,
         });
         let (mut game, resumed) = Game::scenario_human_on(
             input.path,

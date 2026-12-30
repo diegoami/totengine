@@ -404,6 +404,8 @@ pub struct Recorded {
     pub corrections: Option<u64>,
     /// The level it was played at, if the file names it: the scenario's own or the one chosen instead.
     pub difficulty: Option<u8>,
+    /// The barbarians' level likewise.
+    pub barbarians: Option<u8>,
     /// The orders, and apart from them the answers: the file has an answer before the order that brought the question.
     orders: VecDeque<Value>,
     answers: VecDeque<Value>,
@@ -470,13 +472,15 @@ impl Recorded {
                 Some(number.ok_or("its corrections are no number")?)
             }
         };
-        let difficulty = match &v["difficulty"] {
-            Value::Null => None,
+        // Older files name neither, and mean the scenario's own.
+        let level = |key: &str| match &v[key] {
+            Value::Null => Ok(None),
             level => {
                 let level = level.as_u64().and_then(|d| u8::try_from(d).ok());
-                Some(level.ok_or("its difficulty is no level")?)
+                level.map(Some).ok_or(format!("its {key} is no level"))
             }
         };
+        let (difficulty, barbarians) = (level("difficulty")?, level("barbarian_level")?);
         Ok(Self {
             scenario: word("scenario")?,
             civ: civ.ok_or("its civilization is not one from 1 to 7")?,
@@ -486,6 +490,7 @@ impl Recorded {
             commit,
             corrections,
             difficulty,
+            barbarians,
             orders,
             answers,
             given: 0,
@@ -571,18 +576,29 @@ mod tests {
     }
 
     #[test]
-    fn a_record_names_its_level() {
-        let record = |level: Value| {
-            let game = serde_json::json!({
-                "scenario": "a.scn", "civ": 1, "seed": 2, "policy": "builtin-1", "orders": [],
-                "difficulty": level,
-            });
-            Recorded::parse(&game.to_string()).map(|r| r.difficulty)
-        };
-        assert_eq!(record(4.into()), Ok(Some(4)));
-        assert_eq!(record(Value::Null), Ok(None), "older files name none");
-        for wrong in [Value::from("hard"), (-1).into(), 300.into(), 1.5.into()] {
-            assert!(record(wrong.clone()).is_err(), "{wrong}");
+    fn a_record_names_its_levels() {
+        for key in ["difficulty", "barbarian_level"] {
+            let record = |level: Value| {
+                let mut game = serde_json::json!({
+                    "scenario": "a.scn", "civ": 1, "seed": 2, "policy": "builtin-1", "orders": [],
+                });
+                game[key] = level;
+                let levels = |r: Recorded| (r.difficulty, r.barbarians);
+                Recorded::parse(&game.to_string()).map(levels)
+            };
+            let named = match key {
+                "difficulty" => (Some(2), None),
+                _ => (None, Some(2)),
+            };
+            assert_eq!(record(2.into()), Ok(named));
+            assert_eq!(
+                record(Value::Null),
+                Ok((None, None)),
+                "older files name none"
+            );
+            for wrong in [Value::from("hard"), (-1).into(), 300.into(), 1.5.into()] {
+                assert!(record(wrong.clone()).is_err(), "{wrong}");
+            }
         }
     }
 }

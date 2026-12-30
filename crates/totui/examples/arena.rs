@@ -120,7 +120,9 @@ fn play(
     }
     write!(
         line,
-        "{{\"lineup\":\"{lineup}\",\"seed\":{seed},\"protagonist\":{protagonist},\"rounds\":{rounds},\"deadline\":{turn},\"start\":{:?},\"start_cities\":{:?},\"end\":{:?},\"end_cities\":{:?},\"verdict\":[{}],\"last_living\":{last_living:?},\"way\":{way:?},\"gaps\":{gaps},\"seconds\":{:.1}{more}}}",
+        "{{\"lineup\":\"{lineup}\",\"seed\":{seed},\"difficulty\":{},\"barbarian_level\":{},\"protagonist\":{protagonist},\"rounds\":{rounds},\"deadline\":{turn},\"start\":{:?},\"start_cities\":{:?},\"end\":{:?},\"end_cities\":{:?},\"verdict\":[{}],\"last_living\":{last_living:?},\"way\":{way:?},\"gaps\":{gaps},\"seconds\":{:.1}{more}}}",
+        s.difficulty(),
+        s.barbarian_level(),
         start.0,
         start.1,
         end.0,

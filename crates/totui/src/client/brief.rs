@@ -28,6 +28,8 @@ const TOP: f64 = 176.;
 const WORDS: f64 = 20.;
 const SMALL: f64 = 18.;
 const CIV_STEP: f64 = 34.;
+/// From the difficulty to the barbarians under it.
+const LEVEL_STEP: f64 = 28.;
 const FOOT: f64 = 600.;
 const FOOT_H: f64 = 42.;
 /// The most lines on the first page that a player must know; the author's words keep a few.
@@ -275,40 +277,24 @@ impl ScenarioChoice {
         that_fit("Options", &parts, style::TYPE_SMALL, room)
     }
 
-    /// The next level; after the last the first again.
-    pub(super) fn harder(&mut self) {
-        let Some(filed) = self.filed_difficulty else {
-            return;
-        };
-        let next = (self.difficulty.unwrap_or(filed) + 1) % 6;
-        self.difficulty = Some(next).filter(|&d| d != filed);
+    /// The levels in the words of the status line, where they are not the author's.
+    pub(super) fn chosen_levels(&self) -> String {
+        self.difficulty.chosen_said() + &self.barbarians.chosen_said()
     }
 
-    /// The name of the level the game will have.
-    pub(super) fn difficulty_now(&self) -> Option<&str> {
-        let level = self.difficulty.or(self.filed_difficulty)?;
-        let name = self.difficulties.get(usize::from(level));
-        name.map(String::as_str)
+    /// The lines beside "You play", one under the other.
+    fn level_buttons(&self) -> Vec<(String, Action)> {
+        let lines = [
+            (self.difficulty.button(), Action::NextDifficulty),
+            (self.barbarians.button(), Action::NextBarbarians),
+        ];
+        let lines = lines.into_iter();
+        lines.filter_map(|(l, a)| Some((l?, a))).collect()
     }
 
-    /// The level in the words of the status line, where it is not the author's.
-    pub(super) fn chosen_difficulty(&self) -> String {
-        let chosen = self.difficulty.and_then(|_| self.difficulty_now());
-        chosen.map_or_else(String::new, |d| format!(", difficulty {d}"))
-    }
-
-    /// The button for it, on the first page.
-    fn difficulty_said(&self) -> Option<String> {
-        let filed = self.filed_difficulty?;
-        let name = |d: u8| self.difficulties.get(usize::from(d)).map_or("", |n| n);
-        Some(match self.difficulty {
-            None => format!("Difficulty: {} (as the author made it) ▸", name(filed)),
-            Some(d) => format!(
-                "Difficulty: {} (the author's is {}) ▸",
-                name(d),
-                name(filed)
-            ),
-        })
+    /// Where the lines above the civs begin.
+    fn above_the_civs(&self, civs: f64) -> f64 {
+        civs - 30. - LEVEL_STEP * self.level_buttons().len().saturating_sub(1) as f64
     }
 
     /// Left and width of the box.
@@ -400,6 +386,7 @@ impl ScenarioChoice {
                 out.extend(self.said(gap));
             }
         }
+        out.extend(self.difficulty.meant_said());
         if self.offers_original() && self.all_maps {
             out.push(
                 "The original's AI is experimental on several maps, for you and for watching"
@@ -486,13 +473,11 @@ impl ScenarioChoice {
             notes.truncate(MOST_NOTES - 1);
             notes.push("More: What is different here.".into());
         }
-        let above = civs - 30. - notes.len() as f64 * SMALL;
+        let top = self.above_the_civs(civs);
+        let above = top - notes.len() as f64 * SMALL;
         // Under the picture where there is one, and then the author's words have their room.
         let (notes_at, end) = match &self.picture {
-            Some(picture) => (
-                (self.picture_x(), 118. + picture.height() + 40.),
-                civs - 30.,
-            ),
+            Some(picture) => ((self.picture_x(), 118. + picture.height() + 40.), top),
             None => ((self.left(), above), above),
         };
         let lines = author_lines(&self.intro, ROOM).len();
@@ -530,30 +515,6 @@ pub(super) fn introduction(
         found.title = name.into();
     }
     found
-}
-
-/// The levels by name: the scenario's own words, else the installation's (`@DIFFICULTY` in `Game.txt`), else ours. What
-/// stands behind a name in brackets, the easiest and the toughest, is left out.
-pub(super) fn difficulty_words(home: &Path, path: &str) -> Vec<String> {
-    let own = path.rsplit_once('/').map(|(folder, _)| folder);
-    let mut folders = own.into_iter().chain(["Original", ""]);
-    let found = folders.find_map(|folder| {
-        let file = crate::resources::file_in(&home.join(folder), "Game.txt")?;
-        let bytes = std::fs::read(file).ok()?;
-        let found = super::ending::game_box(&tot_kit::latin1(&bytes), "DIFFICULTY")?;
-        let names = match found.options.is_empty() {
-            true => found.text,
-            false => found.options,
-        };
-        (names.len() == 6).then_some(names)
-    });
-    let ours = || super::setup::DIFFICULTIES.map(String::from).to_vec();
-    let names = found.unwrap_or_else(ours).into_iter();
-    let bare = |n: String| match n.split_once(" (") {
-        Some((name, _)) if !name.is_empty() => name.to_string(),
-        _ => n,
-    };
-    names.map(bare).collect()
 }
 
 fn centred_x(left: f64, line: &str, size: u32) -> f64 {
@@ -634,10 +595,10 @@ impl Client {
                     let label = "… more".into();
                     add(left + ROOM - 90., y, 90., 24., label, page(Page::Words(0)));
                 }
-                if let Some(label) = choice.difficulty_said() {
-                    let wide = 370.;
-                    let (x, y) = (left + ROOM - wide, front.civs - 31.);
-                    add(x, y, wide, 26., label, Action::NextDifficulty);
+                let top = choice.above_the_civs(front.civs) - 1.;
+                for (i, (label, action)) in choice.level_buttons().into_iter().enumerate() {
+                    let (wide, y) = (376., top + i as f64 * LEVEL_STEP);
+                    add(left + ROOM - wide, y, wide, 26., label, action);
                 }
                 for (i, c) in choice.preflight.civs.iter().enumerate() {
                     let (col, row) = (i % 4, i / 4);
@@ -768,7 +729,7 @@ impl Client {
                 "How hard its author made it: which of the author's own files it uses. It leaves the difficulty below as it is.".into(),
                 Action::AuthorLevel,
             ));
-            if let Some(d) = choice.difficulty_now() {
+            if let Some(d) = choice.difficulty.now() {
                 out.push((
                     format!("Difficulty: {d} ▸"),
                     "The game's own level, as on the first page: content citizens, food, barbarians. It changes no file of the author's.".into(),
@@ -997,6 +958,10 @@ impl Client {
             .collect();
         if lines.is_empty() {
             lines.push("Its author wrote no introduction.".into());
+        }
+        if let Some(at) = self.played_at() {
+            let at = plain_wrap(&at, style::TYPE_BODY, 500.);
+            lines.splice(0..0, at.into_iter().chain([String::new()]));
         }
         self.open(Modal::Reading(reading::Reading::of_lines(
             &about.title,

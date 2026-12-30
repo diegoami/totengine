@@ -188,6 +188,8 @@ pub struct ScenarioFiles {
     pub totpp_rules: bool,
     /// The level a person chose for a new game, 0 Chieftain to 5 Deity; without one the file's holds.
     pub difficulty: Option<u8>,
+    /// The barbarians' level likewise, 0 villages only to 3 raging hordes.
+    pub barbarians: Option<u8>,
     /// The only corrections of the engine that the game may ask for, where a recording names them.
     pub only: Option<u64>,
 }
@@ -214,6 +216,7 @@ impl ScenarioFiles {
         engine::human::ScenarioStart {
             all_maps: self.all_maps,
             difficulty: self.difficulty,
+            barbarians: self.barbarians,
         }
     }
 
@@ -937,6 +940,7 @@ impl Resources {
             scripts: found,
             totpp_rules: true,
             difficulty: None,
+            barbarians: None,
             only: None,
         };
         resources.look_for_parts(&mut files);

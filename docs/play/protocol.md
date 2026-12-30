@@ -8,7 +8,10 @@ Nothing goes out that the seat does not see in a client.
 
 What differs:
 
-- `hello.scenario` has the civs, the last turn, the objective cities with their points and the thresholds. `hello.difficulty` is the level the game is played at (0 Chieftain, 1 Warlord, 2 Prince, 3 King, 4 Emperor, 5 Deity): the scenario's own, or the one asked for with `difficulty=0..5` after the policy, and `hello.barbarian_level` its barbarian activity (0 Villages Only, 1 Roving Bands, 2 Restless Tribes, 3 Raging Hordes), which is always the file's, as the original does not ask for it either.
+- `hello.scenario` has the civs, the last turn, the objective cities with their points and the thresholds.
+- `hello.difficulty` (0 Chieftain, 1 Warlord, 2 Prince, 3 King, 4 Emperor, 5 Deity) and `hello.barbarian_level` (0 Villages Only,
+  1 Roving Bands, 2 Restless Tribes, 3 Raging Hordes) are the levels the game is played at; `difficulty_of_file` and
+  `barbarian_level_of_file` are the scenario's own.
 - a unit also has `hp_most`, `fuel` and `name`; a foreign unit in sight has `index` and `hp`.
 - a city of `seen_cities` has `walled`, as the map's picture shows it.
 - a city of ours also has `price`, `required`, `turns` and `support`; the items of `building` are named.
@@ -36,9 +39,11 @@ is shown again: as a result by `replay`, and on the map by both clients with `--
 order, and an answer stands before the order that brought the question. `crates/totui/src/seat.rs` reads them for all.
 `hand.py` is a prompt for a person.
 
-Another level than the file's: `seat SCENARIO CIV SEED POLICY difficulty=2`, `Seat(..., difficulty=2)`,
-`hand.py serve SOCKET SCENARIO CIV SEED [POLICY] difficulty=2`, `judge.py MODULE SEEDS --difficulty 2`. The record names the
-level, and `replay` and both clients play it at that.
+Other levels than the file's: `seat SCENARIO CIV SEED POLICY difficulty=2 barbarians=0`,
+`Seat(..., difficulty=2, barbarians=0)`, `hand.py serve SOCKET SCENARIO CIV SEED [POLICY] difficulty=2 barbarians=0`,
+`judge.py MODULE SEEDS --difficulty 2 --barbarians 0`. Every record names both levels (`difficulty`, `barbarian_level`), also when
+they are the file's own, and `replay` and both clients play it at those. A record without them is an older one and means the
+file's own.
 
     cargo build --release -p totui --example seat
     python3 tools/player/hand.py serve /tmp/a.sock Scenario/Falklands/falkland.scn 6 1 &

@@ -27,12 +27,9 @@ pub(super) struct ScenarioChoice {
     /// The levels the author made files for, and the one chosen.
     pub levels: Vec<&'static str>,
     pub level: usize,
-    /// The level of the file, for a scenario; a save goes on at its own and is not asked. And the one the person has
-    /// chosen instead.
-    pub filed_difficulty: Option<u8>,
-    pub difficulty: Option<u8>,
-    /// The levels by name, in the installation's words.
-    pub difficulties: Vec<String>,
+    /// What a person may take otherwise than the author ([`levels`]).
+    pub difficulty: levels::Level,
+    pub barbarians: levels::Level,
     /// How many files a new game may begin from and how many files of events it may have, by lot; and which the person has
     /// chosen instead.
     pub starts: usize,
@@ -374,6 +371,14 @@ impl Client {
             Some(end) => format!("{} to {}", text(start), text(end)),
             None => text(start),
         });
+        let asked = engine::scenario::is_scenario_file(&sav);
+        let [hard, wild] = levels::names_beside(home, &files.path);
+        let filed = |level| asked.then_some(level);
+        let own = files.lent_by.is_none();
+        let meant_at = engine::totpp::meant_difficulties(&resources.rules).filter(|_| own);
+        let difficulty =
+            levels::Level::of("Difficulty", hard, filed(sav.difficulty)).meant_for(meant_at);
+        let barbarians = levels::Level::of("Barbarians", wild, filed(sav.barbarian_level));
         let about = brief::introduction(home, &files.path, &sav, resources.labels.as_ref());
         self.open(Modal::ScenarioStart(Box::new(ScenarioChoice {
             date,
@@ -392,10 +397,8 @@ impl Client {
                 })
                 .collect(),
             levels: files.levels,
-            filed_difficulty: engine::scenario::is_scenario_file(&sav)
-                .then_some(sav.difficulty.min(5)),
-            difficulty: None,
-            difficulties: brief::difficulty_words(home, &files.path),
+            difficulty,
+            barbarians,
             starts,
             start: None,
             lots,
@@ -445,7 +448,8 @@ impl Client {
             resources.on_all_maps_of(home, &mut files)?;
         }
         files.totpp_rules = choice.totpp_rules;
-        files.difficulty = choice.difficulty;
+        files.difficulty = choice.difficulty.chosen;
+        files.barbarians = choice.barbarians.chosen;
         let identity = resources.scenario_identity();
         Ok((resources, files, identity))
     }
@@ -479,7 +483,7 @@ impl Client {
                 format!(", against the original's AI{several}")
             } else {
                 String::new()
-            } + &choice.chosen_difficulty(),
+            } + &choice.chosen_levels(),
             match choice.manual.is_empty() {
                 true => "About this scenario",
                 false => "About this scenario and Read Me",
@@ -529,7 +533,8 @@ impl Client {
                     own.on_all_maps_of(home, &mut start)?;
                 }
                 start.totpp_rules = choice.totpp_rules;
-                start.difficulty = choice.difficulty;
+                start.difficulty = choice.difficulty.chosen;
+                start.barbarians = choice.barbarians.chosen;
                 (resources, files) = (own, start);
             }
             let name = path.rsplit('/').next().unwrap_or(&path);

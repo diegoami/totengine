@@ -3,7 +3,7 @@
 //! `docs/play/protocol.md`. The scenario is opened and begun as the clients do it, and nothing goes out that the seat
 //! does not see ([`HumanSession::view`]), besides which cities are the scenario's objectives and its thresholds.
 //!
-//! cargo run --release -p totui --example seat -- SCENARIO CIV SEED [POLICY [totpp=off] [difficulty=0..5]]
+//! cargo run --release -p totui --example seat -- SCENARIO CIV SEED [POLICY [totpp=off] [difficulty=0..5] [barbarians=0..3]]
 //!
 //! SCENARIO lies in the installation of `CIVTOT_HOME`, CIV is a number, POLICY plays every other seat
 //! (`original-units-1` without one). `tools/player/seat.py` is the other end, for a person at a prompt too.
@@ -257,7 +257,9 @@ impl Seat {
         json!({
             "type": "hello", "version": 2, "commit": seat::own_commit(), "corrections": self.s.corrections_in_force(), "player": self.civ, "civ": self.civ,
             "difficulty": self.s.difficulty(),
-            "barbarian_level": self.f.saved.barbarian_level,
+            "barbarian_level": self.s.barbarian_level(),
+            "difficulty_of_file": self.f.saved.difficulty,
+            "barbarian_level_of_file": self.f.saved.barbarian_level,
             "map": {"width": o.w2, "height": o.h, "flat": !o.wraps, "maps": maps},
             "directions": [[1, -1], [2, 0], [1, 1], [0, 2], [-1, 1], [-2, 0], [-1, -1], [0, -2]],
             "city_squares": (0..21)
@@ -824,7 +826,7 @@ fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let [path, civ, seed, rest @ ..] = args.as_slice() else {
         return Err(
-            "seat SCENARIO CIV SEED [POLICY [totpp=off] [corrections=NUMBER] [difficulty=0..5]]"
+            "seat SCENARIO CIV SEED [POLICY [totpp=off] [corrections=NUMBER] [difficulty=0..5] [barbarians=0..3]]"
                 .into(),
         );
     };
@@ -837,12 +839,13 @@ fn main() -> Result<(), String> {
         match word.as_str() {
             "totpp=scenario" => {}
             "totpp=off" => f.files.totpp_rules = false,
-            _ => match (number("corrections="), number("difficulty=")) {
-                (Some(only), _) => f.files.only = Some(only),
-                (_, Some(level @ 0..=5)) => f.files.difficulty = Some(level as u8),
+            _ => match ["corrections=", "difficulty=", "barbarians="].map(number) {
+                [Some(only), ..] => f.files.only = Some(only),
+                [_, Some(level @ 0..=5), _] => f.files.difficulty = Some(level as u8),
+                [_, _, Some(level @ 0..=3)] => f.files.barbarians = Some(level as u8),
                 _ => {
                     return Err(format!(
-                        "{word}: totpp=off, totpp=scenario, corrections=NUMBER or difficulty=0..5"
+                        "{word}: totpp=off, totpp=scenario, corrections=NUMBER, difficulty=0..5 or barbarians=0..3"
                     ))
                 }
             },

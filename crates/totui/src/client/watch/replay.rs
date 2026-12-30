@@ -176,7 +176,7 @@ impl Client {
         recorded.civ = civ;
         let (resources, mut files, identity) = self.checked_scenario(choice)?;
         files.only = recorded.corrections;
-        files.difficulty = recorded.difficulty;
+        (files.difficulty, files.barbarians) = (recorded.difficulty, recorded.barbarians);
         seat::refuses(policy, &resources, &files, civ)?;
         let atlas = Atlas::load(&resources)?;
         let (screen, played) = Played::begin(&resources, &files, &recorded, &identity)?;

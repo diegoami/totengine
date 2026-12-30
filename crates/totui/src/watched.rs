@@ -163,6 +163,8 @@ impl Watched {
         // Each game draws its own events; many games may be under way at once.
         let mut own = Self::load(&self.root, &self.root.join(&self.files.path))?;
         own.files.totpp_rules = self.files.totpp_rules;
+        (own.files.difficulty, own.files.barbarians) =
+            (self.files.difficulty, self.files.barbarians);
         if self.files.all_maps {
             own.play_all_maps()?;
         }

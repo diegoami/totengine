@@ -73,6 +73,8 @@ pub(super) struct Screen {
     pub(super) title: &'static str,
     /// Heading flag and text, top to bottom.
     pub(super) lines: Vec<(bool, String)>,
+    /// At which settings it was played, under the rest.
+    pub(super) foot: Option<String>,
     /// The "keep playing" choices `(no, yes)`, when play can go on.
     pub(super) keep: Option<(String, String)>,
 }
@@ -370,6 +372,7 @@ impl Client {
                 _ => Vec::new(),
             },
             lines,
+            foot: self.played_at(),
             keep,
         }));
         self.status = format!("Game over: {outcome}");
@@ -493,7 +496,10 @@ impl Client {
             0 => 156.,
             n => 168. + n as f64 * WORDS_LINE,
         };
-        // Up to 21 lines fit between the title and the buttons.
+        if let Some(foot) = &s.foot {
+            draws.push(text(212., 576., foot, style::TYPE_SMALL, style::TEXT_DIM));
+        }
+        // Up to 21 lines fit between the title and the foot.
         for (i, (heading, line)) in s.lines.iter().enumerate() {
             let color = if *heading {
                 style::TEXT_BRIGHT

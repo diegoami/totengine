@@ -960,6 +960,12 @@ pub const OFF_CIV_PROPS: usize = 2944;
 pub const CIV_PROPS_STRIDE: usize = 3348;
 pub const OFF_TRANSPORTERS: usize = 29728;
 
+/// A byte of a name: ASCII that prints, or anything above it. 0x80 to 0x9F are letters of Windows-1252, such as
+/// the apostrophe 0x92 and the ligature 0x8C, and names in French have them.
+fn letter(byte: u8) -> bool {
+    (32..127).contains(&byte) || byte >= 0x80
+}
+
 /// Where the maps, units and cities of a file lie.
 struct Frame {
     /// The first byte of each map, and of what follows the last.
@@ -981,7 +987,7 @@ impl Frame {
             let city = &data[self.cities + 92 * slot..self.cities + 92 * (slot + 1)];
             let name = &city[34..50];
             let len = name.iter().position(|&b| b == 0).unwrap_or(16);
-            let printable = (name[..len].iter()).all(|&ch| (32..127).contains(&ch) || ch >= 0xA0);
+            let printable = name[..len].iter().all(|&ch| letter(ch));
             let word = |at: usize| usize::from(u16::from_le_bytes([city[at], city[at + 1]]));
             let there = || {
                 let (x, y, map) = (word(0), word(2), word(4));
@@ -1453,14 +1459,11 @@ impl SavEditor {
             return Err(SavError::BadEdit("city name longer than 15 bytes"));
         }
         // Reviewer finding #65: only names the city locator can read back
-        // (the parser's scan: 2..15 bytes, printable ASCII or 0xA0..0xFF).
+        // (the parser's scan: 2..15 bytes, printable ASCII or 0x80..0xFF).
         if bytes.len() < 2 {
             return Err(SavError::BadEdit("city name shorter than 2 bytes"));
         }
-        if !bytes
-            .iter()
-            .all(|&c| (32..127).contains(&c) || (0xA0..=0xFF).contains(&c))
-        {
+        if !bytes.iter().all(|&c| letter(c)) {
             return Err(SavError::BadEdit("city name has non-printable bytes"));
         }
         let base = self.city_base + 92 * idx + 34;
@@ -1791,6 +1794,21 @@ mod tests {
             parse_sav(&framed(0x30, 1, 0, 0)),
             Err(SavError::UnknownVersion(0x30))
         );
+    }
+
+    #[test]
+    fn a_city_may_have_the_letters_of_windows() {
+        let named = |bytes: &[u8]| {
+            let mut d = framed(0x32, 2, 0, 0);
+            let at = first_city(&d, 2) + 92 + 34;
+            d[at..at + 16].fill(0);
+            d[at..at + bytes.len()].copy_from_slice(bytes);
+            parse_sav(&d).map(|s| s.cities[1].name().to_string())
+        };
+        assert_eq!(named(b"L\x92Ile"), Ok("L\u{92}Ile".into()));
+        assert_eq!(named(b"\x8Cuvre"), Ok("\u{8c}uvre".into()));
+        assert_eq!(named(b"L\x7FIle"), Err(SavError::NoCityChain));
+        assert_eq!(named(b"L\nIle"), Err(SavError::NoCityChain));
     }
 
     #[test]

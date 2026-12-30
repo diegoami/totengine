@@ -89,7 +89,7 @@ The other two arms cost a quarter of that at most. Replaying Napoléon's 51 turn
 | Hannibal, both programs | 31 to 65, 3101 to 3124, 3201 to 3212, 3401 to 3424, 3501 to 3524, 3601 to 3624, 3701 to 3724, 9401 to 9404 |
 | Rome | 1 to 16, 77, 2001 to 2024, 4001 to 4024, 5001 to 5024, 9001 to 9012, 9101 to 9112, 20001 to 20024 (retired after partial run) |
 | American Revolution | 41 to 88 |
-| Alexander | 1 to 3, 11 to 14, 21 |
+| Alexander | 1 to 3, 11 to 14, 21, 20001, 20002 |
 | Napoléon | 1, 2 |
 
 Small numbers were used loosely in development and not always written down. Begin at 20001 and you are safe.

@@ -2768,6 +2768,7 @@ impl Game {
                 )
                 | crate::totpp::useful_corrections(rules)
                 | crate::research::useful_corrections(rules)
+                | crate::odd_rules::useful_corrections(rules)
         });
         of_rules
             | when(
@@ -2826,6 +2827,11 @@ impl Game {
         use crate::native_ai::parley::whole::TALKS;
         if corrections == 0 || corrections & !(self.useful_corrections() | TALKS) != 0 {
             return Err("these rules have no such correction");
+        }
+        if corrections & crate::odd_rules::ODD_RULES != 0 {
+            let before = self.world.movement_parts(&self.rules);
+            crate::odd_rules::keep_bounds(&mut self.rules);
+            self.world.count_in_other_parts(before, &self.rules);
         }
         if corrections & crate::movement::ROAD_STEPS != 0 {
             self.world.count_in_road_steps(&self.rules);

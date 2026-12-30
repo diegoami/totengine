@@ -285,6 +285,7 @@ pub(in crate::original_production) fn native_row_with(
         cities: &city_rows,
         units: &unit_rows,
         unit_types: &unit_init,
+        more_types: &[],
         wonders: &wonder_rows,
         advance_knowers: &advance_knowers,
         plan_notes: &plan_notes,

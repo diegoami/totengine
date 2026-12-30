@@ -1,0 +1,12 @@
+[
+ [
+  "the moves left stay",
+  "filter(|_| parts != before) {\n            u.moves_left = u.moves_left * parts / before;",
+  "filter(|_| parts != before) {\n            u.moves_left += 0;"
+ ],
+ [
+  "no cap on the board",
+  "            moves: self.whole_moves_of(rules, type_id),",
+  "            moves: rules.unit_move(type_id).unwrap_or(0),"
+ ]
+]

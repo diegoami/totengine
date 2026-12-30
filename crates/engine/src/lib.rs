@@ -91,6 +91,7 @@ pub mod newgame;
 pub mod no_schism;
 pub mod nuclear;
 pub mod observer;
+mod odd_rules;
 pub mod original_production;
 pub mod palette;
 pub mod pathfinder;

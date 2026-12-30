@@ -24,6 +24,7 @@ pub(in crate::native_ai) struct Facts {
     cities: Vec<CitySlot>,
     units: Vec<UnitSlot>,
     census_types: [UnitType; UNIT_TYPES],
+    more_types: Vec<UnitType>,
     eligibility_types: [eligibility::UnitRule; UNIT_TYPES],
     score_types: [units::UnitRule; UNIT_TYPES],
     item_advances: [i16; ITEM_COUNT],
@@ -127,15 +128,27 @@ impl Facts {
         let rule_count = rules
             .section("UNITS")
             .map_or(0, |section| section.rows.len());
+        let more_kinds = match world.knows_odd_rules() {
+            true => UNIT_TYPES..rule_count,
+            false => 0..0,
+        };
+        // Nobody builds them, so only their roles are asked for.
+        let more_types: Vec<_> = (more_kinds.into_iter())
+            .map(|kind| UnitType {
+                role: rules.unit_role(kind).unwrap_or_default() as i8,
+                ..UnitType::default()
+            })
+            .collect();
         for kind in 0..rule_count.min(UNIT_TYPES) {
+            let parts = u32::from(movement_multiplier.get());
+            let moves = (rules.unit_move(kind).unwrap_or_default()).wrapping_mul(parts);
             let rule = units::UnitRule {
                 role: rules.unit_role(kind).unwrap_or_default() as i8,
                 domain: rules.unit_domain(kind).unwrap_or_default() as i8,
-                moves: rules
-                    .unit_move(kind)
-                    .unwrap_or_default()
-                    .wrapping_mul(u32::from(movement_multiplier.get())) as u8
-                    as i8,
+                moves: match world.knows_odd_rules() {
+                    true => crate::odd_rules::whole_moves(moves, parts) as i16,
+                    false => i16::from(moves as u8 as i8),
+                },
                 attack: signed_byte(rules.unit_attack(kind)),
                 defence: signed_byte(rules.unit_defense(kind)),
                 cost: signed_byte(rules.unit_cost(kind)),
@@ -240,6 +253,8 @@ impl Facts {
                 if census_types[kind].role <= 4 {
                     active_military[civ] = active_military[civ].wrapping_add(1);
                 }
+            } else if (more_types.get(kind - UNIT_TYPES)).is_some_and(|rule| rule.role <= 4) {
+                active_military[civ] = active_military[civ].wrapping_add(1);
             }
         }
         let plan_notes = ai.plans[owner].notes.map(|note| PlanNote {
@@ -392,6 +407,7 @@ impl Facts {
             cities,
             units,
             census_types,
+            more_types,
             eligibility_types,
             score_types,
             item_advances,
@@ -444,6 +460,7 @@ impl Facts {
                 cities: &self.cities,
                 units: &self.units,
                 unit_types: &self.census_types,
+                more_types: &self.more_types,
                 wonders: &self.wonders,
                 advance_knowers: &self.advance_knowers,
                 plan_notes: &self.plan_notes,

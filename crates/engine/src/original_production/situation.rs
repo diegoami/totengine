@@ -132,6 +132,8 @@ pub struct Inputs<'a> {
     pub cities: &'a [CitySlot],
     pub units: &'a [UnitSlot],
     pub unit_types: &'a [UnitType; UNIT_TYPES],
+    /// The kinds past them, which no city builds: ToTPP lets a scenario place units of 189 kinds.
+    pub more_types: &'a [UnitType],
     pub wonders: &'a [Wonder; WONDERS],
     pub advance_knowers: &'a [u8; ADVANCES],
     pub plan_notes: &'a [PlanNote; PLAN_NOTES],
@@ -262,7 +264,7 @@ impl<'a> Situation<'a> {
             || input
                 .units
                 .iter()
-                .any(|u| u.live && usize::from(u.kind) >= UNIT_TYPES)
+                .any(|u| u.live && usize::from(u.kind) >= UNIT_TYPES + input.more_types.len())
         {
             return Err(SituationError::InvalidRecord);
         }
@@ -404,14 +406,16 @@ impl<'a> Situation<'a> {
         {
             out.own_units += 1;
             let kind = usize::from(unit.kind);
-            if input.unit_types[kind].role == 5 {
+            let more = kind.checked_sub(UNIT_TYPES);
+            let rule = more.map_or_else(|| input.unit_types[kind], |more| input.more_types[more]);
+            if rule.role == 5 {
                 out.flagged_settlers += i32::from(unit.flags & 0x0200 != 0);
                 if unit.home == crate::NO_HOME {
                     out.homeless_settlers += 1;
                     continue;
                 }
             }
-            if unit.landmass == self.landmass {
+            if unit.landmass == self.landmass && more.is_none() {
                 out.present[kind] += 1;
             }
         }

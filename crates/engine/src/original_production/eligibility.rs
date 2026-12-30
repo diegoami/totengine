@@ -21,7 +21,7 @@ const SOLAR_PLANT: usize = 29;
 pub struct UnitRule {
     pub role: i8,
     pub domain: i8,
-    pub moves: i8,
+    pub moves: i16,
     pub attack: i8,
     pub defence: i8,
     pub prerequisite: i16,
@@ -171,7 +171,7 @@ impl<'a> Eligibility<'a> {
         let knight = self.rules.units[KNIGHT];
         let road = i16::from(self.settings.road_multiplier);
         if unit.role == ATTACK
-            && i16::from(unit.moves) == 2 * road
+            && unit.moves == 2 * road
             && unit.attack <= knight.attack
             && unit.defence < knight.defence
             && civ.knows(knight.prerequisite)
@@ -186,7 +186,7 @@ impl<'a> Eligibility<'a> {
             return Ok(false);
         }
         if !civ.human
-            && i16::from(unit.moves) > road
+            && unit.moves > road
             && unit.domain == LAND
             && self.has_stronger_peer(item, unit, road)
         {
@@ -201,7 +201,7 @@ impl<'a> Eligibility<'a> {
                 && other.civ_mask & (1 << self.civ.id) != 0
                 && other.role == unit.role
                 && other.domain == unit.domain
-                && i16::from(other.moves) > road
+                && other.moves > road
                 && self.civ.knows(other.prerequisite)
                 && other.attack >= unit.attack
                 && other.defence >= unit.defence

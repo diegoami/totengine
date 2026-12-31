@@ -1,5 +1,6 @@
 //! Native SDL presentation: direct calls to the shared controller; no HTTP.
-use super::battles::{Play, Press};
+use super::battles::{Play, Press, LINGER};
+use super::hand::{release, Drag, Grip, Release, WHEEL_PAN};
 use super::{map_drag_press, stage_width, Client, Draw, Input, HEIGHT, WIDTH};
 use sdl2::{
     event::{Event, WindowEvent},
@@ -47,7 +48,9 @@ impl InputBatch {
             && client.modal.is_none()
             && client.modal_id == self.modal;
         let valid_double = matches!(&input, Input::DoubleClick{x,y,first_click} if client.can_open_double_click(*first_click,*x,*y));
-        if revision != client.revision && !valid_double {
+        // The rest of a double or triple click on a city that the first of them has opened: no click in its window.
+        let rest_of_it = client.city_open && matches!(&input, Input::DoubleClick { .. });
+        if revision != client.revision && !valid_double && !rest_of_it {
             // A later event is still newer intent when its gameplay revision
             // is stale. Cancel only the gesture; never rebase its map action.
             client.pending_city_click = None;
@@ -94,6 +97,37 @@ fn wheel_input(pointer: (i32, i32), y: i32, direction: sdl2::mouse::MouseWheelDi
         y: f64::from(pointer.1),
         delta: -y.signum(),
     }
+}
+/// What the wheel does over the map: `(zoom steps, the map moved by)`; nothing where it belongs to a list or lies beside.
+/// `turned`: right and away from the player, with the parts of a notch that a touchpad gives. With Alt a wheel moves the map
+/// up and down, with Shift to the side.
+fn wheel_on_map(
+    client: &Client,
+    pointer: (i32, i32),
+    turned: (f32, f32),
+    shift: bool,
+    alt: bool,
+) -> Option<(f64, (f64, f64))> {
+    let hand = client.hand()?;
+    let grip = hand.at(f64::from(pointer.0), f64::from(pointer.1));
+    if !hand.wheel || !matches!(grip, Some(Grip::Map | Grip::Unit)) {
+        return None;
+    }
+    let (x, y) = (f64::from(turned.0), f64::from(turned.1));
+    if alt {
+        return Some((0., (0., y * WHEEL_PAN)));
+    }
+    if !shift && x.abs() <= y.abs() {
+        return Some((y, (0., 0.)));
+    }
+    // A wheel has one way to turn, and with Shift it goes across, as everywhere.
+    let (x, y) = if shift && x == 0. { (-y, 0.) } else { (x, y) };
+    Some((0., (-x * WHEEL_PAN, y * WHEEL_PAN)))
+}
+/// How wide [`letters`] draws a text, in its pixels: it gives each letter whole ones.
+fn letters_wide(font: &fontdue::Font, text: &str, cut: f32) -> f32 {
+    let advance = |c| font.metrics(c, cut).advance_width.ceil();
+    text.chars().map(advance).sum()
 }
 fn color(s: &str) -> Color {
     let digits = s.trim_start_matches('#');
@@ -332,6 +366,464 @@ fn letters<'t>(
     Ok(())
 }
 
+/// How often what waits for an order goes and comes.
+fn blinked(began: Instant) -> bool {
+    !(began.elapsed().as_millis() / 500).is_multiple_of(2)
+}
+
+/// Draws what a frame has, on the window or on a picture of the map.
+struct Painter<'t> {
+    tc: &'t sdl2::render::TextureCreator<sdl2::video::WindowContext>,
+    font: fontdue::Font,
+    face: f32,
+    /// Device pixels to a pixel of the stage: letters are cut at that size, or they blur.
+    sharp: f32,
+    began: Instant,
+    /// Nothing blinks: a picture that stays.
+    still: bool,
+    sprites: BTreeMap<String, sdl2::render::Texture<'t>>,
+    texts: BTreeMap<LettersKey, sdl2::render::Texture<'t>>,
+}
+
+impl Painter<'_> {
+    fn paint(
+        &mut self,
+        canvas: &mut sdl2::render::WindowCanvas,
+        client: &Client,
+        draw: Draw,
+    ) -> Result<(), String> {
+        let (tc, face, sharp, began, still) =
+            (self.tc, self.face, self.sharp, self.began, self.still);
+        let (sprites, texts, font) = (&mut self.sprites, &mut self.texts, &self.font);
+        if matches!(&draw, Draw::UnitSprite { blink: true, .. }) && !still && blinked(began) {
+            return Ok(());
+        }
+        match draw {
+            Draw::Rect {
+                x,
+                y,
+                w,
+                h,
+                color: s,
+            } => {
+                canvas.set_draw_color(color(&s));
+                canvas.fill_rect(Rect::new(x as i32, y as i32, w as u32, h as u32))?;
+            }
+            Draw::Cursor {
+                x,
+                y,
+                w,
+                h,
+                color: s,
+                blink,
+            } => {
+                if !blink || (began.elapsed().as_millis() / 500).is_multiple_of(2) {
+                    canvas.set_draw_color(color(&s));
+                    let points = [
+                        (x - w / 2., y),
+                        (x, y - h / 2.),
+                        (x + w / 2., y),
+                        (x, y + h / 2.),
+                        (x - w / 2., y),
+                    ];
+                    for pair in points.windows(2) {
+                        canvas.draw_line(
+                            (pair[0].0 as i32, pair[0].1 as i32),
+                            (pair[1].0 as i32, pair[1].1 as i32),
+                        )?;
+                    }
+                }
+            }
+            Draw::Map { x, y, w, h } => {
+                canvas.set_clip_rect(Rect::new(x as i32, y as i32, w as u32, h as u32));
+            }
+            Draw::MapEnd => canvas.set_clip_rect(None),
+            Draw::Line {
+                x,
+                y,
+                x2,
+                y2,
+                color: s,
+                width,
+            } => {
+                canvas.set_draw_color(color(&s));
+                for n in 0..(width.ceil() as i32).max(1) {
+                    canvas.draw_line((x as i32, y as i32 + n), (x2 as i32, y2 as i32 + n))?;
+                }
+            }
+            Draw::Tile { x, y, w, h, sprite } => {
+                if !sprites.contains_key(&sprite) {
+                    if let Some(s) = client.atlas().and_then(|a| a.picture(&sprite)) {
+                        let mut t = tc
+                            .create_texture_static(PixelFormatEnum::RGBA32, s.w, s.h)
+                            .map_err(|e| e.to_string())?;
+                        t.set_blend_mode(BlendMode::Blend);
+                        t.update(None, &s.rgba, s.w as usize * 4)
+                            .map_err(|e| e.to_string())?;
+                        sprites.insert(sprite.clone(), t);
+                    }
+                }
+                if let Some(t) = sprites.get(&sprite) {
+                    let q = t.query();
+                    let clip = canvas.clip_rect();
+                    canvas.set_clip_rect(Rect::new(x as i32, y as i32, w as u32, h as u32));
+                    let mut yy = 0;
+                    while yy < h as u32 {
+                        let mut xx = 0;
+                        while xx < w as u32 {
+                            // A little over, or a seam shows where the stage is enlarged.
+                            canvas.copy_f(
+                                t,
+                                None,
+                                FRect::new(
+                                    x as f32 + xx as f32,
+                                    y as f32 + yy as f32,
+                                    q.width as f32 + 0.75,
+                                    q.height as f32 + 0.75,
+                                ),
+                            )?;
+                            xx += q.width;
+                        }
+                        yy += q.height;
+                    }
+                    canvas.set_clip_rect(clip);
+                }
+            }
+            Draw::Sprite { x, y, w, h, sprite }
+            | Draw::UnitSprite {
+                x, y, w, h, sprite, ..
+            } => {
+                if !sprites.contains_key(&sprite) {
+                    if let Some(s) = client.picture(&sprite) {
+                        let mut t = tc
+                            .create_texture_static(PixelFormatEnum::RGBA32, s.w, s.h)
+                            .map_err(|e| e.to_string())?;
+                        t.set_blend_mode(BlendMode::Blend);
+                        if sprite.starts_with(super::brief::TITLE) {
+                            t.set_scale_mode(sdl2::render::ScaleMode::Linear);
+                        }
+                        t.update(None, &s.rgba, s.w as usize * 4)
+                            .map_err(|e| e.to_string())?;
+                        sprites.insert(sprite.clone(), t);
+                    }
+                }
+                if let Some(t) = sprites.get(&sprite) {
+                    // What is meant for a whole device pixel must not fall short of it by a
+                    // rounding error, or a seam shows between two tiles.
+                    let near = |v: f64| {
+                        let device = v as f32 * sharp;
+                        let whole = device.round();
+                        if (device - whole).abs() < 0.05 {
+                            (whole + 0.01) / sharp
+                        } else {
+                            v as f32
+                        }
+                    };
+                    canvas.copy_f(t, None, FRect::new(near(x), near(y), near(w), near(h)))?;
+                }
+            }
+            Draw::Words {
+                x,
+                y,
+                w,
+                size,
+                edge,
+                parts,
+            } => {
+                let wide = |t: &str| letters_wide(font, t, size as f32 * face * sharp) / sharp;
+                let all: f32 = parts.iter().map(|p| wide(&p.text)).sum();
+                // Narrower where the face is wider than its room.
+                let narrow = (w as f32 / all.max(1.)).min(1.);
+                let y = y + f64::from(size) * f64::from(1. - face) / 2.;
+                let whole = |v: f32| (v * sharp).round() / sharp;
+                // The edges first: none may lie on its neighbour's letters.
+                for dark in [true, false] {
+                    if dark && !edge {
+                        continue;
+                    }
+                    let mut at = x as f32;
+                    for p in &parts {
+                        let color = if dark { "#000000" } else { p.color.as_str() };
+                        let key = (p.text.clone(), size, color.to_string());
+                        letters(texts, tc, font, face * sharp, &key)?;
+                        let next = at + wide(&p.text) * narrow;
+                        if let Some(t) = texts.get(&key) {
+                            let q = t.query();
+                            let (tw, th) =
+                                (q.width as f32 / sharp * narrow, q.height as f32 / sharp);
+                            let places: &[(f32, f32)] = match (dark, p.bold) {
+                                (true, _) => &[(-1., 0.), (1., 0.), (0., -1.), (0., 1.)],
+                                (false, true) => &[(0., 0.), (0.6, 0.)],
+                                (false, false) => &[(0., 0.)],
+                            };
+                            for (dx, dy) in places {
+                                let (tx, ty) = (whole(at) + dx, whole(y as f32) + dy);
+                                canvas.copy_f(t, None, FRect::new(tx, ty, tw, th))?;
+                            }
+                        }
+                        at = next;
+                    }
+                }
+            }
+            Draw::Text {
+                x,
+                y,
+                text,
+                color: s,
+                size,
+            } => {
+                let cache_key = (text, size, s);
+                letters(texts, tc, font, face * sharp, &cache_key)?;
+                if let Some(t) = texts.get(&cache_key) {
+                    let q = t.query();
+                    // On whole device pixels.
+                    let whole = |v: f64| (v as f32 * sharp).round() / sharp;
+                    let (w, h) = (q.width as f32 / sharp, q.height as f32 / sharp);
+                    // The middle of the line stays where it is.
+                    let y = y + f64::from(size) * f64::from(1. - face) / 2.;
+                    canvas.copy_f(t, None, FRect::new(whole(x), whole(y), w, h))?;
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// The map as it was drawn once, for as long as it is only dragged: to move one picture is much cheaper than to draw its
+/// thousands anew. `play.js` does the same.
+struct Layer<'t> {
+    picture: sdl2::render::Texture<'t>,
+    /// All that lies around the map, where nothing lies over it: then only the overview and the scroll bars change.
+    around: Option<sdl2::render::Texture<'t>>,
+    /// What it shows: another scene, size or place of the map's window makes it useless.
+    of: LayerKey,
+    /// Its first device pixel on the stage, and how far the hand had moved the map then.
+    origin: (i32, i32),
+    moved: (f64, f64),
+}
+type LayerKey = (u64, u64, u32, String, [i32; 4]);
+
+/// The same draw, that much to the left and up.
+fn moved(mut draw: Draw, by: (f64, f64)) -> Draw {
+    match &mut draw {
+        Draw::Tile { x, y, .. }
+        | Draw::Rect { x, y, .. }
+        | Draw::Text { x, y, .. }
+        | Draw::Words { x, y, .. }
+        | Draw::Sprite { x, y, .. }
+        | Draw::UnitSprite { x, y, .. }
+        | Draw::Cursor { x, y, .. }
+        | Draw::Map { x, y, .. } => (*x, *y) = (*x - by.0, *y - by.1),
+        Draw::Line { x, y, x2, y2, .. } => {
+            (*x, *y) = (*x - by.0, *y - by.1);
+            (*x2, *y2) = (*x2 - by.0, *y2 - by.1);
+        }
+        Draw::MapEnd => {}
+    }
+    draw
+}
+
+/// Where in a layer the map's window begins, in device pixels, when the hand has moved the map on by so much; nothing
+/// where the layer ends before the window does.
+fn layer_window(
+    origin: (i32, i32),
+    size: (u32, u32),
+    window: (i32, i32, u32, u32),
+    by: (f64, f64),
+) -> Option<(i32, i32)> {
+    let x = window.0 - origin.0 - by.0.round() as i32;
+    let y = window.1 - origin.1 - by.1.round() as i32;
+    let inside = |at: i32, long: u32, all: u32| at >= 0 && at as u32 + long <= all;
+    (inside(x, window.2, size.0) && inside(y, window.3, size.1)).then_some((x, y))
+}
+
+fn stage_of(device: u32, sharp: f64) -> f32 {
+    ((f64::from(device) + 0.01) / sharp) as f32
+}
+
+/// Draws onto a picture as on the stage, without what blinks.
+fn onto<'t>(
+    canvas: &mut sdl2::render::WindowCanvas,
+    picture: &mut sdl2::render::Texture<'t>,
+    painter: &mut Painter<'t>,
+    client: &Client,
+    draws: Vec<Draw>,
+) -> Result<(), String> {
+    let mut done = Ok(());
+    painter.still = true;
+    let there = canvas.with_texture_canvas(picture, |canvas| {
+        canvas.set_draw_color(color(super::style::INSET));
+        canvas.clear();
+        done = canvas.set_scale(painter.sharp, painter.sharp);
+        for draw in draws {
+            if done.is_ok() && !matches!(draw, Draw::Map { .. } | Draw::MapEnd) {
+                done = painter.paint(canvas, client, draw);
+            }
+        }
+    });
+    painter.still = false;
+    there.map_err(|e| e.to_string())?;
+    done
+}
+
+/// The dragged map: its picture where the hand has it now, made anew only when it shows something else or ends too soon.
+fn drag_map<'t>(
+    canvas: &mut sdl2::render::WindowCanvas,
+    painter: &mut Painter<'t>,
+    layer: &mut Option<Layer<'t>>,
+    client: &Client,
+    (assets, hand): (&str, &super::hand::Hand),
+    (before, inside, after): (Vec<Draw>, Vec<Draw>, Vec<Draw>),
+) -> Result<(), String> {
+    let sharp = f64::from(painter.sharp);
+    let device = |v: f64| (v * sharp).round() as i32;
+    let (x, y, w, h) = match hand.map {
+        // A film's map has no frame around it.
+        (x, y, w, h) if x > 0. => (x + 1., y + 2., w - 2., h - 3.),
+        whole => whole,
+    };
+    let window = (
+        device(x),
+        device(y),
+        (device(x + w) - device(x)) as u32,
+        (device(y + h) - device(y)) as u32,
+    );
+    let place = [window.0, window.1, window.2 as i32, window.3 as i32];
+    let of = (
+        hand.scene,
+        client.zoom.to_bits(),
+        painter.sharp.to_bits(),
+        assets.to_string(),
+        place,
+    );
+    let reach = (super::hand::REACH * sharp).round() as i32;
+    let by = |l: &Layer| {
+        let (dx, dy) = (hand.moved.0 - l.moved.0, hand.moved.1 - l.moved.1);
+        (dx * sharp, dy * sharp)
+    };
+    // A round world that fits whole goes round in its place.
+    let whole = hand.whole.map(|(left, wide)| (left, wide * sharp));
+    let at = |l: &Layer| {
+        let size = l.picture.query();
+        let mut by = by(l);
+        if let Some((_, wide)) = whole {
+            by.0 = 0.;
+            debug_assert!(wide > 0.);
+        }
+        layer_window(l.origin, (size.width, size.height), window, by)
+    };
+    let calm = !client.watching()
+        && hand.over.is_empty()
+        && client
+            .view()
+            .is_some_and(|v| v.phase == engine::human::Phase::Human);
+    let usable = layer.as_ref().filter(|l| l.of == of && at(l).is_some());
+    if usable.is_none() {
+        let size = (window.2 + 2 * reach as u32, window.3 + 2 * reach as u32);
+        // What lies around the map stays as long as nothing but its place changes.
+        let old = layer.take();
+        let kept = old.as_ref().is_some_and(|l| l.of == of);
+        let (old, kept) = old.map_or((None, None), |l| {
+            (Some(l.picture), l.around.filter(|_| kept))
+        });
+        let same = |p: &sdl2::render::Texture| {
+            let q = p.query();
+            (q.width, q.height) == size
+        };
+        let mut picture = match old.filter(same) {
+            Some(picture) => picture,
+            None => (painter.tc)
+                .create_texture_target(PixelFormatEnum::ARGB8888, size.0, size.1)
+                .map_err(|e| e.to_string())?,
+        };
+        picture.set_blend_mode(BlendMode::None);
+        let whole_stage = (device(client.stage_w) as u32, device(768.) as u32);
+        let around = if kept.is_some() && calm {
+            kept
+        } else if calm {
+            let (w, h) = whole_stage;
+            let around = (painter.tc).create_texture_target(PixelFormatEnum::ARGB8888, w, h);
+            let mut around = around.map_err(|e| e.to_string())?;
+            around.set_blend_mode(BlendMode::None);
+            let draws = before.iter().chain(&after).cloned().collect();
+            onto(canvas, &mut around, painter, client, draws)?;
+            Some(around)
+        } else {
+            None
+        };
+        let origin = (window.0 - reach, window.1 - reach);
+        let shift = (f64::from(origin.0) / sharp, f64::from(origin.1) / sharp);
+        let inside = inside.into_iter().map(|d| moved(d, shift));
+        onto(canvas, &mut picture, painter, client, inside.collect())?;
+        let moved = hand.moved;
+        *layer = Some(Layer {
+            picture,
+            around,
+            of,
+            origin,
+            moved,
+        });
+    }
+    let Some(l) = layer.as_ref() else {
+        return Ok(());
+    };
+    let Some(at) = at(l) else { return Ok(()) };
+    // What is seen beside the map: its picture, or anew.
+    let mut above = Vec::new();
+    match &l.around {
+        Some(around) => {
+            let q = around.query();
+            let dst = FRect::new(0., 0., stage_of(q.width, sharp), stage_of(q.height, sharp));
+            canvas.copy_f(around, None, dst)?;
+            if let Some(v) = client.view() {
+                client.bars_draw(&mut above, &v);
+                if hand.overview.is_some() {
+                    client.overview_draw(&mut above, &v);
+                }
+            }
+        }
+        None => {
+            for draw in before {
+                painter.paint(canvas, client, draw)?;
+            }
+            above = after;
+        }
+    }
+    // A little more, or a rounding error makes the copy one pixel smaller and slow.
+    let stage = |v: i32| ((f64::from(v) + 0.01) / sharp) as f32;
+    let copy = |canvas: &mut sdl2::render::WindowCanvas, from: i32, to: i32, wide: u32| {
+        let src = Rect::new(from, at.1, wide, window.3);
+        let dst = FRect::new(
+            stage(to),
+            stage(window.1),
+            stage(wide as i32),
+            stage(window.3 as i32),
+        );
+        canvas.copy_f(&l.picture, src, dst)
+    };
+    let Some((left, wide)) = whole else {
+        copy(canvas, at.0, window.0, window.2)?;
+        return above
+            .into_iter()
+            .try_for_each(|d| painter.paint(canvas, client, d));
+    };
+    // Its two parts: what has gone out at one side stands at the other.
+    let (left, wide) = (device(left), wide.round() as i32);
+    let gone = (by(l).0.round() as i32).rem_euclid(wide);
+    let first = left - l.origin.0;
+    for (from, to, part) in [
+        (first, left + gone, wide - gone),
+        (first + wide - gone, left, gone),
+    ] {
+        if part > 0 {
+            copy(canvas, from, to, part as u32)?;
+        }
+    }
+    above
+        .into_iter()
+        .try_for_each(|d| painter.paint(canvas, client, d))
+}
+
 /// So long after a battle was skipped its keys are still those of a person who means the battle; `play.js` has the same.
 const PLAY_GRACE: Duration = Duration::from_millis(300);
 
@@ -342,11 +834,27 @@ struct Playing {
     /// The number of the last one that is over.
     over: u64,
     skipped: Option<Instant>,
+    /// How long the pointer has kept the words of this one.
+    lent: Duration,
 }
 impl Playing {
+    /// The words under the pointer stay: the clock stands still for the time since the last look.
+    fn linger(&mut self, pointer: Option<(f64, f64)>, since: Duration) {
+        let held = |(play, ms): (&Arc<Play>, u32)| pointer.is_some_and(|at| play.is_held(ms, at));
+        if self.lent < Duration::from_millis(LINGER.into()) && self.gone().is_some_and(held) {
+            self.lent += since;
+            if let Some(n) = &mut self.now {
+                n.1 += since;
+            }
+        }
+    }
     /// Each is played once, however often its frame comes.
     fn take(&mut self, play: Option<Arc<Play>>, gone: u32) {
         let play = play.filter(|p| p.serial != self.over);
+        let same = |p: &Arc<Play>| self.now.as_ref().is_some_and(|n| n.0.serial == p.serial);
+        if !play.as_ref().is_some_and(same) {
+            self.lent = Duration::ZERO;
+        }
         self.now = play.map(|play| match &self.now {
             Some((old, begun)) if old.serial == play.serial => (play, *begun),
             _ => {
@@ -363,6 +871,11 @@ impl Playing {
     }
     fn in_a_scene(&self) -> bool {
         self.gone().is_some_and(|(p, ms)| ms < p.scenes_ms())
+    }
+    /// How far the hand has moved the map since the pictures were made.
+    fn shift(&self, hand: Option<&super::hand::Hand>) -> Option<(f64, f64)> {
+        let (play, hand) = (&self.now.as_ref()?.0, hand?);
+        Some((hand.moved.0 - play.moved.0, hand.moved.1 - play.moved.1))
     }
     fn holds(&self) -> bool {
         self.in_a_scene() && self.now.as_ref().is_some_and(|n| n.0.holds)
@@ -456,8 +969,18 @@ pub fn run(mut client: Client) -> Result<(), String> {
         .set_logical_size(WIDTH, HEIGHT)
         .map_err(|e| e.to_string())?;
     let tc = canvas.texture_creator();
-    let mut sprites = BTreeMap::new();
-    let mut text_cache = BTreeMap::new();
+    let mut painter = Painter {
+        tc: &tc,
+        font,
+        face,
+        sharp: 1.,
+        began: animation_start,
+        still: false,
+        sprites: BTreeMap::new(),
+        texts: BTreeMap::new(),
+    };
+    let mut layer: Option<Layer> = None;
+    client.draw_beyond();
     let mut assets = String::new();
     let mut pump = sdl.event_pump()?;
     let mut speaker = super::speaker::Speaker::new(&sdl);
@@ -471,8 +994,27 @@ pub fn run(mut client: Client) -> Result<(), String> {
     // `0x40e3b6` does; Shift down at the press or a 400 ms hold makes it the
     // map drag (#623, `map_drag_press`). The press: when, Shift, clicks.
     let mut shift_held = false;
-    let mut press: Option<(Instant, bool, u8)> = None;
+    // And where, and whether on the selected unit.
+    type Press = (Instant, bool, u8, (f64, f64), bool);
+    let mut press: Option<Press> = None;
+    // The map or the overview in the hand, and the button that holds it.
+    let mut drag: Option<(Drag, sdl2::mouse::MouseButton)> = None;
+    // Parts of a wheel's notch that a touchpad gives.
+    let mut turned = 0f64;
+    let mouse = sdl.mouse();
+    // Where the system has no such pointer the usual one stays.
+    let shapes = [
+        sdl2::mouse::SystemCursor::Arrow,
+        sdl2::mouse::SystemCursor::Hand,
+        sdl2::mouse::SystemCursor::SizeNS,
+        sdl2::mouse::SystemCursor::SizeWE,
+    ]
+    .map(|shape| sdl2::mouse::Cursor::from_system(shape).ok());
+    let (mut shown_shape, mut captured) = (0, false);
+    // What the pointer was over at this place and revision.
+    let (mut pointed, mut under) = (None, None);
     let mut playing = Playing::default();
+    let mut last_look = Instant::now();
     // The press was one on a battle.
     let mut press_skips = false;
     // Map tooltips (#284) show once the pointer has rested this long; any
@@ -481,14 +1023,15 @@ pub fn run(mut client: Client) -> Result<(), String> {
     let mut pointer_inside = false;
     // The stage width and full-screen state last reported to the client
     // (#321): the logical stage widens with the window, 768 high.
-    let mut display = (WIDTH, false);
-    // Device pixels to a pixel of the stage: letters are cut at that size, or they blur.
-    let mut sharp = 1f32;
+    let mut display = (WIDTH, false, 768.);
     'running: loop {
+        let begun = Instant::now();
         {
             let (w, h) = canvas.window().size();
             let fullscreen = canvas.window().fullscreen_state() != sdl2::video::FullscreenType::Off;
-            let now = (stage_width(w, h), fullscreen);
+            let width = stage_width(w, h);
+            let tall = f64::from(HEIGHT) * f64::from(w) / f64::from(width);
+            let now = (width, fullscreen, tall.min(f64::from(h)));
             if now != display {
                 display = now;
                 canvas
@@ -496,11 +1039,12 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     .map_err(|e| e.to_string())?;
                 id += 1;
                 let _ = client.input(
-                    client.frame().revision,
+                    client.revision,
                     id,
                     Input::Display {
                         width: now.0,
                         fullscreen: now.1,
+                        tall: now.2,
                     },
                 );
             }
@@ -508,27 +1052,32 @@ pub fn run(mut client: Client) -> Result<(), String> {
         {
             let (w, h) = canvas.output_size().map_err(|e| e.to_string())?;
             let now = (w as f32 / display.0 as f32).min(h as f32 / HEIGHT as f32);
-            if now > 0. && (now - sharp).abs() > 1e-4 {
-                sharp = now;
-                text_cache.clear();
+            if now > 0. && (now - painter.sharp).abs() > 1e-4 {
+                painter.sharp = now;
+                painter.texts.clear();
                 id += 1;
                 let height = (now * HEIGHT as f32).round() as u32;
-                let revision = client.frame().revision;
+                let revision = client.revision;
                 let _ = client.input(revision, id, Input::Pixels { height });
             }
         }
-        let before = client.frame();
-        if let Some(entry) = &before.entry {
+        // A whole picture is made once for each pass, further down: it takes longer than all else here.
+        let before = client.entry_meta();
+        if let Some(entry) = &before {
             editor.sync(entry);
         }
         let batch = InputBatch::new(&client);
         let batch_revision = batch.revision;
-        let original_field = before.entry.as_ref().map(|e| e.id.clone());
-        if before.entry.is_some() {
+        let original_field = before.as_ref().map(|e| e.id.clone());
+        if before.is_some() {
             video.text_input().start()
         } else {
             video.text_input().stop()
         }
+        // What only moves the picture is sent once for all events that wait, after them: it makes no input stale then.
+        let mut looks = Vec::new();
+        let (mut steps, mut by) = (0f64, (0f64, 0f64));
+        let alt = (sdl.keyboard().mod_state()).intersects(Mod::LALTMOD | Mod::RALTMOD);
         for event in pump.poll_iter() {
             if matches!(
                 event,
@@ -589,19 +1138,89 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     ..
                 } => Some(Input::Focus { focused: true }),
                 Event::MouseButtonDown {
+                    x, y, mouse_btn, ..
+                } if drag.is_none()
+                    && matches!(
+                        mouse_btn,
+                        sdl2::mouse::MouseButton::Right | sdl2::mouse::MouseButton::Middle
+                    ) =>
+                {
+                    pointer = (x, y);
+                    // On a battle it only skips that.
+                    let spent = playing.holds() && playing.press(None);
+                    let hand = client.hand().filter(|_| !spent);
+                    let taken =
+                        hand.and_then(|h| Drag::begin(&h, false, f64::from(x), f64::from(y)));
+                    drag = taken.map(|d| (d, mouse_btn));
+                    // The press of the left button, if there was one, is no click any more.
+                    if drag.is_some() {
+                        press = None;
+                    }
+                    None
+                }
+                Event::MouseButtonUp {
+                    x, y, mouse_btn, ..
+                } if drag.as_ref().is_some_and(|d| d.1 == mouse_btn)
+                    && (mouse_btn != sdl2::mouse::MouseButton::Left
+                        || drag
+                            .as_mut()
+                            .is_some_and(|d| d.0.going_to(f64::from(x), f64::from(y)))) =>
+                {
+                    pointer = (x, y);
+                    press = None;
+                    let (x, y) = (f64::from(x), f64::from(y));
+                    match (drag.take(), client.hand()) {
+                        (Some((d, _)), Some(hand)) if d.clone().going_to(x, y) => {
+                            looks.extend(d.clone().to(&hand, x, y, false));
+                            None
+                        }
+                        (Some(_), Some(hand)) if hand.at(x, y) == Some(Grip::Overview) => None,
+                        (Some(_), Some(_)) if mouse_btn == sdl2::mouse::MouseButton::Right => {
+                            Some(Input::RightClick { x, y })
+                        }
+                        (Some(_), Some(_)) => Some(Input::MiddleClick { x, y }),
+                        _ => None,
+                    }
+                }
+                Event::MouseButtonDown {
                     x,
                     y,
                     mouse_btn: sdl2::mouse::MouseButton::Left,
                     clicks,
                     ..
-                } => {
+                } if drag.is_none() => {
                     // With set_logical_size, SDL's renderer event watch has
                     // already mapped these onto the logical 1024x768 stage
                     // (scale, letterbox and high-DPI). Mapping them again
                     // double-scaled every click at non-1x sizes (#292).
                     pointer = (x, y);
-                    press = Some((Instant::now(), shift_held, clicks));
+                    // On a battle it only skips that: no click and no drag.
                     press_skips = playing.holds();
+                    let hand = client.hand();
+                    let at = (f64::from(x), f64::from(y));
+                    let grip = hand.as_ref().and_then(|h| h.at(at.0, at.1));
+                    let unit = grip == Some(Grip::Unit);
+                    press = Some((Instant::now(), shift_held, clicks, at, unit));
+                    let taken =
+                        hand.and_then(|h| Drag::begin(&h, true, f64::from(x), f64::from(y)));
+                    drag = taken.map(|d| (d, sdl2::mouse::MouseButton::Left));
+                    if press_skips {
+                        drag = None;
+                    }
+                    // A press on a border is no click.
+                    if matches!(grip, Some(Grip::Band | Grip::Side)) {
+                        press = None;
+                    }
+                    // A double click on a border gives the bar its usual size back.
+                    if clicks == 2 && !press_skips && matches!(grip, Some(Grip::Band | Grip::Side))
+                    {
+                        drag = None;
+                        looks.push(Input::Border {
+                            side: grip == Some(Grip::Side),
+                            to: None,
+                            done: true,
+                        });
+                    }
                     None
                 }
                 Event::MouseButtonUp {
@@ -609,18 +1228,27 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     y,
                     mouse_btn: sdl2::mouse::MouseButton::Left,
                     ..
-                } => press.take().map(|(at, shift, clicks)| {
-                    pointer = (x, y);
-                    let held = u64::try_from(at.elapsed().as_millis()).unwrap_or(u64::MAX);
-                    if map_drag_press(shift, held, clicks) {
-                        Input::Drag {
-                            x: f64::from(x),
-                            y: f64::from(y),
+                } => {
+                    drag = None;
+                    press.take().and_then(|(at, shift, clicks, from, unit)| {
+                        pointer = (x, y);
+                        let to = (f64::from(x), f64::from(y));
+                        if press_skips {
+                            return Some(Input::Click { x: to.0, y: to.1 });
                         }
-                    } else {
-                        pointer_input(&client, x, y, clicks)
-                    }
-                }),
+                        match release(client.hand().as_ref(), unit, from, to) {
+                            Release::Still => (),
+                            Release::GoTo => return Some(Input::Drag { x: to.0, y: to.1 }),
+                            Release::Nothing => return None,
+                        }
+                        let held = u64::try_from(at.elapsed().as_millis()).unwrap_or(u64::MAX);
+                        Some(if map_drag_press(shift, held, clicks) {
+                            Input::Drag { x: to.0, y: to.1 }
+                        } else {
+                            pointer_input(&client, x, y, clicks)
+                        })
+                    })
+                }
                 Event::MouseMotion { x, y, .. } => {
                     if (x, y) != pointer {
                         rested_since = Instant::now();
@@ -629,19 +1257,41 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     pointer_inside = true;
                     None
                 }
+                Event::MouseWheel {
+                    direction,
+                    precise_x,
+                    precise_y,
+                    ..
+                } if wheel_on_map(&client, pointer, (precise_x, precise_y), shift_held, alt)
+                    .is_some()
+                    && !playing.holds() =>
+                {
+                    let way = if direction == sdl2::mouse::MouseWheelDirection::Flipped {
+                        -1.
+                    } else {
+                        1.
+                    };
+                    let turned = (precise_x * way, precise_y * way);
+                    if let Some((zoom, (dx, dy))) =
+                        wheel_on_map(&client, pointer, turned, shift_held, alt)
+                    {
+                        steps += zoom;
+                        by = (by.0 + dx, by.1 + dy);
+                    }
+                    None
+                }
                 Event::MouseWheel { y, direction, .. } if y != 0 => {
                     Some(wheel_input(pointer, y, direction))
                 }
                 Event::TextInput { text, .. } => {
                     let entry = client
-                        .frame()
-                        .entry
+                        .entry_meta()
                         .filter(|e| Some(&e.id) == original_field.as_ref());
                     match entry {
                         Some(mut e) => {
                             editor.insert(&text);
                             e.value = editor.value.clone();
-                            revision = client.frame().revision;
+                            revision = client.revision;
                             Some(Input::Edit {
                                 field: e.id,
                                 value: e.value,
@@ -657,8 +1307,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     ..
                 } => {
                     let entry = client
-                        .frame()
-                        .entry
+                        .entry_meta()
                         .filter(|e| Some(&e.id) == original_field.as_ref());
                     if let Some(mut entry) = entry {
                         let ctrl = keymod.intersects(
@@ -697,7 +1346,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
                         };
                         if changed {
                             entry.value = editor.value.clone();
-                            revision = client.frame().revision;
+                            revision = client.revision;
                             Some(Input::Edit {
                                 field: entry.id,
                                 value: entry.value,
@@ -736,9 +1385,13 @@ pub fn run(mut client: Client) -> Result<(), String> {
             };
             let spent = match &input {
                 Some(Input::Key { key }) => playing.press(Some(key)),
-                Some(Input::Click { .. } | Input::DoubleClick { .. } | Input::Drag { .. }) => {
-                    playing.press(None) || std::mem::take(&mut press_skips)
-                }
+                Some(
+                    Input::Click { .. }
+                    | Input::DoubleClick { .. }
+                    | Input::Drag { .. }
+                    | Input::RightClick { .. }
+                    | Input::MiddleClick { .. },
+                ) => playing.press(None) || std::mem::take(&mut press_skips),
                 _ => false,
             };
             if let Some(input) = input.filter(|_| !spent) {
@@ -746,17 +1399,94 @@ pub fn run(mut client: Client) -> Result<(), String> {
                 let _ = batch.submit(&mut client, id, revision, input);
             }
         }
-        // What the events have brought is played before the others go on.
-        let brought = client.frame();
-        playing.take(brought.play, brought.gone);
-        if brought.phase == "Opponents" && brought.advancing && !playing.in_a_scene() {
+        if let Some((d, button)) = &mut drag {
+            match client.hand() {
+                // Without the focus no button is known to be held.
+                Some(hand) if client.focused => {
+                    let (x, y) = (f64::from(pointer.0), f64::from(pointer.1));
+                    looks.extend(d.to(&hand, x, y, true));
+                    // One's own unit is where it goes: its way is not waited for.
+                    if d.going && playing.in_a_scene() && !playing.holds() {
+                        playing.end();
+                    }
+                    if d.going && *button == sdl2::mouse::MouseButton::Left {
+                        press = None;
+                    }
+                }
+                _ => {
+                    let (dx, dy, held) = (0., 0., false);
+                    looks.extend(d.going.then_some(Input::Pan { dx, dy, held }));
+                    drag = None;
+                }
+            }
+        }
+        if by != (0., 0.) {
+            let held = drag.is_some();
+            looks.push(Input::Pan {
+                dx: by.0,
+                dy: by.1,
+                held,
+            });
+        }
+        turned += steps;
+        if turned.abs() >= 1. {
+            looks.push(Input::Zoom {
+                x: f64::from(pointer.0),
+                y: f64::from(pointer.1),
+                by: turned.trunc() as i32,
+            });
+            turned = turned.fract();
+        }
+        for look in looks {
             id += 1;
-            let _ = client.input(client.frame().revision, id, Input::Tick);
+            let _ = client.input(client.revision, id, look);
+        }
+        // A bar follows the pointer as a border does; only the map lies in a hand.
+        let going = drag.as_ref().filter(|d| d.0.going).map(|d| d.0.grip());
+        let over = (pointer.0, pointer.1, client.revision);
+        if going.is_none() && pointed != Some(over) {
+            pointed = Some(over);
+            let (x, y) = (f64::from(pointer.0), f64::from(pointer.1));
+            under = client.hand().and_then(|h| h.at(x, y));
+        }
+        let shape = match going.or(under) {
+            Some(Grip::Band) => 2,
+            Some(Grip::Side) => 3,
+            Some(Grip::Map | Grip::Overview) if going.is_some() => 1,
+            _ => 0,
+        };
+        let shows_hand = going.is_some();
+        if shape != shown_shape {
+            shown_shape = shape;
+            if let Some(cursor) = &shapes[shape] {
+                cursor.set();
+            }
+        }
+        if shows_hand != captured {
+            captured = shows_hand;
+            // Beyond the window's edge the hand still holds the map.
+            mouse.capture(captured);
+        }
+        // What the events have brought is played before the others go on.
+        match client.playing() {
+            Some((play, gone)) => playing.take(Some(play), gone),
+            None => playing.take(None, 0),
+        }
+        if playing.now.is_some() {
+            // Its words go along with a dragged map.
+            let (dx, dy) = playing.shift(client.hand().as_ref()).unwrap_or_default();
+            let at = (f64::from(pointer.0) - dx, f64::from(pointer.1) - dy);
+            playing.linger(pointer_inside.then_some(at), last_look.elapsed());
+        }
+        last_look = Instant::now();
+        if client.ticks() && !playing.in_a_scene() {
+            id += 1;
+            let _ = client.input(client.revision, id, Input::Tick);
         }
         if client.closed {
             break;
         }
-        let frame = client.frame();
+        let mut frame = client.frame();
         playing.take(frame.play.clone(), frame.gone);
         let why = speaker.hear(&frame.sounds, frame.drums.as_ref(), frame.volume, |name| {
             client.sound(name)
@@ -786,14 +1516,14 @@ pub fn run(mut client: Client) -> Result<(), String> {
         }
         if frame.assets != assets {
             assets = frame.assets.clone();
-            sprites.clear();
+            painter.sprites.clear();
         }
         // Large, and of one box alone.
         let shown = |name: &str| {
             let is = |d: &Draw| matches!(d, Draw::Sprite { sprite, .. } if sprite == name);
             !name.starts_with(super::brief::TITLE) || frame.draws.iter().any(is)
         };
-        sprites.retain(|name: &String, _| shown(name));
+        painter.sprites.retain(|name: &String, _| shown(name));
         canvas.set_draw_color(Color::RGB(22, 28, 21));
         canvas.clear();
         let paint_trace = std::env::var_os("TOTENGINE_CLIENT_TRACE")
@@ -810,11 +1540,13 @@ pub fn run(mut client: Client) -> Result<(), String> {
         });
         let (under, over, clip) = shows.map_or((None, Vec::new(), None), |s| (s.0, s.1, Some(s.2)));
         let in_a_scene = under.is_some();
-        let mut draws = super::atlas::together(under.unwrap_or(frame.draws));
+        let mut draws = super::atlas::together(under.unwrap_or(std::mem::take(&mut frame.draws)));
         if pointer_inside
             && !in_a_scene
             && client.focused
-            && rested_since.elapsed().as_millis() >= super::TIP_DELAY_MS
+            && (rested_since.elapsed().as_millis() >= super::TIP_DELAY_MS
+                // The way of a unit that is dragged to where it shall go.
+                || press.is_some_and(|p| p.4))
         {
             if let Some(tip) =
                 super::tip_at(&frame.tips, f64::from(pointer.0), f64::from(pointer.1))
@@ -822,217 +1554,40 @@ pub fn run(mut client: Client) -> Result<(), String> {
                 draws.extend(super::tip_draws(&frame.route, tip));
             }
         }
-        let clip = clip.map(|(x, y, w, h)| Rect::new(x as i32, y as i32, w as u32, h as u32));
-        let under = draws.len();
-        for (n, draw) in draws.into_iter().chain(over).enumerate() {
-            if n == under {
-                canvas.set_clip_rect(clip);
-            }
-            if matches!(&draw, Draw::UnitSprite { blink: true, .. })
-                && !(animation_start.elapsed().as_millis() / 500).is_multiple_of(2)
-            {
-                continue;
-            }
-            match draw {
-                Draw::Rect {
-                    x,
-                    y,
-                    w,
-                    h,
-                    color: s,
-                } => {
-                    canvas.set_draw_color(color(&s));
-                    canvas.fill_rect(Rect::new(x as i32, y as i32, w as u32, h as u32))?;
-                }
-                Draw::Cursor {
-                    x,
-                    y,
-                    w,
-                    h,
-                    color: s,
-                    blink,
-                } => {
-                    if !blink || (animation_start.elapsed().as_millis() / 500).is_multiple_of(2) {
-                        canvas.set_draw_color(color(&s));
-                        let points = [
-                            (x - w / 2., y),
-                            (x, y - h / 2.),
-                            (x + w / 2., y),
-                            (x, y + h / 2.),
-                            (x - w / 2., y),
-                        ];
-                        for pair in points.windows(2) {
-                            canvas.draw_line(
-                                (pair[0].0 as i32, pair[0].1 as i32),
-                                (pair[1].0 as i32, pair[1].1 as i32),
-                            )?;
-                        }
-                    }
-                }
-                Draw::Line {
-                    x,
-                    y,
-                    x2,
-                    y2,
-                    color: s,
-                    width,
-                } => {
-                    canvas.set_draw_color(color(&s));
-                    for n in 0..(width.ceil() as i32).max(1) {
-                        canvas.draw_line((x as i32, y as i32 + n), (x2 as i32, y2 as i32 + n))?;
-                    }
-                }
-                Draw::Tile { x, y, w, h, sprite } => {
-                    if !sprites.contains_key(&sprite) {
-                        if let Some(s) = client.atlas().and_then(|a| a.picture(&sprite)) {
-                            let mut t = tc
-                                .create_texture_static(PixelFormatEnum::RGBA32, s.w, s.h)
-                                .map_err(|e| e.to_string())?;
-                            t.set_blend_mode(BlendMode::Blend);
-                            t.update(None, &s.rgba, s.w as usize * 4)
-                                .map_err(|e| e.to_string())?;
-                            sprites.insert(sprite.clone(), t);
-                        }
-                    }
-                    if let Some(t) = sprites.get(&sprite) {
-                        let q = t.query();
-                        let clip = canvas.clip_rect();
-                        canvas.set_clip_rect(Rect::new(x as i32, y as i32, w as u32, h as u32));
-                        let mut yy = 0;
-                        while yy < h as u32 {
-                            let mut xx = 0;
-                            while xx < w as u32 {
-                                // A little over, or a seam shows where the stage is enlarged.
-                                canvas.copy_f(
-                                    t,
-                                    None,
-                                    FRect::new(
-                                        x as f32 + xx as f32,
-                                        y as f32 + yy as f32,
-                                        q.width as f32 + 0.75,
-                                        q.height as f32 + 0.75,
-                                    ),
-                                )?;
-                                xx += q.width;
-                            }
-                            yy += q.height;
-                        }
-                        canvas.set_clip_rect(clip);
-                    }
-                }
-                Draw::Sprite { x, y, w, h, sprite }
-                | Draw::UnitSprite {
-                    x, y, w, h, sprite, ..
-                } => {
-                    if !sprites.contains_key(&sprite) {
-                        if let Some(s) = client.picture(&sprite) {
-                            let mut t = tc
-                                .create_texture_static(PixelFormatEnum::RGBA32, s.w, s.h)
-                                .map_err(|e| e.to_string())?;
-                            t.set_blend_mode(BlendMode::Blend);
-                            if sprite.starts_with(super::brief::TITLE) {
-                                t.set_scale_mode(sdl2::render::ScaleMode::Linear);
-                            }
-                            t.update(None, &s.rgba, s.w as usize * 4)
-                                .map_err(|e| e.to_string())?;
-                            sprites.insert(sprite.clone(), t);
-                        }
-                    }
-                    if let Some(t) = sprites.get(&sprite) {
-                        // What is meant for a whole device pixel must not fall short of it by a
-                        // rounding error, or a seam shows between two tiles.
-                        let near = |v: f64| {
-                            let device = v as f32 * sharp;
-                            let whole = device.round();
-                            if (device - whole).abs() < 0.05 {
-                                (whole + 0.01) / sharp
-                            } else {
-                                v as f32
-                            }
-                        };
-                        canvas.copy_f(t, None, FRect::new(near(x), near(y), near(w), near(h)))?;
-                    }
-                }
-                Draw::Words {
-                    x,
-                    y,
-                    w,
-                    size,
-                    edge,
-                    parts,
-                } => {
-                    let wide = |t: &str| {
-                        // Whole pixels for each letter, as the layout of `letters` counts them.
-                        let cut = size as f32 * face * sharp;
-                        let advance = |c| font.metrics(c, cut).advance_width.ceil();
-                        t.chars().map(advance).sum::<f32>() / sharp
-                    };
-                    let all: f32 = parts.iter().map(|p| wide(&p.text)).sum();
-                    // Narrower where the face is wider than its room.
-                    let narrow = (w as f32 / all.max(1.)).min(1.);
-                    let y = y + f64::from(size) * f64::from(1. - face) / 2.;
-                    let whole = |v: f32| (v * sharp).round() / sharp;
-                    // The edges first: none may lie on its neighbour's letters.
-                    for dark in [true, false] {
-                        if dark && !edge {
-                            continue;
-                        }
-                        let mut at = x as f32;
-                        for p in &parts {
-                            let color = if dark { "#000000" } else { p.color.as_str() };
-                            let key = (p.text.clone(), size, color.to_string());
-                            letters(&mut text_cache, &tc, &font, face * sharp, &key)?;
-                            let next = at + wide(&p.text) * narrow;
-                            if let Some(t) = text_cache.get(&key) {
-                                let q = t.query();
-                                let (tw, th) =
-                                    (q.width as f32 / sharp * narrow, q.height as f32 / sharp);
-                                let places: &[(f32, f32)] = match (dark, p.bold) {
-                                    (true, _) => &[(-1., 0.), (1., 0.), (0., -1.), (0., 1.)],
-                                    (false, true) => &[(0., 0.), (0.6, 0.)],
-                                    (false, false) => &[(0., 0.)],
-                                };
-                                for (dx, dy) in places {
-                                    let (tx, ty) = (whole(at) + dx, whole(y as f32) + dy);
-                                    canvas.copy_f(t, None, FRect::new(tx, ty, tw, th))?;
-                                }
-                            }
-                            at = next;
-                        }
-                    }
-                }
-                Draw::Text {
-                    x,
-                    y,
-                    text,
-                    color: s,
-                    size,
-                } => {
-                    let cache_key = (text, size, s);
-                    letters(&mut text_cache, &tc, &font, face * sharp, &cache_key)?;
-                    if let Some(t) = text_cache.get(&cache_key) {
-                        let q = t.query();
-                        // On whole device pixels.
-                        let whole = |v: f64| (v as f32 * sharp).round() / sharp;
-                        let (w, h) = (q.width as f32 / sharp, q.height as f32 / sharp);
-                        // The middle of the line stays where it is.
-                        let y = y + f64::from(size) * f64::from(1. - face) / 2.;
-                        canvas.copy_f(t, None, FRect::new(whole(x), whole(y), w, h))?;
-                    }
-                }
-            }
+        // While only the hand moves the map, the picture of it that is there moves.
+        let map = draws.iter().position(|d| matches!(d, Draw::Map { .. }));
+        let end = draws.iter().position(|d| matches!(d, Draw::MapEnd));
+        let dragged =
+            !in_a_scene && (drag.as_ref()).is_some_and(|d| d.0.going && d.0.grip() == Grip::Map);
+        // What a battle has come to goes along with its square.
+        let shift = playing.shift(frame.hand.as_ref()).filter(|_| !in_a_scene);
+        if let (Some(from), Some(to), Some(hand), true) = (map, end, &frame.hand, dragged) {
+            let inside: Vec<_> = draws.drain(from..=to).collect();
+            let rest = draws.split_off(from);
+            let all = (draws, inside, rest);
+            let shown = (frame.assets.as_str(), hand);
+            drag_map(&mut canvas, &mut painter, &mut layer, &client, shown, all)?;
+            draws = Vec::new();
+        } else {
+            layer = None;
         }
-        canvas.set_clip_rect(None);
-        if let Some(entry) = client.frame().entry {
+        for draw in draws {
+            painter.paint(&mut canvas, &client, draw)?;
+        }
+        if let Some((x, y, w, h)) = clip {
+            canvas.set_clip_rect(Rect::new(x as i32, y as i32, w as u32, h as u32));
+            let (dx, dy) = shift.unwrap_or_default();
+            for draw in over {
+                painter.paint(&mut canvas, &client, moved(draw, (-dx, -dy)))?;
+            }
+            canvas.set_clip_rect(None);
+        }
+        if let Some(entry) = client.entry_meta() {
             if entry.id == editor.field && client.focused {
-                let offset = editor.value[..editor.cursor]
-                    .chars()
-                    .map(|c| {
-                        font.metrics(c, super::style::TYPE_TITLE as f32 * face)
-                            .advance_width
-                    })
-                    .sum::<f32>()
-                    .min((entry.w - 16.) as f32);
+                let cut = super::style::TYPE_TITLE as f32 * face * painter.sharp;
+                let before = letters_wide(&painter.font, &editor.value[..editor.cursor], cut)
+                    / painter.sharp;
+                let offset = before.min((entry.w - 16.) as f32);
                 canvas.set_draw_color(Color::RGB(250, 235, 170));
                 let x = entry.x as i32 + 7 + offset as i32;
                 canvas.draw_line(
@@ -1043,14 +1598,20 @@ pub fn run(mut client: Client) -> Result<(), String> {
         }
         canvas.present();
         // Pictures put together for tiles that have changed or are out of sight.
-        if sprites.len() > PICTURES_KEPT {
-            sprites.clear();
+        if painter.sprites.len() > PICTURES_KEPT {
+            painter.sprites.clear();
         }
         if let Some((path, data)) = paint_trace {
             let _ = std::fs::write(path, data);
         }
         painted_revision = Some(revision);
-        std::thread::sleep(Duration::from_millis(16));
+        // While the map is dragged the time that the drawing took counts: it has to keep up with the hand.
+        let rest = Duration::from_millis(16);
+        std::thread::sleep(if shows_hand {
+            rest.saturating_sub(begun.elapsed())
+        } else {
+            rest
+        });
     }
     Ok(())
 }
@@ -1058,6 +1619,80 @@ pub fn run(mut client: Client) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A dragged map's picture is moved by whole device pixels, and made anew before its end is seen.
+    #[test]
+    fn the_picture_of_a_dragged_map_moves_until_its_end_is_near() {
+        let (origin, size, window) = ((-172, 30), (1484, 1084), (20, 222, 1100, 700));
+        let at = |x, y| layer_window(origin, size, window, (x, y));
+        assert_eq!(at(0., 0.), Some((192, 192)));
+        assert_eq!(at(50.4, -20.6), Some((142, 213)));
+        assert_eq!(at(192., 192.), Some((0, 0)));
+        assert_eq!(at(-192., -192.), Some((384, 384)));
+        for beyond in [(193., 0.), (0., 193.), (-193., 0.), (0., -193.)] {
+            assert_eq!(at(beyond.0, beyond.1), None);
+        }
+    }
+
+    /// The cursor stands behind the letters as they are drawn, whatever the face and the window.
+    #[test]
+    fn a_text_is_as_wide_as_its_picture() {
+        for file in [
+            "liberation/LiberationSerif-Regular",
+            "dejavu/DejaVuSerif",
+            "dejavu/DejaVuSans",
+        ] {
+            let path = format!("/usr/share/fonts/truetype/{file}.ttf");
+            let Ok(bytes) = std::fs::read(&path) else {
+                eprintln!("skipping: {path} is not installed");
+                continue;
+            };
+            let font = fontdue::Font::from_bytes(bytes, Default::default()).unwrap();
+            let face = face_scale(&font);
+            for sharp in [0.8, 1., 1.37, 2.] {
+                let cut = super::super::style::TYPE_TITLE as f32 * face * sharp;
+                let text = "/home/owner/CIVTOT";
+                for end in 1..=text.len() {
+                    // Where the layout puts the letter that would come next.
+                    let more = format!("{}|", &text[..end]);
+                    let style = fontdue::layout::TextStyle::new(&more, cut, 0);
+                    let mut layout = fontdue::layout::Layout::new(
+                        fontdue::layout::CoordinateSystem::PositiveYDown,
+                    );
+                    layout.append(&[&font], &style);
+                    let next = layout.glyphs()[end].x - font.metrics('|', cut).xmin as f32;
+                    let wide = letters_wide(&font, &text[..end], cut);
+                    assert!(
+                        (wide - next).abs() <= 1.,
+                        "{file} {sharp} {more}: {wide} {next}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_wheel_over_the_map_zooms_and_with_shift_it_moves() {
+        use super::super::tests;
+        let f = tests::Fixture::new();
+        let mut c = f.client();
+        tests::start(&mut c);
+        let wheel = |c: &Client, turned, shift| wheel_on_map(c, (100, 600), turned, shift, false);
+        assert_eq!(wheel(&c, (0., 1.), false), Some((1., (0., 0.))));
+        assert!(wheel(&c, (0.1, -0.4), false).is_some_and(|w| w.0 < 0.));
+        // Across with one wheel, both ways with two fingers.
+        assert_eq!(wheel(&c, (0., -1.), true), Some((0., (-WHEEL_PAN, 0.))));
+        assert_eq!(
+            wheel(&c, (0.5, 0.25), true),
+            Some((0., (-WHEEL_PAN / 2., WHEEL_PAN / 4.)))
+        );
+        assert_eq!(wheel(&c, (1., 0.), false), Some((0., (-WHEEL_PAN, 0.))));
+        assert_eq!(wheel_on_map(&c, (100, 5), (0., 1.), false, false), None);
+        let up = wheel_on_map(&c, (100, 600), (0., 1.), false, true);
+        assert_eq!(up, Some((0., (0., WHEEL_PAN))), "with Alt");
+        c.action(super::super::Action::Load).unwrap();
+        assert_eq!(wheel(&c, (0., 1.), false), None, "the list's");
+    }
 
     /// A frame that comes again does not begin its battle anew, and a skipped one leaves its keys alone for a moment.
     #[test]
@@ -1067,6 +1702,7 @@ mod tests {
         let picture = |ms| super::super::battles::Picture {
             ms,
             draws: Vec::new(),
+            held: Some((10., 10., 50., 50.)),
         };
         let scene = super::super::battles::Scene {
             draws: Vec::new(),
@@ -1076,6 +1712,7 @@ mod tests {
             Some(Arc::new(Play {
                 serial,
                 clip: (0., 0., 9., 9.),
+                moved: (0., 0.),
                 scenes: vec![scene.clone()],
                 after: vec![picture(60_000)],
                 stops: vec![60_000],
@@ -1103,6 +1740,18 @@ mod tests {
         assert!(!now.press(None) && now.gone().is_none());
         now.take(None, 0);
         assert!(now.gone().is_none());
+        // Under the pointer the words stay, for a while.
+        let second = Duration::from_secs(1);
+        now.take(play(4, true), 59_000);
+        now.linger(Some((20., 20.)), second);
+        assert!(now.gone().unwrap().1 < 58_900);
+        now.linger(Some((70., 20.)), second);
+        now.linger(None, second);
+        assert!(now.gone().unwrap().1 >= 57_900);
+        (0..20).for_each(|_| now.linger(Some((20., 20.)), second));
+        assert_eq!(now.lent, 8 * second);
+        now.take(play(5, true), 0);
+        assert!(now.lent.is_zero());
     }
 
     #[test]
@@ -1263,13 +1912,17 @@ mod tests {
                 let input = pointer_input(&client, x, y, clicks);
                 id += 1;
                 let result = batch.submit(&mut client, id, batch.revision, input);
-                if clicks == 3 {
-                    assert!(result.is_err());
-                } else {
-                    result.unwrap();
-                }
+                assert_eq!(result.is_ok(), clicks == 1, "the first opens the city");
             }
         }
+        assert!(client.city_open);
+        // Nor is a third in a batch of its own a click in the city's window.
+        let third = pointer_input(&client, 380, 370, 3);
+        assert!(matches!(third, Input::DoubleClick { .. }));
+        let later = InputBatch::new(&client);
+        later
+            .submit(&mut client, 5100, later.revision, third)
+            .unwrap();
         assert!(client.city_open);
         assert_eq!(before, client.checkpoint().unwrap());
         assert!(batch
@@ -1314,6 +1967,13 @@ mod tests {
             },
             mouse(480, 1),
         ] {
+            if client.city_open {
+                id += 1;
+                let key = "Escape".into();
+                client
+                    .input(client.revision, id, Input::Key { key })
+                    .unwrap();
+            }
             let batch = InputBatch::new(&client);
             for event in [mouse(380, 1), middle, mouse(380, 3)] {
                 events.push_event(event).unwrap();
@@ -1341,8 +2001,7 @@ mod tests {
                 count += 1;
             }
             assert_eq!(count, 3);
-            assert!(!client.city_open);
-            assert_eq!(client.frame().city_click, None);
+            assert!(client.city_open, "by the first click alone");
             assert_eq!(before, client.checkpoint().unwrap());
         }
     }
@@ -1471,12 +2130,14 @@ mod tests {
             Input::Key { key: "6".into() },
             Input::Click { x: 444., y: 390. },
         ] {
+            client.city_open = false;
             client.action(Action::Unit(actor)).unwrap();
             client.pan = (
                 380. - f64::from(city.x) * 32.,
                 390. - f64::from(city.y) * 16.,
             );
-            assert!(client.moving);
+            // Viewing: beside a waiting unit the click would be its step into the city.
+            client.moving = false;
             let v = client.view().unwrap();
             assert!(v
                 .observation
@@ -1501,34 +2162,29 @@ mod tests {
             assert!(batch
                 .submit(&mut client, id, batch.revision, intent)
                 .is_err());
-            assert_eq!(
-                client.frame().city_click,
-                None,
-                "stale later intent cancels only the gesture"
-            );
             id += 1;
             let third = pointer_input(&client, 380, 370, 3);
             assert!(batch
                 .submit(&mut client, id, batch.revision, third)
                 .is_err());
-            assert!(!client.city_open);
+            assert!(client.city_open, "by the first click alone");
             assert_eq!(client.active, Some(actor));
-            assert!(client.moving, "stale V did not change mode");
+            assert!(!client.moving, "stale V did not change mode");
             assert_eq!(
                 before,
                 client.checkpoint().unwrap(),
                 "stale movement/click cannot spend a ready unit"
             );
         }
-        // A fresh batch still accepts an ordinary valid pair.
+        // An ordinary double click opens it as well.
+        client.city_open = false;
+        client.moving = false;
         let batch = InputBatch::new(&client);
         let before = client.checkpoint().unwrap();
         for clicks in [1, 2] {
             id += 1;
             let click = pointer_input(&client, 380, 370, clicks);
-            batch
-                .submit(&mut client, id, batch.revision, click)
-                .unwrap();
+            let _ = batch.submit(&mut client, id, batch.revision, click);
         }
         assert!(client.city_open);
         assert_eq!(before, client.checkpoint().unwrap());

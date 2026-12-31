@@ -2,9 +2,9 @@
 use super::*;
 use crate::client::ledger::{self, Page, PAGES};
 
-type Place = (f64, f64, f64, f64);
+pub(super) type Place = (f64, f64, f64, f64);
 
-fn apart(a: Place, b: Place) -> bool {
+pub(super) fn apart(a: Place, b: Place) -> bool {
     a.0 + a.2 <= b.0 + 0.5
         || b.0 + b.2 <= a.0 + 0.5
         || a.1 + a.3 <= b.1 + 0.5
@@ -125,6 +125,7 @@ fn assert_ten_windows(c: &mut Client, whose: &str) {
                 Input::Display {
                     width: wide,
                     fullscreen: false,
+                    tall: 768.,
                 },
             );
             c.second_page = false;
@@ -138,9 +139,8 @@ fn assert_ten_windows(c: &mut Client, whose: &str) {
     }
 }
 
-/// The scenarios of the installation, dealt out to as many threads as the machine has.
-#[test]
-fn the_ten_windows_fit_in_every_installed_scenario() {
+/// Begins every scenario of the installation and looks at it, dealt out to as many threads as the machine has.
+pub(super) fn in_every_scenario(look: impl Fn(&mut Client, &str) + Sync) {
     let Ok(home) = std::env::var("CIVTOT_HOME") else {
         return;
     };
@@ -153,7 +153,7 @@ fn the_ten_windows_fit_in_every_installed_scenario() {
     let opened = std::sync::atomic::AtomicUsize::new(0);
     std::thread::scope(|s| {
         for t in 0..threads {
-            let (files, home, opened) = (&files, &home, &opened);
+            let (files, home, opened, look) = (&files, &home, &opened, &look);
             s.spawn(move || {
                 let scratch = tempfile::tempdir().unwrap();
                 for path in files.iter().skip(t).step_by(threads) {
@@ -165,7 +165,7 @@ fn the_ten_windows_fit_in_every_installed_scenario() {
                     if c.view().is_none() {
                         continue;
                     }
-                    assert_ten_windows(&mut c, path);
+                    look(&mut c, path);
                     opened.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 }
             });
@@ -174,6 +174,11 @@ fn the_ten_windows_fit_in_every_installed_scenario() {
     let opened = opened.into_inner();
     eprintln!("{opened} of {} scenarios", files.len());
     assert!(opened > files.len() / 2, "{opened} of {}", files.len());
+}
+
+#[test]
+fn the_ten_windows_fit_in_every_installed_scenario() {
+    in_every_scenario(assert_ten_windows);
 }
 
 /// Without an installation: the plain stone, no picture that is not there, and the same places.

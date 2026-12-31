@@ -87,6 +87,15 @@ fn shield_draw(draws: &mut Vec<Draw>, x: f64, y: f64, m: f64, shield: &Shield) {
     }
 }
 
+/// The sign of an objective at the right end of the city's plate, in gold whoever has the city.
+fn sign_draw(draws: &mut Vec<Draw>, x: f64, y: f64, words: &str, sign: &str, size: u32) {
+    let (left, top, w, h) = super::watch::plate_of(x, y, words, size);
+    let (x, wide) = (left + w + 1., style::letters_width(sign, size) * 1.08 + 4.);
+    draws.push(rect(x, top - 1., wide + 1., h + 2., style::INSET));
+    draws.push(rect(x, top, wide, h, style::GOLD));
+    draws.push(text(x + 2., top + 1., sign, size, style::ON_PRIMARY));
+}
+
 impl Client {
     /// The cities and units of a person's own game, further ones first; then the cities' words over them all.
     pub(super) fn marks_draw(&self, draws: &mut Vec<Draw>, v: &HumanView) {
@@ -160,7 +169,8 @@ impl Client {
             }
         }
         let name = (NAME * m).round() as u32;
-        if name < LEAST {
+        // As large as they are on the screen.
+        if f64::from(name) * self.land < f64::from(LEAST) {
             for c in &o.cities {
                 for (px, py) in place(c.x, c.y) {
                     draws.push(rect(px - 2., py - 2., 4., 4., color(c.owner)));
@@ -179,6 +189,9 @@ impl Client {
             };
             for (px, py) in place(c.x, c.y) {
                 plate(draws, px, py + 13. * z, c.owner, &words, name);
+                if let Some(sign) = self.objective_sign(v, c.index) {
+                    sign_draw(draws, px, py + 13. * z, &words, &sign, name);
+                }
                 let (size, number) = ((LETTER * m).round() as u32, c.size.to_string());
                 let w = style::letters_width(&number, size) + 6. * m;
                 let h = f64::from(size) + 4. * m;

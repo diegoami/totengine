@@ -23,7 +23,7 @@ fn start_box(saves: PathBuf, civ: u8) -> Option<Client> {
 }
 
 /// Midgard played by this civ, with what it begins with answered.
-fn midgard(saves: PathBuf, civ: u8) -> Option<Client> {
+pub(super) fn midgard(saves: PathBuf, civ: u8) -> Option<Client> {
     let mut c = start_box(saves, civ)?;
     c.action(Action::Accept).unwrap();
     quiet(&mut c);

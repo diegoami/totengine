@@ -359,8 +359,11 @@ pub struct Enhancements {
     pub map_tooltips: bool,
     /// While a unit is selected, show the route and turns to the tile under
     /// a resting pointer. Defaults off for older files.
+    #[serde(default, rename = "path_preview", skip_serializing)]
+    _path_preview: bool,
+    /// The same, on from the start since 2026-12-31 (owner): the person has switched it off.
     #[serde(default)]
-    pub path_preview: bool,
+    pub hide_path: bool,
     /// In the science advisor, estimate the turns to the goal and allow
     /// sorting the available advances (#315). Defaults off for older files.
     #[serde(default)]
@@ -375,6 +378,11 @@ pub struct Enhancements {
     /// tells opens boxes, as in the original.
     #[serde(default)]
     pub hide_events: bool,
+    /// The height of the top bar and the width of the side bar, on the stage; 0 the usual ones.
+    #[serde(default)]
+    pub band: u16,
+    #[serde(default)]
+    pub side: u16,
 }
 
 pub const ENHANCEMENTS_FORMAT: &str = "totengine-enhancements 1";

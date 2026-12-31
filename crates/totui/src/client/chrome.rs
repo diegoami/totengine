@@ -16,7 +16,7 @@ pub(super) const BAND_H: f64 = 140.;
 /// The map viewport `(x, y, w, h)` with every option off; the optional order
 /// strip (#312) takes its bottom edge. The map runs full width below the
 /// band, as in the original's frame.
-pub(super) const MAP: (f64, f64, f64, f64) = (20., 174., 984., 560.);
+pub(super) const MAP: (f64, f64, f64, f64) = (20., 174., 984. - bars::BAR, 560. - bars::BAR);
 /// The status panel `(x, y, w, h)` in the band: population, cities/units and
 /// the date, gold with rates, and the research icon.
 pub(super) const STATUS_PANEL: (f64, f64, f64, f64) = (10., 34., 224., 122.);
@@ -151,6 +151,7 @@ fn item(label: &str, key: &'static str, action: Action) -> MenuItem {
 
 /// How far from the right end of the band the keys of a stack begin, so that they end before the arrows.
 const STACK_KEYS: f64 = 248.;
+const STACK_KEY_W: f64 = 240.;
 
 impl Client {
     /// The map screen is the active surface: a game is loaded and no dialog
@@ -166,6 +167,9 @@ impl Client {
     /// How far the 1024-wide screens (dialogs, city window, setup) move right
     /// to sit centred on a wider stage (#321); 0 at 4:3.
     pub(super) fn dx(&self) -> f64 {
+        if self.city_open && self.modal.is_none() && self.loaded.is_some() {
+            return self.city_dx();
+        }
         ((self.stage_w - f64::from(WIDTH)) / 2.).floor()
     }
 
@@ -174,17 +178,13 @@ impl Client {
         self.modal.is_some() || self.city_open || self.loaded.is_none()
     }
 
-    /// Where centring puts a tile on the map: the same point as at 4:3, moved
-    /// to the middle of a wider map.
+    /// Where centring puts a tile on the map: the middle of what is seen of it.
     pub(super) fn anchor(&self) -> (f64, f64) {
         if self.filming() {
             return (self.film_width() / 2., 390.);
         }
-        if self.watching_map() {
-            let (x, y, w, h) = self.map_rect();
-            return (x + w / 2., y + h / 2.);
-        }
-        (380. + (self.map_rect().2 - MAP.2) / 2., 390.)
+        let (x, y, w, h) = self.map_rect();
+        (x + w / 2., y + h / 2.)
     }
 
     /// A watched game's map screen: nobody has a treasury or a unit to move, so the top band gives its room to the
@@ -199,21 +199,26 @@ impl Client {
     /// 4:3 unchanged. It sits at the stage's right edge, below the top band
     /// (decision 0009).
     pub(super) fn side_x(&self) -> Option<f64> {
-        (self.stage_w >= WIDE_MIN).then_some(self.stage_w - SIDE_W - SIDE_GAP)
+        let w = self.side_width(SIDE_W);
+        (self.stage_w >= WIDE_MIN && !self.alone()).then_some(self.stage_w - w - SIDE_GAP)
     }
 
     /// The column at the map's right, its left edge and width: the side column, or in a watched game that with the
     /// list of events, which a narrow stage has as well.
     pub(super) fn side(&self) -> Option<(f64, f64)> {
+        if self.alone() {
+            return None;
+        }
         if self.list_shown() && !self.filming() {
             let w = match self.side_x() {
                 Some(_) if !self.watching() => watch::LIST_OWN,
                 Some(_) => watch::LIST_WIDE,
                 None => watch::LIST_NARROW,
             };
+            let w = self.side_width(w);
             return Some((self.stage_w - w - SIDE_GAP, w));
         }
-        self.side_x().map(|x| (x, SIDE_W))
+        self.side_x().map(|x| (x, self.side_width(SIDE_W)))
     }
 
     /// Where the list of events begins: under the civs and the overview, which a narrow stage has elsewhere.
@@ -250,7 +255,10 @@ impl Client {
         if self.watching_map() {
             return MENU_H + 4.;
         }
-        MENU_H + BAND_H + 4.
+        if self.alone() {
+            return MENU_H;
+        }
+        MENU_H + self.band() + 4.
     }
 
     /// The map viewport `(x, y, w, h)`: full width below the band, shorter
@@ -260,14 +268,18 @@ impl Client {
         if self.filming() {
             return (0., 0., self.stage_w, 768.);
         }
-        let (x, y, _, h) = MAP;
-        let right = self.side().map_or(self.stage_w - MAP.0, |s| s.0 - SIDE_GAP);
+        let right = self.side().map_or(self.stage_w - MAP.0, |s| s.0 - SIDE_GAP) - bars::BAR;
         if self.watching_map() {
             // Down to the client's one line at the bottom.
             let (x, y) = (SIDE_GAP, self.frame_top());
-            return (x, y, (right - x).max(64.), 738. - y - STRIP_H);
+            return (x, y, (right - x).max(64.), 738. - y - STRIP_H - bars::BAR);
         }
-        let w = (right - x).max(64.);
+        let (x, y, w, end) = if self.alone() {
+            (0., MENU_H, self.stage_w - bars::BAR, 738.)
+        } else {
+            (MAP.0, self.frame_top() + 4., (right - MAP.0).max(64.), 734.)
+        };
+        let h = end - y - bars::BAR;
         if self.enhancements.order_strip || self.watching() {
             (x, y, w, h - STRIP_H)
         } else {
@@ -278,12 +290,17 @@ impl Client {
     /// The stone around a watched game's map, over the tiles that reach beyond it.
     pub(super) fn frame_draw(&self, draws: &mut Vec<Draw>) {
         let (x, y, w, h) = self.map_rect();
-        let end = y + h + STRIP_H;
+        let end = y + h + bars::BAR + STRIP_H;
         for (x, y, w, h) in [
             (0., MENU_H, self.stage_w, y - MENU_H),
             (0., y, x, 768. - y),
             (x + w, y + self.head_reach(), self.stage_w - x - w, h),
-            (x + self.strip_width(), y + h, self.stage_w, STRIP_H),
+            (
+                x + self.strip_width(),
+                y + h,
+                self.stage_w,
+                STRIP_H + bars::BAR,
+            ),
             (x, end, self.stage_w, 768. - end),
         ] {
             draws.push(Draw::Tile {
@@ -302,12 +319,19 @@ impl Client {
         (mx..mx + mw).contains(&x) && (my..my + mh).contains(&y)
     }
 
-    /// Whether a tile centre `(px, py)` is far enough inside the viewport for
+    /// Whether a tile centre `(px, py)` is near enough to the viewport for
     /// its unit or city sprite to be drawn and hit-tested.
     pub(super) fn in_view(&self, px: f64, py: f64) -> bool {
         let (mx, my, mw, mh) = self.map_rect();
+        // The map's window cuts what lies on its edges.
+        let over = 60. * self.zoom + self.reach();
+        (mx - over..mx + mw + over).contains(&px) && (my - over..my + mh + over).contains(&py)
+    }
+
+    /// Whether what stands at `(px, py)` is well to be seen.
+    pub(super) fn in_sight(&self, px: f64, py: f64) -> bool {
+        let (mx, my, mw, mh) = self.map_rect();
         if self.filming() || self.watching_map() {
-            // The window's edges cut what lies on them, or the frame does ([`Self::frame_draw`]).
             let over = 60. * self.zoom;
             return (mx - over..mx + mw + over).contains(&px)
                 && (my - over..my + mh + over).contains(&py);
@@ -355,7 +379,10 @@ impl Client {
             } else if unit && self.active.is_none() {
                 Err("Select an own unit first.")
             } else {
-                Ok(action)
+                match self.cannot_do(&action) {
+                    Some(why) => Err(words::why(why)),
+                    None => Ok(action),
+                }
             };
             entry(label, key, action)
         };
@@ -403,6 +430,15 @@ impl Client {
                 item("C&ities", "", Action::City),
             ],
             2 => vec![
+                item(
+                    if self.map_alone && !self.watching() {
+                        "Bring the Bars Back"
+                    } else {
+                        "The Map Alone"
+                    },
+                    "Shift+H",
+                    Action::Alone,
+                ),
                 item(
                     if self.moving {
                         "&View Pieces"
@@ -472,7 +508,16 @@ impl Client {
                 order("&Go To", "G", Action::GoTo, true),
                 order("Paradrop", "P", Action::Paradrop, true),
                 order("Airlift", "L", Action::Airlift, true),
-                order("Set &Home City", "H", Action::HomeCity, true),
+                // The original's two names for it (labels 58 and 59).
+                order(
+                    match self.in_own_city() {
+                        true => "Set &Home City",
+                        false => "Go &Home To Nearest City",
+                    },
+                    "H",
+                    Action::HomeCity,
+                    true,
+                ),
                 order("|&Fortify", "F", Action::Fortify, true),
                 order("&Sleep", "S", Action::Sentry, true),
                 order("|Disband", "Shift+D", Action::Disband, true),
@@ -536,6 +581,38 @@ impl Client {
             ],
             _ => vec![item("&Civilopedia", "", Action::Pedia)],
         }
+    }
+
+    /// Why the unit in hand cannot be given the order, as the engine would answer.
+    fn cannot_do(&self, action: &Action) -> Option<&'static str> {
+        use engine::order_help::UnitOrder;
+        let order = match action {
+            Action::Found => UnitOrder::Found,
+            Action::Job(job) => UnitOrder::Job(*job),
+            Action::Automate => UnitOrder::Automate,
+            Action::Pillage => UnitOrder::Pillage,
+            Action::Unload => UnitOrder::Unload,
+            Action::Paradrop => UnitOrder::Paradrop,
+            Action::Airlift => UnitOrder::Airlift,
+            Action::HomeCity => UnitOrder::Home,
+            Action::Fortify => UnitOrder::Fortify,
+            Action::Sentry => UnitOrder::Sleep,
+            Action::Disband => UnitOrder::Disband,
+            _ => return None,
+        };
+        let session = &self.loaded.as_ref()?.session;
+        session.order_problem(self.active?, order).err()
+    }
+
+    /// Whether the unit in hand stands in a city of its own.
+    fn in_own_city(&self) -> bool {
+        let v = self.view();
+        let at = self.active_position();
+        v.zip(at).is_some_and(|(v, at)| {
+            let own = |c: &engine::player::CityView| c.owner == v.observation.civ;
+            let mut cities = v.observation.cities.iter();
+            cities.any(|c| own(c) && (c.x, c.y) == at)
+        })
     }
 
     /// Menu titles, then the open menu's items.
@@ -792,7 +869,7 @@ impl Client {
             return Vec::new();
         }
         let (_, my, _, mh) = self.map_rect();
-        let y = my + mh + 6.;
+        let y = my + mh + bars::BAR + 6.;
         let mut x = 84.;
         [
             (
@@ -829,6 +906,7 @@ impl Client {
             return;
         }
         let (mx, my, mw, mh) = self.map_rect();
+        let mh = mh + bars::BAR;
         draws.push(rect(mx, my + mh, mw, STRIP_H, style::STATUS_BG));
         draws.push(rect(mx, my + mh, mw, 1., style::GOLD_DIM));
         draws.push(text(
@@ -845,20 +923,29 @@ impl Client {
     }
 
     /// The status panel `(x, y, w, h)` in the band.
-    fn status_rect() -> (f64, f64, f64, f64) {
-        STATUS_PANEL
+    fn status_rect(&self) -> (f64, f64, f64, f64) {
+        let (x, y, w, h) = STATUS_PANEL;
+        (x, y, w, h + self.band() - BAND_H)
     }
 
     /// The info panel `(x, y, w, h)`: it stretches from the status panel to
     /// the circular overview.
     fn info_rect(&self) -> (f64, f64, f64, f64) {
         let (ox, _, _, _) = self.overview_rect();
-        (INFO_X, STATUS_PANEL.1, ox - INFO_X - 8., STATUS_PANEL.3)
+        (
+            INFO_X,
+            STATUS_PANEL.1,
+            ox - INFO_X - 8.,
+            self.status_rect().3,
+        )
     }
 
     /// The overview cell `(x, y, w, h)` at the right of the band; in a watched game under the list of the civs in the side
     /// column, and nowhere on a stage without one.
     fn overview_rect(&self) -> (f64, f64, f64, f64) {
+        if self.alone() {
+            return (0., -1000., 120., 120.);
+        }
         if self.watching_map() {
             let (w, h) = (OVERVIEW_W - 4., BAND_H - 8.);
             return match self.side_x() {
@@ -867,16 +954,21 @@ impl Client {
                     let x = self.stage_w - SIDE_GAP - w - 3.;
                     (x, self.frame_top() + 6., w, h)
                 }
-                Some(x) => (x + (SIDE_W - w) / 2., self.roster_bottom() + 4., w, h),
+                Some(x) => (
+                    x + (self.side_width(SIDE_W) - w) / 2.,
+                    self.roster_bottom() + 4.,
+                    w,
+                    h,
+                ),
                 None => (0., -1000., w, h),
             };
         }
-        (
-            self.stage_w - OVERVIEW_W - 4.,
-            MENU_H + 4.,
-            OVERVIEW_W - 4.,
-            BAND_H - 8.,
-        )
+        // As wide as high, or nearly: the disc grows with the bar.
+        let h = self.band() - 8.;
+        let w = h - (BAND_H - 8. - (OVERVIEW_W - 4.));
+        // The info panel keeps the width that its words and the keys of a stack need.
+        let w = w.min(self.stage_w - INFO_X - 636.);
+        (self.stage_w - w - 8., MENU_H + 4., w, h)
     }
 
     /// The switch between the maps of a game on several, in the corner that the disc leaves free: "2/4".
@@ -893,17 +985,37 @@ impl Client {
     }
 
     /// Centre and radius of the circular overview.
-    fn overview_circle(&self) -> (f64, f64, f64) {
+    pub(super) fn overview_circle(&self) -> (f64, f64, f64) {
         let (x, y, w, h) = self.overview_rect();
         (x + w / 2., y + h / 2., (w.min(h) / 2. - 12.).max(8.))
     }
 
-    /// What the key of a unit on the inspected tile says: its kind, and its number as the band beside it has it.
-    pub(super) fn stack_key(&self, v: &HumanView, unit: Entity) -> String {
-        let seen = v.observation.units.iter().find(|u| u.index == unit.slot);
-        let name = seen.map(|u| self.item_name(u.type_id as i8));
-        let name: String = name.unwrap_or_default().chars().take(20).collect();
-        format!("{name} #{}", unit.slot)
+    /// The keys of the units on the inspected square: what each says and shows, and what it does. Where there are more than
+    /// have room, the last leads to the list of all.
+    pub(super) fn stack_keys(&self, v: &HumanView) -> Vec<(String, Option<u8>, Action)> {
+        let (_, room) = self.stack_room(self.status_rect().3);
+        let units = self.stack_at_cursor(v);
+        let all = units.len();
+        let shown = if all > room { room - 1 } else { all };
+        let one = |unit: &Entity| {
+            let words = self.unit_words(v, unit.slot).unwrap_or_default();
+            let kind = v.observation.units.iter().find(|u| u.index == unit.slot);
+            // In short: the list of all says it at length.
+            let vet = if words.veteran { ", vet." } else { "" };
+            let order = match words.order.as_str() {
+                "no orders" => String::new(),
+                order => format!(" · {order}"),
+            };
+            let line = format!("{}{vet}{order}", words.name);
+            let line = ledger::cut(&line, style::TYPE_SMALL, STACK_KEY_W - 36.);
+            (line, kind.map(|u| u.type_id), Action::Unit(*unit))
+        };
+        let mut keys: Vec<_> = units.iter().take(shown).map(one).collect();
+        if let (true, Some(at)) = (all > shown, self.inspect) {
+            let label = format!("All {all} units here…");
+            keys.push((label, None, Action::UnitsAt(at)));
+        }
+        keys
     }
 
     /// Buttons of the top band (#439): the end-of-turn slot (or the pacer),
@@ -912,6 +1024,10 @@ impl Client {
     pub(super) fn band_buttons(&self, v: &HumanView) -> Vec<Button> {
         let mut b = self.strip_buttons(v);
         b.extend(self.watch_buttons());
+        if self.alone() {
+            b.extend(self.edge_buttons(v));
+            return b;
+        }
         b.extend(self.map_button());
         if self.watching_map() {
             b.extend(self.message_buttons());
@@ -928,26 +1044,27 @@ impl Client {
                 action,
             })
         };
-        for (i, e) in self.stack_at_cursor(v).iter().take(3).enumerate() {
-            add(
-                ix + iw - STACK_KEYS,
-                iy + 34. + i as f64 * 26.,
-                182.,
-                24.,
-                self.stack_key(v, *e),
-                Action::Unit(*e),
-            );
+        let (top, _) = self.stack_room(ih);
+        for (i, (label, _, action)) in self.stack_keys(v).into_iter().enumerate() {
+            let (x, y) = (ix + iw - STACK_KEYS, iy + top + i as f64 * 26.);
+            add(x, y, STACK_KEY_W, 24., label, action);
         }
         // The lower-left slot is actionable only when its visible text is:
         // the pacer during opponents, or the End of Turn prompt when idle.
         // In Moving/Viewing mode that strip carries the mode caption, so it
         // must not start the End Turn confirmation under a mode label.
+        // In a low bar these words are its first line.
+        let (ky, kh) = if ih < STATUS_PANEL.3 {
+            (iy + 2., 20.)
+        } else {
+            (iy + ih - 48., 40.)
+        };
         if v.phase == Phase::Opponents && !self.watching() {
             add(
                 ix + 6.,
-                iy + ih - 48.,
+                ky,
                 150.,
-                40.,
+                kh,
                 if self.advancing {
                     "Pause opponents"
                 } else {
@@ -959,9 +1076,9 @@ impl Client {
         } else if v.phase == Phase::Human && v.decision.is_none() && !self.can_still_move(v) {
             add(
                 ix + 6.,
-                iy + ih - 48.,
+                ky,
                 150.,
-                40.,
+                kh,
                 "End turn [Ctrl+N]".into(),
                 Action::End,
             );
@@ -1045,6 +1162,7 @@ impl Client {
             let (_, oy, _, oh) = self.overview_rect();
             y = oy + oh + 8.;
         }
+        let side_chars = (SIDE_CHARS as f64 * (w - 12.) / (SIDE_W - 12.)) as usize;
         let turn = self.notice_turn;
         let header = match turn {
             // "New" only on the turn they arrived and until read.
@@ -1071,7 +1189,7 @@ impl Client {
             .rev()
             .partition(|(t, _)| Some(*t) == turn);
         'now: for (_, line) in now.iter().rev() {
-            for part in wrap(line, SIDE_CHARS) {
+            for part in wrap(line, side_chars) {
                 if y + 16. > bottom {
                     break 'now;
                 }
@@ -1099,7 +1217,7 @@ impl Client {
                 let mut s = format!("T{t} {line}");
                 if self.watching() {
                     // A film shows whole lines, and fewer of them.
-                    let parts = wrap(&s, SIDE_CHARS);
+                    let parts = wrap(&s, side_chars);
                     if y + 16. * parts.len() as f64 > bottom {
                         break;
                     }
@@ -1110,8 +1228,8 @@ impl Client {
                     y += 4.;
                     continue;
                 }
-                if s.chars().count() > SIDE_CHARS {
-                    s = s.chars().take(SIDE_CHARS - 1).collect::<String>() + "…";
+                if s.chars().count() > side_chars {
+                    s = s.chars().take(side_chars - 1).collect::<String>() + "…";
                 }
                 draws.push(text(cx, y, &s, style::TYPE_SMALL, style::TEXT_DIM));
                 y += 16.;
@@ -1126,19 +1244,19 @@ impl Client {
             x: 0.,
             y: MENU_H,
             w: self.stage_w,
-            h: BAND_H,
+            h: self.band(),
             sprite: "band".into(),
         });
         draws.push(rect(0., MENU_H, self.stage_w, 1., style::INSET));
         draws.push(rect(0., MENU_H + 1., self.stage_w, 1., style::BAND_LIGHT));
         draws.push(rect(
             0.,
-            MENU_H + BAND_H - 1.,
+            MENU_H + self.band() - 1.,
             self.stage_w,
             1.,
             style::INSET,
         ));
-        let (sx, sy, sw, sh) = Self::status_rect();
+        let (sx, sy, sw, sh) = self.status_rect();
         style::panel_frame(draws, sx, sy, sw, sh, true);
         self.status_panel_draw(draws, v, (sx, sy, sw, sh));
         let (ix, iy, iw, ih) = self.info_rect();
@@ -1153,7 +1271,7 @@ impl Client {
         &self,
         draws: &mut Vec<Draw>,
         v: &HumanView,
-        (x, y, w, _h): (f64, f64, f64, f64),
+        (x, y, w, h): (f64, f64, f64, f64),
     ) {
         let whole = self.all_of(v);
         let o = &whole.observation;
@@ -1166,6 +1284,27 @@ impl Client {
             .filter(|c| own(c.owner))
             .map(|c| style::city_population(c.size))
             .sum();
+        if h < STATUS_PANEL.3 {
+            // What there is room for, whole lines; the first of them matter most.
+            let rates = v.rates.map_or_else(String::new, |r| {
+                format!(" {}.{}.{}", r.tax, r.luxury, r.science)
+            });
+            let date = self
+                .date_label(o)
+                .map_or_else(String::new, |d| format!(" · {d}"));
+            let topic = o.research.target;
+            let topic = topic.map_or_else(|| "No research".into(), |t| self.tech_name(t));
+            let cost = o.research.cost.filter(|c| *c > 0);
+            let cost = cost.map_or_else(String::new, |c| format!("/{c}"));
+            let lines = [
+                format!("{} Gold{rates}", o.treasury),
+                format!("{cities}C {units}U{date}"),
+                format!("{topic} {}{cost}", o.research.progress),
+                format!("{} People", group_digits(population)),
+            ];
+            compact(draws, &lines, (x, y, w, h), 1);
+            return;
+        }
         draws.push(text(
             x + 10.,
             y + 22.,
@@ -1261,6 +1400,9 @@ impl Client {
             Phase::TurnLimit => "Turn Limit Reached",
             Phase::GameOver => "Game Over",
         };
+        if h < STATUS_PANEL.3 {
+            return self.info_compact_draw(draws, v, mode, (x, y, w, h));
+        }
         draws.push(text(
             x + (w - estimate(mode, style::TYPE_BODY)) / 2.,
             y + 20.,
@@ -1362,6 +1504,22 @@ impl Client {
                 style::TYPE_SMALL,
                 style::TEXT,
             ));
+            // The home city, and whether it has won a battle, in a column of their own.
+            let words = self.unit_words(v, u.index).unwrap_or_default();
+            let home = words
+                .home
+                .map_or_else(|| "No home city".into(), |h| format!("Home: {h}"));
+            let room = w - STACK_KEYS - 190. - 8.;
+            for (dy, words) in [
+                (40., home.as_str()),
+                (54., if words.veteran { "Veteran" } else { "" }),
+            ] {
+                if !words.is_empty() {
+                    let words = ledger::cut(words, style::TYPE_SMALL, room);
+                    let at = (x + 190., y + dy);
+                    draws.push(text(at.0, at.1, &words, style::TYPE_SMALL, style::TEXT));
+                }
+            }
             let nation = o
                 .civ_names
                 .get(u.owner as usize)
@@ -1402,35 +1560,23 @@ impl Client {
                     ));
                 }
             }
-            if let (Some(u), Some(rules)) = (active, rules) {
-                let name = rules
-                    .unit_names()
-                    .get(u.type_id as usize)
-                    .map_or_else(|| "Unit".to_string(), ToString::to_string);
-                let vet = if u.veteran { " (veteran)" } else { "" };
-                draws.push(text(
-                    x + 200.,
-                    y + 42.,
-                    &format!("{}{name} #{}{vet}", auto(v, u.index), u.index),
-                    style::TYPE_SMALL,
-                    style::GOLD,
-                ));
-                let health = v
-                    .unit_health
-                    .iter()
-                    .find(|(slot, _, _)| *slot == u.index)
-                    .map_or_else(String::new, |(_, hp, max)| format!(" · {hp}/{max} hp"));
-                draws.push(text(
-                    x + 200.,
-                    y + 58.,
-                    &format!(
-                        "Moves {}{}{health}",
-                        tips::moves_text(u.moves_left, v.observation.movement_parts),
-                        tips::fuel_text(&v.unit_fuel, u.index)
+            if let (Some(u), Some(_)) = (active, rules) {
+                let words = self.unit_words(v, u.index).unwrap_or_default();
+                let fuel = tips::fuel_text(&v.unit_fuel, u.index);
+                let room = w - STACK_KEYS - 200. - 8.;
+                let small = style::TYPE_SMALL;
+                for (dy, line, color) in [
+                    (42., words.title(), style::GOLD),
+                    (58., format!("{}{fuel}", words.moves), style::TEXT),
+                    (
+                        74.,
+                        format!("{} · {}", words.from(), words.order),
+                        style::TEXT,
                     ),
-                    style::TYPE_SMALL,
-                    style::TEXT,
-                ));
+                ] {
+                    let line = ledger::cut(&line, small, room);
+                    draws.push(text(x + 200., y + dy, &line, small, color));
+                }
             } else {
                 draws.push(text(
                     x + 200.,
@@ -1444,34 +1590,16 @@ impl Client {
         // Units on the inspected tile, as small stone keys (the original
         // shows a stack chooser when units share a tile). The city window
         // floats over the band, so its keys are not drawn there.
-        for (i, e) in self
-            .stack_at_cursor(v)
-            .iter()
-            .take(3)
-            .enumerate()
-            .filter(|_| !self.city_open)
-        {
-            let kx = x + w - STACK_KEYS;
-            let ky = y + 34. + i as f64 * 26.;
-            draws.push(rect(kx, ky, 182., 24., style::INSET));
-            draws.push(rect(kx + 1., ky + 1., 180., 22., style::BAND_KEY));
-            draws.push(rect(kx + 1., ky + 1., 180., 1., style::BAND_LIGHT));
-            let label = self.stack_key(v, *e);
-            draws.push(text(
-                kx + 8.,
-                ky + 5.,
-                &label,
-                style::TYPE_SMALL,
-                style::MENU_TEXT,
-            ));
-        }
+        self.stack_keys_draw(draws, v, (x, y, w, h));
         // The end-of-turn prompt, or what the opponents are doing. The
         // original shows no bottom prompt while Moving Units (reference
         // moving-units.png); the mode line at the top already says it.
+        let over = self.how_it_ended(v);
         let prompt = match v.phase {
-            Phase::Human if v.decision.is_some() => {
-                Some(("Resolve the required choice", Some("Advisors reopen it")))
-            }
+            Phase::Human if v.decision.is_some() => Some((
+                "A choice waits for you",
+                Some("Advisors > Research shows it"),
+            )),
             Phase::Human if idle => Some(("End of Turn", Some("(Press ENTER)"))),
             Phase::Human if self.moving => None,
             Phase::Human => Some(("Viewing Pieces", None)),
@@ -1480,11 +1608,16 @@ impl Client {
             Phase::Opponents => Some(("Opponents paused", Some("(Press ENTER)"))),
             Phase::Eliminated => Some(("No cities or units remain", None)),
             Phase::TurnLimit => Some(("Turn limit reached", Some("Save a checkpoint"))),
-            Phase::GameOver => Some(("Game over: scenario event", None)),
+            Phase::GameOver => Some((over.as_str(), None)),
+        };
+        // Beside the unit in hand, whose name and ground stand in the corner.
+        let px = match active.is_some() && self.moving && rules.is_some() {
+            true => x + 190.,
+            false => x + 10.,
         };
         if let Some((line, sub)) = prompt {
             draws.push(text(
-                x + 10.,
+                px,
                 y + h - 42.,
                 line,
                 style::TYPE_SMALL,
@@ -1496,7 +1629,7 @@ impl Client {
             ));
             if let Some(sub) = sub {
                 draws.push(text(
-                    x + 10.,
+                    px,
                     y + h - 26.,
                     sub,
                     style::TYPE_SMALL,
@@ -1506,9 +1639,118 @@ impl Client {
         }
     }
 
+    /// The keys of [`Self::stack_keys`] in the info panel.
+    fn stack_keys_draw(
+        &self,
+        draws: &mut Vec<Draw>,
+        v: &HumanView,
+        (x, y, w, h): (f64, f64, f64, f64),
+    ) {
+        let (top, _) = self.stack_room(h);
+        let keys = match self.city_open {
+            true => Vec::new(),
+            false => self.stack_keys(v),
+        };
+        for (i, (label, kind, _)) in keys.into_iter().enumerate() {
+            let kx = x + w - STACK_KEYS;
+            let ky = y + top + i as f64 * 26.;
+            draws.push(rect(kx, ky, STACK_KEY_W, 24., style::INSET));
+            let inside = STACK_KEY_W - 2.;
+            draws.push(rect(kx + 1., ky + 1., inside, 22., style::BAND_KEY));
+            draws.push(rect(kx + 1., ky + 1., inside, 1., style::BAND_LIGHT));
+            if let Some(kind) = kind {
+                draws.push(Draw::Sprite {
+                    x: kx + 2.,
+                    y: ky - 1.,
+                    w: 26.,
+                    h: 26.,
+                    sprite: format!("unit-{kind}"),
+                });
+            }
+            draws.push(text(
+                kx + if kind.is_some() { 30. } else { 8. },
+                ky + 5.,
+                &label,
+                style::TYPE_SMALL,
+                style::MENU_TEXT,
+            ));
+        }
+    }
+
+    /// Where the keys of a stack begin in the info panel, and how many there is room for.
+    fn stack_room(&self, h: f64) -> (f64, usize) {
+        let top = if h < STATUS_PANEL.3 { 5. } else { 34. };
+        (top, ((h - top - 4.) / 26.).floor().max(1.) as usize)
+    }
+
+    /// The info panel of a low top bar: the same in short lines beside each other.
+    fn info_compact_draw(
+        &self,
+        draws: &mut Vec<Draw>,
+        v: &HumanView,
+        mode: &str,
+        (x, y, w, h): (f64, f64, f64, f64),
+    ) {
+        let o = &v.observation;
+        let unit = self
+            .active
+            .and_then(|e| o.units.iter().find(|u| u.index == e.slot));
+        let at = match unit.filter(|_| self.moving) {
+            Some(u) => Some((u.x, u.y)),
+            None => self.inspect.or(unit.map(|u| (u.x, u.y))),
+        };
+        let mut lines = vec![mode.to_string()];
+        // What the key at the same place does.
+        match v.phase {
+            Phase::Human if v.decision.is_some() => {}
+            Phase::Human if !self.can_still_move(v) => {
+                lines[0] = "End of Turn (Press ENTER)".into()
+            }
+            Phase::Opponents if !self.advancing => lines[0] = "Opponents paused (ENTER)".into(),
+            _ => {}
+        }
+        if let Some(u) = unit {
+            lines.push(format!(
+                "{}{}",
+                auto(v, u.index),
+                self.item_name(u.type_id as i8)
+            ));
+            let moves = tips::moves_text(u.moves_left, o.movement_parts);
+            let fuel = tips::fuel_text(&v.unit_fuel, u.index);
+            let hp = v.unit_health.iter().find(|s| s.0 == u.index);
+            let hp = hp.map_or_else(String::new, |s| format!(" · {}/{} hp", s.1, s.2));
+            lines.push(format!("Moves {moves}{fuel}{hp}"));
+            let order = o.unit_orders.iter().find(|(slot, _)| *slot == u.index);
+            let order = order.map_or("—", |(_, order)| order_text(*order));
+            lines.push(format!("Order: {order}"));
+        }
+        if let Some((tx, ty)) = at {
+            lines.push(format!("Loc: ({tx}, {ty})"));
+            let tile = o.seen.get(paths::stored(o, tx, ty)).copied().flatten();
+            lines.extend(tile.map(|t| self.ground_words(t.terrain, (tx, ty))));
+        }
+        compact(draws, &lines, (x, y, w - STACK_KEYS, h), 2);
+        self.stack_keys_draw(draws, v, (x, y, w, h));
+    }
+
+    /// Why the game is over, in a few words.
+    fn how_it_ended(&self, v: &HumanView) -> String {
+        use engine::victory::Cause;
+        let why = match v.ending.as_ref().map(|e| e.cause) {
+            Some(Cause::Retired) => "you have retired",
+            Some(Cause::Conquest) => "the world is conquered",
+            Some(Cause::Defeat) => "our civilization is destroyed",
+            Some(Cause::DateLimit) => "its time has run out",
+            Some(Cause::Spaceship) => "our spaceship has arrived",
+            Some(Cause::RivalSpaceship) => "another's spaceship has arrived",
+            None => "the scenario has ended it",
+        };
+        format!("Game over: {why}")
+    }
+
     /// The circular overview: the known world clipped to a disc, the view
     /// outline and the scroll arrows' ring.
-    fn overview_draw(&self, draws: &mut Vec<Draw>, v: &HumanView) {
+    pub(super) fn overview_draw(&self, draws: &mut Vec<Draw>, v: &HumanView) {
         let (x, y, w, h) = self.overview_rect();
         style::panel_frame(draws, x, y, w, h, false);
         let (cx, cy, r) = self.overview_circle();
@@ -1681,19 +1923,49 @@ impl Client {
     /// A click on the minimap centres the map there; it never selects or
     /// orders anything. `false` when the point is not on the minimap.
     pub(super) fn minimap_click(&mut self, x: f64, y: f64) -> bool {
-        let Some(v) = self.view() else { return false };
         let (cx, cy, r) = self.overview_circle();
-        if !self.map_surface() || (x - cx).powi(2) + (y - cy).powi(2) > r * r {
+        if self.view().is_none()
+            || !self.map_surface()
+            || (x - cx).powi(2) + (y - cy).powi(2) > r * r
+        {
             return false;
         }
-        let m = (cx - r, cy - r, 2. * r, 2. * r);
-        let (cw, ch) = Self::minimap_cell(&v.observation, m);
-        let lx = (x - m.0) / (cw / 2.);
-        let ly = (y - m.1) / ch;
-        let (ax, ay) = self.anchor();
-        self.pan = (ax - lx * 32. * self.zoom, ay - ly * 16. * self.zoom);
+        self.overview_to(x, y);
         self.status = "Map centred from the overview.".into();
         true
+    }
+
+    /// Centres the map on what the overview shows at a place, or at the nearest it has.
+    pub(super) fn overview_to(&mut self, x: f64, y: f64) {
+        let Some(v) = self.view() else { return };
+        let (cx, cy, r) = self.overview_circle();
+        let m = (cx - r, cy - r, 2. * r, 2. * r);
+        let (cw, ch) = Self::minimap_cell(&v.observation, m);
+        let lx = (x.clamp(m.0, m.0 + m.2) - m.0) / (cw / 2.);
+        let ly = (y.clamp(m.1, m.1 + m.3) - m.1) / ch;
+        let (ax, ay) = self.anchor();
+        self.pan = (ax - lx * 32. * self.zoom, ay - ly * 16. * self.zoom);
+    }
+}
+
+/// Lines below each other in a low panel, as many as it has room for, in so many columns.
+fn compact(
+    draws: &mut Vec<Draw>,
+    lines: &[String],
+    (x, y, w, h): (f64, f64, f64, f64),
+    columns: usize,
+) {
+    let rows = ((h - 8.) / 16.).floor().max(1.) as usize;
+    let wide = (w - 12.) / columns as f64;
+    for (i, line) in lines.iter().take(rows * columns).enumerate() {
+        let (column, row) = (i / rows, i % rows);
+        draws.push(text(
+            x + 8. + column as f64 * wide,
+            y + 5. + row as f64 * 16.,
+            &ledger::cut(line, style::TYPE_SMALL, wide - 10.),
+            style::TYPE_SMALL,
+            if i == 0 { style::GOLD } else { style::TEXT },
+        ));
     }
 }
 

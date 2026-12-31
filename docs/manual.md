@@ -250,9 +250,10 @@ switches all sounds off.
 clients keep them for you. Without **Always wait at end of turn** a turn ends by itself after your last unit has moved.
 **Show enemy moves** takes the map to each foreign unit that moves in your sight while the others play, and frames its
 square; **No pause after enemy moves** and **Fast piece slide** make that quicker, and the latter your own units and the
-battles too. Three are
+battles too. Four are
 ours: without **Show battles blow by blow** a battle is only told at its square, **Show the odds before an attack** has the
-panel beside an enemy, and **Ask before every attack** asks where the original does not. **Tutorial help** gives a beginner a
+panel beside an enemy, **Ask before every attack** asks where the original does not, and **Pictures for great news** has the
+boxes of the list of events below. **Tutorial help** gives a beginner a
 lesson when it is of use, each once in a game. **Civilopedia for Advances** opens the page of each advance you gain. Not
 there yet: the original's Instant advice.
 
@@ -273,8 +274,11 @@ see is not told. A click on an entry goes to its place, marked in white, and
 opens a long message whole, where the entry ends in "more"; the wheel or
 Page Up and Page Down go back. When a scenario begins with long messages, they
 come once in one box, before your first choice: Enter or the right arrow turns
-the page, the left arrow goes back, Esc closes it. Nothing else opens a box
-unless it asks you something. **View > Hide the list
+the page, the left arrow goes back, Esc closes it. **Great news** has a box with a
+picture from your installation, once in a turn for each kind: cities lost or
+taken, a wonder finished, a civil war, a people destroyed; **Show the place**
+leads there. **Game Options > Pictures for great news** turns these boxes off.
+Nothing else opens a box unless it asks you something. **View > Hide the list
 of events** gives the room to the map; then the messages open as boxes, as in
 the original, and on wide windows the latest ones stand in their own column:
 
@@ -302,10 +306,18 @@ that waits for its order; the city window has them all.
 - With one of your units selected in **Moving**, the info panel shows the
   original's unit block: its icon with a health bar, **Moves:** to its
   right, the order (NONE, Fortifying, Fortified, Sentry or Go To), your unit's
-  nationality, and its name with the terrain it stands on. The **Loc:**
+  nationality, and its name with the terrain it stands on; beside them its home
+  city and whether it is a veteran. The **Loc:**
   line is a **Viewing** detail, so **V** shows it; the end-of-turn prompt
   does not share that line.
-- **A** activates the inspected unit or opens a chooser for a stack.
+- **A** activates the inspected unit or opens a chooser for a stack: all your
+  units on the square, each with its picture, name, home city, order and moves.
+  The panel shows the first of them as keys; where there are more than three, the
+  last key, **All … units here**, opens the same list.
+- The menu **Orders** offers what the unit in hand can do where it stands. The rest
+  is grey, and a click on it says why at the bottom of the screen.
+- In a list of cities (**Find City**, **Go To**, airlift) **type the first letters**
+  of a name to go to it; Backspace takes one back.
   **W** waits (cycles to your other ready units), **Space** skips the
   active unit's remaining moves, **C** centers the map on it.
 - **F** fortifies the active unit: it shows **Fortifying** this turn and
@@ -358,11 +370,9 @@ that waits for its order; the city window has them all.
   for ..."): your cities the unit can reach, or the cities you know when it
   has none; **All Players** shows every known city. Choose one and the unit
   goes there over as many turns as it takes. (**Pick on map** in the list lets
-  you click a tile instead; **Esc** cancels.) With a unit selected, **drag**
-  on the map: press anywhere and either hold Shift or keep the button down
-  for 0.4 seconds, then release over the destination tile, and the unit goes
-  there, taking its first step at once. A slow click on the unit's own tile
-  stays a click. Like the original, a map click takes effect when you release
+  you click a tile instead; **Esc** cancels.) With a unit selected, **drag
+  it** to where it shall go, or see the table under "The mouse on the map"; it takes
+  its first step at once. Like the original, a map click takes effect when you release
   the button. The unit walks at once and then at the start of your turns, leaves
   the unit rotation, never attacks on the way, and stops when it arrives, meets
   an enemy or finds no route.
@@ -570,7 +580,7 @@ that waits for its order; the city window has them all.
 - **Watching a battle**: your own attacks, attacks on you and battles in your sight are shown round by round, as they were
   fought: the bar over the shield of whoever is hit grows shorter. Then it stands at the square for some seconds who won,
   how many hit points the winner has left, what fell with the loser and whether the winner is a veteran now. The messages
-  of the turn keep it. A click, **Esc**, **Enter** or the space bar skips the battle and is no order; any other key ends it
+  of the turn keep it, and the words stay a while longer under the pointer. A click, **Esc**, **Enter** or the space bar skips the battle and is no order; any other key ends it
   and does what it always does. If something else has opened meanwhile, every key only skips. The others wait until a battle
   in their turn is over, whether or not **Show enemy moves** is on.
 - **What changes a battle**, as in the original:
@@ -614,21 +624,43 @@ that waits for its order; the city window has them all.
 
 ### Cities
 
-- **Double-click** one of your cities (or its garrison) to open the city
+- **Click** one of your cities to open the city
   window, as in the original: floating stone panels over the map — City
   Resources, Build, the radius map, the title with population and treasury,
   Food Storage and the citizen strip — with **Info / Support / Improvements
   / Happy** in the pane at the right. **Kingdom > Cities** opens each city in
   turn from the keyboard.
-- Click a radius tile to move a citizen there or off it; click a
-  specialist to cycle entertainer → tax collector → scientist. Changes
+- **City Resources** shows your figures as rows of icons, as the original
+  does: food, what is eaten and what is left over (or, in dark, the hunger);
+  trade and what corruption takes; tax, luxuries and science with their rates;
+  shields that go to your units, to waste and to production. **Rest the pointer
+  on a row** and a box says what makes the number up: the worked squares, trade
+  routes, the way to the capital, each kind of building and wonder, the units.
+  The same goes for the mood, the upkeep and the citizens' faces.
+- **The faces** along the bottom are your citizens: happy, content, unhappy
+  and angry, then the specialists. Food Storage and the box under **Build**
+  fill with icons.
+- Click a square to send a citizen there or away; click a
+  specialist's face to cycle entertainer → tax collector → scientist. Changes
   apply immediately. **PageUp/PageDown** move between your cities,
   **Escape** returns to the map with your edits kept.
-- **Choose production** opens the item picker; **Buy production** quotes
+- **A city you found opens its window at once**, so that you can choose what it
+  builds first; Esc leads back to the map.
+- The map stays in view behind the window, darkened. **On a wide screen**
+  (1366 x 768, 1920 x 1080 and all others of that shape) the window is wider,
+  too: the improvements have a column of their own beside the units, with their
+  own **Sort** button, and need no key.
+- **Choose production** lists units, improvements and wonders apart, each with its
+  picture, its cost in shields and the turns it takes, units with attack, defence and
+  moves (*ADM*), hit points and firepower. The list begins at what is built now.
+  **H** opens the Civilopedia at the chosen thing. Ships are offered by open water only, not beside a lake of one square,
+  aircraft everywhere. **Buy production** quotes
   the gold cost and asks for confirmation; **Improvements** lists your
   buildings and sells one per city per turn with its refund shown first.
-- **Info / Support / Improvements / Happy** panels show who is supported
-  here, what is built, and the mood. The **Sort** button reorders these
+- **Info / Support / Improvements / Happy** panels show who is here and who is
+  supported, each unit with its picture, its home or place, its order and what
+  it costs; what is built, with pictures; and the mood step by step, in faces.
+  The mouse wheel leafs through long lists. The **Sort** button reorders these
   lists; it changes only the display. **Info** also lists what the city
   supplies and demands (once you know Trade) and its trade routes: the
   first letters of the other city, the goods and the trade arrows the
@@ -774,13 +806,57 @@ question must be answered before you go on, as a ransom or an emissary's demand,
 the **Game** menu opens over it (a click, or **F10**) to save or load; a saved
 game asks it again.
 
+### The mouse on the map
+
+| What you do | A unit waits for its order | Viewing Pieces, or nobody's turn |
+| --- | --- | --- |
+| Left click on a square beside the unit | the unit steps there, into your own city too | the square is marked |
+| Left click on any other square, or a foreign unit or city | the map centres there; the unit goes on waiting | the square is marked |
+| Left click on your own city | opens it | opens it |
+| Left click on your own unit | takes it in hand; from several you choose | the same |
+| Right click | marks the square, centres it and lists everything seen on it; a click on one of your units takes it in hand, **Open city** opens your city | the same |
+| Middle click | centres the square, nothing else | the same |
+| Drag with the right or the middle button | moves the map | the same |
+| Drag with the left button from the unit | Go To the square where you release it; its way and turns are shown meanwhile | moves the map |
+| Drag with the left button from anywhere else | moves the map | the same |
+| Left button held still for 0.4 seconds, or a click with Shift, on another square | Go To that square | the square is marked |
+| Wheel | zooms, and what is under the pointer stays there | the same |
+| Shift and the wheel, or two fingers to the side | moves the map to the side | the same |
+| Alt and the wheel | moves the map up and down | the same |
+| Click or drag in the scroll bars at the map's edges | shows that part of the world | the same |
+| Click or drag on the round overview | takes the view there | the same |
+
+A drag is never a click: nothing steps, opens or is chosen by it. A round world goes
+round, a flat one stops at its edges. All of it works beside an open box too, but for
+the clicks, and in watched games. In those the camera waits while you hold the map and
+goes on with the next scene; pause (Space) or follow nobody (F) to stay. With "Move
+units w/ mouse" switched off in the Game Options, a click never moves a unit.
+
+**C** centres the unit that waits, or in Viewing Pieces the marked square. The zoom keys
+keep the middle of the map. When the next unit's turn comes, the map stays if the unit
+stands well inside of it. A larger window shows more land, not larger land; **Z** and
+the wheel make it larger.
+
+### The size of the bars, and the map alone
+
+Drag the border between the top bar and the map, or between the map and the side bar,
+to make a bar larger or smaller; a double click on the border gives it its usual size
+back. A larger top bar has a larger overview and room for more units of a square; a
+low one says the same in short lines, the most important first. The sizes are kept
+beside the saves, for both clients. The city window lies over the usual bar.
+
+**Shift+H**, or **View > The Map Alone**, puts both bars away. A line below the map then
+says which unit waits and what has happened, and has the keys to end the turn, to read
+all messages and to bring the bars back. The menus stay. In a watched game the same key
+is the film (**H**).
+
 ### Messages and help
 
 - **?** (or **Game > Keys**) shows the keyboard help with every
   supported original key and the ToTEngine additions.
 - **Messages** (World menu) lists every notice of the session, newest
   first. Messages are display-only; they are not part of saved games.
-- The **mouse wheel** scrolls any list under the pointer.
+- The **mouse wheel** scrolls any list under the pointer, and the list of an open box.
 
 ## Saving and loading
 
@@ -800,12 +876,12 @@ game asks it again.
 ## Optional enhancements
 
 **Game > Settings** (or **Enhancements…** on setup) holds optional
-conveniences that differ from the original. All are off by default and
+conveniences that differ from the original. All but the last are off by default and
 shared by both clients (`enhancements.json` beside the saves; delete the
 file to reset). Currently offered: a new-messages overlay on the map,
 confirm-every-move, map tooltips, goal estimates in the science advisor,
 an order strip under the map, a message log panel over the map, and a
-path preview with turn counts while moving. None of them change rules,
+path preview with turn counts while moving (on from the start). None of them change rules,
 checkpoints or recordings.
 
 ## Experimental scenario play
@@ -1012,6 +1088,12 @@ game. Play goes on afterwards.
 A scenario whose file sets no last turn, as Cradle of Blood's, never comes to
 a result: it goes on until you stop, or until one of its events ends it. The
 box before the start says so.
+
+**Which cities count** is marked in a scenario that objectives decide: with a gold
+sign beside the city's name on the map (♦, or ♦3 where it counts for three), and as
+"Objective" or "Objective x3" in the city's window, in **Find City** (Shift+C), which
+also says whose it is, and in **City Status** (F1). Wonders count where the scenario
+says so. Only cities you know are marked, as you last saw them.
 
 ### Watching a scenario play itself
 

@@ -1518,3 +1518,105 @@ fn the_result_stays_until_it_is_answered() {
         }
     }
 }
+
+/// The hand has the camera while it holds the map, and where it lets go the camera stays for that scene.
+#[test]
+fn a_watched_map_is_dragged_and_zoomed() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    let mut glides = 0;
+    for film in [false, true] {
+        if film {
+            key(&mut c, "h");
+        }
+        for _ in 0..400 {
+            pass(&mut c, 0.3);
+            if c.glides_for_tests() {
+                break;
+            }
+        }
+        glides += usize::from(c.glides_for_tests());
+        let pan = |dx, held| Input::Pan { dx, dy: 0., held };
+        send(&mut c, pan(-20., true));
+        let there = c.pan;
+        for _ in 0..40 {
+            pass(&mut c, 0.3);
+            assert_eq!(c.pan, there, "the hand holds it");
+        }
+        send(&mut c, pan(0., false));
+        // The camera goes on with its own way later.
+        let mut moved = false;
+        for _ in 0..4000 {
+            pass(&mut c, 0.3);
+            moved |= c.pan != there;
+            if moved {
+                break;
+            }
+        }
+        assert!(
+            moved,
+            "film {film} held {} paused {}: {}",
+            c.held(),
+            !c.watch_running(),
+            c.status
+        );
+        // Paused, it stays.
+        key(&mut c, " ");
+        let hand = c.frame().hand.unwrap();
+        let (x, y) = (hand.map.0 + 300., hand.map.1 + 300.);
+        let zoom = c.zoom;
+        let tile = |c: &Client| ((x - c.pan.0) / c.zoom, (y - c.pan.1) / c.zoom);
+        let before = tile(&c);
+        send(&mut c, Input::Zoom { x, y, by: 1 });
+        assert!(c.zoom > zoom);
+        let after = tile(&c);
+        assert!((before.0 - after.0).abs() < 2. && (before.1 - after.1).abs() < 2.);
+        send(&mut c, Input::Zoom { x, y, by: -1 });
+        assert_eq!(c.zoom, zoom);
+        if let Some((x, y, ..)) = c.list_rect() {
+            assert_eq!(hand.at(x + 9., y + 9.), None, "the list's own");
+        }
+        key(&mut c, " ");
+    }
+    assert!(glides > 0);
+}
+
+/// Its list can be made wider, its map has scroll bars, and Shift+H is its film.
+#[test]
+fn a_watched_games_bars_move_and_go_away() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    for stage in [1024., 1365., 1792.] {
+        c.stage_w = stage;
+        let usual = c.side().unwrap().1;
+        let hand = c.frame().hand.unwrap();
+        assert!(hand.borders[0].is_none() && hand.borders[1].is_some());
+        assert!(hand.bars.iter().all(Option::is_some));
+        for (to, wider) in [(400., 0.), (stage, 0.), (stage - 8. - usual - 60., 60.)] {
+            let border = |to| Input::Border {
+                side: true,
+                to,
+                done: true,
+            };
+            send(&mut c, border(Some(to)));
+            let (x, w) = c.side().unwrap();
+            assert!(w >= usual + wider, "{stage} {w}");
+            let (mx, _, mw, _) = c.map_rect();
+            assert!(mx + mw < x && mw >= 400., "{stage} {mw}");
+            let ends = c.watch_buttons().into_iter().map(|b| b.y);
+            let map = c.map_rect();
+            assert!(ends.fold(768., f64::min) >= map.1 + map.3 + bars::BAR);
+            send(&mut c, border(None));
+            assert_eq!(c.side().unwrap().1, usual);
+        }
+        key(&mut c, "Shift+h");
+        assert!(c.filming() && !c.alone());
+        assert_eq!(c.frame().hand.unwrap().bars, [None, None]);
+        key(&mut c, "Shift+h");
+        assert!(!c.filming());
+    }
+}

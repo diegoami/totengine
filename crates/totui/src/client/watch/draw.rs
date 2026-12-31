@@ -129,7 +129,7 @@ fn diamond(draws: &mut Vec<Draw>, x: f64, y: f64, hw: f64, hh: f64, color: &str,
 type Plate = (f64, f64, f64, f64);
 
 /// The plate for words with their middle at `x`.
-pub(super) fn plate_of(x: f64, y: f64, words: &str, size: u32) -> Plate {
+pub(in crate::client) fn plate_of(x: f64, y: f64, words: &str, size: u32) -> Plate {
     // With a little for a wider face.
     let long = style::letters_width(words, size) * 1.08;
     let (w, h) = (long + 12., f64::from(size) + 5.);
@@ -180,7 +180,10 @@ impl Client {
             return;
         };
         let (mx, my, mw, mh) = self.map_rect();
+        // The controls are below the scroll bar.
+        let mh = if self.filming() { mh } else { mh + bars::BAR };
         self.stage_draw(draws, v, w);
+        draws.push(Draw::MapEnd);
         if self.filming() {
             self.film_draw(draws, w);
             return;
@@ -795,7 +798,7 @@ impl Client {
             let x = out.last().map_or(mx + 6., |b| b.x + b.w + 5.);
             out.push(Button {
                 x,
-                y: my + mh + 6.,
+                y: my + mh + bars::BAR + 6.,
                 w,
                 h: 34.,
                 label,

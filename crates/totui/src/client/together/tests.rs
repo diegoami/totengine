@@ -508,14 +508,13 @@ fn it_plays_on_until_something_matters() {
         return;
     };
     until_it_asks(&mut c);
+    let day = turn(&c);
     key(&mut c, "Shift+j");
     until_it_asks(&mut c);
-    let p = waiting(&c);
-    let matters: Vec<_> = p.words.matters.iter().copied().collect();
-    assert!(
-        matters.iter().any(|m| c.stops.stops(*m)) || c.together.as_ref().unwrap().stopped.is_some(),
-        "{matters:?}"
-    );
+    // It has stopped on its first day already, for what stands there now.
+    let matters: Vec<_> = waiting(&c).words.matters.iter().copied().collect();
+    assert_eq!(turn(&c), day);
+    assert!(matters.iter().any(|m| c.stops.stops(*m)), "{matters:?}");
     assert_eq!(c.together.as_ref().unwrap().mode, Mode::Asks);
     // Nothing stops it any more: it goes through the turns.
     for m in Matter::ALL {

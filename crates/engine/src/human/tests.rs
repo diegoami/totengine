@@ -1474,6 +1474,7 @@ fn reports_are_inert_own_civ_views_that_agree_with_the_quote() {
     let Report::Trade {
         rows: trade,
         totals,
+        ..
     } = s.report(ReportFamily::Trade)
     else {
         panic!()

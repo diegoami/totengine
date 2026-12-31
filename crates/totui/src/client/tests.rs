@@ -4028,7 +4028,7 @@ fn report_sorting_is_stable_numeric_and_text_aware() {
         ..Default::default()
     };
     let mut t = Table {
-        headers: vec!["City", "Size"],
+        headers: vec!["City".into(), "Size".into()],
         columns: vec![(0., 100.), (100., 40.)],
         row_h: 26.,
         rows: vec![
@@ -4038,6 +4038,7 @@ fn report_sorting_is_stable_numeric_and_text_aware() {
             row("delta", 2),
         ],
         footer: vec![],
+        side: vec![],
     };
     let names = |t: &Table| {
         t.rows

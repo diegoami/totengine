@@ -5,8 +5,8 @@ use super::reading::Reading;
 use super::*;
 use engine::human::{ContactRelationship, ForeignCiv, Intelligence, KnownContact};
 
-const TOP: f64 = 224.;
-const ROW: f64 = 44.;
+const TOP: f64 = 228.;
+const ROW: f64 = 56.;
 /// `Labels.txt`: what the reputation and the power are called (`0x4272b2`, `0x427274`), and that there is no embassy
 /// (`0x427699`).
 const REPUTATION: usize = 220;
@@ -97,85 +97,95 @@ impl Client {
         };
         let mut buttons = Vec::new();
         for (i, contact) in v.contacts.iter().enumerate() {
-            let (civ, y) = (contact.civilization, TOP - 4. + i as f64 * ROW);
+            let (civ, y) = (contact.civilization, TOP + 4. + i as f64 * ROW);
             if self.foreign_civ(civ).is_some_and(|c| c.known.is_some()) {
                 let look = Action::Intelligence(civ);
-                buttons.push((698., y, "Intelligence".into(), look));
+                buttons.push((708., y, "Intelligence".into(), look));
             }
             let received = self.loaded.as_ref().map(|l| l.session.audience(civ));
             if ready(&v) && received == Some(Ok(())) {
                 let send = Action::SendEmissary(civ);
-                buttons.push((816., y, "Send Emissary".into(), send));
+                buttons.push((823., y, "Send Emissary".into(), send));
             } else if ready(&v) && contact.peace_talks_available {
-                buttons.push((816., y, "Offer Peace".into(), Action::BeginTalks(civ)));
+                buttons.push((823., y, "Offer Peace".into(), Action::BeginTalks(civ)));
             }
         }
         buttons
     }
 
     pub(super) fn minister_draws(&self, v: &HumanView, draws: &mut Vec<Draw>) {
+        let (x, room) = (ledger::LEFT + 10., ledger::WIDE - 20.);
+        let (body, small) = (style::TYPE_BODY, style::TYPE_SMALL);
         if let Some(words) = self.standing() {
-            draws.push(text(
-                ledger::LEFT + 8.,
-                190.,
-                &words,
-                style::TYPE_BODY,
-                style::TEXT,
-            ));
+            ledger::say_centred(draws, 194., &words, body, style::TEXT_BRIGHT);
         }
         if let Some(why) = self.no_emissary(v) {
-            draws.push(text(
-                ledger::LEFT + 8.,
-                640.,
-                why,
-                style::TYPE_SMALL,
-                style::TEXT_DIM,
-            ));
+            ledger::say(draws, (x, 644.), why, small, style::TEXT_DIM, room);
         }
         if v.contacts.is_empty() {
             let none = self.game_box("NOFOREIGN").map(|b| b.text.join(" "));
             let none = none.unwrap_or_else(|| "No known contacts.".into());
-            draws.push(text(
-                ledger::LEFT + 8.,
-                TOP,
-                &none,
-                style::TYPE_BODY,
-                style::TEXT,
-            ));
+            ledger::say_centred(draws, TOP + 8., &none, body, style::TEXT);
         }
         for (row, contact) in v.contacts.iter().enumerate() {
             let y = TOP + row as f64 * ROW;
-            draws.push(text(
-                ledger::LEFT + 8.,
-                y,
-                &contact.name,
-                style::TYPE_BODY,
-                style::TEXT_BRIGHT,
-            ));
-            let words = treaty(contact);
-            draws.push(text(560., y, words, style::TYPE_SMALL, style::TEXT));
-            let Some(civ) = self.foreign_civ(contact.civilization) else {
-                continue;
-            };
-            let tells = match &civ.known {
-                None => self.label(NO_EMBASSY, "No Embassy"),
-                Some(k) => format!(
-                    "{} · {} gold · {}",
+            let id = contact.civilization;
+            let place = (ledger::LEFT + 2., y - 6., ledger::WIDE - 4., ROW - 4.);
+            ledger::outline(draws, place, watch::color(id));
+            let civ = self.foreign_civ(id);
+            // Up to the first of the buttons.
+            let room = 600.;
+            let who = self.whole_leader(contact, civ);
+            ledger::say(draws, (x, y), &who, body, watch::letters(id), room);
+            let mut words: Vec<String> = Vec::new();
+            words.extend(civ.and_then(|c| self.mood_word(c)));
+            words.extend(self.treaty_word(contact));
+            match civ.map(|c| &c.known) {
+                Some(Some(k)) => words.extend([
                     self.government_word(k.government),
-                    k.treasury,
-                    count(k.cities.len(), "city", "cities")
-                ),
-            };
-            let words: Vec<String> = self.mood_word(civ).into_iter().chain([tells]).collect();
+                    format!("{} gold", k.treasury),
+                    count(k.theirs.len(), "advance we lack", "advances we lack"),
+                    count(k.cities.len(), "city", "cities"),
+                ]),
+                Some(None) => words.push(self.label(NO_EMBASSY, "No Embassy")),
+                None => (),
+            }
             let words = words.join(" · ");
-            draws.push(text(
-                ledger::LEFT + 8.,
-                y + 20.,
-                &words,
-                style::TYPE_SMALL,
-                style::TEXT_DIM,
-            ));
+            ledger::say(draws, (x, y + 22.), &words, small, style::TEXT, room);
         }
+    }
+
+    /// "Emperor Theodosius of the East Romans", as the original has every civ in contact (`0x4274e1..0x427530`).
+    fn whole_leader(&self, contact: &KnownContact, civ: Option<&ForeignCiv>) -> String {
+        let id = contact.civilization;
+        let Some((l, civ)) = self.loaded.as_ref().zip(civ) else {
+            return contact.name.clone();
+        };
+        let names = l.session.names_of(id);
+        let leader = names.leader.trim();
+        // In a game without tribes nobody has a name.
+        if leader.is_empty() || leader == names.plural {
+            return contact.name.clone();
+        }
+        let title = self.title_of(civ.ruled, |l| l.session.names_of(id).female);
+        let title = title.map_or(String::new(), |t| t + " ");
+        format!(
+            "{title}{leader} {} {}",
+            self.label(0x8c, "of the").trim(),
+            names.plural
+        )
+    }
+
+    fn treaty_word(&self, contact: &KnownContact) -> Option<String> {
+        let label = match contact.relationship {
+            ContactRelationship::War => 0x90,
+            ContactRelationship::Alliance => 0x8d,
+            ContactRelationship::Peace => 0x8e,
+            ContactRelationship::CeaseFire => 0x8f,
+            // The original says nothing then.
+            ContactRelationship::Unspecified => return None,
+        };
+        Some(self.label(label, treaty(contact)).trim().to_string())
     }
 
     /// Why no emissary can be sent, in words, where the person would look for the button.

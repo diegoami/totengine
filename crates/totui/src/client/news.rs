@@ -161,18 +161,20 @@ impl Client {
 
     /// The ruler's title under the government, from the Rules' `@GOVERNMENTS`: a man's or a woman's.
     pub(super) fn ruler_title(&self, v: &HumanView) -> String {
-        let title = || {
-            let l = self.loaded.as_ref()?;
-            let titles = leader::titles(l.session.rules_in_force(), v.observation.government)?;
-            let [man, woman] = titles;
-            let title = if l.session.female_leader() {
-                woman
-            } else {
-                man
-            };
-            Some(title).filter(|t| !t.is_empty())
-        };
-        title().unwrap_or_else(|| "ruler".into())
+        self.title_of(v.observation.government, |l| l.session.female_leader())
+            .unwrap_or_else(|| "ruler".into())
+    }
+
+    /// The title of a man or a woman who rules like this, by the Rules in force.
+    pub(super) fn title_of(
+        &self,
+        government: u8,
+        female: impl Fn(&Loaded) -> bool,
+    ) -> Option<String> {
+        let l = self.loaded.as_ref()?;
+        let [man, woman] = leader::titles(l.session.rules_in_force(), government)?;
+        let title = if female(l) { woman } else { man };
+        Some(title).filter(|t| !t.is_empty())
     }
 
     /// One log line for each notice of this module, in order; queues the turn's box.

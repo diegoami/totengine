@@ -65,6 +65,10 @@ pub struct DefenseRow {
     pub firepower: u32,
     /// The rules' movement value for the type, unmodified.
     pub moves: u32,
+    /// The rules' ability bits, hold and domain (0 land, 1 air, 2 sea).
+    pub flags: u32,
+    pub hold: u32,
+    pub domain: u8,
     pub active: u32,
     /// Own cities currently building this unit type.
     pub building: u32,
@@ -80,6 +84,18 @@ pub struct TradeRow {
     pub luxuries: i32,
     pub upkeep: i32,
     pub improvements: u32,
+    pub trade: i32,
+    /// What it supplies and demands, once its owner knows Trade.
+    pub goods: Option<crate::city_info::CityTrade>,
+}
+
+/// What the buildings of one kind cost in all own cities; those that cost nothing are left out, as in the original.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UpkeepRow {
+    pub improvement: u8,
+    pub count: i32,
+    /// Of one, under the present government and wonders.
+    pub each: i32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -175,6 +191,8 @@ pub enum Report {
     Trade {
         rows: Vec<TradeRow>,
         totals: TradeTotals,
+        /// By the number of the improvement.
+        upkeep: Vec<UpkeepRow>,
     },
     Attitude(Vec<AttitudeRow>),
     Wonders(Vec<WonderRow>),
@@ -315,6 +333,9 @@ pub fn defense(view: &HumanView, rules: &Rules) -> Vec<DefenseRow> {
             hits: rules.unit_hits(t as usize).unwrap_or(0),
             firepower: rules.unit_firepower(t as usize).unwrap_or(0),
             moves: rules.unit_move(t as usize).unwrap_or(0),
+            flags: rules.unit_flags(t as usize).unwrap_or(0),
+            hold: rules.unit_hold(t as usize).unwrap_or(0),
+            domain: rules.unit_domain(t as usize).unwrap_or(0),
             active,
             building,
         })
@@ -356,10 +377,30 @@ pub fn trade(view: &HumanView) -> (Vec<TradeRow>, TradeTotals) {
             luxuries: e.finance.luxuries,
             upkeep: e.upkeep,
             improvements: improvement_count(&e.buildings),
+            trade: city.output.map_or(0, |o| o.trade),
+            goods: view
+                .city_info
+                .iter()
+                .find(|i| i.index == city.index)
+                .and_then(|i| i.trade),
         });
     }
     rows.sort_by_key(|r| r.city.slot);
     (rows, totals)
+}
+
+pub fn upkeep_by_kind(view: &HumanView) -> Vec<UpkeepRow> {
+    let mut kinds: std::collections::BTreeMap<u8, UpkeepRow> = Default::default();
+    let all = view.city_info.iter().flat_map(|c| &c.improvements);
+    for i in all.filter(|i| !i.wonder && i.upkeep != 0) {
+        let row = kinds.entry(i.id).or_insert(UpkeepRow {
+            improvement: i.id,
+            count: 0,
+            each: i.upkeep,
+        });
+        row.count += 1;
+    }
+    kinds.into_values().collect()
 }
 
 /// Citizen moods per own city. Content citizens are the remainder after the
@@ -432,7 +473,12 @@ pub fn build(family: ReportFamily, view: &HumanView, rules: &Rules) -> Report {
         ReportFamily::Defense => Report::Defense(defense(view, rules)),
         ReportFamily::Trade => {
             let (rows, totals) = trade(view);
-            Report::Trade { rows, totals }
+            let upkeep = upkeep_by_kind(view);
+            Report::Trade {
+                rows,
+                totals,
+                upkeep,
+            }
         }
         ReportFamily::Attitude => Report::Attitude(attitude(view)),
         ReportFamily::Wonders => Report::Wonders(wonders(view, rules)),
@@ -544,7 +590,31 @@ fn demographics(world: &crate::WorldState, human: u8) -> Vec<DemographicsRow> {
         .collect()
 }
 
+/// The losses in battle that the Defense Minister tells: the own first, then those of every civ whose embassy or wonder
+/// tells of them (`0x425654..0x4256e2`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Losses {
+    pub civs: Vec<u8>,
+    /// Each unit type that one of them has lost, and how many each, 255 at most.
+    pub rows: Vec<(u8, Vec<u8>)>,
+}
+
 impl HumanSession {
+    pub fn losses(&self) -> Losses {
+        let told = self.foreign_report().civs.into_iter();
+        let told = told.filter(|c| c.known.is_some()).map(|c| c.civ);
+        let civs: Vec<u8> = std::iter::once(self.human).chain(told).collect();
+        let of = |civ: &u8, kind: usize| {
+            let lost = &self.game.world.ai_state.casualties[usize::from(*civ)];
+            lost.get(kind).copied().unwrap_or(0)
+        };
+        let rows = (0..=u8::MAX)
+            .map(|kind| (kind, civs.iter().map(|c| of(c, kind.into())).collect()))
+            .filter(|(_, lost): &(u8, Vec<u8>)| lost.iter().any(|&n| n > 0))
+            .collect();
+        Losses { civs, rows }
+    }
+
     /// Every report family. The own-civilization families (F1/F2/F4/F5/F7)
     /// come from the filtered view like [`HumanSession::report`]; the public
     /// families (F8/F9/F11) are built from the world's public figures, which

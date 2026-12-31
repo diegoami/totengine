@@ -838,6 +838,8 @@ enum Action {
     Report(ReportFamily),
     ReportFamily(ReportFamily),
     ReportSort(usize),
+    /// The other page of a report that has two.
+    ReportTurn,
     GoalList,
     ClearGoal,
     RateStep(usize, i32),
@@ -1146,6 +1148,8 @@ pub struct Client {
     rate_locks: [bool; 3],
     /// The report a city workspace was opened from; Esc returns to it.
     report_return: Option<Modal>,
+    /// The open report shows its other page.
+    second_page: bool,
     inspect: Option<(u16, u16)>,
     moving: bool,
     /// Opt-in enhancements (#284), persisted beside the saves; all off by default.
@@ -1276,6 +1280,7 @@ impl Client {
             city_panel_sort: city_panels::CitySort::Listed,
             rate_locks: [false; 3],
             report_return: None,
+            second_page: false,
             inspect: None,
             moving: false,
             enhancements,
@@ -2676,6 +2681,7 @@ impl Client {
                         Action::Save
                             | Action::Load
                             | Action::ReportSort(_)
+                            | Action::ReportTurn
                             | Action::ReportFamily(_)
                             | Action::Contacts
                             | Action::Science
@@ -3125,6 +3131,7 @@ impl Client {
             Action::PediaFor => self.pedia_for_research_choice()?,
             Action::ReportFamily(family) => self.report_family(family)?,
             Action::ReportSort(column) => self.report_sort(Some(column)),
+            Action::ReportTurn => self.report_turn(),
             Action::Revolution => self.open_revolution()?,
             Action::Retire => self.open_retire()?,
             Action::Science => self.open_science()?,

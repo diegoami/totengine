@@ -105,6 +105,17 @@ fn open_page(c: &mut Client, page: Page) {
     }
 }
 
+fn assert_all_pages(c: &mut Client, whose: &str) {
+    for turn in 0..60 {
+        assert_places(c, &format!("{whose}, {turn}"));
+        let before = serde_json::to_string(&c.frame().draws).unwrap();
+        let _ = c.key("PageDown");
+        if serde_json::to_string(&c.frame().draws).unwrap() == before {
+            break;
+        }
+    }
+}
+
 /// All ten, from the first page to the last, at the narrow stage and at a wide one.
 fn assert_ten_windows(c: &mut Client, whose: &str) {
     for (key, _, page) in PAGES {
@@ -116,14 +127,12 @@ fn assert_ten_windows(c: &mut Client, whose: &str) {
                     fullscreen: false,
                 },
             );
+            c.second_page = false;
             open_page(c, page);
-            for turn in 0..60 {
-                assert_places(c, &format!("{whose}, {key}, {turn}, {wide}"));
-                let before = serde_json::to_string(&c.frame().draws).unwrap();
-                let _ = c.key("PageDown");
-                if serde_json::to_string(&c.frame().draws).unwrap() == before {
-                    break;
-                }
+            assert_all_pages(c, &format!("{whose}, {key}, {wide}"));
+            let _ = c.key("v");
+            if c.second_page {
+                assert_all_pages(c, &format!("{whose}, {key}, the other page, {wide}"));
             }
         }
     }
@@ -246,4 +255,87 @@ fn native_report_pictures() {
         let picture = &probe["windows"][name]["picture"];
         assert_eq!(*picture, page.number() + 49, "{name}");
     }
+}
+
+/// The Fall of Rome as the West Romans, or nothing without an installation.
+fn rome(scratch: &Path) -> Option<Client> {
+    let home = std::env::var("CIVTOT_HOME").ok()?;
+    let mut c = seeded_client(home, scratch.join("saves"));
+    c.pick_scenario("FallRome/ROMFALL.scn").ok()?;
+    key(&mut c, "Enter");
+    c.view()?;
+    Some(c)
+}
+
+/// A face for every citizen, happy ones first; and the kinds of buildings cost together what the cities pay.
+#[test]
+fn the_faces_and_the_upkeep_add_up() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(c) = rome(scratch.path()) else {
+        return;
+    };
+    let faces = c.report_table(ReportFamily::Attitude).unwrap();
+    assert!(faces.rows.len() > 40);
+    for row in &faces.rows {
+        let size: usize = ledger::said(&row.cells[1]).parse().unwrap();
+        let names: Vec<_> = row.cells[2]
+            .iter()
+            .filter_map(|p| match &p.look {
+                ledger::Look::Picture(name, ..) => Some(name.as_str()),
+                ledger::Look::Words(..) => None,
+            })
+            .collect();
+        assert_eq!(names.len(), size, "{}", ledger::said(&row.cells[0]));
+        let happy: usize = ledger::said(&row.cells[3]).parse().unwrap();
+        let column = |n: &str| n.rsplit('-').next().unwrap().parse::<u8>().unwrap();
+        assert_eq!(names.iter().filter(|n| column(n) < 2).count(), happy);
+        assert!(names.is_sorted_by_key(|n| column(n) / 2));
+    }
+    let l = c.loaded.as_ref().unwrap();
+    let engine::human::Report::Trade { totals, upkeep, .. } =
+        l.session.any_report(ReportFamily::Trade)
+    else {
+        panic!("the trade report")
+    };
+    assert!(upkeep.len() > 10 && upkeep.iter().all(|u| u.each > 0));
+    let sum: i32 = upkeep.iter().map(|u| u.count * u.each).sum();
+    assert_eq!(sum, totals.upkeep);
+}
+
+/// Another civ's losses stand on the page as long as an embassy tells of them, and no longer.
+#[test]
+fn the_losses_of_others_need_an_embassy() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    let own = c.view().unwrap().observation.civ;
+    let session = &mut c.loaded.as_mut().unwrap().session;
+    let known = session.foreign_report().civs.into_iter();
+    let known: Vec<u8> = known.filter(|k| k.known.is_some()).map(|k| k.civ).collect();
+    let other = *known.first().expect("an embassy at the start");
+    session.edit_world_for_tests(|w, _| {
+        w.ai_state.casualties[usize::from(own)][2] = 3;
+        w.ai_state.casualties[usize::from(other)][4] = 7;
+    });
+    let losses = session.losses();
+    assert_eq!(losses.civs[0], own);
+    assert_eq!(losses.rows.len(), 2);
+    assert_eq!((losses.rows[0].0, losses.rows[0].1[0]), (2, 3));
+    c.action(Action::Report(ReportFamily::Defense)).unwrap();
+    key(&mut c, "v");
+    assert!(texts_of(&c).contains(&"7".to_string()));
+    assert_places(&c, "the losses");
+    let session = &mut c.loaded.as_mut().unwrap().session;
+    session.edit_world_for_tests(|w, _| {
+        for words in &mut w.diplomacy {
+            words.iter_mut().for_each(|w| *w &= !0x80);
+        }
+        w.wonders[9] = -1;
+        w.wonders[24] = -1;
+    });
+    let losses = session.losses();
+    assert_eq!((losses.civs.len(), losses.rows.len()), (1, 1));
+    key(&mut c, "v");
+    assert!(!c.second_page);
 }

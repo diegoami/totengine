@@ -675,6 +675,12 @@ round do not pollute at all.
   round, and **S** takes the next column. The arrow keys, PageUp, PageDown and the
   wheel move through the rows; a click on a city or Enter opens it, and Esc there
   leads back. They only show and change nothing.
+- **F2 Defense** has your units with their figures and what they can do. **V**, or the
+  button at the bottom, turns to the casualties: your own, and those of the civs that
+  an embassy tells of. In **F5 Trade** the same key turns to what your cities supply
+  and demand; its first page has, beside the cities, what each kind of building costs.
+- **F4 Attitude** shows a face for each citizen: the happy, the content and the unhappy,
+  then the specialists. A city in gold could celebrate, one in orange is in disorder.
 - **F7 Wonders** has all wonders of the world that stand or stood, by their age,
   each in the colour of its owner; lost ones are red. As in the original, wonders
   whose effect has ended are not marked.

@@ -390,7 +390,7 @@ impl Client {
                 draws.push(rect(x, from - 2., wide, top + high - from + 2., ground));
             }
         } else if rows.is_empty() {
-            let words = "What happens stands here.";
+            let words = "Nothing has happened yet.";
             draws.push(text(x + 10., top + 6., words, SIZE, style::TEXT_DIM));
         }
         for row in &rows {

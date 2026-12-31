@@ -31,7 +31,28 @@ fs.mkdirSync(out,{recursive:true});
   await page.mouse.click(rect.x+(t.x+18)*rect.width/f.width,rect.y+(t.y+9)*rect.height/768);
   await idle();
  }
+ // A specialist is a face in the citizens' strip: 1 an entertainer, 2 a tax collector, 3 a scientist.
+ async function face(role){
+  const f=await state(),t=f.draws.find(d=>d.kind==='sprite'&&(new RegExp('^face-\\d-'+(7+role)+'$').test(d.sprite)||d.sprite==='citizen-'+role));
+  if(!t)throw Error('Missing specialist '+role);
+  const rect=await page.locator('#game').boundingBox();
+  await page.mouse.click(rect.x+(t.x+t.w/2)*rect.width/f.width,rect.y+(t.y+t.h/2)*rect.height/768);
+  await idle();
+ }
+ // The list of production begins at what is built now: up from there first, then down.
+ async function chooseItem(name){
+  const chosen=f=>f.draws.find(d=>d.kind==='text'&&d.text?.startsWith('●'))?.text;
+  for(const arrow of ['ArrowUp','ArrowDown'])for(let n=0,last;n<150;n++){
+   const now=chosen(await state());
+   if(now?.includes(name))return;
+   if(now&&now===last)break;
+   last=now;await key(arrow);
+  }
+  throw Error('not in the list: '+name);
+ }
  async function openCity(){
+  // A city just founded shows its window by itself.
+  if((await state()).draws.some(d=>d.text==='Currently producing:'))return;
   // Decision 0009 / #439: the city opens from its map tile (double-click),
   // as in the original; the sidebar "Manage city" button is gone.
   let f=await state();
@@ -118,13 +139,13 @@ fs.mkdirSync(out,{recursive:true});
  await page.waitForFunction(()=>frame.draws.some(d=>d.kind==='text'&&d.text==='Save pending choice'),{timeout:30000});
  await click('Save pending choice');await save('research');await research();
  await key('F3');
- if(!has(await state(),'Foreign Minister')||!has(await state(),'No known contacts.'))throw Error('F3 contact panel missing');
+ const s3=await state();if(!s3.draws.some(d=>d.text?.startsWith('Foreign Minister'))||!['No known contacts.','We have not yet made contact with other civilizations.'].some(none=>has(s3,none)))throw Error('F3 contact panel missing');
  await key('Escape');
  await key('b');await click('Save pending choice');await save('founding');await fill('athenx');await page.keyboard.press('Backspace');await page.keyboard.type('a');await page.waitForFunction(()=>frame.entry?.value==='athena'&&!busy);await key('Enter');
  // Decision 0009 / #439: the city opens from its tile; the map screen has
  // no city buttons, so choose production in the city window and close it.
  await openCity();await click('Choose production');
- for(let n=0;n<80;n++){await key('ArrowDown');if((await state()).draws.some(d=>d.text?.startsWith('●')&&d.text.includes(unitChoice)))break}
+ await chooseItem(unitChoice);
  await key('Enter');
  // Close the city before saving: the captured production budget ends with
  // the workspace, so the checkpoint is the map state the old route saved.
@@ -144,7 +165,7 @@ fs.mkdirSync(out,{recursive:true});
  await load('research');await research();await key('b');await click('Save pending choice');await save('researchnext');
  await loadPending('founding');await fill('athena');await key('Enter');await openCity();
  await click('Choose production');
- for(let n=0;n<80;n++){await key('ArrowDown');if((await state()).draws.some(d=>d.text?.startsWith('●')&&d.text.includes(unitChoice)))break}
+ await chooseItem(unitChoice);
  await key('Enter');await key('Escape');await key('Control+s');await save('foundingnext');
  await load('normal');await key('Control+n');if(has(await state(),'End your turn with movable units?'))await key('Enter');
  await page.waitForFunction(()=>frame.phase==='Human'&&frame.turn===2);await idle();
@@ -214,9 +235,11 @@ fs.mkdirSync(out,{recursive:true});
    const name='production'+route.name;
    fs.copyFileSync(path.join(production,route.name+'-before.cth'),path.join(saves,name+'.cth'));
    await load(name);
-   for(const input of route.inputs){
+   for(const [at,input] of route.inputs.entries()){
     if(input.type==='key')await key(input.key.replace('Ctrl+','Control+'));
-    else if(input.type==='click'){await page.mouse.click(input.x,input.y);await idle()}
+    // A double click opens the city; after a load the map may stand elsewhere than it was recorded.
+    else if(input.type==='click'){if(route.inputs[at+1]?.type!=='double_click'){await page.mouse.click(input.x,input.y);await idle()}}
+    else if(input.type==='double_click')await openCity();
     else throw Error('unsupported production route input');
    }
    await page.screenshot({path:out+'/'+name+'.png'});
@@ -236,16 +259,16 @@ fs.mkdirSync(out,{recursive:true});
   await load('mature');await openCity();
   if(!has(await state(),'Currently producing:'))throw Error('current production label missing');
   if(!(await state()).draws.some(d=>d.text==='Population 150,000'))throw Error('mature city missing');
-  const x=500+[1,2,1,0,-1,-2,-1,0,2,2,-2,-2,1,3,3,1,-1,-3,-3,-1,0][meta.worker_tile]*60;
-  const y=466+[-1,0,1,2,1,0,-1,-2,-2,2,2,-2,-3,-1,1,3,3,1,-1,-3,0][meta.worker_tile]*33;
+  const x=467+[1,2,1,0,-1,-2,-1,0,2,2,-2,-2,1,3,3,1,-1,-3,-3,-1,0][meta.worker_tile]*52;
+  const y=432+[-1,0,1,2,1,0,-1,-2,-2,2,2,-2,-3,-1,1,3,3,1,-1,-3,0][meta.worker_tile]*29;
   await page.mouse.click(x,y);await idle();await compare('cityentertainer','after-entertainer');
-  await click('1: Entertainer');await compare('citytax','after-tax');
-  await click('1: Tax collector');await compare('cityscience','after-science');
-  await click('1: Scientist');await compare('citycycle','after-cycle');
+  await face(1);await compare('citytax','after-tax');
+  await face(2);await compare('cityscience','after-science');
+  await face(3);await compare('citycycle','after-cycle');
   await click('Choose production');await key('ArrowDown');await key('Escape');
   await page.screenshot({path:out+'/city-citizens.png'});
-  await click('Auto workers (centre tile)');await load('citycycle');
-  for(let i=0;i<21;i++){if(has(await state(),'Tile '+meta.worker_tile))break;await key('ArrowRight')}
+  await click('Arrange the workers');await load('citycycle');
+  for(let i=0;i<21;i++){if(has(await state(),meta.worker_at))break;await key('ArrowRight')}
   await key('Space');await compare('cityresume','after-resume');
   await key('Escape');await openCity();
   if(process.env.TOTENGINE_NAVIGATION_FIXTURE){

@@ -37,6 +37,7 @@ The program asks, one box after another (`0x418453` to `0x418993`): the scenario
 | Always wait at end of turn, show enemy moves, no pause after enemy moves, fast piece slide, tutorial help | yes, since 2026-12-31 |
 | **Instant advice** (the advisers' word beside each choice of production and research) | **no**: it needs the advisers' choice for a person's city, which the engine has for the computers alone |
 | City Report Options | 9 of 11 |
+| Pictures for great news, ours, among the Game Options | yes, since 2026-12-31 |
 | Graphic Options: Civilopedia for Advances | yes, since 2026-12-31, among the Game Options |
 | Graphic Options: diplomacy screen, animated units, animated terrain | no meaning here: the clients have still pictures, and talks have small boxes over the map |
 | Production chosen by an advisor (`AUTOMODE`) | **no** |

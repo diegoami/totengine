@@ -32,23 +32,6 @@ pub(super) fn turns(n: u32) -> String {
 }
 
 impl Client {
-    /// What stands at the end of a row of the list: in how many turns, and the figures of a unit.
-    pub(super) fn production_figures(&self, view: Option<&HumanView>, item: i32) -> Option<String> {
-        let (Some(Modal::Production { city }), Some(l)) = (&self.modal, &self.loaded) else {
-            return None;
-        };
-        let item = i8::try_from(item).ok()?;
-        let own = view?
-            .city_production
-            .iter()
-            .find(|p| p.index == city.slot)?;
-        let left = l.session.production_turns(*city, item, own.net_shields);
-        let unit = engine::scripts::unit_in_item(item);
-        let unit = unit.map(|unit| unit_figures(l.session.rules_in_force(), unit));
-        let words: Vec<String> = left.map(turns).into_iter().chain(unit).collect();
-        Some(words.join(" · ")).filter(|w| !w.is_empty())
-    }
-
     /// Orders the change, or asks first where it costs shields.
     pub(super) fn change_production(&mut self, city: Entity, item: i8) -> Result<(), String> {
         let l = self.loaded.as_ref().ok_or("No running game")?;
@@ -126,7 +109,7 @@ impl Client {
             .current_choices()
             .iter()
             .position(|c| Some(c.0) == choice);
-        self.focus_button = row.map_or(0, |row| row % 12);
+        self.focus_button = row.map_or(0, |row| row % super::production::PAGE);
         self.status = "Nothing changed.".into();
     }
 }

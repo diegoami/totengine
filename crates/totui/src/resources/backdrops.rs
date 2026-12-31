@@ -15,6 +15,9 @@ const BEFORE_THE_FIRST: u32 = 49;
 const CLOUD: u32 = 85 - BEFORE_THE_FIRST;
 pub const CLOUDS: u32 = 11;
 const REPORTS: std::ops::RangeInclusive<u32> = 1..=10;
+/// The pictures of the boxes with great news, two of each for the ages before and after Electricity: a city taken 70, disorder
+/// 72, a celebration 74, a new city 76 (`0x4c558f` with its callers; static).
+pub const NEWS: std::ops::RangeInclusive<u32> = 70..=77;
 /// The largest side of a picture here; those of the game are 601 x 425 at most.
 const LARGEST: u32 = 2048;
 /// How bright a picture may be on the whole, for light letters on it. Most of the game's are darker as they are.
@@ -27,7 +30,19 @@ pub fn of(library: &[u8]) -> Backdrops {
         return Backdrops::new();
     };
     let one = |n: u32| Some((n, Arc::from(*found.get(&(n + BEFORE_THE_FIRST))?)));
-    REPORTS.chain([CLOUD]).filter_map(one).collect()
+    let news = |n: u32| Some((n, Arc::from(*found.get(&n)?)));
+    REPORTS
+        .chain([CLOUD])
+        .filter_map(one)
+        .chain(NEWS.filter_map(news))
+        .collect()
+}
+
+/// A picture as it is, for a box of its own.
+pub fn whole(gif: &[u8]) -> Option<RgbaImage> {
+    let picture = decode(gif).ok()?;
+    let (w, h) = picture.dimensions();
+    (w >= 16 && h >= 16 && w.max(h) <= LARGEST).then_some(picture)
 }
 
 /// The middle of the picture in the shape of `room`, no brighter than letters allow.
@@ -88,7 +103,7 @@ mod tests {
             return;
         };
         let whole = std::fs::read(std::path::Path::new(&home).join("Tiles.dll")).unwrap();
-        assert_eq!(of(&whole).len(), 11);
+        assert_eq!(of(&whole).len(), 19);
         assert!(has_clouds(&of(&whole)));
         for n in 0..CLOUDS {
             let cloud = cloud(&of(&whole), n).unwrap();

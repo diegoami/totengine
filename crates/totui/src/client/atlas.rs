@@ -192,6 +192,8 @@ fn overlays(rules: &tot_kit::Rules) -> BTreeMap<u8, Overlay> {
 }
 /// The name of a picture behind a report begins so, its number follows.
 pub(super) const BACKDROP: &str = "backdrop-";
+/// And of one that stands in a box with great news, by its number in `Tiles.dll`.
+pub(super) const NEWS: &str = "news-";
 /// Improvements 1..=39 and wonders 40..=67.
 pub(super) const IMPROVEMENT_PICTURES: u32 = 68;
 /// The first wonder's row in `@IMPROVE`.
@@ -524,6 +526,31 @@ impl Atlas {
                 },
             )?;
         }
+        // The 14x14 cells of the city window's rows (`0x4df300..0x4e0d20`): what lacks or is lost in the first line of the
+        // sheet, then what comes in. A scenario's own sheet may end before them.
+        for (i, name) in [
+            "hunger",
+            "shortage",
+            "corruption",
+            "food",
+            "shield",
+            "trade",
+            "luxury",
+            "tax",
+            "science",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let i = i as u32;
+            let (x, y) = (1 + 15 * (i % 3), 290 + 15 * (i / 3));
+            let mask = Mask {
+                keyed: true,
+                ..Default::default()
+            };
+            let rect = Rect { x, y, w: 14, h: 14 };
+            let _ = add(format!("sum-{name}"), "icons", rect, mask);
+        }
         // The improvement and wonder pictures (#568): 36x20 cells of `Icons.bmp` in `@IMPROVE` order with a one-pixel
         // magenta grid. The forty improvements stand eight to a row from (343, 1), the 28 wonders seven to a row
         // from (343, 106) (#885, static: `0x43c750..0x43c7ee`).
@@ -785,6 +812,15 @@ impl Atlas {
         if let Some(report) = name.strip_prefix(BACKDROP) {
             let gif = self.backdrops.get(&report.parse().ok()?)?;
             let picture = crate::resources::backdrops::draw(gif, super::ledger::PICTURE_SIZE)?;
+            return Some(Cow::Owned(Sprite {
+                w: picture.width(),
+                h: picture.height(),
+                rgba: picture.into_raw(),
+            }));
+        }
+        if let Some(news) = name.strip_prefix(NEWS) {
+            let gif = self.backdrops.get(&news.parse().ok()?)?;
+            let picture = crate::resources::backdrops::whole(gif)?;
             return Some(Cow::Owned(Sprite {
                 w: picture.width(),
                 h: picture.height(),

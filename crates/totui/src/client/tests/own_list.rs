@@ -304,9 +304,16 @@ fn the_list_accounts_for_every_lost_city_of_fall_of_rome() {
             input(&mut c, Input::Tick);
         }
     }
-    assert!(c.modal.is_none(), "{}", c.status);
     let after = own(&c);
     let lost: Vec<_> = before.difference(&after).collect();
+    // One box tells of them all, or of the first five; the rest opens none.
+    let boxed = great_lines(&c).join(" ");
+    let named = lost.iter().filter(|name| boxed.contains(**name)).count();
+    assert_eq!(named, lost.len().min(5), "{boxed}");
+    while c.modal.is_some() {
+        assert!(matches!(c.modal, Some(Modal::Great(_))), "{}", c.status);
+        key(&mut c, "Enter");
+    }
     let there = entries(&c);
     assert!(
         !lost.is_empty(),

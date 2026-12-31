@@ -230,9 +230,9 @@ impl WorldState {
             .ok_or("not your unit")
     }
 
-    /// The human Fortify command (`0x54895b`).
-    pub fn fortify_unit(
-        &mut self,
+    /// Why the unit cannot fortify where it is.
+    pub(crate) fn fortify_problem(
+        &self,
         rules: &Rules,
         civ: u8,
         unit: usize,
@@ -240,17 +240,33 @@ impl WorldState {
         let u = self.live_unit(civ, unit)?;
         let tile = self.order_tile(u.x, u.y).ok_or("unit is off the map")?;
         let domain = rules.unit_domain(usize::from(u.type_id)).unwrap_or(0);
-        if !fortify_allowed(tile, domain) {
-            return Err("cannot fortify here");
+        match fortify_allowed(tile, domain) {
+            true => Ok(()),
+            false => Err("cannot fortify here"),
         }
+    }
+
+    /// The human Fortify command (`0x54895b`).
+    pub fn fortify_unit(
+        &mut self,
+        rules: &Rules,
+        civ: u8,
+        unit: usize,
+    ) -> Result<(), &'static str> {
+        self.fortify_problem(rules, civ, unit)?;
         let u = &mut self.units[unit];
         u.orders = FORTIFYING;
         u.moves_left = 0;
         Ok(())
     }
 
-    /// The human Sleep command (`0x548a6e`).
-    pub fn sentry_unit(&mut self, rules: &Rules, civ: u8, unit: usize) -> Result<(), &'static str> {
+    /// Why the unit cannot sleep where it is.
+    pub(crate) fn sentry_problem(
+        &self,
+        rules: &Rules,
+        civ: u8,
+        unit: usize,
+    ) -> Result<(), &'static str> {
         let u = self.live_unit(civ, unit)?;
         let (x, y) = (u.x, u.y);
         let tile = self.order_tile(x, y).ok_or("unit is off the map")?;
@@ -273,9 +289,15 @@ impl WorldState {
                 .and_then(|(nx, ny)| self.order_tile(nx, ny))
                 .is_some_and(|t| !t.ocean)
         });
-        if !sentry_allowed(tile, domain, flags, stack, land_near) {
-            return Err("cannot sleep here");
+        match sentry_allowed(tile, domain, flags, stack, land_near) {
+            true => Ok(()),
+            false => Err("cannot sleep here"),
         }
+    }
+
+    /// The human Sleep command (`0x548a6e`).
+    pub fn sentry_unit(&mut self, rules: &Rules, civ: u8, unit: usize) -> Result<(), &'static str> {
+        self.sentry_problem(rules, civ, unit)?;
         // 0x5692f7: word +0x14 (here the carrier) is reset unless asleep.
         if self.units[unit].orders != SENTRY {
             self.units[unit].carrier = None;

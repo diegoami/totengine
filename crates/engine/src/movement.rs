@@ -1624,4 +1624,44 @@ mod tests {
             ]
         );
     }
+
+    /// At the west edge of a flat world a unit and a city see nothing of the east, and the city works nothing there
+    /// ([`FLAT_EDGES`]). A round world, and a flat one that began without the correction, has them meet.
+    #[test]
+    fn the_edges_of_a_flat_world_do_not_meet() {
+        let rules = tot_kit::parse_rules(include_str!("../tests/fixtures/campaign-rules.txt"));
+        let look = |flags: u16, corrections: u64| {
+            let mut w = crate::newgame::generate(Default::default(), &rules).unwrap();
+            w.game_flags = flags;
+            w.corrections = corrections;
+            w.map.terrain.fill(2);
+            let u = w.units.iter().position(|u| u.owner == 1).unwrap();
+            for other in 0..w.units.len() {
+                if other != u {
+                    w.units[other].id = 0;
+                }
+            }
+            (w.units[u].x, w.units[u].y) = (0, 20);
+            let east = |w: &crate::WorldState| {
+                let stride = w.map.stored_w;
+                let seen = w.visible_indices(1);
+                seen.iter().any(|i| i % stride > stride / 2)
+            };
+            let by_unit = (east(&w), w.sees_now(1, 78, 20));
+            let city = w.found_city(&rules, u).unwrap();
+            let k = (0..21)
+                .find(|&k| (crate::yields::RADIUS_DX[k], crate::yields::RADIUS_DY[k]) == (-2, 0))
+                .unwrap();
+            let food = w.tile_yield(&rules, city, k)[0];
+            (by_unit, east(&w), w.sees_now(1, 78, 20), food > 0)
+        };
+        let meet = ((true, true), true, true, true);
+        assert_eq!(look(0x10, 0), meet);
+        assert_eq!(look(0x10, FLAT_EDGES), meet);
+        assert_eq!(look(0x8010, 0), meet);
+        assert_eq!(
+            look(0x8010, FLAT_EDGES),
+            ((false, false), false, false, false)
+        );
+    }
 }

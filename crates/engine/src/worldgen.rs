@@ -530,4 +530,46 @@ mod tests {
         assert!(count(age(-1), ROUGH) > count(age(0), ROUGH));
         assert!(count(age(0), ROUGH) > count(age(1), ROUGH));
     }
+
+    /// The two edges of a flat world do not meet: no neighbours across, another map, and no river that leaves by one side.
+    #[test]
+    fn a_flat_world_has_an_east_and_a_west() {
+        let config = WorldConfig::default();
+        let stride = usize::from(config.width / 2);
+        let across = |flat| {
+            (0..stride * usize::from(config.height))
+                .flat_map(|i| neighbors(config, flat, i).map(move |j| (i % stride, j % stride)))
+                .filter(|(a, b)| a.abs_diff(*b) > 1)
+                .count()
+        };
+        assert!(across(false) > 0);
+        assert_eq!(across(true), 0);
+        let shape = with(|s| s.flat = true);
+        let flat = generate_shaped(config, shape).unwrap();
+        assert_ne!(flat.terrain, generate(config).unwrap().terrain);
+        // Every river reaches the sea without the seam.
+        let mut reached = vec![false; flat.terrain.len()];
+        let mut stack: Vec<_> = (0..reached.len())
+            .filter(|&i| flat.terrain[i] == 10)
+            .collect();
+        while let Some(i) = stack.pop() {
+            for j in neighbors(config, true, i) {
+                if flat.river[j] && !reached[j] {
+                    reached[j] = true;
+                    stack.push(j);
+                }
+            }
+        }
+        assert_eq!(reached, flat.river);
+        assert!(flat.river.contains(&true));
+        // The widest and the narrowest of one's own.
+        for (width, height) in [(500, 40), (40, 250), (200, 100)] {
+            let config = WorldConfig {
+                width,
+                height,
+                ..config
+            };
+            assert!(generate_shaped(config, shape).is_ok());
+        }
+    }
 }

@@ -793,3 +793,48 @@ fn a_new_tribe_names_from_the_first() {
     left[leader] = 0;
     assert_eq!(g.world.name_counters, left);
 }
+
+/// The custom features are words of the setup line and bits of the options, each alone; a save has them again.
+#[test]
+fn the_custom_features_are_bits_of_the_options() {
+    let with = |change: fn(&mut Options)| {
+        let mut options = Options::default();
+        change(&mut options);
+        config(options)
+    };
+    for (c, word, flags) in [
+        (with(|_| {}), "", 0x10),
+        (with(|o| o.simple_combat = true), " combat=simple", 0),
+        (with(|o| o.shape.flat = true), " world=flat", 0x8010),
+        (with(|o| o.no_restart = true), " restart=0", 0x110),
+        (with(|o| o.bloodlust = true), " race=0", 0x90),
+    ] {
+        let line = c.descriptor();
+        assert!(line.ends_with(&format!(" 3 2{word}")), "{line}");
+        assert_eq!(NewGameConfig::from_descriptor(&line).unwrap(), c);
+        let mut s = HumanSession::generated_with_policy(c, rules(), 1, AiPolicy::BuiltIn1).unwrap();
+        assert_eq!(s.game_mut().world.game_flags, flags);
+        s.ask_corrections().unwrap();
+        // The gunpowder of the later landings goes with every one of them.
+        assert_eq!(s.game_mut().world.game_flags, flags | 1);
+        let flat = s.corrections_in_force() & crate::movement::FLAT_EDGES != 0;
+        assert_eq!(flat, flags & 0x8000 != 0);
+        let text = s.checkpoint("x");
+        let mut again = HumanSession::restore_with(rules(), "x", &text, None).unwrap();
+        assert_eq!(again.game_mut().world.game_flags, flags | 1);
+        assert_eq!(again.checkpoint("x"), text);
+    }
+    let all = with(|o| {
+        (o.simple_combat, o.shape.flat) = (true, true);
+        (o.no_restart, o.bloodlust) = (true, true);
+    });
+    let line = all.descriptor();
+    assert!(
+        line.ends_with(" race=0 combat=simple world=flat restart=0"),
+        "{line}"
+    );
+    assert_eq!(NewGameConfig::from_descriptor(&line).unwrap(), all);
+    for wrong in ["combat=hard", "world=round", "restart=1"] {
+        assert!(NewGameConfig::from_descriptor(&format!("2 2 80 50 47 7 7 3 2 {wrong}")).is_err());
+    }
+}

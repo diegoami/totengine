@@ -100,11 +100,20 @@ press **Start**.
 - As in the original, the size of the world sets the pace: on a small one years
   pass and advances cost otherwise than on a large one, and caravans and the
   score go by it too.
-- Under the barbarian activity stands **Bloodlust (No spaceships allowed)**, as
-  in the original's custom features. Click it to turn it on: the game then has no
-  space race, and nobody can build a spaceship. It is off for every new game,
-  whatever you chose the last time. The original's other custom features are not
-  offered.
+- **Custom** in the first box asks for a size of your own, as in the original: two
+  numbers such as `60x90`, each from 20 to 250, with 1,000 to 10,000 squares in
+  all.
+- Under the barbarian activity stand four of the original's custom features.
+  Click one to turn it on. They are off for every new game, whatever you chose
+  the last time.
+  - **Simplified Combat**: one round decides a battle, and the winner is unhurt.
+    Barracks also train ships and aircraft.
+  - **Flat World**: the world has an east and a west edge that do not meet.
+  - **Bloodlust (No spaceships allowed)**: the game has no space race.
+  - **Don't Restart Eliminated Players**: no new tribe takes the place of a
+    destroyed one. A conquest before turn 250 then scores as one in turn 250.
+- Two of the original's custom features are not offered: Select Computer
+  Opponents and Accelerated Startup.
 - "Villages Only" means that no barbarians arrive by themselves at the end of a
   round. A village (hut) that one of your units enters can still release
   barbarian units, and they stay in the world.

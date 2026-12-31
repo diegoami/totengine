@@ -1019,11 +1019,7 @@ impl crate::WorldState {
             // `0x541b0a` and `0x541b34`, shared with the odds-only path.
             self.note_submarine_contact(defender, (i32::from(x), i32::from(y)));
         }
-        if self.game_flags & GAME_FLAG_PERSISTENT_DAMAGE == 0 {
-            self.units[attacker_idx].damage = 0;
-            self.units[def_idx].damage = 0;
-        }
-        let (att, def) = (
+        let (mut att, mut def) = (
             self.units[attacker_idx].clone(),
             self.units[def_idx].clone(),
         );
@@ -1033,6 +1029,12 @@ impl crate::WorldState {
             fire,
             second_roll,
         } = self.strengths(rules, &att, &def, (x, y), Some(surprise));
+        // The rounds ask for the hit points left (`0x568d3e`), which forgets the damage; without a round nobody asks.
+        if self.game_flags & GAME_FLAG_PERSISTENT_DAMAGE == 0 && fire != (0, 0) {
+            (att.damage, def.damage) = (0, 0);
+            self.units[attacker_idx].damage = 0;
+            self.units[def_idx].damage = 0;
+        }
         let fighter = |u: &crate::Unit, strength: i32, firepower: i32| Fighter {
             strength,
             hp: Self::hp_max(rules, u),

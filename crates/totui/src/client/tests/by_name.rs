@@ -182,7 +182,10 @@ fn the_orders_menu_offers_what_the_unit_can_do() {
     for name in ["Build Road", "Build Mines", "Build Fortress", "Transform"] {
         assert_eq!(state(&c, name), Err(settlers), "{name}");
     }
-    assert!(state(&c, "Build New City").is_err());
+    // It stands in the city, where the row has its other name.
+    let labels: Vec<_> = c.menu_items(3).into_iter().map(|i| i.label).collect();
+    assert!(!labels.iter().any(|l| l == "Build New City"), "{labels:?}");
+    assert!(state(&c, "Join City").is_err());
     for name in ["Fortify", "Sleep", "Disband", "Set Home City"] {
         assert_eq!(state(&c, name), Ok(()), "{name}");
     }

@@ -11,6 +11,8 @@
   not; below it the size grows by one, the unit is gone (`0x56a8c2(unit, 1)`) and the city window is refreshed (`0x4ee094`). No question,
   no word of the food, nor whose city it is.
 - The routine does not look at the moves left. The key goes to the unit whose turn it is (`0x40fb4a`, *static*), which has some.
+- The menu has two names for the row (`Labels.txt`, `&Build New City` and `&Join City`). Here the second stands whenever the unit in hand
+  is in a city, greyed for one that is no settler. Where the original changes the name, and whether it does for a soldier, is not read.
 - The computers' own way (`0x518a71`) goes up to size 10.
 
 ## Here

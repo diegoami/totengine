@@ -259,13 +259,21 @@ fn a_whole_game_of_proposals_is_the_programs_own() {
         }
     }
     let record = record(&c);
-    let (mine, theirs) = (plain(&record), own["orders"].as_array().unwrap());
-    let same = mine.iter().zip(theirs).take_while(|(a, b)| a == b).count();
-    eprintln!(
-        "{asked} proposals, {same} of {} orders the same",
-        theirs.len()
-    );
-    assert_eq!((same, mine.len()), (theirs.len(), theirs.len()));
+    // `seat.py` has an answer before the order that brought the question, and this record after it; every reader takes the
+    // two apart.
+    let apart = |orders: Vec<Value>| -> (Vec<Value>, Vec<Value>) {
+        orders.into_iter().partition(|o| o["action"].is_string())
+    };
+    let mine = plain(&record);
+    let theirs = own["orders"].as_array().unwrap().clone();
+    assert_eq!(mine.len(), theirs.len());
+    let (a, b) = (apart(mine.clone()), apart(theirs));
+    for (which, mine, theirs) in [("orders", a.0, b.0), ("answers", a.1, b.1)] {
+        let same = mine.iter().zip(&theirs).take_while(|(a, b)| a == b);
+        let same = same.count();
+        eprintln!("{which}: {same} of {} the same", theirs.len());
+        assert_eq!(same, theirs.len(), "{which}");
+    }
     assert_eq!(record["board"], own["board"]);
     assert_eq!(asked, mine.len());
     // It has been written, and its place is told once the last boxes are read.

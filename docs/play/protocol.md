@@ -47,6 +47,7 @@ order, and an answer stands before the order that brought the question. `crates/
   `close_production`, `rename`, `audience`, `retire`, `keep_playing`, `ask_long_moves`, `live_units`, `wake_barbarians`; `plain: true` on `move`
   is the step itself, whatever a menu would offer instead. `during: true` marks an order given while a question stood open; it stands among the answers.
 - `question` for `long_move` ("Continue moving unit?", 1 is yes) comes only in a game that was told `ask_long_moves`.
+- an answer stands after the order that brought its question, not before it as in a program's file. Every reader takes the two apart.
 - `position` instead of `board`, with `unfinished`, where the record stops before the scenario does: the checksum of the board there.
 - `settings`, where the person chose other than the scenario's own (all maps, without ToTPP's rules, the author's level, the leader, the
   files drawn by lot), and `together` with the refused proposals, remarks and turns. `seat ... settings=JSON again` takes the former and lets

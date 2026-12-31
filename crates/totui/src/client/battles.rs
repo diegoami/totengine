@@ -230,9 +230,11 @@ impl Client {
             }
             return;
         }
-        self.log_battles(&fights);
+        let all = fights.clone();
         fights.drain(..fights.len().saturating_sub(MOST));
         self.show_fights(fights, look, Instant::now());
+        // After the pictures are drawn, whose list of events must not tell the end before it.
+        self.log_battles(&all);
     }
 
     /// The window has another size.
@@ -326,7 +328,7 @@ impl Client {
         let too = f.fell.iter().skip(1).any(|u| u.1 == winner.owner);
         lines.push(if too {
             format!("{} falls too.", capital(&who(winner)))
-        } else if self.stands(v, winner).is_none() {
+        } else if !winner.stands {
             format!("{} is used up.", capital(&who(winner)))
         } else {
             let (left, all) = (f.left, winner.hit_points);
@@ -354,28 +356,19 @@ impl Client {
         lines
     }
 
-    /// The unit as the view has it, if it is still on the map.
-    fn stands<'v>(&self, v: &'v HumanView, side: &Side) -> Option<&'v engine::player::UnitView> {
-        let own = v.units.iter().find(|e| e.slot == side.slot);
-        let same = |u: &&engine::player::UnitView| {
-            let who = (u.index, u.owner, u.type_id) == (side.slot, side.owner, side.kind);
-            who && (u.owner != v.observation.civ || own.is_some_and(|e| e.id == side.id))
-        };
-        v.observation.units.iter().find(same)
-    }
-
     fn show_fights(&mut self, fights: Vec<Fight>, look: Look, begun: Instant) {
         // In the others' turn the next move waits; and what the order has opened stays behind the battle.
         let others = self.whole_view().is_none_or(|v| v.phase != Phase::Human);
         let boxed = self.modal.is_some() || self.city_open || others;
         let ends = (self.pan, self.map_shown);
+        let kept = (self.inspect, self.pending_city_click);
         let (mut scenes, mut after, mut stops) = (Vec::new(), Vec::new(), Vec::new());
         let (mut at, last) = (0, fights.len() - 1);
         for (i, f) in fights.iter().enumerate() {
-            (self.pan, self.map_shown) = (look.pan, look.map);
+            // Where the order has left the map, or where it was before, if that will do.
+            (self.pan, self.map_shown) = ends;
             if !self.comfortably_in_view(f.at, true) {
-                // Where the order has left the map, if that will do.
-                (self.pan, self.map_shown) = ends;
+                (self.pan, self.map_shown) = (look.pan, look.map);
             }
             if !self.comfortably_in_view(f.at, true) {
                 let (x, y) = self.show_map_of(f.at);
@@ -414,6 +407,7 @@ impl Client {
             }
         }
         (self.pan, self.map_shown) = ends;
+        (self.inspect, self.pending_city_click) = kept;
         stops.retain(|&stop| stop > 0);
         self.begin_play(scenes, after, stops, (true, boxed));
         if let Some(shown) = &mut self.battles.shown {
@@ -463,10 +457,12 @@ impl Client {
     fn screen_without(&mut self, slots: Vec<usize>) -> Vec<Draw> {
         let modal = self.modal.take();
         let open = std::mem::replace(&mut self.city_open, false);
+        // The line at the foot tells the end as well.
+        let status = std::mem::take(&mut self.status);
         self.battles.staging = Some(slots);
         let draws = self.frame().draws;
         self.battles.staging = None;
-        (self.modal, self.city_open) = (modal, open);
+        (self.modal, self.city_open, self.status) = (modal, open, status);
         draws
     }
 
@@ -510,7 +506,17 @@ impl Client {
     fn blast_draw(&self, draws: &mut Vec<Draw>, (x, y): (f64, f64), n: u32) {
         let z = self.zoom;
         let y = y - 16. * z;
-        let name = format!("blast-{}", n.min(BLASTS - 1));
+        // The game's own pictures are dark specks that hardly show on a unit: a flash lies behind them.
+        let n = n.min(BLASTS - 1);
+        let r = z * (5. + 1.2 * f64::from(n));
+        let glow = ["e8", "e8", "d8", "c0", "a0", "70", "40", "20"][n as usize];
+        for (r, color) in [(r, "#ff7a24"), (r * 0.6, "#ffe27a")] {
+            let color = format!("{color}{glow}");
+            draws.push(rect(x - r, y - r * 0.4, r * 2., r * 0.8, &color));
+            draws.push(rect(x - r * 0.4, y - r, r * 0.8, r * 2., &color));
+            draws.push(rect(x - r * 0.7, y - r * 0.7, r * 1.4, r * 1.4, &color));
+        }
+        let name = format!("blast-{n}");
         if self.atlas().is_some_and(|a| a.sprites.contains_key(&name)) {
             draws.push(Draw::Sprite {
                 x: x - 16. * z,
@@ -519,13 +525,6 @@ impl Client {
                 h: 32. * z,
                 sprite: name,
             });
-            return;
-        }
-        let n = f64::from(n.min(BLASTS - 1));
-        let r = z * (4. + 1.6 * n);
-        for (r, color) in [(r, "#d8541e"), (r * 0.6, "#ffd84a")] {
-            draws.push(rect(x - r, y - r * 0.5, r * 2., r, color));
-            draws.push(rect(x - r * 0.5, y - r, r, r * 2., color));
         }
     }
 
@@ -649,8 +648,7 @@ impl Client {
             }
         }
         let a_falls = f.fell.contains(&(f.attacker.kind, f.attacker.owner));
-        let a_falls =
-            a_falls || f.attacker_won == Some(true) && self.stands(&v, &f.attacker).is_none();
+        let a_falls = a_falls || f.attacker_won == Some(true) && !f.attacker.stands;
         let d_falls = f.attacker_won == Some(true);
         for n in 0..BLASTS {
             if !a_falls && !d_falls {
@@ -680,20 +678,20 @@ impl Client {
             return draws;
         };
         let (from, there) = self.way(f);
-        let won = f.attacker_won;
-        let sides = [
-            (Some(&f.attacker), from, won == Some(true)),
-            (f.defender.as_ref(), there, won == Some(false)),
-        ];
+        let hurt = |by_attacker: bool| -> i32 {
+            let hits = f.blows.iter().filter(|b| b.attacker_hits == by_attacker);
+            hits.map(|b| b.damage).sum()
+        };
         let mut fighters = Vec::new();
-        for (side, at, winner) in sides {
-            let Some(side) = side.filter(|s| self.stands(&v, s).is_some()) else {
-                continue;
-            };
-            let health = v.unit_health.iter().find(|h| h.0 == side.slot);
-            let left = health.map_or(side.hit_points - side.damage, |h| h.1 as i32);
-            let left = if winner { f.left } else { left };
-            fighters.push(Fighter { side, at, left });
+        let sides = [
+            (Some(&f.attacker), from, false),
+            (f.defender.as_ref(), there, true),
+        ];
+        for (side, at, by) in sides {
+            if let Some(side) = side.filter(|s| s.stands) {
+                let left = side.hit_points - side.damage - hurt(by);
+                fighters.push(Fighter { side, at, left });
+            }
         }
         self.fighters_draw(&mut draws, &v, &fighters);
         draws
@@ -800,6 +798,11 @@ impl Client {
         let draws = self.screen_without(vec![slot]);
         let scene = Scene { draws, pictures };
         self.begin_play(vec![scene], Vec::new(), Vec::new(), (false, false));
+    }
+
+    #[cfg(test)]
+    pub(super) fn show_fights_for_tests(&mut self, fights: Vec<Fight>, look: Look) {
+        self.show_fights(fights, look, Instant::now());
     }
 
     #[cfg(test)]

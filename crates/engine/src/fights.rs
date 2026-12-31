@@ -26,6 +26,8 @@ pub struct Side {
     /// The most it can have, and what is gone of them.
     pub hit_points: i32,
     pub damage: i32,
+    /// It is still there afterwards. A missile is not, though it wins.
+    pub stands: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -72,6 +74,7 @@ impl WorldState {
             at: (unit.x, unit.y),
             hit_points: Self::hp_max(rules, unit),
             damage: unit.damage.into(),
+            stands: self.units.get(slot).is_some_and(|u| u.id == unit.id),
         }
     }
 
@@ -128,7 +131,7 @@ impl WorldState {
             let all = std::iter::once(&b.killed).chain(&b.also_killed);
             fell.extend(all.map(|u| (u.type_id, u.owner)));
             // Both, where a script killed the winner too; and a missile is spent.
-            if won && self.units[attacker.slot].id != attacker.id && left == 0 {
+            if won && !attacker.stands && left == 0 {
                 fell.push((attacker.kind, attacker.owner));
             }
         }
@@ -146,8 +149,9 @@ impl WorldState {
         });
     }
 
-    pub(crate) fn note_strike(&mut self, attacker: Side, at: (u16, u16), blast: &Blast) {
+    pub(crate) fn note_strike(&mut self, mut attacker: Side, at: (u16, u16), blast: &Blast) {
         let worked = blast.intercepted_by.is_none() && !blast.refused;
+        attacker.stands = false;
         let gone = |u: &Unit| u.id != attacker.id;
         let fell = blast.killed.iter().filter(|u| gone(u));
         self.note_fight(Fight {
@@ -283,6 +287,10 @@ mod tests {
             };
             let last = f.blows.last().unwrap();
             assert_eq!(Some(last.attacker_hits), f.attacker_won);
+            assert_eq!(
+                (f.attacker_won, f.attacker_won),
+                (Some(f.attacker.stands), Some(!foe.stands))
+            );
             if f.attacker_won == Some(true) {
                 won += 1;
                 assert!(hurt(true) >= foe.hit_points - foe.damage);

@@ -1,0 +1,7 @@
+[
+ [
+  "F3 does not ask the events",
+  "        if self.talks_forbidden(civ) {\n            return Err(TALKS_FORBIDDEN);\n        }\n",
+  ""
+ ]
+]

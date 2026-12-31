@@ -915,6 +915,24 @@ impl Client {
         }
     }
 
+    /// Says yes to what waits, in the way the keys do it; whether something waited.
+    #[cfg(test)]
+    pub(super) fn yes_for_tests(&mut self) -> bool {
+        let Some(p) = self.together.as_mut().and_then(|t| t.waiting.as_mut()) else {
+            return false;
+        };
+        p.since -= Duration::from_secs(1);
+        self.say_yes().unwrap();
+        true
+    }
+
+    #[cfg(test)]
+    pub(super) fn record_for_tests(&self) -> (PathBuf, Value) {
+        let (k, l) = (self.keeper.as_ref().unwrap(), self.loaded.as_ref().unwrap());
+        let record = serde_json::from_str(&k.record.text(&l.session)).unwrap();
+        (k.path.clone(), record)
+    }
+
     /// Whom one sees now is known.
     fn look_out(&mut self) {
         let Some(v) = self.whole_view() else { return };

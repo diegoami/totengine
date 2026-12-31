@@ -21,7 +21,7 @@ To watch a scenario play itself:
   --totpp=WHAT   the rules the scenario asks ToTPP for: scenario (followed, the default) or off
   --film         only the map, with captions and the civs (the key H)
   --turn=N       plays on to this turn at once, without telling (the key G)
-To watch a recorded game, where one side is played to a plan:
+To watch a recorded game, where one side is played by its orders:
   --replay=FILE  the file with its orders, in place of --watch, --seed, --bots, --difficulty and --barbarians
 CIVTOT_HOME names the Test of Time folder.";
 

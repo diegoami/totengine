@@ -84,7 +84,7 @@ impl Played {
             (_, Some(board)) => Some(End::Board(self.recorded.board.map(|b| b == board))),
             (Ok(true), None) => None,
             (Ok(false), None) if self.recorded.stops.is_some() && !self.recorded.unfinished() => {
-                let same = self.recorded.stops == Some(self.player.board());
+                let same = self.recorded.stops == Some(screen.board());
                 Some(End::Stopped(same))
             }
             (Ok(false), None) => Some(End::Broken(
@@ -95,7 +95,7 @@ impl Played {
     }
 
     /// A program plays to a plan; in a person's game nobody knows.
-    fn how(&self) -> &'static str {
+    pub(super) fn how(&self) -> &'static str {
         match self.recorded.by_person {
             true => "played by a person",
             false => "played to a plan",

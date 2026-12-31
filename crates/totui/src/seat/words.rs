@@ -284,6 +284,7 @@ mod tests {
             Command::Production { city, item: 2 },
             Command::Production { city, item: 0 },
             Command::Production { city, item: -7 },
+            Command::Production { city, item: -39 },
             Command::CloseProduction { city },
             Command::RenameCity { city, name },
             Command::BeginFound { unit },
@@ -385,6 +386,9 @@ mod tests {
                 },
             ]);
         }
+        // The person saw the menus and chose the step.
+        let step = of(&[Some(Command::Move { unit, to })], 0).unwrap();
+        assert_eq!(step["plain"], true);
         for c in orders {
             let words = of(&[Some(c)], 0).unwrap_or_else(|| panic!("no words for {c:?}"));
             assert_eq!(command(&s, &words), Ok(c), "{words}");

@@ -5,9 +5,9 @@
     "            OrderResult::Rejected(_) => None,"
   ],
   [
-    "a dismissed unit goes on its way",
+    "nobody is dismissed",
     "            Command::Disband { unit } => Order::Disband { unit: unit.slot },",
-    "            Command::Disband { unit } => Order::SetHomeCity { unit: unit.slot },"
+    "            Command::Disband { .. } => return Some(\"no\"),"
   ],
   [
     "a treaty question is passed over",

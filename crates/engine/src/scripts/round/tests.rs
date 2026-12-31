@@ -72,9 +72,20 @@ fn end_turn(s: &mut HumanSession) {
             },
         );
     }
+    let turn = s.view().observation.turn;
     send(s, Command::EndTurn);
-    while s.phase() == Phase::Opponents {
-        s.advance(1000);
+    loop {
+        while s.phase() == Phase::Opponents {
+            s.advance(1000);
+        }
+        // An emissary in the middle of the round is sent away.
+        match s.view().decision {
+            Some(Decision::Emissary { id, .. }) if s.view().observation.turn == turn => {
+                let (decision, yes) = (id, false);
+                send(s, Command::AnswerEmissary { decision, yes });
+            }
+            _ => break,
+        }
     }
 }
 

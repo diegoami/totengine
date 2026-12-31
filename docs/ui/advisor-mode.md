@@ -19,6 +19,27 @@ end out of reach of every enemy in sight, and production where the city builds n
 one: attacks, purchases, sales, disbanding, treaties and war, research, taxes, government, founding a city, caravans and
 Diplomats that are used up, a move that leaves a city without a guard.
 
+## What it is for: playing together and learning from it
+
+The owner's purpose (2026-12-31): there is a decent AI for a scenario, the person plays **with** it, the game is recorded, and the
+record is used to make that AI better.
+
+1. A player program that already plays the side decently (first: the West Romans of The Fall of Rome, `tools/player/rome.py`).
+2. The person plays with it: takes its orders, refuses them, plays by hand, gives control back.
+3. The game writes a **record of the game together**: the `*.orders` file as today (scenario, side, seed, levels, line-up,
+   corrections, commit, orders, final board), so that it can be seen again on the map, and beside each order who gave it: the program,
+   the person, or the person instead of a named proposal. Refused proposals are kept too, and remarks the person types
+   at any moment ("never leave Mediolanum empty"), with turn, unit and place.
+4. **Save the record** in the Game menu and at the end of the game; also written each turn, so nothing is lost. The file has no
+   installation content and can be handed on.
+5. A tool reads it (`tools/player/together.py`): where the person disagreed, by kind and place, what came of it, the remarks, and the
+   objectives by turn beside the program's own games. That is what the program's next version is made from.
+6. The new version is judged as always: on fresh seeds nobody has looked at, against the old one. It becomes the adviser if it is not worse.
+
+One game shows mistakes and ideas; it proves nothing by itself. Nothing is learned automatically: a session changes the program.
+
+Today a save holds every order of the person's game, but no client writes an `*.orders` file, and nothing notes proposals or remarks.
+
 ## Who knows this scenario
 
 The scenario's page has a list **Who knows this scenario**, made from one checked-in table (`docs/play/players.json`), best first.
@@ -73,13 +94,15 @@ recordings replay without the adviser. Saves hold no plan: after loading, it is 
 
 ## Slices
 
-1. **Who knows this scenario**: the table, the list on the scenario's page, watching, plans and won games to read and see.
-2. **Programs at the person's side**: play for me, advise me (yes, no, by hand, back again), with the stops.
+1. **The Fall of Rome from end to end**: the West Roman program at the person's side (yes, no, by hand, back again, play on until something
+   needs me), the record with remarks, the tool that reads it.
+2. **Who knows this scenario** for all scenarios: the table, the list on the page, the other programs, plans and won games.
 3. **Several choices** for land units from `builtin-2`, with reasons, arrows and "Do the safe ones"; this is what scenarios without a program get.
 4. **Whole turn** as a list; cities; ships, aircraft and Settlers.
 
 ## Tests that decide
 
+- A record replays to the same board. A game in which every proposal is taken is the program's own game, order for order.
 - The same observation gives the same proposals; two worlds that differ only in the fog give the same proposals.
 - Asking changes neither the board's fingerprint nor the dice; an accepted proposal gives the same journal line as the
   same order by hand.

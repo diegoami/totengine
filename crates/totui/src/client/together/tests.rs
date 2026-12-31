@@ -1506,3 +1506,60 @@ fn the_plan_can_be_read_to_its_end() {
     let from = c.plan().unwrap().rows[n].from;
     assert_eq!(c.remark_goes_to().1, from);
 }
+
+/// A city that is left to the person has no order of the program's, in no draft and on no turn, until it is given back; and
+/// nothing is sold where the person will not have it. The record says what was in the plan.
+#[test]
+fn what_is_said_once_holds_on_all_turns() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome_with_plans(scratch.path(), 26216) else {
+        return;
+    };
+    c.stops.never_sell = true;
+    let begun = turn(&c);
+    let mut city = None;
+    while turn(&c) < begun + 2 {
+        if !until_the_plan(&mut c) {
+            yes(&mut c);
+            continue;
+        }
+        let plan = c.plan().unwrap();
+        for row in &plan.rows {
+            assert!(row.orders.iter().all(|o| o["action"] != "sell"));
+        }
+        let rows: Vec<usize> = plan.of(plan::Group::Cities).map(|r| r.0).collect();
+        let slot = |c: &Client, n: usize| match c.plan().unwrap().rows[n].whom {
+            plan::Whom::City(e) => e.slot,
+            _ => panic!("a city's row"),
+        };
+        match city {
+            None => {
+                let first = rows[0];
+                assert!(c.city_looked_at().is_none());
+                c.choose_row(first);
+                assert_eq!(c.city_looked_at(), Some((slot(&c, first), false)));
+                c.together_does(Do::LeaveCity).unwrap();
+                city = Some(slot(&c, first));
+            }
+            Some(city) => {
+                let row = rows.iter().find(|&&n| slot(&c, n) == city).copied();
+                let n = row.expect("it can be given back");
+                let row = &c.plan().unwrap().rows[n];
+                assert_eq!((row.mark, row.orders.len()), (plan::Mark::You, 0));
+            }
+        }
+        key(&mut c, "Enter");
+    }
+    let city = city.unwrap();
+    let record = record(&c);
+    let orders = record["orders"].as_array().unwrap();
+    assert!(orders.iter().any(|o| o["action"] == "build"));
+    assert!(!orders
+        .iter()
+        .any(|o| o["action"] == "sell" || o["city"] == city));
+    let plans = record["together"]["plans"].as_array().unwrap();
+    assert_eq!(plans.len(), 2);
+    assert_eq!(plans[0]["taken_over"][0]["city"], city);
+    assert!(plans[0]["rows"].as_u64().unwrap() > 20);
+    assert!(plans[0]["stay"].as_u64().unwrap() > 50);
+}

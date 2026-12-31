@@ -157,6 +157,29 @@ impl Plan {
         }
     }
 
+    /// For the record, by numbers.
+    fn told(&self) -> Value {
+        let of = |mark: Mark| -> Vec<Value> {
+            let rows = self.rows.iter().filter(|r| r.mark == mark);
+            rows.map(|r| {
+                let mut out = json!({"group": format!("{:?}", r.group).to_lowercase()});
+                match &r.whom {
+                    Whom::Unit(e) => out["unit"] = json!(e.slot),
+                    Whom::City(e) => out["city"] = json!(e.slot),
+                    Whom::Realm(what) => out["what"] = json!(what),
+                }
+                out["place"] = json!(r.from);
+                out["orders"] = json!(r.orders);
+                out
+            })
+            .collect()
+        };
+        json!({
+            "rows": self.rows.len() - self.stay(), "stay": self.stay(),
+            "not_ticked": of(Mark::No), "taken_over": of(Mark::You),
+        })
+    }
+
     pub(super) fn stay(&self) -> usize {
         self.rows.iter().filter(|r| r.group.rests()).count()
     }
@@ -245,6 +268,52 @@ impl Client {
         self.plan().is_some_and(|p| !p.doing)
     }
 
+    /// What the person has said once and for all: a city that is theirs, and no sale of buildings. The answer, if the order is
+    /// one of these. A sale alone closes nothing: the city's other orders are welcome.
+    pub(super) fn never(&self, order: &Value) -> Option<Value> {
+        let t = self.together.as_ref()?;
+        let city = entity(order, "city").filter(|_| !order["unit"].is_u64())?;
+        if t.mine.contains(&city) {
+            return Some(refusal(order, "this city is the person's", true));
+        }
+        let sale = order["action"] == "sell" && self.stops.never_sell;
+        sale.then(|| refusal(order, "no building is sold", false))
+    }
+
+    /// The city of the row that is looked at, and whether it is the person's for good.
+    pub(super) fn city_looked_at(&self) -> Option<(usize, bool)> {
+        let plan = self.plan().filter(|p| !p.doing)?;
+        match plan.rows.get(plan.chosen?)?.whom {
+            Whom::City(city) => {
+                let mine = &self.together.as_ref()?.mine;
+                Some((city.slot, mine.contains(&city.slot)))
+            }
+            _ => None,
+        }
+    }
+
+    pub(super) fn leave_the_city(&mut self) {
+        let Some((city, mine)) = self.city_looked_at() else {
+            return;
+        };
+        let Some(t) = &mut self.together else { return };
+        let Some(plan) = &mut t.plan else { return };
+        let row = plan.chosen.and_then(|n| plan.rows.get_mut(n));
+        if mine {
+            t.mine.remove(&city);
+        } else {
+            t.mine.insert(city);
+        }
+        if let Some(row) = row {
+            row.mark = if mine { Mark::Yes } else { Mark::You };
+        }
+        self.status = match mine {
+            true => "The program orders this city again.",
+            false => "This city is yours on all turns, until you give it back here.",
+        }
+        .into();
+    }
+
     /// Unit and place of the row that is looked at.
     pub(super) fn plan_row_chosen(&self) -> Option<(Option<usize>, Option<(u16, u16)>)> {
         let plan = self.plan()?;
@@ -292,6 +361,13 @@ impl Client {
         let Some(mut drafting) = self.together.as_mut().and_then(|t| t.drafting.take()) else {
             return false;
         };
+        if let Some(no) = self.never(said) {
+            if let Some(t) = &mut self.together {
+                t.link.say(&no);
+                t.drafting = Some(drafting);
+            }
+            return true;
+        }
         let before = drafting.day.orders.len();
         let words = self.on_the_copy(&mut drafting.day, |c| c.order_words(said));
         let answer = drafting.day.hear(said, why);
@@ -416,6 +492,29 @@ impl Client {
             };
             let orders = own.iter().map(|&n| orders[n].order.clone()).collect();
             plan.rows.push(Row { orders, ..row });
+        }
+        // A city that is the person's stays in the list, so that it can be given back.
+        let mine = self.together.as_ref().map(|t| t.mine.clone());
+        for city in &v.observation.cities {
+            let own = v.cities.iter().copied().find(|e| e.slot == city.index);
+            let Some(own) = own.filter(|e| mine.as_ref().is_some_and(|m| m.contains(&e.slot)))
+            else {
+                continue;
+            };
+            plan.rows.push(Row {
+                group: Group::Cities,
+                whom: Whom::City(own),
+                title: city.name.clone(),
+                detail: "is left to you on all turns".into(),
+                why: String::new(),
+                chance: None,
+                from: Some((city.x, city.y)),
+                to: None,
+                mark: Mark::You,
+                orders: Vec::new(),
+                given: 0,
+                open: false,
+            });
         }
         for &unit in v.units.iter().filter(|u| !moved.contains(&u.slot)) {
             plan.rows.push(self.plan_of_unit(&v, unit, &[]));
@@ -619,6 +718,9 @@ impl Client {
             return;
         };
         let ticked = plan.ticked();
+        if let (Some(k), Some(l)) = (&mut self.keeper, &self.loaded) {
+            k.record.plan(&l.session, plan.told());
+        }
         self.go_on(Mode::Asks);
         plan.doing = true;
         if let Some(t) = &mut self.together {

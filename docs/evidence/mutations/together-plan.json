@@ -1,0 +1,10 @@
+[
+ ["what is not ticked is done", "            Mark::No | Mark::You => return Verdict::Refuse,", "            Mark::You => return Verdict::Refuse,\n            Mark::No => {}"],
+ ["whom the person has taken over still hears the program", "            Mark::No | Mark::You => return Verdict::Refuse,", "            Mark::No => return Verdict::Refuse,\n            Mark::You => {}"],
+ ["what the plan had is asked all the same", "            row.given += 1;\n            return Verdict::Take;", "            row.given += 1;\n            return Verdict::Ask;"],
+ ["the person's order is not marked", "                row.mark = Mark::You;\n            }\n        }\n    }\n\n    /// Does", "            }\n        }\n    }\n\n    /// Does"],
+ ["a city left to the person is ordered in the draft", "        if t.mine.contains(&city) {", "        if false && t.mine.contains(&city) {"],
+ ["buildings are sold all the same", "        let sale = order[\"action\"] == \"sell\" && self.stops.never_sell;", "        let sale = false;"],
+ ["who could move is among those at their posts", "row.group = if ready { Group::Idle } else { Group::Stays };", "row.group = Group::Stays;"],
+ ["the record has no plan", "            k.record.plan(&l.session, plan.told());", "            let _ = (k, l, plan.told());"]
+]

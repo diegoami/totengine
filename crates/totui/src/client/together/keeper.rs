@@ -55,6 +55,9 @@ pub(in crate::client) struct Stops {
     /// Each turn begins with the plan of the day.
     #[serde(default = "yes")]
     pub(super) list_first: bool,
+    /// The program is not to sell buildings.
+    #[serde(default)]
+    pub(super) never_sell: bool,
 }
 
 fn yes() -> bool {
@@ -68,6 +71,7 @@ impl Default for Stops {
             passes: BTreeSet::new(),
             whole_way: true,
             list_first: true,
+            never_sell: false,
         }
     }
 }

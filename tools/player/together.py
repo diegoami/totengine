@@ -152,6 +152,15 @@ def report(path, quick=False, everything=False, out=print):
     if not t["remarks"]:
         out("none")
 
+    if t.get("plans"):
+        out("\n== Plans of the day ==")
+        for p in t["plans"]:
+            out(f"turn {p['turn']:3}: {p['rows']} to do, {p['stay']} stay; {len(p['not_ticked'])} not ticked, {len(p['taken_over'])} taken over by the person")
+            for what, rows in (("not ticked", p["not_ticked"]), ("taken over", p["taken_over"])):
+                for r in rows if everything else rows[:8]:
+                    given = "; ".join(names.order(o) for o in r["orders"][:4]) or "to stay"
+                    out(f"         {what}: {r['group']} at {names.place(r['place']) or 'home'}: the program wanted {given}")
+
     out("\n== Disagreements by kind ==")
     kinds = Counter((r["order"].get("action", "answer"), names.unit(r["unit_type"]) if "unit_type" in r else "", r["answer"]) for r in refused)
     for (action, unit, how), n in kinds.most_common():

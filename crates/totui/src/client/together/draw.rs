@@ -17,7 +17,7 @@ const ARROW: &str = "#ffd84a";
 const ARROW_EDGE: &str = "#241a05";
 
 /// The box of the matters: left, top, width, height before a wide stage's centring.
-const STOPS: (f64, f64, f64, f64) = (252., 116., 520., 528.);
+const STOPS: (f64, f64, f64, f64) = (252., 103., 520., 556.);
 
 impl Client {
     /// The card stands on the map screen: a program sits here, or could.
@@ -58,7 +58,12 @@ impl Client {
     fn card_keys(&self) -> Vec<Vec<(String, &'static str, Do)>> {
         let key = |label: &str, key: &'static str, what| (label.to_string(), key, what);
         if self.plan_open() {
-            return vec![
+            let mut rows = match self.city_looked_at() {
+                Some((_, false)) => vec![vec![key("Leave this city to me", "", Do::LeaveCity)]],
+                Some((_, true)) => vec![vec![key("Give this city back", "", Do::LeaveCity)]],
+                None => Vec::new(),
+            };
+            rows.extend([
                 vec![key("Do what is ticked", "Enter", Do::Ticked)],
                 vec![
                     key("One by one", "Esc", Do::OneByOne),
@@ -68,7 +73,8 @@ impl Client {
                     key("Remark", "Y", Do::Remark),
                     key("What stops it", "", Do::Stops),
                 ],
-            ];
+            ]);
+            return rows;
         }
         let Some(t) = &self.together else {
             let name = self.program_here().map_or("", |p| p.name.as_str());
@@ -346,6 +352,11 @@ impl Client {
             format!("{list} Each turn begins with the plan of the day"),
             Do::ListFirst,
         ));
+        let never = mark(self.stops.never_sell);
+        rows.push((
+            format!("{never} The program never sells a building"),
+            Do::NeverSell,
+        ));
         rows
     }
 
@@ -370,7 +381,7 @@ impl Client {
             ],
             Sheet::Stops => {
                 let rows = self.stops_rows();
-                let last = rows.len() - 2;
+                let last = rows.len() - 3;
                 let mut out: Vec<Button> = rows
                     .into_iter()
                     .enumerate()

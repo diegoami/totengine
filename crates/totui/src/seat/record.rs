@@ -33,6 +33,8 @@ pub struct Record {
     refused: Vec<Value>,
     remarks: Vec<Value>,
     turns: Vec<Value>,
+    /// The plans of the day that the person has had carried out.
+    plans: Vec<Value>,
     /// Numbers of the proposals so far.
     pub proposals: u64,
     /// The proposal that the person's next order comes instead of.
@@ -58,6 +60,7 @@ impl Record {
             refused: Vec::new(),
             remarks: Vec::new(),
             turns: Vec::new(),
+            plans: Vec::new(),
             proposals: 0,
             instead_of: None,
         }
@@ -70,7 +73,10 @@ impl Record {
 
     /// How much there is: orders, and refusals with remarks. Neither ever becomes less.
     pub fn size(&self) -> (usize, usize) {
-        (self.orders.len(), self.refused.len() + self.remarks.len())
+        (
+            self.orders.len(),
+            self.refused.len() + self.remarks.len() + self.plans.len(),
+        )
     }
 
     /// Up to where the game's inputs are in it.
@@ -175,6 +181,13 @@ impl Record {
         self.remarks.push(out.into());
     }
 
+    /// A plan as it is carried out: how much was in it, what the person left out, and whom they have taken over.
+    pub fn plan(&mut self, s: &HumanSession, mut plan: Value) {
+        plan["turn"] = json!(s.view().observation.turn);
+        plan["after_order"] = json!(self.len());
+        self.plans.push(plan);
+    }
+
     pub fn remarks(&self) -> usize {
         self.remarks.len()
     }
@@ -227,6 +240,9 @@ impl Record {
             "remarks": self.remarks, "turns": self.turns, "proposals": self.proposals,
             "marks": self.marks,
         });
+        if !self.plans.is_empty() {
+            out["together"]["plans"] = json!(self.plans);
+        }
         out.to_string()
     }
 
@@ -270,6 +286,7 @@ impl Record {
         out.refused = before(list("refused"), "after_order");
         out.remarks = before(list("remarks"), "after_order");
         out.turns = before(list("turns"), "after_order");
+        out.plans = before(list("plans"), "after_order");
         out.proposals = t.get("proposals").and_then(Value::as_u64).unwrap_or(0);
         // What the file has not, or not yet: a game that was gone on with elsewhere.
         out.person(s);

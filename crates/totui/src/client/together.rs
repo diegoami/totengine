@@ -108,6 +108,8 @@ pub(super) struct Together {
     plan: Option<Plan>,
     /// The turn for which the list has been made by itself: once.
     listed: Option<i16>,
+    /// The cities that the person has taken over for good, by slot.
+    mine: BTreeSet<usize>,
 }
 
 /// What a click or a key does here.
@@ -128,6 +130,10 @@ pub(super) enum Do {
     WholeWay,
     /// Whether each turn begins with the plan of the day.
     ListFirst,
+    /// No building is ever sold.
+    NeverSell,
+    /// The city that is looked at in the list is the person's from now on, or the program's again.
+    LeaveCity,
     SaveRecord,
     /// The plan of the day.
     Plan,
@@ -240,6 +246,7 @@ impl Client {
             drafting: None,
             plan: None,
             listed: None,
+            mine: BTreeSet::new(),
         }));
         self.look_out();
     }
@@ -350,6 +357,15 @@ impl Client {
             Do::ListFirst => {
                 self.stops.list_first = !self.stops.list_first;
                 self.keep_stops();
+                Ok(())
+            }
+            Do::NeverSell => {
+                self.stops.never_sell = !self.stops.never_sell;
+                self.keep_stops();
+                Ok(())
+            }
+            Do::LeaveCity => {
+                self.leave_the_city();
                 Ok(())
             }
             Do::SaveRecord => self.save_record(),
@@ -946,6 +962,21 @@ impl Client {
         // What the game would not take is no proposal: the program hears so at once, as in its own games.
         if let Some(why) = seat::problem(&l.session, &said) {
             t.link.say(&refusal(&said, &why, false));
+            return true;
+        }
+        if let Some(no) = self.never(&said) {
+            if no["refused"] == true {
+                if let (Some(k), Some(l)) = (&mut self.keeper, &self.loaded) {
+                    let about = crate::seat::record::whereabouts(&l.session, &said);
+                    k.record.proposals += 1;
+                    let number = k.record.proposals;
+                    k.record.refused(&about, number, &said, "the person's city");
+                    k.record.instead_of = None;
+                }
+            }
+            if let Some(t) = &mut self.together {
+                t.link.say(&no);
+            }
             return true;
         }
         let mut words = self.order_words(&said);

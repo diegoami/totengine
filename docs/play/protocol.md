@@ -61,7 +61,8 @@ whose characters play by other settings now, and one with a character that names
   the reader ask for the board's checksum with `board`.
 
 `tools/player/beside.py` is the other end when a client runs a program beside a person. Two words more go there: a result with `refused: true` is
-the person's No, and `again` (`count`, `paid`) says that the person has played by hand; it is answered with `begun` and a `turn` follows.
+the person's No, and `again` (`count`, `paid`) says that the person has played by hand; it is answered with `begun` and a `turn` follows. With `draft: true` the day that begins is played on a copy, for the plan of the day, and the next `again` ends it. An order may carry
+`why`, a sentence for the person; neither the game nor the record has it.
 
 Other levels than the file's: `seat SCENARIO CIV SEED POLICY difficulty=2 barbarians=0`,
 `Seat(..., difficulty=2, barbarians=0)`, `hand.py serve SOCKET SCENARIO CIV SEED [POLICY] difficulty=2 barbarians=0`,

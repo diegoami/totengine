@@ -1,7 +1,8 @@
 # Playing together with a program
 
 You play a scenario, and a program that knows it plays with you: it proposes, you decide. The whole game is written down, and
-the next version of the program is made from what you did otherwise. For now one program can do this: the West Romans of The Fall of Rome.
+the next version of the program is made from what you did otherwise. Three programs can do this: the **West Romans** of The Fall of Rome, the
+**British** of the Falklands War (the scenario is a download of the Scenario League) and the **Carthaginians** of Hannibal.
 
 ## Play
 
@@ -10,6 +11,26 @@ the next version of the program is made from what you did otherwise. For now one
 3. Click **Play with: nobody**. It becomes **Play with: the West Roman program**. How often that has won stands below it, with the
    conditions. The choice also sets the original's AI as your opponent, because the program was measured against that; the options have others.
 4. **Begin**.
+
+## The plan of the day
+
+Each turn begins with a list of all that the program would do. Nothing of it is done yet.
+
+- **Attacks** with their chances, **moves**, what becomes of each **city** ("sells Library, buys Diplomat instead of WRE Roman Inf.") with the gold,
+  research and rates. Where the program gives a reason it stands below.
+- **Could move, but stay** and **At their posts**: every other unit of yours, and what it does there. A click on a heading or a place opens it.
+- A **tick** at the left says yes. Take it away and that unit or city is left alone today. The tick of a heading is for all below it.
+- A **click** on a row shows it on the map; all ticked moves have an arrow there. **A second click** takes the unit in hand, or opens the city. What you order
+  then goes before the plan, and the row says "You".
+- **Enter** does what is ticked, step by step; **Enter** once more does the rest at once. What comes otherwise than in the plan is asked, and so is the
+  end of the turn.
+- "Then as it finds it" stands where nobody can know more: the unit comes to land that is not in sight now, or dice are thrown. The program makes its plan on a copy of the
+  game without anything that you do not see, so the list never gives a secret away.
+- **Leave this city to me** (click the city's row first) holds on all turns until you give it back. **The program never sells a building** is in *What stops it*. Both
+  end when the program is sent away or a game is loaded, but the choice about selling is kept.
+- **Esc** puts the list away: then the program asks before each order. **Shift+L** makes a new list at any time. Whether each turn begins with it is in *What stops it*.
+
+## One by one
 
 Each order of the program stands in the panel at the right of the map, with an arrow on the map, and an attack with its chance.
 
@@ -21,7 +42,8 @@ Each order of the program stands in the panel at the right of the map, with an a
 | Esc | I play. The program waits |
 | J | Go on: the program has the word again. It looks at the board and begins its day anew |
 | Shift+J | Play on until something matters. Any key or click stops it |
-| Y | A remark, for example "never leave Mediolanum empty". Turn, unit and place are kept with it |
+| Shift+L | The plan of the day |
+| Y | A remark, for example "never leave Mediolanum empty". Turn, unit and place are kept with it, in the list those of the row you clicked |
 | Ctrl+N | End the turn. **Enter never does that** while a program sits beside you |
 
 - Your ordinary orders work at any time. Whoever gives one plays, until J.
@@ -50,7 +72,7 @@ your saves: `~/.local/share/totengine/records/` on Linux and WSL, `%LOCALAPPDATA
 **To hand it over:** attach the file in a chat with Claude and say what you want, for example: "This is my game as West Rome. Make the
 program better with it." In WSL `cd ~/.local/share/totengine/records && explorer.exe .` opens the folder in Windows.
 
-What is in it: the scenario's name, side, seed, levels, every order and who gave it, the proposals you refused, your remarks, and gold,
+What is in it: the scenario's name, side, seed, levels, every order and who gave it, the proposals you refused, what you left out of each plan, your remarks, and gold,
 points and army for each turn. Units and cities are numbers and places. Nothing of the installation is in it, no picture and no text.
 
 **To watch it again:** `totplay --replay=FILE` or `totdesktop --replay=FILE`, with `--film` for the map alone. A record belongs to the build it was

@@ -524,6 +524,31 @@ impl Atlas {
                 },
             )?;
         }
+        // The 14x14 cells of the city window's rows (`0x4df300..0x4e0d20`): what lacks or is lost in the first line of the
+        // sheet, then what comes in. A scenario's own sheet may end before them.
+        for (i, name) in [
+            "hunger",
+            "shortage",
+            "corruption",
+            "food",
+            "shield",
+            "trade",
+            "luxury",
+            "tax",
+            "science",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let i = i as u32;
+            let (x, y) = (1 + 15 * (i % 3), 290 + 15 * (i / 3));
+            let mask = Mask {
+                keyed: true,
+                ..Default::default()
+            };
+            let rect = Rect { x, y, w: 14, h: 14 };
+            let _ = add(format!("sum-{name}"), "icons", rect, mask);
+        }
         // The improvement and wonder pictures (#568): 36x20 cells of `Icons.bmp` in `@IMPROVE` order with a one-pixel
         // magenta grid. The forty improvements stand eight to a row from (343, 1), the 28 wonders seven to a row
         // from (343, 106) (#885, static: `0x43c750..0x43c7ee`).

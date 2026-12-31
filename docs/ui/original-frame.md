@@ -79,10 +79,10 @@ in the browser and desktop clients together.
 
 The city screen floats stone panels over the map, as the original:
 
-- **City Resources** top left: Net Food, Net Taxes, Net Luxury, Net Science
-  and Net Production with the measured `Icons.bmp` markers, plus the
-  trade/happy/upkeep
-  detail the Layout B window showed.
+- **City Resources** top left: since 2026-12-31 rows of icons for food, trade,
+  tax, luxury and science, and shields, as in the original's row code
+  ([fragment](../tracks/fragments/city-window.md)); before, the five net
+  figures of the capture. The happy/upkeep detail stays below them.
 - **Build** at the left: the current item, progress bar, the unit picture,
   shields and turns, and `Choose production` / `Buy production` with its
   price / `Improvements / sell`.
@@ -94,8 +94,8 @@ The city screen floats stone panels over the map, as the original:
   pane at the right, with the same lists, sorting, paging and sale
   confirmations.
 - **Food Storage** bottom right: the bar, the store and `Next Citizen`.
-- **Citizen strip** along the bottom: portrait, worker/specialist counts and
-  the specialist role keys.
+- **Citizen strip** along the bottom: a face for each citizen, worker and
+  specialist counts; the specialists' faces are the keys that change their work.
 
 Every Layout B panel, command and immediate-edit rule is kept; the footer
 Save/Load/Research and Previous/Next city buttons are gone, as the original's

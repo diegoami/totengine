@@ -203,6 +203,18 @@ try {
         }
         throw "Button did not focus: $Label"
     }
+    # A specialist is a face in the citizens' strip: 1 an entertainer, 2 a tax collector, 3 a scientist.
+    function Focus-Face([int]$Role) {
+        for($n=0;$n -lt 40;$n++) {
+            $scene=Read-Scene
+            $face=@($scene.draws | Where-Object {$_.kind -eq 'sprite' -and ($_.sprite -match "^face-\d-$(7+$Role)`$" -or $_.sprite -eq "citizen-$Role")})[0]
+            if(-not $face){throw "Specialist absent: $Role"}
+            $selected=@($scene.draws | Where-Object {$_.kind -eq 'rect' -and $_.x -eq $face.x -and $_.y -eq $face.y -and $_.color -eq '#e8c85a'}).Count -gt 0
+            if($selected){Send-Key 13;return}
+            Send-Key 9
+        }
+        throw "Specialist did not focus: $Role"
+    }
     function Research {
         $scene=Read-Scene
         if(Has-Text $scene 'Choose research') {
@@ -288,9 +300,9 @@ try {
         if(-not (Has-Text (Read-Scene) 'Currently producing:')){throw 'current production label missing'}
         for($n=0;$n -lt 21;$n++) {if(Has-Text (Read-Scene) ('Tile '+$meta.worker_tile)){break};Send-Key 39}
         Send-Key 32;Compare-Citizens 'cityentertainer' 'after-entertainer'
-        Focus-Button '1: Entertainer';Compare-Citizens 'citytax' 'after-tax'
-        Focus-Button '1: Tax collector';Compare-Citizens 'cityscience' 'after-science'
-        Focus-Button '1: Scientist';Compare-Citizens 'citycycle' 'after-cycle'
+        Focus-Face 1;Compare-Citizens 'citytax' 'after-tax'
+        Focus-Face 2;Compare-Citizens 'cityscience' 'after-science'
+        Focus-Face 3;Compare-Citizens 'citycycle' 'after-cycle'
         Focus-Button 'Choose production';Send-Key 40;Send-Key 27
         Focus-Button 'Auto workers (centre tile)';Load-Slot 'citycycle'
         for($n=0;$n -lt 21;$n++) {if(Has-Text (Read-Scene) ('Tile '+$meta.worker_tile)){break};Send-Key 39}

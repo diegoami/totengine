@@ -31,6 +31,14 @@ fs.mkdirSync(out,{recursive:true});
   await page.mouse.click(rect.x+(t.x+18)*rect.width/f.width,rect.y+(t.y+9)*rect.height/768);
   await idle();
  }
+ // A specialist is a face in the citizens' strip: 1 an entertainer, 2 a tax collector, 3 a scientist.
+ async function face(role){
+  const f=await state(),t=f.draws.find(d=>d.kind==='sprite'&&(new RegExp('^face-\\d-'+(7+role)+'$').test(d.sprite)||d.sprite==='citizen-'+role));
+  if(!t)throw Error('Missing specialist '+role);
+  const rect=await page.locator('#game').boundingBox();
+  await page.mouse.click(rect.x+(t.x+t.w/2)*rect.width/f.width,rect.y+(t.y+t.h/2)*rect.height/768);
+  await idle();
+ }
  async function openCity(){
   // Decision 0009 / #439: the city opens from its map tile (double-click),
   // as in the original; the sidebar "Manage city" button is gone.
@@ -236,12 +244,12 @@ fs.mkdirSync(out,{recursive:true});
   await load('mature');await openCity();
   if(!has(await state(),'Currently producing:'))throw Error('current production label missing');
   if(!(await state()).draws.some(d=>d.text==='Population 150,000'))throw Error('mature city missing');
-  const x=500+[1,2,1,0,-1,-2,-1,0,2,2,-2,-2,1,3,3,1,-1,-3,-3,-1,0][meta.worker_tile]*60;
-  const y=466+[-1,0,1,2,1,0,-1,-2,-2,2,2,-2,-3,-1,1,3,3,1,-1,-3,0][meta.worker_tile]*33;
+  const x=467+[1,2,1,0,-1,-2,-1,0,2,2,-2,-2,1,3,3,1,-1,-3,-3,-1,0][meta.worker_tile]*52;
+  const y=432+[-1,0,1,2,1,0,-1,-2,-2,2,2,-2,-3,-1,1,3,3,1,-1,-3,0][meta.worker_tile]*29;
   await page.mouse.click(x,y);await idle();await compare('cityentertainer','after-entertainer');
-  await click('1: Entertainer');await compare('citytax','after-tax');
-  await click('1: Tax collector');await compare('cityscience','after-science');
-  await click('1: Scientist');await compare('citycycle','after-cycle');
+  await face(1);await compare('citytax','after-tax');
+  await face(2);await compare('cityscience','after-science');
+  await face(3);await compare('citycycle','after-cycle');
   await click('Choose production');await key('ArrowDown');await key('Escape');
   await page.screenshot({path:out+'/city-citizens.png'});
   await click('Auto workers (centre tile)');await load('citycycle');

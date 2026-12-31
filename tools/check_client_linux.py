@@ -128,6 +128,15 @@ def run():
                 def has(s,label):return any(d.get("text")==label for d in s["draws"])
                 def turn_of(s):
                     return s.get('turn')
+                def face(role):
+                    # A specialist is a face in the citizens' strip: 1 an entertainer, 2 a tax collector, 3 a scientist.
+                    names={f"face-{age}-{7+role}" for age in range(4)}|{f"citizen-{role}"}
+                    for _ in range(40):
+                        s=scene(); t=next(d for d in s["draws"] if d.get("kind")=="sprite" and d.get("sprite") in names)
+                        # The one in focus has a gold line around it.
+                        if any(d.get("kind")=="rect" and (d["x"],d["y"],d["color"])==(t["x"],t["y"],"#e8c85a") for d in s["draws"]):key("Return");return
+                        key("Tab")
+                    raise AssertionError(f"no focus on specialist {role}")
                 def button(label):
                     for _ in range(30):
                         s=scene(); t=next(d for d in s["draws"] if d.get("text")==label)
@@ -276,9 +285,9 @@ def run():
                         if has(scene(),"Tile "+str(meta["worker_tile"])):break
                         key("Right")
                     key("space");compare("cityentertainer","after-entertainer")
-                    button("1: Entertainer");compare("citytax","after-tax")
-                    button("1: Tax collector");compare("cityscience","after-science")
-                    button("1: Scientist");compare("citycycle","after-cycle")
+                    face(1);compare("citytax","after-tax")
+                    face(2);compare("cityscience","after-science")
+                    face(3);compare("citycycle","after-cycle")
                     button("Choose production");key("Down");key("Escape")
                     button("Auto workers (centre tile)");load("citycycle")
                     for _ in range(21):

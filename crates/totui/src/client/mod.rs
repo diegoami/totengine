@@ -9,6 +9,7 @@ mod chrome;
 mod city;
 mod city_panels;
 mod city_reports;
+mod city_rows;
 #[cfg(feature = "desktop")]
 pub mod desktop;
 #[cfg(any(feature = "desktop", test))]
@@ -47,6 +48,7 @@ pub mod storage;
 mod style;
 mod tips;
 mod tutorial;
+mod units;
 mod valor;
 mod watch;
 use crate::resources::Resources;
@@ -863,8 +865,6 @@ enum Action {
     InspectSale(Entity, u8),
     Worker(Entity, u8),
     Specialist(Entity, u8),
-    /// Flip the citizen strip between its two pages of specialist keys.
-    SpecialistPage,
     Production(Entity),
     Buy(Entity),
     Improvements(Entity),
@@ -1157,7 +1157,6 @@ pub struct Client {
     paradrop_pick: Option<Entity>,
     city_panel: CityPanel,
     city_panel_page: usize,
-    specialist_page: bool,
     city_panel_sort: city_panels::CitySort,
     /// Slider locks persist for the client session only (the original keeps
     /// them in globals); they are never engine state or checkpointed.
@@ -1299,7 +1298,6 @@ impl Client {
             paradrop_pick: None,
             city_panel: CityPanel::Info,
             city_panel_page: 0,
-            specialist_page: false,
             city_panel_sort: city_panels::CitySort::Listed,
             rate_locks: [false; 3],
             report_return: None,
@@ -1392,7 +1390,6 @@ impl Client {
         self.advancing = self.view().is_some_and(|v| v.phase == Phase::Opponents);
         self.city_panel = CityPanel::Info;
         self.city_panel_page = 0;
-        self.specialist_page = false;
         self.editing.clear();
         self.refresh();
         self.schedule_unit(None, true);
@@ -2654,7 +2651,7 @@ impl Client {
             ) => self.action(Action::Page(delta)),
             Some(_) if !self.current_choices().is_empty() => self.action(Action::Page(delta)),
             Some(_) => Ok(()),
-            None if self.city_open && x - self.dx() >= 736. => {
+            None if self.city_open && x - self.dx() >= city::INFO_PANE.0 => {
                 self.action(Action::CityPanelPage(delta))
             }
             None => Ok(()),
@@ -3256,7 +3253,6 @@ impl Client {
                 self.cue(sound::Cue::Look);
                 self.city_panel = panel;
                 self.city_panel_page = 0;
-                self.specialist_page = false;
                 self.city_panel_sort = city_panels::CitySort::Listed;
                 self.focus_button = 0;
             }
@@ -3294,7 +3290,6 @@ impl Client {
                 self.show_map_of_city();
                 self.city_tile = 20;
                 self.city_panel_page = 0;
-                self.specialist_page = false;
                 self.focus_button = 0;
             }
             Action::Worker(city, tile) => {
@@ -3302,10 +3297,6 @@ impl Client {
             }
             Action::Specialist(city, slot) => {
                 self.order(Command::Specialist { city, slot })?;
-            }
-            Action::SpecialistPage => {
-                self.specialist_page = !self.specialist_page;
-                self.focus_button = 0;
             }
             Action::Production(city) => self.open(Modal::Production { city }),
             Action::Improvements(city) => self.open(Modal::Improvements { city }),
@@ -4009,7 +4000,6 @@ impl Client {
                         if !self.city_open {
                             self.city_panel = CityPanel::Info;
                             self.city_panel_page = 0;
-                            self.specialist_page = false;
                         }
                         self.advancing = false;
                         self.active = focus;
@@ -6328,6 +6318,13 @@ impl Client {
                 }
                 continue;
             }
+            // A specialist's face stands in the strip already ([`city`]).
+            if matches!(b.action, Action::Specialist(..)) {
+                if i == self.focus_button {
+                    ledger::outline(&mut draws, (b.x, b.y, b.w, b.h), style::GOLD);
+                }
+                continue;
+            }
             let begin = matches!(b.action, Action::Accept)
                 && matches!(&self.modal, Some(Modal::ScenarioStart(c)) if !c.seats_open && c.page == brief::Page::Front);
             let primary = begin || matches!(b.action, Action::QuickStart);
@@ -6358,10 +6355,6 @@ impl Client {
             } else if matches!(b.action, Action::ReportSort(_)) {
                 // Column headers match the table cells beneath them.
                 style::TYPE_SMALL
-            } else if matches!(b.action, Action::Specialist(..) | Action::SpecialistPage) {
-                // The citizen strip's role keys are narrow: the fine step
-                // keeps the whole role name inside its key.
-                style::TYPE_FINE
             } else {
                 row_size(b.y)
             };
@@ -6383,21 +6376,6 @@ impl Client {
                     let (x, y) = (b.x + b.w - 8. - wide, b.y + 8.);
                     draws.push(text(x, y, &words, style::TYPE_SMALL, style::TEXT));
                 }
-            }
-            if let Action::Specialist(city, slot) = &b.action {
-                let role = view
-                    .as_ref()
-                    .and_then(|v| v.city_citizens.iter().find(|c| c.index == city.slot))
-                    .and_then(|c| c.specialists.get(*slot as usize))
-                    .copied()
-                    .unwrap_or(0);
-                draws.push(Draw::Sprite {
-                    x: b.x + b.w - 28.,
-                    y: b.y + 1.,
-                    w: 24.,
-                    h: 28.,
-                    sprite: format!("citizen-{role}"),
-                });
             }
         }
         if map_screen && !self.filming() {
@@ -6457,7 +6435,10 @@ impl Client {
         }
         let (tips, route) = view
             .as_ref()
-            .map_or_else(Default::default, |v| self.map_tips(v));
+            .map_or_else(Default::default, |v| match self.city_open {
+                true => (self.city_tips(v), Vec::new()),
+                false => self.map_tips(v),
+            });
         Frame {
             city_click: self.pending_city_click.map(|g| g.first),
             turn: view.as_ref().map(|v| v.observation.turn),

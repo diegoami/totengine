@@ -599,15 +599,27 @@ that waits for its order; the city window has them all.
   Food Storage and the citizen strip — with **Info / Support / Improvements
   / Happy** in the pane at the right. **Kingdom > Cities** opens each city in
   turn from the keyboard.
+- **City Resources** shows your figures as rows of icons, as the original
+  does: food, what is eaten and what is left over (or, in dark, the hunger);
+  trade and what corruption takes; tax, luxuries and science with their rates;
+  shields that go to your units, to waste and to production. **Rest the pointer
+  on a row** and a box says what makes the number up: the worked squares, trade
+  routes, the way to the capital, each kind of building and wonder, the units.
+  The same goes for the mood, the upkeep and the citizens' faces.
+- **The faces** along the bottom are your citizens: happy, content, unhappy
+  and angry, then the specialists. Food Storage and the box under **Build**
+  fill with icons.
 - Click a radius tile to move a citizen there or off it; click a
-  specialist to cycle entertainer → tax collector → scientist. Changes
+  specialist's face to cycle entertainer → tax collector → scientist. Changes
   apply immediately. **PageUp/PageDown** move between your cities,
   **Escape** returns to the map with your edits kept.
 - **Choose production** opens the item picker; **Buy production** quotes
   the gold cost and asks for confirmation; **Improvements** lists your
   buildings and sells one per city per turn with its refund shown first.
-- **Info / Support / Improvements / Happy** panels show who is supported
-  here, what is built, and the mood. The **Sort** button reorders these
+- **Info / Support / Improvements / Happy** panels show who is here and who is
+  supported, each unit with its picture, its home or place, its order and what
+  it costs; what is built, with pictures; and the mood step by step, in faces.
+  The mouse wheel leafs through long lists. The **Sort** button reorders these
   lists; it changes only the display. **Info** also lists what the city
   supplies and demands (once you know Trade) and its trade routes: the
   first letters of the other city, the goods and the trade arrows the

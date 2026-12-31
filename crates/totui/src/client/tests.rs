@@ -1,5 +1,6 @@
 mod asking;
 mod audience;
+mod city_window;
 mod emissary;
 mod facts;
 mod jump;
@@ -1870,7 +1871,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
         fs::write(out, serde_json::to_string_pretty(&measured).unwrap() + "\n").unwrap();
     }
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../docs/evidence/client-atlas-v12.json"
+        "../../../../docs/evidence/client-atlas-v13.json"
     ))
     .unwrap();
     // Different owned installs remain supported; this evidence binds the reference install.
@@ -1879,7 +1880,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
     }
     assert_eq!(
         atlas.sprites.len(),
-        452 + resources.rules.unit_names().len().min(80)
+        461 + resources.rules.unit_names().len().min(80)
     );
 }
 
@@ -2987,8 +2988,10 @@ fn city_panels_inspect_without_orders_and_retain_panel_through_navigation_and_re
         c.frame()
             .draws
             .iter()
-            .any(|d| matches!(d,Draw::Text{text,..} if text==&format!("{name} #{}",u.slot))),
-        "panel identity must use the same unit number as the map"
+            .any(|d| matches!(d,Draw::Text{text,..} if text==&name))
+            && !texts_of(&c).iter().any(|t| t.contains('#')),
+        "the unit stands there by its name, and by no number of the program (unit {})",
+        u.slot
     );
     button(&mut c, "Choose production");
     let at = c
@@ -3558,7 +3561,7 @@ fn moving_unit_cannot_enter_an_empty_own_city_by_inspection_click() {
 #[test]
 fn city_list_previous_uses_the_visible_page_after_a_boundary_sale() {
     let f = Fixture::new();
-    // Authored cheap, upkeep-free buildings make eleven real completions
+    // Authored cheap, upkeep-free buildings make so many real completions
     // practical. No world or view is patched to fabricate the sale boundary.
     let file = f.0.join("Rules.txt");
     let mut rules = tot_kit::parse_rules(&fs::read_to_string(&file).unwrap());
@@ -3572,7 +3575,9 @@ fn city_list_previous_uses_the_visible_page_after_a_boundary_sale() {
     let mut c = f.client();
     start(&mut c);
     founding(&mut c);
-    while c.view().unwrap().city_info[0].improvements.len() < 11 {
+    // One more than two pages hold.
+    let full = 2 * IMPROVEMENT_ROWS + 1;
+    while c.view().unwrap().city_info[0].improvements.len() < full {
         button(&mut c, "Choose production");
         let id = c
             .current_choices()
@@ -3626,7 +3631,7 @@ fn city_list_previous_uses_the_visible_page_after_a_boundary_sale() {
     click_point(&mut c, (sale.x + 3., sale.y + 3.));
     assert!(matches!(c.modal, Some(Modal::Sale { .. })));
     key(&mut c, "Enter");
-    assert_eq!(c.view().unwrap().city_info[0].improvements.len(), 10);
+    assert_eq!(c.view().unwrap().city_info[0].improvements.len(), full - 1);
     assert_eq!(c.city_panel_pages(), 2);
     assert!(c
         .frame()
@@ -3641,6 +3646,9 @@ fn city_list_previous_uses_the_visible_page_after_a_boundary_sale() {
     );
     assert_eq!(before, c.checkpoint().unwrap());
 }
+
+/// So many improvements have room on a page of the city window.
+const IMPROVEMENT_ROWS: usize = 7;
 
 fn next_turn(c: &mut Client) {
     research(c);
@@ -5250,7 +5258,10 @@ fn map_tooltips_are_opt_in_describe_the_filtered_view_and_never_touch_the_game()
     );
     founding(&mut c);
     open_city(&mut c);
-    assert!(c.frame().tips.is_empty());
+    // Only the city's own, which say what its figures are made of.
+    let own = serde_json::to_string(&c.city_tips(&c.view().unwrap())).unwrap();
+    assert_eq!(serde_json::to_string(&c.frame().tips).unwrap(), own);
+    assert!(!own.contains("size 1") && !own.contains("\"diamond\":true"));
     key(&mut c, "Escape");
     let city = c.frame();
     let tip = tip_at(&city.tips, px, py - 30.).expect("city tip");
@@ -5722,6 +5733,9 @@ fn map_screen_menus_and_band_reach_every_command_and_never_touch_the_game() {
 }
 
 /// No two buttons of the current screen overlap (layout B windows).
+fn tests_of_city(c: &Client) {
+    city_window::assert_places(c, "the city window");
+}
 fn assert_no_overlaps(c: &Client, screen: &str) {
     let b = c.buttons();
     for (i, p) in b.iter().enumerate() {
@@ -5784,30 +5798,26 @@ fn layout_b_city_and_science_windows_rearrange_without_touching_the_game() {
     assert!(texts(&c).iter().any(|(_, _, t, _)| t == "City Resources"));
     assert!(texts(&c).iter().any(|(_, _, t, _)| t == "Food Storage"));
     assert!(texts(&c).iter().any(|(_, _, t, _)| t.starts_with("Tile ")));
-    // The five net rows share one value column. A width estimate from the
-    // label must stay left of it with a conservative serif metric, so the
-    // wider desktop face cannot run the label into its value.
-    let draws = c.frame().draws;
-    let label_x = city::RESOURCES.0 + 10. + 24.;
-    let mut rows = 0;
-    for label in draws.iter().filter_map(|d| match d {
-        Draw::Text { x, y, text, .. } if *x == label_x => Some((*y, text.clone())),
-        _ => None,
-    }) {
-        let value = draws.iter().find_map(|d| match d {
-            Draw::Text { x, y, .. } if *y == label.0 && *x > label_x => Some(*x),
-            _ => None,
-        });
-        let Some(value) = value else { continue };
-        rows += 1;
-        let needed = label_x + label.1.chars().count() as f64 * 8.1 + 4.;
-        assert!(
-            value >= needed,
-            "{} value at {value} overlaps its label (needs {needed})",
-            label.1
-        );
+    // Four rows of icons, each with its words above it, and none of them on another in either client's face.
+    for words in [
+        "Food ",
+        "Surplus: ",
+        "Trade ",
+        "Corruption: ",
+        "Tax ",
+        "Lux ",
+        "Sci ",
+        "Support: ",
+        "Waste: ",
+        "Production: ",
+    ] {
+        let row = |(x, y, t, _): &(f64, f64, String, String)| {
+            let (px, py, pw, ph) = city::RESOURCES;
+            t.starts_with(words) && (px..px + pw).contains(x) && (py..py + ph).contains(y)
+        };
+        assert_eq!(texts(&c).iter().filter(|t| row(t)).count(), 1, "{words}");
     }
-    assert_eq!(rows, 5, "five net rows carry a value");
+    tests_of_city(&c);
     key(&mut c, "PageDown");
     assert!(c.city_open);
     key(&mut c, "Escape");
@@ -11449,21 +11459,18 @@ fn city_window_reaches_every_editable_specialist() {
             .map(|b| b.label)
             .collect()
     };
-    let first: Vec<_> = (1..=11).map(|i| format!("{i}: Entertainer")).collect();
-    assert_eq!(shown(&c), first);
+    // All sixteen whose work can change stand there at once, each a face to click.
+    let all: Vec<_> = (1..=16).map(|i| format!("{i}: Entertainer")).collect();
+    assert_eq!(shown(&c), all);
     assert!(c
         .frame()
         .draws
         .iter()
         .any(|d| matches!(d, Draw::Text{text,..} if text.contains("17-20 stay entertainers"))));
-    button(&mut c, "More: 12-16");
-    let rest: Vec<_> = (12..=16).map(|i| format!("{i}: Entertainer")).collect();
-    assert_eq!(shown(&c), rest);
     button(&mut c, "16: Entertainer");
     assert_eq!(c.view().unwrap().city_citizens[0].specialists[15], 2);
-    button(&mut c, "Back: 1-11");
-    assert_eq!(shown(&c), first);
-    // Twelve specialists fit one page, without a paging key.
+    assert_eq!(shown(&c)[15], "16: Tax collector");
+    assert_eq!(shown(&c)[..15], all[..15]);
     c.loaded
         .as_mut()
         .unwrap()
@@ -11471,10 +11478,6 @@ fn city_window_reaches_every_editable_specialist() {
         .edit_world_for_tests(|w, _| w.cities[0].worked = 12 << 26);
     c.refresh();
     assert_eq!(shown(&c).len(), 12);
-    assert!(!c
-        .buttons()
-        .iter()
-        .any(|b| matches!(b.action, Action::SpecialistPage)));
 }
 
 #[test]
@@ -11560,7 +11563,7 @@ fn info_pane_lists_the_citys_trade_routes() {
             .into_iter()
             .filter_map(|d| match d {
                 Draw::Text { x, y, text, .. }
-                    if x >= px && x < px + pw && y > py + 30. && y < py + 220. =>
+                    if x >= px && x < px + pw && y > py + 30. && y < py + 260. =>
                 {
                     Some((y, text))
                 }
@@ -11573,9 +11576,9 @@ fn info_pane_lists_the_citys_trade_routes() {
     let row = format!("Spa ?: +{}", arrows(&c));
     let shown = pane(&c);
     assert_eq!(shown[0].1, row, "{shown:?}");
-    assert!(shown
+    assert!(texts_of(&c)
         .iter()
-        .any(|(_, t)| t == "Arrows select; Space edits."));
+        .any(|t| t.starts_with("Arrows select; Space edits.")));
     let icons = |c: &Client| {
         let (px, _, pw, _) = city::INFO_PANE;
         c.frame()
@@ -11621,16 +11624,16 @@ fn info_pane_lists_the_citys_trade_routes() {
     let at = |t: &str| shown.iter().position(|(_, s)| s.starts_with(t)).unwrap();
     assert!(at("Supplies:") < at("Demands:") && at("Demands:") < at("Spa Tapestries: +"));
     assert!(at("Spa Tapestries: +") < at("Spa Food Supplies: -1"));
-    assert!(at("Spa Food Supplies: -1") < at("Tile "));
+    assert!(at("Spa Food Supplies: -1") < at("Own units present: "));
     assert_eq!(icons(&c), ["yield-trade", "yield-food", "yield-trade"]);
-    let mut ys: Vec<f64> = shown
-        .iter()
-        .filter(|(_, t)| !t.starts_with("at "))
-        .map(|(y, _)| *y)
-        .collect();
-    ys.sort_by(f64::total_cmp);
-    assert_eq!(ys.len(), 4 + 3 + 3 + 1, "{shown:?}");
-    assert!(ys.windows(2).all(|w| w[1] - w[0] >= 16.), "{shown:?}");
+    // One below the other, with their own line each: the goods, the three routes, the heading of the units.
+    let above = &shown[..=at("Own units present: ")];
+    assert!(above.len() > 2 + 3, "{shown:?}");
+    assert!(
+        above.windows(2).all(|w| w[1].0 - w[0].0 >= 16.),
+        "{shown:?}"
+    );
+    tests_of_city(&c);
     assert_no_overlaps(&c, "Info with routes");
 }
 

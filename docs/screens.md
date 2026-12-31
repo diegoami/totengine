@@ -14,7 +14,7 @@ and cheats, and some are done in our own words. "None found" means that a search
 
 | Original | What it shows | Ours | State |
 |---|---|---|---|
-| **City** | resources with waste and corruption (71–78, 97–101), citizens, the squares, units supported and present, improvements, food | the same panels; waste and corruption are not shown | lacking |
+| **City** | resources with waste and corruption (71–78, 97–101), citizens, the squares, units supported and present, improvements, food | the same panels, with the rows of icons of the original's own rows (`0x4df300..0x4e0d20`, *static*) and a face for each citizen; what each figure is made of when the pointer rests on it is ours | there |
 | City: *Happy* (461) | the happiness of the citizens step by step, with what causes it | a panel with the steps | there |
 | City: *Map* (460) | where the city's supported units stand | none | missing |
 | City: change production (177–179, 354) | each item with its turns; units with attack, defence, moves and hit points; help for the item | the same, without the help | there |
@@ -89,7 +89,7 @@ The original has a box for each; most can be switched off (`MESSAGEOPTIONS`).
 6. **Before the attack**, the question to a tired unit, and promotion: done with 5.
 7. **Autosave each turn, City Report Options**: done with 5.
 8. **An audience of one's own**: exchange, gifts, alliance, tribute. Large, and it touches rules: how a computer civ answers must be read in the program first. Plan: `docs/tracks/audience-plan.md`.
-9. Demographics as in the original: done (`docs/tracks/fragments/report-windows.md`); the city's waste and corruption; the map of supported units.
+9. Demographics as in the original: done (`docs/tracks/fragments/report-windows.md`); the city's waste and corruption: done (`docs/tracks/fragments/city-window.md`); the map of supported units.
 10. Historians, rating and hall of fame.
 11. Films, automatic production, archaeologists.
 

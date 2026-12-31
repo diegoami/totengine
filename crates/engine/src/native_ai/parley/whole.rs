@@ -50,6 +50,8 @@ pub(crate) enum Cause {
     Audience,
     /// It wants help against somebody (`0x52b2a4`).
     Demand,
+    /// The person's troops stand near its cities (`0x529fbd`); a treaty of the two is of the last turn.
+    Address { signed: bool },
     /// The person's ally is at war with this civ (`0x44b355`).
     Plea(u8),
 }

@@ -464,6 +464,24 @@ impl WorldState {
         }
     }
 
+    /// Who is alone at `to` and would be sent home by `unit`.
+    pub(crate) fn lone_envoy_on_step(
+        &self,
+        rules: &Rules,
+        unit: usize,
+        to: (u16, u16),
+    ) -> Option<usize> {
+        match self.treaty_on_step(rules, unit, to) {
+            TreatyStep::Expel { envoy } => Some(envoy),
+            _ => None,
+        }
+    }
+
+    /// The same for a person ([`crate::expel`]).
+    pub(crate) fn send_envoy_home(&mut self, rules: &Rules, person: u8, envoy: usize) {
+        self.expel_envoy(rules, person, envoy);
+    }
+
     /// `0x54daa9..0x54dcb9` between computer civs: the envoy goes to its civ's largest city, the capital before
     /// others. (After a person's step its civ also takes offence.)
     pub(super) fn expel_envoy(&mut self, rules: &Rules, civ: u8, envoy: usize) {

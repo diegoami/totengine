@@ -249,10 +249,14 @@ def counts_of(o):
     return [list(o.cpu.mem_read(CIV + STRIDE * k + TYPES, 80)) for k in range(8)]
 
 
-def run(o, index):
-    rng = random.Random(f"audience {index}")
+def run(o, index, near=None):
+    """One audience; `near` (tools/troops_check.py) puts troops about the cities and may run the civ's turn to speak instead."""
+    kind = near.KIND if near else "audience"
+    rng = random.Random(f"{kind} {index}")
     c, person, civ = context(rng)
-    o.answer, o.draws, o.said, o.words, o.number = random.Random(f"audience answers {index}"), [], [], "", None
+    if near:
+        near.context(rng, c, person, civ)
+    o.answer, o.draws, o.said, o.words, o.number = random.Random(f"{kind} answers {index}"), [], [], "", None
     fleet = person_talks.ships(rng, c, person, civ) if rng.random() < 0.15 else []
     head = {k: c.pop(k) for k in ("groups", "works", "forbidden", "barred")}
     o.barred = head["barred"]
@@ -266,6 +270,8 @@ def run(o, index):
     for k in range(8):                                  # the counts of envoys the other probes give
         o.cpu.mem_write(CIV + STRIDE * k + TYPES + 46, bytes(2))
     soldiers = put_units(o, c)
+    if near:
+        near.put(o, c, soldiers)
     for k, (flags, arrival, *parts) in enumerate(fleet):
         at = CIV + STRIDE * k + person_talks.SHIP
         o.write(at, flags, "<B")
@@ -283,7 +289,10 @@ def run(o, index):
     image, before = bytes(o.cpu.mem_read(0x5CC000, 0xC0000)), person_talks.state(o)
     stood, counted = units_of(o, soldiers), counts_of(o)
     o.loud, o.granted, o.inside, o.quiet, o.rows, o.moved, o.asking, o.shown, o.rounds = True, [], True, None, [], set(), (civ, 0), [], 0
-    o.run(person_talks.WINDOW, person, civ, -1, -1, 1, 0)
+    if near and near.turn(index):
+        o.run(person_talks.DRIFT, civ, person)
+    else:
+        o.run(person_talks.WINDOW, person, civ, -1, -1, 1, 0)
     o.loud = o.inside = False
     assert o.quiet is None
     out = {k: v for k, v in talks.changes(before, person_talks.state(o)).items() if v != "-"}
@@ -291,10 +300,12 @@ def run(o, index):
         out["units"] = "+".join(units)
     if counts := [f"{k}.{t}:{n}" for k, row in enumerate(counts_of(o)) for t, n in enumerate(row) if n != counted[k][t]]:
         out["counts"] = "+".join(counts)
+    if near:
+        near.after(o, out, soldiers)
     now = bytes(o.cpu.mem_read(0x5CC000, 0xC0000))
     allowed = {at + i for at, size in person_talks.SCRATCH + ((0x6076D2, 100), (0x60766E, 100), (0x65A360, 32), (0x5E4690, 16),
                (0x62D3F0, 0x100), (0x5E6F70, 4), (0x65BE38, 8), (0x5DE64C, 4)) for i in range(size)}
-    allowed |= set(range(UNIT, UNIT + 40 * soldiers))
+    allowed |= set(range(UNIT, UNIT + 40 * soldiers)) | (near.ALLOWED if near else set())
     for k in range(8):
         r = CIV + STRIDE * k
         for at, size in talks.OWN + [(0x0A, 4), (0x1D, 1), (0x26, 1), (0x50, 16), (TYPES, 80)]:
@@ -305,7 +316,7 @@ def run(o, index):
     kinds, sea = c.pop("kinds")[:soldiers], c.pop("sea")
     head |= {k: c.pop(k) for k in ("cities", "soldiers", "pair", "dice")}
     barred = head.pop("barred")
-    line = talks.text("audience", dict(c, gold=c["treasury"], likes=c["liked"], bloodlust=c["game"], sciences=c["science"]), wonders)
+    line = talks.text(kind, dict(c, gold=c["treasury"], likes=c["liked"], bloodlust=c["game"], sciences=c["science"]), wonders)
     row = lambda rows: "+".join(",".join(map(str, r)) for r in rows) or "-"
     line = (f"person={person} civ={civ} {line} pair={row(head['pair'])} dice={turn.text(head['dice'])} "
             f"cities={row(head['cities'])} soldiers={row(head['soldiers'])} groups={row(head['groups'])} works={row(head['works'])} "
@@ -313,7 +324,9 @@ def run(o, index):
     out["draws"] = ",".join(map(str, o.draws)) or "-"
     out["said"] = "+".join(o.said) or "-"
     line += " barred=1" if barred else ""
-    return f"audience {line} -> " + " ".join(f"{k}={v}" for k, v in out.items()), out
+    if near:
+        line += near.text(index)
+    return f"{kind} {line} -> " + " ".join(f"{k}={v}" for k, v in out.items()), out
 
 
 def work(job):

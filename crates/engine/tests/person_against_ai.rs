@@ -11,9 +11,9 @@ use pilot::{send, Pilot};
 use std::collections::BTreeMap;
 use tot_kit::Rules;
 
-/// The correction that keeps the rows of `@COSMIC` in the original's bounds. The fixture's are outside, and these seeds were
-/// found without it.
-const BOUNDS: u64 = 1 << 35;
+/// The corrections that keep the rows of `@COSMIC` in the original's bounds, where the fixture's are not, and by which the civs
+/// speak of troops near their cities. These seeds were found without them.
+const LATER: u64 = 1 << 35 | 1 << 41;
 /// The one by which a generated game begins as the original's do: these seeds were chosen without it too.
 const AS_ORIGINAL: u64 = 1 << 36;
 
@@ -90,7 +90,7 @@ fn open_questions(seed: u32, whole: bool, turns: i16, expected: &[&str]) {
     {
         let mut s = start(seed);
         if whole {
-            s.ask_corrections_but(BOUNDS | AS_ORIGINAL).unwrap();
+            s.ask_corrections_but(LATER | AS_ORIGINAL).unwrap();
         }
         let mut pilot = Pilot::new(&rules(), 1, |key, id| match key {
             "EMISSARY" => id % 5 != 0,
@@ -189,7 +189,7 @@ fn an_audience_is_saved_and_replayed() {
     for (seed, turns) in [(13, 120), (164, 150)] {
         let mut s = start(seed);
         assert_eq!(s.audience(2), Err(engine::human::NO_SUCH_TALKS));
-        s.ask_corrections_but(BOUNDS | AS_ORIGINAL).unwrap();
+        s.ask_corrections_but(LATER | AS_ORIGINAL).unwrap();
         assert_eq!(s.audience(1), Err("this is the person's own civilization"));
         assert_eq!(s.audience(2), Err(engine::human::NOBODY_HAS_MOVED));
         let mut pilot = Pilot::new(&rules(), 1, |_, id| id % 3 != 0);

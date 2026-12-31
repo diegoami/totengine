@@ -102,6 +102,27 @@ fn scene(base: &WorldState, f: &Fields) -> WorldState {
         for stack in stacks.values() {
             w.number_stack(stack);
         }
+        if f.contains_key("marks") {
+            w.corrections |= troops::TROOPS;
+            for (i, mark) in rows(f, "marks").concat().into_iter().enumerate() {
+                w.memory_mut(i).flags = mark as u16;
+                w.units[i].work = 3;
+            }
+            let tiles = w.map.terrain.len();
+            w.map.improvements = vec![0; tiles];
+            w.map.visible = vec![0; tiles];
+            (w.map.owner, w.map.fertility) = (vec![0; tiles], vec![0; tiles]);
+            w.map.site_bits = vec![0; tiles];
+            let none = vec![false; tiles];
+            (w.map.road, w.map.rail) = (none.clone(), none.clone());
+            (w.map.special, w.map.river) = (none.clone(), none);
+            for row in rows(f, "ground") {
+                let at = w.map.stored_index(row[0] as u16, row[1] as u16).unwrap();
+                w.map.improvements[at] |= row[2] as u8 & !0x30;
+                w.map.road[at] |= row[2] & 0x10 != 0;
+                w.map.rail[at] |= row[2] & 0x20 != 0;
+            }
+        }
         for row in rows(f, "sea") {
             let at = w.map.stored_index(row[0] as u16, row[1] as u16).unwrap();
             w.map.terrain[at] = crate::movement::OCEAN_TERRAIN;
@@ -169,6 +190,22 @@ fn more(before: &WorldState, after: &WorldState) -> Vec<(&'static str, String)> 
             }
         }
     }
+    if before.corrections & troops::TROOPS != 0 {
+        for i in 0..after.units.len() {
+            let of = |w: &WorldState| (w.memory_of(i).flags, w.units[i].work);
+            if of(before) != of(after) {
+                let (flags, work) = of(after);
+                let marks = cells.entry("marks").or_default();
+                marks.push(format!("{i}.0:{flags},{work}"));
+            }
+        }
+        for (k, city) in after.cities.iter().enumerate() {
+            if city.known_to != before.cities[k].known_to {
+                let known = cells.entry("known").or_default();
+                known.push(format!("{k}.0:{}", city.known_to));
+            }
+        }
+    }
     if before.corrections & whole::TALKS != 0 {
         for a in 0..8 {
             let now = after.ai_state.reputation[a];
@@ -188,6 +225,9 @@ fn told(said: &[Said]) -> String {
             if let Some(value) = value.filter(|_| s.key != "CANCELALLIANCE0") {
                 text.push_str(&format!(".{mark}{value}"));
             }
+        }
+        if let Some(city) = s.about.city {
+            text.push_str(&format!(".t{city}.n{}", s.about.units));
         }
         if let Some(offered) = s.about.offered {
             text.push_str(&format!(".o{offered}"));
@@ -278,7 +318,7 @@ fn replay_with(vectors: &'static str, kind: &str, rules: &Rules) -> BTreeMap<Str
             said: Vec::new(),
         };
         let done = if kind == "drift" {
-            w.drift_of_attitude(rules, civ, person);
+            w.drift_of_attitude(rules, civ, person, 0);
             Ok(())
         } else if kind == "leader" {
             w.turn_against_the_leader(&mut || (table.draw)(0, 0x7fff));
@@ -305,13 +345,15 @@ fn replay_with(vectors: &'static str, kind: &str, rules: &Rules) -> BTreeMap<Str
             let numbers = [s.war.into(), s.price, s.fear, s.mood, s.firmness.into()];
             found = Some(numbers.map(|n: i32| n.to_string()).join(","));
             Ok(())
+        } else if f.get("speaks").is_some_and(|speaks| *speaks == "1") {
+            w.hold_address(rules, person, civ, num(&f, "signed") != 0, &mut table)
         } else if f.get("barred").is_some_and(|barred| *barred == "1") {
             w.native_ai.as_mut().unwrap().barred[usize::from(person)] = 1 << civ;
             let cause = Cause::Audience;
             let window = w.open_window(rules, Meeting { person, civ, cause }, &[]);
             assert_eq!(window, (Vec::new(), None, None));
             Ok(())
-        } else if kind == "audience" {
+        } else if kind == "audience" || kind == "troops" {
             w.hold_audience(rules, person, civ, &mut table)
         } else if kind == "demand" {
             w.hold_demand(rules, person, civ, &mut table)
@@ -397,17 +439,60 @@ fn native_ship_talks_vectors() {
 }
 
 /// A talk the person asked for: the menu, what the civ answers, presents.
-#[test]
-fn native_audience_vectors() {
-    let vectors = include_str!("../../../../../docs/evidence/audience-vectors.txt");
+/// The rules of `tools/audience_check.py`.
+fn audience_rules() -> Rules {
     let mut text = include_str!("../../../../../docs/evidence/civ-pass-rules.txt").to_string();
     for (kind, until) in [(10, "Alp"), (24, "Pot"), (38, "Rad"), (45, "Iro")] {
         let row = |until: &str| format!("Unit {kind}, {until},");
         assert!(text.contains(&row("nil")));
         text = text.replace(&row("nil"), &row(until));
     }
-    let seen = replay_with(vectors, "audience", &tot_kit::parse_rules(&text));
+    // The probe's prices of a ship's parts.
+    for (kind, was, price) in [(36, 5, 8), (37, 6, 16), (38, 7, 32)] {
+        let row = |price: i32| format!("Building {kind}, {price},");
+        assert!(text.contains(&row(was)));
+        text = text.replace(&row(was), &row(price));
+    }
+    tot_kit::parse_rules(&text)
+}
+
+#[test]
+fn native_audience_vectors() {
+    let vectors = include_str!("../../../../../docs/evidence/audience-vectors.txt");
+    let seen = replay_with(vectors, "audience", &audience_rules());
     assert_eq!(seen["contexts"], 4000, "{seen:?}");
+}
+
+/// A person's troops near a civ's cities (`tools/troops_check.py`).
+#[test]
+fn native_troops_vectors() {
+    let vectors = include_str!("../../../../../docs/evidence/troops-vectors.txt");
+    let seen = replay_with(vectors, "troops", &audience_rules());
+    assert_eq!(seen["contexts"], 4000, "{seen:?}");
+}
+
+/// A unit's marks at the start of its owner's turn.
+#[test]
+fn native_marks_wear_off() {
+    let vectors = include_str!("../../../../../docs/evidence/troops-vectors.txt");
+    let mut w = boot();
+    w.corrections |= whole::TALKS | troops::TROOPS;
+    let blank = w.units[0].clone();
+    w.units = vec![blank; 8];
+    let mut seen = 0;
+    for line in vectors.lines().filter(|l| l.starts_with("wear ")) {
+        let row: Vec<usize> = line[5..].split(' ').map(|n| n.parse().unwrap()).collect();
+        w.turn = row[0] as i16;
+        for (slot, unit) in w.units.iter_mut().enumerate() {
+            (unit.id, unit.owner) = (slot as u32 + 1, 1 + u8::from(slot != row[1]));
+        }
+        w.memory_mut(row[1]).flags = row[2] as u16;
+        w.marks_wear_off(1);
+        // Bit 0x2000, a veteran, is none of the memory's here and passes untouched.
+        assert_eq!(usize::from(w.memory_of(row[1]).flags), row[3], "{line}");
+        seen += 1;
+    }
+    assert_eq!(seen, 400);
 }
 
 /// A ship given away: its cargo stays in the city and is no longer aboard, and the ship goes nowhere of its own.

@@ -92,7 +92,11 @@ pub fn displayed_city_size(civ: u8, owner: u8, current: u8, remembered: u8) -> u
 impl SavedMapKnowledge {
     /// Tiles the current engine sight policy would add to this snapshot.
     /// A zero count is not complete knowledge/continuation admission.
-    pub fn engine_sight_additions(&self, world: &crate::WorldState) -> Result<Vec<usize>, String> {
+    pub fn engine_sight_additions(
+        &self,
+        rules: &tot_kit::Rules,
+        world: &crate::WorldState,
+    ) -> Result<Vec<usize>, String> {
         if !(1..8).contains(&self.civ)
             || self.width != world.map.stored_w
             || self.height != world.map.stored_h
@@ -101,7 +105,7 @@ impl SavedMapKnowledge {
             return Err("saved-map projection and engine map context differ".into());
         }
         Ok(world
-            .visible_indices(self.civ)
+            .visible_indices(rules, self.civ)
             .into_iter()
             .filter(|&i| self.tiles[i].is_none())
             .collect())

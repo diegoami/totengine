@@ -1,0 +1,9 @@
+[
+ ["always in view", "        if self.corrections & FAR_SIGHT == 0 || me.owner == civ ||", "        if true || me.owner == civ ||"],
+ ["found by everybody", "(!alone || flags(u) & FINDS_SUBMARINES != 0)", "true"],
+ ["company does not help", "(!alone || flags(u) & FINDS_SUBMARINES != 0)", "(flags(u) & FINDS_SUBMARINES != 0)"],
+ ["never kept in mind", "                self.find_submarine(unit, civ);\n", ""],
+ ["kept after it moves", "        found.retain(there);\n", "        let _ = there;\n        for f in &mut found { if let Some(u) = units.iter().find(|u| u.id == f.0) { f.1 = (u.x, u.y); } }\n"],
+ ["computers stop too", "        if !self.is_human(civ) || self.corrections", "        if self.corrections"],
+ ["not found by the bump", "        self.find_submarine(found, civ);\n        true", "        let _ = found;\n        true"]
+]

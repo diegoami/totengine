@@ -374,6 +374,7 @@ pub(crate) fn generate_for(
         barbarians_ashore: None,
         sent: Vec::new(),
         ship_parts_owed: Vec::new(),
+        found_submarines: Vec::new(),
         ship_news: Vec::new(),
         name_counters: [0; 21],
         city_lists: None,

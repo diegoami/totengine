@@ -12449,6 +12449,8 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
         const FLAT_EDGES: u64 = 137438953472;
         let which = 7733277
             | FLAT_EDGES
+            // It has units with extended sight, and submarines.
+            | 274877906944
             | SHIPS_AS_ORIGINAL
             | MOOD_AS_ORIGINAL
             | SPACESHIP

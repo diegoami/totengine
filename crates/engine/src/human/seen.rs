@@ -105,7 +105,10 @@ mod tests {
         for u in &mut s.game.world.units {
             u.moves_left = 3;
         }
-        assert!(!s.game.world.sees_now(1, 42, 20) && s.game.world.sees_now(1, 12, 10));
+        assert!(
+            !s.game.world.sees_now(&s.game.rules, 1, 42, 20)
+                && s.game.world.sees_now(&s.game.rules, 1, 12, 10)
+        );
         assert_eq!(falls(&mut s, 3, 2), []);
         assert_eq!(s.sights.serial, 0);
         // The same fight beside a unit of the person's.
@@ -160,7 +163,7 @@ mod tests {
         s.sights.list.clear();
         let mut city = crate::boot(&crate::tests_support::synthetic_save(), 1).cities[0].clone();
         (city.owner, city.x, city.y, city.city_id) = (2, 11, 11, 77);
-        assert!(s.game.world.sees_now(1, 11, 11));
+        assert!(s.game.world.sees_now(&s.game.rules, 1, 11, 11));
         s.seeing(2, |s| s.game.world.cities.push(city));
         assert_eq!(s.sights.list, [], "a founding beside the person's unit");
         s.seeing(3, |s| s.game.world.cities[0].owner = 3);

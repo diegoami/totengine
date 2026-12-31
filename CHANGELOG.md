@@ -33,6 +33,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- **Units with extended sight see two squares far**, as aircraft, most warships, forts and scouts do in the original: from the air everything, on land and at sea what is of their own kind. In new games, for you and for the computer players; recorded games replay as they went (#1014).
+- **Submarines are hidden** from those who cannot find them. A ship that runs into one stops, and has found it.
 - **The edges of a flat world do not meet.** In new games on flat worlds, as most scenarios are, cities and units at one edge no longer see or work the opposite edge. Recorded games replay as they went.
 - With Simplified Combat one round decides a battle, as in the original; it was fought to the death. No scenario known here uses it.
 

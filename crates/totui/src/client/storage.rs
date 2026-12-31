@@ -1,4 +1,5 @@
 //! Explicit engine-checkpoint slots. Loading never replaces a session on error.
+//! What the lists say of a saved game stands in a small file of its own ([`About`]); the saved game is as it was.
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -33,7 +34,7 @@ fn slot(root: &Path, name: &str) -> Result<PathBuf, String> {
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
     {
-        return Err("Use 1–64 letters, numbers, - or _ for the checkpoint name".into());
+        return Err("Use 1–64 letters, numbers, - or _ for the name of the game".into());
     }
     Ok(root.join(format!("{name}.cth")))
 }
@@ -49,13 +50,13 @@ fn kept(root: &Path, name: &str) -> Result<PathBuf, String> {
 }
 
 /// Writes this turn's automatic save; the last one is the second then. `game` names the game: its letters and numbers
-/// alone are used.
+/// alone are used. The name of the save comes back.
 pub fn autosave(
     root: &Path,
     game: &str,
     text: &str,
     snapshot: Option<&[u8]>,
-) -> Result<(), String> {
+) -> Result<String, String> {
     let plain = |c: &char| c.is_ascii_alphanumeric() || matches!(c, '-' | '_');
     let game: String = game.chars().filter(plain).take(50).collect();
     let game = if game.is_empty() { "game" } else { &game };
@@ -75,9 +76,11 @@ pub fn autosave(
         if let Some(gone) = gone {
             forget_snapshot(root, &gone);
         }
+        let [last, older] = AUTOSAVES.map(|end| about_path(root, &format!("{game}{end}")));
+        let _ = fs::rename(last, older);
     }
-    let kept = temp.persist(now).map(|_| ());
-    kept.map_err(|e| e.to_string())
+    temp.persist(now).map_err(|e| e.to_string())?;
+    Ok(format!("{game}{}", AUTOSAVES[0]))
 }
 
 /// The scenario's private copy of a save that is no more, unless another save is of the same moment.
@@ -111,6 +114,141 @@ pub fn list(root: &Path) -> Vec<String> {
     names.sort();
     names
 }
+
+/// What a list says of a saved game without opening it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct About {
+    /// The scenario's file, within the installation; none for a world of one's own.
+    pub scenario: Option<String>,
+    pub title: String,
+    /// The side the person plays.
+    pub side: String,
+    pub date: String,
+    /// Objectives held, and how many there are, where the scenario goes by them.
+    pub held: Option<(i32, i32)>,
+    /// Who plays the others, by the policy's name; empty in files from before.
+    #[serde(default)]
+    pub opponents: String,
+    /// Bytes of the saved game that this belongs to.
+    pub bytes: u64,
+}
+
+const MOST_ABOUT: u64 = 16 * 1024;
+
+fn read_json<T: serde::de::DeserializeOwned>(path: &Path, most: u64) -> Option<T> {
+    let mut bytes = Vec::new();
+    let file = fs::File::open(path).ok()?;
+    file.take(most + 1).read_to_end(&mut bytes).ok()?;
+    (bytes.len() as u64 <= most).then(|| serde_json::from_slice(&bytes).ok())?
+}
+
+fn write_json<T: serde::Serialize>(path: &Path, value: &T) -> Result<(), String> {
+    let parent = path.parent().ok_or("no parent")?;
+    fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    let mut temp = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
+    let text = serde_json::to_string(value).map_err(|e| e.to_string())?;
+    temp.write_all(text.as_bytes()).map_err(|e| e.to_string())?;
+    temp.persist(path).map(|_| ()).map_err(|e| e.to_string())
+}
+
+fn about_path(root: &Path, name: &str) -> PathBuf {
+    root.join(".about").join(format!("{name}.json"))
+}
+
+/// Best-effort: without it the list knows less of the game, and the game is there all the same.
+pub fn save_about(root: &Path, name: &str, about: &About) -> Result<(), String> {
+    kept(root, name)?;
+    write_json(&about_path(root, name), about)
+}
+
+/// A saved game as the lists show it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Saved {
+    pub name: String,
+    pub about: Option<About>,
+    pub scenario: Option<String>,
+    /// The version of ToTEngine that saved it.
+    pub version: String,
+    /// Seconds since 1970.
+    pub when: u64,
+}
+
+impl Saved {
+    /// A saved game goes on only in the version that wrote it.
+    pub fn is_ours(&self) -> bool {
+        self.version == env!("CARGO_PKG_VERSION")
+    }
+}
+
+/// One saved game, from its first lines and what is noted of it.
+pub fn saved(root: &Path, name: &str) -> Option<Saved> {
+    let path = kept(root, name).ok()?;
+    let there = path.symlink_metadata().ok().filter(fs::Metadata::is_file)?;
+    let mut head = Vec::new();
+    let file = fs::File::open(&path).ok()?;
+    file.take(4096).read_to_end(&mut head).ok()?;
+    let head = String::from_utf8_lossy(&head);
+    let version = head.lines().nth(1).and_then(|l| l.strip_prefix("engine "));
+    let since = there.modified().ok()?.duration_since(std::time::UNIX_EPOCH);
+    let about = read_json(&about_path(root, name), MOST_ABOUT);
+    Some(Saved {
+        name: name.into(),
+        about: about.filter(|a: &About| a.bytes == there.len()),
+        scenario: engine::human::HumanSession::checkpoint_scenario(&head).map(|o| o.path),
+        version: version.unwrap_or_default().chars().take(24).collect(),
+        when: since.map_or(0, |d| d.as_secs()),
+    })
+}
+
+/// All of them, the newest first.
+pub fn all_saved(root: &Path) -> Vec<Saved> {
+    let mut all: Vec<Saved> = list(root).iter().filter_map(|n| saved(root, n)).collect();
+    all.sort_by(|a, b| b.when.cmp(&a.when).then_with(|| a.name.cmp(&b.name)));
+    all
+}
+
+/// What was played last, for the start screen: one file beside the saves folder, as [`SetupMemory`].
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct LastGame {
+    pub format: String,
+    /// The saved game with which it goes on; none before the first.
+    pub save: Option<String>,
+    pub about: About,
+    /// The scenarios by when they were played, the last one first.
+    pub played: Vec<String>,
+}
+
+pub const LAST_GAME_FORMAT: &str = "totengine-last-game 1";
+/// So many scenarios are remembered.
+const MOST_PLAYED: usize = 60;
+
+fn last_game_path(root: &Path) -> Option<PathBuf> {
+    root.parent().map(|p| p.join("last-game.json"))
+}
+
+pub fn last_game(root: &Path) -> Option<LastGame> {
+    let last: LastGame = read_json(&last_game_path(root)?, 64 * 1024)?;
+    (last.format == LAST_GAME_FORMAT && last.played.len() <= MOST_PLAYED).then_some(last)
+}
+
+/// The game `about` was played, or saved as `save`.
+pub fn remember_game(root: &Path, about: About, save: Option<String>) -> Result<LastGame, String> {
+    let mut played = last_game(root).map(|l| l.played).unwrap_or_default();
+    if let Some(path) = &about.scenario {
+        played.retain(|p| p != path);
+        played.insert(0, path.clone());
+        played.truncate(MOST_PLAYED);
+    }
+    let last = LastGame {
+        format: LAST_GAME_FORMAT.into(),
+        save,
+        about,
+        played,
+    };
+    write_json(&last_game_path(root).ok_or("no place for it")?, &last)?;
+    Ok(last)
+}
+
 pub fn load(root: &Path, name: &str) -> Result<String, String> {
     let p = kept(root, name)?;
     if fs::symlink_metadata(&p)
@@ -145,7 +283,7 @@ pub fn save(root: &Path, name: &str, text: &str) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     temp.persist_noclobber(&target)
         .map(|_| ())
-        .map_err(|e| format!("Could not create checkpoint; choose a new name: {e}"))
+        .map_err(|e| format!("The game could not be saved; choose another name: {e}"))
 }
 
 /// Publish the private input before its checkpoint. The checkpoint text is
@@ -153,7 +291,7 @@ pub fn save(root: &Path, name: &str, text: &str) -> Result<(), String> {
 pub fn save_scenario(root: &Path, name: &str, text: &str, snapshot: &[u8]) -> Result<(), String> {
     let target = slot(root, name)?;
     if target.symlink_metadata().is_ok() {
-        return Err("Checkpoint already exists; choose a new name".into());
+        return Err("There is a saved game of this name already; choose another name".into());
     }
     if text.len() > MAX_SAVE_BYTES || snapshot.len() > MAX_SAVE_BYTES {
         return Err("Checkpoint or scenario snapshot exceeds 16 MiB".into());
@@ -257,9 +395,20 @@ pub struct SetupMemory {
     pub difficulty: u8,
     /// Map-size index: 0 standard, 1 medium, 2 small.
     pub size: usize,
+    /// The opponents chosen last for a scenario, by their policy's name; absent until somebody chooses.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scenario_opponents: Option<String>,
     /// The last choices of the new-game boxes (#567); absent in older files.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub new_game: Option<NewGameMemory>,
+}
+
+/// The opponents that a person can choose, by the policy's name.
+pub fn opponents(id: &str) -> Option<engine::campaign::AiPolicy> {
+    use engine::campaign::AiPolicy;
+    [AiPolicy::BuiltIn1, AiPolicy::OriginalUnits1]
+        .into_iter()
+        .find(|p| p.id() == id)
 }
 
 /// Rows of the new-game boxes, as chosen last (size 0 small to 2 large; the world settings 0, 1,

@@ -15,6 +15,10 @@ use super::{Draw, Part};
 // Backgrounds and surfaces
 /// App background: the map surround and the setup screen.
 pub const BG: &str = "#20251f";
+/// Behind the start screen and what its pictures fade into.
+pub const NIGHT: &str = "#121510";
+/// A scenario's card and the quiet buttons beside it.
+pub const CARD: &str = "#262b23";
 /// Editable field background (text inputs).
 pub const FIELD: &str = "#121811";
 /// Modal and panel fill.
@@ -123,6 +127,10 @@ const LETTERS: [u16; 95] = [
     722, 611, 333, 278, 333, 469, 500, 333, 444, 500, 444, 500, 444, 333, 500, 500, 278, 278, 500,
     278, 778, 500, 500, 500, 500, 333, 389, 278, 500, 500, 722, 500, 500, 444, 480, 200, 480, 541,
 ];
+
+/// How much wider than [`letters_width`] a line can come out in another face: DejaVu Serif, drawn as small as `face_scale`
+/// has it, was measured at 1.04 to 1.11.
+pub const WIDEST: f64 = 1.12;
 
 /// How wide words are in the clients' serif face. Another face is drawn at about the same width
 /// (`face_scale` of the clients).

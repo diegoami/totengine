@@ -78,16 +78,37 @@ Two programs are shipped:
 - **totdesktop** — a standalone game window; no browser or server is
   involved.
 
-On the setup screen, enter your ToT installation directory (or set the
-`CIVTOT_HOME` environment variable), then choose the seed, map size,
-number of civilizations, your civilization and the difficulty, and
-press **Start**.
+### The start screen
+
+- **Above stands the game you played last**, with the picture of its scenario, your
+  side, the date and the objectives you hold. **Continue** (Enter) goes on where it
+  was saved last, by you or by itself at the beginning of a turn; **Begin anew**
+  opens the scenario's page again. Before your first game a scenario stands there
+  with **Play**.
+- **Below stand your scenarios as cards**, those you played last first, then by
+  name. Type a part of a name or of a side, as `rome` or `huns`, to see only those
+  that have it; Esc shows all again. The arrows go from card to card, Page Up and
+  Page Down or the mouse wheel turn the pages, Enter opens a scenario's page. A
+  scenario without a picture has its first letters. Where a scenario has several
+  files to begin from, as The Fall of Rome, it has one card, and **Start 1 of 8:
+  change** on its page shows them all.
+- **New Game** (Ctrl+N) asks the original's questions, **Load** (Ctrl+L) shows your
+  saved games, **Watch** lets the computer play every side, and **Options** (Ctrl+O)
+  has everything else: the folder of your installation, the settings of a quick game
+  and its seed, who plays whom, single files, Enhancements, sound and music.
+- **Without an installation** the screen asks for the folder of Test of Time. Type
+  it and press Enter. The `CIVTOT_HOME` environment variable names it as well. The
+  open demo needs none.
+- What was played last is kept in `last-game.json` next to your saves folder; delete
+  it to forget it.
+
+### A new game
 
 - **New game…** asks the original's questions one box after another: world size,
   difficulty, number of civilizations, barbarian activity, and your gender,
   tribe, leader name and city style. **Back** returns to the box before. The
   tribe decides your colour and place in the turn order.
-- **Customize World…** asks the same and also land mass, land form, climate,
+- **Customize World…**, in the first box and under Options, asks the same and also land mass, land form, climate,
   temperature and age. The world generator is ToTEngine's own, so what these
   settings do is our design, not the original's.
 - The boxes start on the original's own defaults, with barbarians ("Restless
@@ -124,7 +145,7 @@ press **Start**.
 - **New game…** keeps the world settings you last chose in **Customize World…**.
 - Not offered: the Extended, Fantasy and Science Fiction games, custom rules,
   custom tribes and ready-made maps.
-- **Quick Start — random map** starts immediately with the current setup
+- **Quick Start — random map** (Options) starts immediately with the settings there
   and a fresh random seed.
 - The **seed** field is what makes a world reproducible: the same seed
   with the same setup generates the same map. The seed is deliberately
@@ -132,23 +153,23 @@ press **Start**.
 - Setup remembers your last successful settings (in a `setup.json` next
   to your saves) and prefills them next time. Delete that file to reset.
 - **Opponents** says who plays the other civilizations: the built-in players, or
-  the original's AI (experimental), described next. It stands on the setup screen
+  the original's AI, described next. It stands under Options
   and in the box that asks for the number of civilizations.
-- **Enhancements…** on setup opens the optional settings described
+- **Enhancements…** under Options opens the optional settings described
   below; everything there is off by default.
 
 Both clients scale the 1024×768 picture to any window size. Full screen
 is **Alt+Enter** or **View > Full screen**.
 
-![ToTEngine today — the setup screen: installation directory, seed, civilizations, human seat, difficulty and map size, with Quick Start, checkpoint loading and the experimental scenario entry](manual/screenshots/setup.png)
+### Playing against the original's AI
 
-### Playing against the original's AI (experimental)
-
-**Opponents: the original's AI (experimental)** lets the computer civilizations play by
+**Opponents: the original's AI** lets the computer civilizations play by
 the original's own rules: where they settle, what they build and study, how their
-units move, and with whom they make war and peace. Every new game starts with the
-built-in opponents; you choose the other ones for one game at a time. Some scenarios
-offer them too ([below](#experimental-scenario-play)).
+units move, and with whom they make war and peace. It negotiates and sends emissaries,
+and like the original it may see the whole map. ToTEngine's own, the built-in opponents,
+send nobody. **A scenario begins against the original's AI**
+([below](#experimental-scenario-play)). A new world starts with the built-in opponents;
+there you choose the other ones for one game at a time.
 
 - **You can send an emissary yourself**: press F3 and choose **Send Emissary** beside a
   civilization you have met. Ask for peace, an alliance, tribute or that its troops
@@ -860,22 +881,26 @@ is the film (**H**).
 
 ## Saving and loading
 
-- **Ctrl+S / Ctrl+L** save and load engine checkpoints, in the city
-  window too. Names are 1–64 letters, digits, underscores or hyphens;
-  saving never overwrites an existing slot.
-- Checkpoints are stored in `%LOCALAPPDATA%\totengine\saves` on Windows
+- **Ctrl+S** saves, in the city window too. A name is proposed from your side and the
+  date, as `West-Romans-May-430`: Enter takes it, and typing replaces it. Names are 1
+  to 64 letters, digits, underscores or hyphens. Below stand the games you have saved;
+  none is ever overwritten.
+- **Ctrl+L** loads. The list has the newest first, each with its scenario, your side,
+  the date in the game and when you saved it. A game that another version of ToTEngine
+  saved is shown as such and cannot be chosen: a game goes on only in the version that
+  saved it. The installation's resources are checked as well.
+- Each turn is also saved by itself (**Autosave each turn** in the Game Options), this
+  one in `NAME.auto` and the one before in `NAME.auto2`.
+- After the end of a game **Esc** goes back to the start screen, from the last page and
+  from the map.
+- The games are stored in `%LOCALAPPDATA%\totengine\saves` on Windows
   and `~/.local/share/totengine/saves` on Linux (override with
-  `TOTENGINE_SAVES`). Both clients can share one folder.
-- The `.cth` format is ToTEngine's own replay checkpoint, not an
-  original SAV. It is version-bound: a checkpoint loads with the engine
-  version that saved it, and it verifies your installation's resources
-  on load. There is no autosave — save before closing.
-
-![ToTEngine today — the save dialog with its name field and accept/cancel entries](manual/screenshots/save-dialog.png)
+  `TOTENGINE_SAVES`). Both clients can share one folder. The `.cth` format is
+  ToTEngine's own, not an original SAV.
 
 ## Optional enhancements
 
-**Game > Settings** (or **Enhancements…** on setup) holds optional
+**Game > Settings** (or **Enhancements…** under Options) holds optional
 conveniences that differ from the original. All but the last are off by default and
 shared by both clients (`enhancements.json` beside the saves; delete the
 file to reset). Currently offered: a new-messages overlay on the map,
@@ -886,9 +911,10 @@ checkpoints or recordings.
 
 ## Experimental scenario play
 
-**Open scenario (experimental)** on setup — or **Game > Open scenario…**
-during a game — lists the `.scn` and `.sav` files in your installation
-and opens a box before anything starts. First stands what the scenario is called and what its author tells
+A card on the start screen opens a scenario's page before anything starts. **Open
+scenario (experimental)** under Options lists the single `.scn` and `.sav` files of
+your installation instead, and **Game > Open scenario…** during a game the scenarios
+by their names. First stands what the scenario is called and what its author tells
 about it, as in the original: the words come from the text file beside the scenario. **… more** shows the rest of a
 long text. The author's title picture stands beside them, if there is one; **Larger** shows it large. What you must know before you begin stands in orange below it. Choose your side at **You play**, then
 **Begin** (Enter). **Difficulty** and **Barbarians** stand beside your side
@@ -908,11 +934,12 @@ Texts, web pages, `.rtf` and old Word's `.doc` are shown; of a PDF or `.docx` yo
 you to copy, install or run is not needed in ToTEngine. At **You play** the box chooses a side that the author means a
 person to play and says which those are; you may take any other.
 
-**Opponents: built-in** among the options changes to **the original's AI** (on several maps still experimental) on a
-click, for scenarios it can play: of the installed ones the Fall of Rome, Hannibal, Roman Civil Wars, AE 1200 BC,
+**Opponents: the original's AI** plays the others when you begin a scenario. A click on it among the options changes
+to **built-in**, ToTEngine's own; the next scenario then begins with your last choice, and **Begin anew** on the start
+screen takes the opponents of the game it repeats. The button of the options names them. Of the installed scenarios the original's AI can play the Fall of Rome, Hannibal, Roman Civil Wars, AE 1200 BC,
 Constantine, Warring States and Midgard on all its maps. The computer civilizations then begin with the plans that are stored in the
 scenario's file. They keep off terrain its rules close to units, and do not speak to those its events forbid them to.
-Other scenarios say at **What is different here** why it is not offered: Midgard on its first map alone, for example. A save the original made of such a scenario (`.sav`) can go on against it too, from the seat of the player who made it.
+Where it cannot play, as in Midgard on its first map alone, ToTEngine's own takes its place and the page says why. Nobody has compared its play on several maps with the original. A round of the others takes about 0.3 seconds in the Fall of Rome and three in Warring States, the largest here, on the machine where this was measured; it is no slower than against ToTEngine's own. A save the original made of such a scenario (`.sav`) can go on against it too, from the seat of the player who made it.
 
 ![ToTEngine today — the experimental scenario listing over setup: the installation's .scn and .sav files, paged, with the gaps-disclosed-before-starting note](manual/screenshots/scenario-preflight.png)
 
@@ -1102,9 +1129,9 @@ New to this? [The short way](watching.md) is one page: the commands, and the few
 In the preflight box, **Watch: … plays every civ** starts the scenario with a
 computer player in every seat, yours too. Nobody is asked anything, and the
 game goes on by itself to the scenario's end and beyond. The button names who
-plays: the original's AI (experimental) where it can play the scenario, else
+plays: the original's AI where it can play the scenario, else
 ToTEngine's own. **Opponents** in the same box chooses, for watching and for
-playing alike. The setup screen has a Watch button for a new world, played by
+playing alike. **Watch** on the start screen has a button for a new world, played by
 the opponents chosen there.
 
 **Who plays whom…** in the box gives each civilization a bot of its own: ● the
@@ -1133,7 +1160,7 @@ fight, for his death loses the war. It sees what Carthage sees and pays what eve
 tuned on it won the war as the author tells it 60 times, the original's AI in its place never. On the command line it is
 `--bots=original-units-1,6=character-1`.
 
-The setup screen has the same page for a new world, **Who plays whom when
+**Watch** on the start screen has the same page for a new world, **Who plays whom when
 watched…**, where the civilizations are still numbers.
 
 #### Watching from the command line
@@ -1263,7 +1290,7 @@ machine:
 | Fastest | half a second; only the list of events tells | about a minute |
 
 A watched game cannot be saved. The seed on the screen plays the same game
-again: type it under **Generated seed** on the setup screen before you open
+again: type it under **Generated seed** in Options before you open
 the scenario, with the same bot and the same version of the client.
 
 This is an experimental route. Faithful scenario import remains future
@@ -1289,11 +1316,11 @@ still be saved; it is never silently answered.
 
 ## Troubleshooting
 
-- **Setup rejects my installation** — check that the directory contains
+- **The start screen does not take my installation** — check that the directory contains
   the Original profile and its art; the error names what is missing.
 - **The browser tab was closed** — start totplay again; it reconnects to
   the running session. Use **Game > Close client** to actually stop it.
-- **A checkpoint will not load** — checkpoints are version-bound; load
+- **A saved game will not load** — it goes on only in the version that saved it; load
   it with the engine version that saved it. Invalid loads leave your
   current game untouched.
 - **Fonts look wrong on the desktop** — set `TOTENGINE_FONT` to a font

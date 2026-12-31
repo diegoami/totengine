@@ -20,10 +20,9 @@ const {chromium}=require('playwright');
   await idle();
  }
  async function save(name){await key('Control+s');await fill(name);await key('Enter')}
- // On the setup screen the focused directory field keeps Ctrl+L.
- async function load(name){await click('Load engine checkpoint');await fill(name);await key('Enter')}
+ async function load(name){await click('Load');await fill(name);await key('Enter')}
  if(mode==='save'){
-  await click('Open scenario (experimental)');
+  await click('Options');await click('Open scenario (experimental)');
   for(let n=0;n<40&&!has(await state(),source);n++)await key('PageDown');
   await click(source);
   await key('Enter');

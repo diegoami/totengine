@@ -14,6 +14,8 @@ and cheats, and some are done in our own words. "None found" means that a search
 
 | Original | What it shows | Ours | State |
 |---|---|---|---|
+| Main menu (`MAINMENU`, `MAINMENU2` in `Game.txt`) | a list of ways to begin or go on, one line each | the start screen: the last game with its scenario's picture, the scenarios as cards, New Game, Load, Watch, Options. A design of ours, and not the original's; no Hall of Fame, no network | like it |
+| Saving and loading | not looked at for this table | a name from the side and the date, and the saved games with scenario, side, date and age | there |
 | **City** | resources with waste and corruption (71–78, 97–101), citizens, the squares, units supported and present, improvements, food | the same panels, with the rows of icons of the original's own rows (`0x4df300..0x4e0d20`, *static*) and a face for each citizen; what each figure is made of when the pointer rests on it is ours | there |
 | City: *Happy* (461) | the happiness of the citizens step by step, with what causes it | a panel with the steps | there |
 | City: *Map* (460) | where the city's supported units stand | none | missing |

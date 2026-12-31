@@ -222,7 +222,7 @@ fn a_save_in_the_middle_comes_back_to_the_question() {
     key(&mut c, "Enter");
     assert_eq!(asked(&c).entries, entries, "still there after the save");
     let mut again = f.client();
-    button(&mut again, "Load engine checkpoint");
+    button(&mut again, "Load");
     button(&mut again, "asked");
     if again.loaded.is_none() {
         key(&mut again, "Enter");

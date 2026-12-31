@@ -1,0 +1,7 @@
+[
+ ["a name that is taken is proposed", "!taken.iter().any(|t| t.eq_ignore_ascii_case(n))", "!n.is_empty()"],
+ ["a watched game is remembered", "        if self.watching() {\n            return;\n        }", ""],
+ ["games of another version are offered", "self.loadable().filter(|(_, s)| s.is_ours());", "self.loadable();"],
+ ["the first of the list whatever its version", "self.save_list.iter().find(|s| s.is_ours())", "self.save_list.first()"],
+ ["another version is not named", "if !s.version.is_empty() && !original {", "if false && !original {"]
+]

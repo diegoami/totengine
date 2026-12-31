@@ -246,19 +246,21 @@ try {
     }
     [void](Wait-Scene {param($s) $s.phase -eq 'Setup'})
     if(-not $MovementOnly -and -not $SelectionOnly) {
+    # What the first form asked for has its place behind Options.
+    Click-Button 'Options'
     Click-Button 'Generated seed'
     $seedLength=(Read-Scene).entry.value.Length
     for($n=0;$n -lt $seedLength;$n++){Send-Key 8}
     Send-Text '7'
     Focus-Button $startLabel
     [void](Wait-Scene {param($s) Has-Text $s 'Choose research'})
-    Focus-Button 'Save pending choice'
+    Focus-Button 'Save game'
     Save-Dialog 'research'
     [void](Wait-Scene {param($s) Has-Text $s 'Choose research'})
     Research
     Send-Text 'b'
     [void](Wait-Scene {param($s) Has-Text $s 'Name your city'})
-    Focus-Button 'Save pending choice'
+    Focus-Button 'Save game'
     Save-Dialog 'founding'
     [void](Wait-Scene {param($s) Has-Text $s 'Name your city'})
     Send-Text 'athenx';Send-Key 8;Send-Text 'a'
@@ -283,9 +285,9 @@ try {
     }
     Research
     Send-Chord 83;Save-Dialog 'tenrounds'
-    [void](Wait-Scene {param($s) $s.status -eq 'Engine checkpoint saved: tenrounds'})
+    [void](Wait-Scene {param($s) $s.status -eq 'Game saved: tenrounds'})
     function Load-Slot([string]$Name) { Send-Chord 76; Save-Dialog $Name }
-    Load-Slot 'research';Research;Send-Text 'b';Focus-Button 'Save pending choice';Save-Dialog 'researchnext'
+    Load-Slot 'research';Research;Send-Text 'b';Focus-Button 'Save game';Save-Dialog 'researchnext'
     Send-Key 27;Load-Slot 'founding';Send-Text 'athena';Send-Key 13
     Open-City
     Focus-Button 'Choose production'
@@ -333,13 +335,13 @@ try {
     if($MovementOnly) {
         [void](New-Item -ItemType Directory -Path $env:TOTENGINE_SAVES -Force)
         Copy-Item (Join-Path $env:TOTENGINE_MOVEMENT_FIXTURES 'before.cth') (Join-Path $env:TOTENGINE_SAVES 'movement.cth')
-        Focus-Button 'Load engine checkpoint';Save-Dialog 'movement'
+        Click-Button 'Load';Save-Dialog 'movement'
         function Load-Slot([string]$Name) { Send-Chord 76; Save-Dialog $Name }
     }
     if($SelectionOnly) {
         [void](New-Item -ItemType Directory -Path $env:TOTENGINE_SAVES -Force)
         Copy-Item (Join-Path $env:TOTENGINE_SELECTION_FIXTURES 'before.cth') (Join-Path $env:TOTENGINE_SAVES 'selectionbefore.cth')
-        Focus-Button 'Load engine checkpoint';Save-Dialog 'selectionbefore'
+        Click-Button 'Load';Save-Dialog 'selectionbefore'
         function Load-Slot([string]$Name) {Send-Chord 76;Save-Dialog $Name}
     }
     if($env:TOTENGINE_SELECTION_FIXTURES) { . (Join-Path $PSScriptRoot 'check_client_selection.ps1') }

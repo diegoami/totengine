@@ -127,6 +127,12 @@ fn the_last_orders_bring_no_more_work() {
         let mut s = begin(&file(2), None, 1, asks);
         worked();
         assert_eq!(s.cities_work_again(), asks == 0);
+        // A city that has nothing left to eat: nobody warns of what will not come.
+        let c = &mut s.game_mut().world.cities[0];
+        (c.city_id, c.x, c.y) = (77, 2, 2);
+        (c.size, c.food_box, c.worked) = (9, 0, 0);
+        assert_eq!(s.city_warnings().is_empty(), asks != 0);
+        worked();
         send(&mut s, Command::EndTurn);
         let mut seen = Vec::new();
         while s.deadline().is_none() {

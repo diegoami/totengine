@@ -66,7 +66,7 @@ impl Game {
     pub(crate) fn work_the_first_turn(&mut self, civ: u8) -> bool {
         let asked = self.world.corrections & CITIES_FIRST != 0 && !self.resumed;
         let waits = self.may_run_opening_events() || !self.world.turn_has_begun(civ);
-        if !asked || waits || self.world.scripts.round.running.is_some() {
+        if !asked || waits {
             return false;
         }
         self.begin_scripted_turn(civ);

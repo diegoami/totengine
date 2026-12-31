@@ -3498,7 +3498,7 @@ impl HumanSession {
 
     /// What the next turn will bring the person's cities, if nothing changes ([`crate::warnings`]).
     pub fn city_warnings(&self) -> Vec<(usize, crate::warnings::Warning)> {
-        if self.phase() != Phase::Human || self.watch.is_some() {
+        if self.phase() != Phase::Human || self.watch.is_some() || !self.cities_work_again() {
             return Vec::new();
         }
         self.game.world.city_warnings(&self.game.rules, self.human)

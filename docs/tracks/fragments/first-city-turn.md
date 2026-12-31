@@ -45,7 +45,7 @@ Measured with a trial copy of the same order. The characters are not tuned again
 
 ## On the last turn
 
-What a city finishes or buys in the last turn before a deadline is not built any more. The city window, the list of things to build, the box that asks before buying and the answer to a purchase say so (`HumanSession::cities_work_again`). The time an advance still takes is told as before.
+What a city finishes or buys in the last turn before a deadline is not built any more. The city window, the list of things to build, the box that asks before buying and the answer to a purchase say so (`HumanSession::cities_work_again`). The warnings in time say nothing then, and the top bar says "last turn" where it said "1 turn left". The time an advance still takes is told as before.
 
 ## Tests
 
@@ -61,5 +61,6 @@ What a city finishes or buys in the last turn before a deadline is not built any
 
 **docs/evidence/mutations/README.md**
 
-> | `first-city-turn.json` | `crates/engine/src/scripts/round.rs` | `scripts::round` | 7 |
+> | `first-city-turn.json` | `crates/engine/src/scripts/round.rs` | `scripts::round` | 6 |
 > | `first-city-turn-round.json` | `crates/engine/src/player.rs` | `scripts::round` | 3 |
+> | `first-city-turn-warnings.json` | `crates/engine/src/human.rs` | `scripts::round` | 1 |

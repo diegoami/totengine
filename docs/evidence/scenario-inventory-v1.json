@@ -1,9 +1,5 @@
 {
-<<<<<<< HEAD
-  "baseline_sha256": "2b8d59fe63a6f83d2ffb493e4561428c3e6d03850c0a474a4aa5a1d20f3370f9",
-=======
-  "baseline_sha256": "72788fcfc40aeebc94228298deea39c2402c45d7aaa634245dcc26de3a7b3574",
->>>>>>> 88508dff
+  "baseline_sha256": "149f0534149156b0e159f07d5e894aa5bfa2dd2725627321da61749db12da4cc",
   "engine_audit": {
     "changed_or_missing": [],
     "matches_current_source": true,
@@ -1665,11 +1661,7 @@
     }
   ],
   "full_report_bytes": 186418,
-<<<<<<< HEAD
-  "full_report_sha256": "f5dc432a7ba5bb69dce3924b301eca9c3ff6ab542c932f5cf4a2fc2f73348708",
-=======
-  "full_report_sha256": "562c4e17698ff05f1cc577a02f2c661927a6d80f29d9de4cbd487f82abb63845",
->>>>>>> 88508dff
+  "full_report_sha256": "972be47b1590e5eb4ef3916cac9952128dbec204d1e4bb1316e9c85f14b296b4",
   "manifest_sha256": "c0255663e537b65e2aad7ab67369242744333dd21fdbd14e7989fee5aa72a0b4",
   "producer": {
     "format_probe_sha256": "9e8a89f3f7b53b7c8248d5a560d01314bf08786537ab2bae045335fd56d495d5",

@@ -553,6 +553,8 @@ when a later fix added breakages.
 | `together-keeper.json` | `crates/totui/src/client/together/keeper.rs` | `together` (`-p totui --lib`) | 3 |
 | `together-record.json` | `crates/totui/src/seat/record.rs` | `record` (`-p totui --lib`) | 8 |
 | `together-words.json` | `crates/totui/src/seat/words.rs` | `seat::words` (`-p totui --lib`) | 12 |
+| `together-draft.json` | `crates/totui/src/client/together/draft.rs` | `together` (`-p totui --lib`) | 8 |
+| `together-plan.json` | `crates/totui/src/client/together/plan.rs` | `together` (`-p totui --lib`) | 8 |
 | `together-given.json` | `crates/engine/src/human/given.rs` | `human::given` | 6 |
 | `audience-window.json` | `crates/totui/src/client/audience.rs` | `audience` (`-p totui --lib`) | 8 |
 | `audience-proposals.json` | `crates/engine/src/native_ai/parley/audience.rs` | `native_audience` | 25 |

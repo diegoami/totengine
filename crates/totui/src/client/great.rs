@@ -20,6 +20,9 @@ enum Kind {
     Wonder,
 }
 
+/// The words of the first dispatch that a test picks out.
+type FirstWords<'a> = dyn Fn(&dyn Fn(&Dispatch) -> bool) -> Option<String> + 'a;
+
 impl Kind {
     fn title(self) -> &'static str {
         match self {
@@ -260,7 +263,7 @@ impl Client {
         &self,
         v: &HumanView,
         before: &Known,
-        words: &dyn Fn(&dyn Fn(&Dispatch) -> bool) -> Option<String>,
+        words: &FirstWords,
     ) -> Vec<(String, Option<(u16, u16)>)> {
         let Some(l) = &self.loaded else {
             return Vec::new();

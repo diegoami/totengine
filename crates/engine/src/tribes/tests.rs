@@ -50,6 +50,7 @@ pub(crate) fn player(leader: u8) -> Options {
             style: Some(3),
             name: Some(Name::new("Ann of 100% Fame").unwrap()),
         }),
+        ..Options::default()
     }
 }
 
@@ -74,6 +75,7 @@ fn choices_give_a_canonical_version_two_descriptor() {
         barbarians: 0,
         shape: Default::default(),
         tribes: Tribes::Rivals,
+        ..Options::default()
     });
     assert_eq!(rivals.descriptor(), "2 2 80 50 47 7 7 3 2 tribes=1");
     assert_eq!(
@@ -124,6 +126,7 @@ fn every_rival_gets_a_tribe_of_its_slot() {
             barbarians: 1,
             shape: Default::default(),
             tribes: Tribes::Rivals,
+            ..Options::default()
         });
         c.gameplay_seed = seed;
         c.civilizations = 7;
@@ -154,6 +157,7 @@ fn rivals_vary_with_the_seed_and_sometimes_change_gender() {
             barbarians: 0,
             shape: Default::default(),
             tribes: Tribes::Rivals,
+            ..Options::default()
         });
         c.gameplay_seed = seed;
         let g = Game::generated(c, rules.clone()).unwrap();
@@ -207,6 +211,7 @@ fn the_defaults_of_a_chosen_tribe_are_the_leaders() {
             style: None,
             name: None,
         }),
+        ..Options::default()
     });
     let g = Game::generated(c, rules()).unwrap();
     let me = g.world.civs.iter().find(|e| e.id == 7).unwrap();
@@ -248,6 +253,7 @@ fn a_tribe_campaign_replays_and_differs_from_the_plain_one() {
         barbarians: 3,
         shape: Default::default(),
         tribes: Tribes::Rivals,
+        ..Options::default()
     });
     let mut a = Campaign::with_policy(c, rules.clone(), AiPolicy::BuiltIn1).unwrap();
     a.advance(5).unwrap();
@@ -352,6 +358,7 @@ fn barbarian_activity_reaches_the_world() {
                 barbarians: level,
                 shape: Default::default(),
                 tribes: Tribes::None,
+                ..Options::default()
             }),
             rules.clone(),
         )
@@ -524,6 +531,7 @@ fn world_shape_words_round_trip_and_the_neutral_setting_adds_none() {
             climate: 1,
             temperature: -1,
             age: 1,
+            ..Shape::default()
         },
         ..Options::default()
     });
@@ -784,4 +792,49 @@ fn a_new_tribe_names_from_the_first() {
     let mut left = [7; 21];
     left[leader] = 0;
     assert_eq!(g.world.name_counters, left);
+}
+
+/// The custom features are words of the setup line and bits of the options, each alone; a save has them again.
+#[test]
+fn the_custom_features_are_bits_of_the_options() {
+    let with = |change: fn(&mut Options)| {
+        let mut options = Options::default();
+        change(&mut options);
+        config(options)
+    };
+    for (c, word, flags) in [
+        (with(|_| {}), "", 0x10),
+        (with(|o| o.simple_combat = true), " combat=simple", 0),
+        (with(|o| o.shape.flat = true), " world=flat", 0x8010),
+        (with(|o| o.no_restart = true), " restart=0", 0x110),
+        (with(|o| o.bloodlust = true), " race=0", 0x90),
+    ] {
+        let line = c.descriptor();
+        assert!(line.ends_with(&format!(" 3 2{word}")), "{line}");
+        assert_eq!(NewGameConfig::from_descriptor(&line).unwrap(), c);
+        let mut s = HumanSession::generated_with_policy(c, rules(), 1, AiPolicy::BuiltIn1).unwrap();
+        assert_eq!(s.game_mut().world.game_flags, flags);
+        s.ask_corrections().unwrap();
+        // The gunpowder of the later landings goes with every one of them.
+        assert_eq!(s.game_mut().world.game_flags, flags | 1);
+        let flat = s.corrections_in_force() & crate::movement::FLAT_EDGES != 0;
+        assert_eq!(flat, flags & 0x8000 != 0);
+        let text = s.checkpoint("x");
+        let mut again = HumanSession::restore_with(rules(), "x", &text, None).unwrap();
+        assert_eq!(again.game_mut().world.game_flags, flags | 1);
+        assert_eq!(again.checkpoint("x"), text);
+    }
+    let all = with(|o| {
+        (o.simple_combat, o.shape.flat) = (true, true);
+        (o.no_restart, o.bloodlust) = (true, true);
+    });
+    let line = all.descriptor();
+    assert!(
+        line.ends_with(" race=0 combat=simple world=flat restart=0"),
+        "{line}"
+    );
+    assert_eq!(NewGameConfig::from_descriptor(&line).unwrap(), all);
+    for wrong in ["combat=hard", "world=round", "restart=1"] {
+        assert!(NewGameConfig::from_descriptor(&format!("2 2 80 50 47 7 7 3 2 {wrong}")).is_err());
+    }
 }

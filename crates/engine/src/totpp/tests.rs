@@ -25,7 +25,7 @@ fn native_battles_under_the_rows() {
             let rows: Vec<String> = (FOLLOWED[3..].iter().zip(values))
                 .map(|((name, _), v)| format!("{name}, {v}"))
                 .collect();
-            crate::combat::tests::replay_modifiers(case, Some(&rows.join("\n")), 0).unwrap();
+            crate::combat::tests::replay_modifiers(case, Some(&rows.join("\n")), 0, "10").unwrap();
             *parts.entry(part.to_string()).or_default() += 1;
             continue;
         }

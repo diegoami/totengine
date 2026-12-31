@@ -4105,6 +4105,47 @@ fn a_generated_game_begins_as_the_originals_do() {
     assert_eq!(s.corrections_in_force() & AS_ORIGINAL, 0);
 }
 
+/// A person at the west edge of a flat world knows nothing of the east (`crate::movement::FLAT_EDGES`): not from the first
+/// look, which comes before the correction, not after a turn, and not after a save. Without it the edges meet.
+#[test]
+fn a_person_sees_no_further_than_the_edge_of_a_flat_world() {
+    let policy = crate::campaign::AiPolicy::AiV1;
+    let start = |seed: u32| {
+        let mut config = config();
+        (config.world.width, config.world.height) = (40, 50);
+        (config.world.seed, config.gameplay_seed) = (seed, seed);
+        config.options.shape.flat = true;
+        HumanSession::generated_with_policy(config, rules(), 1, policy).unwrap()
+    };
+    let over = |s: &HumanSession| s.game.over_the_edge[1].clone();
+    let seed = (1..200).find(|&seed| !over(&start(seed)).is_empty());
+    let seed = seed.expect("somebody begins at an edge");
+    let mut s = start(seed);
+    let tiles = over(&s);
+    let known = |s: &HumanSession| {
+        let own = 1 << s.human;
+        let knows = |&&i: &&usize| s.known_tiles[i].is_some();
+        let seen = |&&i: &&usize| s.game.world.map.visible[i] & own != 0;
+        let all = s.known_tiles.iter().flatten().count();
+        let (known, seen) = (tiles.iter().filter(knows), tiles.iter().filter(seen));
+        (known.count(), seen.count(), all)
+    };
+    let (n, _, all) = known(&s);
+    assert_eq!(known(&s), (tiles.len(), tiles.len(), all));
+    s.ask_corrections().unwrap();
+    assert_eq!(known(&s), (0, 0, all - n));
+    choose(&mut s);
+    send(&mut s, Command::EndTurn);
+    assert_eq!(known(&s), (0, 0, all - n));
+    let text = s.checkpoint("x");
+    let loaded = HumanSession::restore_with(rules(), "x", &text, None).unwrap();
+    assert_eq!(loaded.checkpoint("x"), text);
+    assert_eq!(known(&loaded), (0, 0, all - n));
+    let mut s = start(seed);
+    s.ask_corrections_but(crate::movement::FLAT_EDGES).unwrap();
+    assert_eq!(known(&s), (n, n, all));
+}
+
 /// The scenario Mafia has a 0 for the road steps to a move, which the original reads as 1. A new game has it so, the units'
 /// moves with it, after a save too; one that began before goes on in threes.
 #[test]

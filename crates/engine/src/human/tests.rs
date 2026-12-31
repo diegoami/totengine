@@ -4716,7 +4716,7 @@ fn a_remembered_objective_may_be_gone() {
         ..own
     };
     s.known_cities.insert(gone, (77, seen.clone()));
-    assert!(s.objectives_seen(&[seen.clone()]).is_empty());
+    assert!(s.objectives_seen(std::slice::from_ref(&seen)).is_empty());
     s.seen_worth.insert(gone, (77, 3));
     let counted = s.objectives_seen(&[seen]);
     assert_eq!(counted.len(), 1);

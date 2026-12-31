@@ -229,7 +229,7 @@ scenario: steps, fights, cities, wonders and what a scenario's author has
 chosen. **Shift+S** switches them on and off; **Game > Game Options** has the
 volume as well. A browser lets a page be heard after your first key or click
 on it only. Without an installation, or without a sound device, the game is
-silent. **Test sound**, beside the volume, plays two
+silent. **Test**, beside the volume, plays two
 notes that need no installation, and tries the device again if it failed.
 
 **Music** plays where there are files for it: MP3 files in the folder `Music`
@@ -245,6 +245,13 @@ the music on and off, and Game Options has a volume of its own for it.
 
 The start screen has the original's loop until a game begins; **Shift+S**
 switches all sounds off.
+
+**Game Options** (menu Game) has the original's choices; the line below them tells what the framed one does, and both
+clients keep them for you. Without **Always wait at end of turn** a turn ends by itself after your last unit has moved.
+**Show enemy moves** takes the map to each foreign unit that moves in your sight while the others play, and frames its
+square; **No pause after enemy moves** and **Fast piece slide** make that quicker. **Tutorial help** gives a beginner a
+lesson when it is of use, each once in a game. **Civilopedia for Advances** opens the page of each advance you gain. Not
+there yet: the original's Instant advice.
 
 *The desktop version in WSL* is heard through Windows: WSLg (Windows 11, or a
 current WSL on Windows 10) sets `PULSE_SERVER`, and SDL finds it if the package
@@ -1143,16 +1150,15 @@ work; the preflight always names the gaps before you commit.
 The recreation is in progress, and several original systems are still
 missing or partial:
 
-- Ferrying, airlift and paradrop by the computer players.
+- Ferrying and airlift by ToTEngine's own opponents; the original's AI, which you can choose, carries troops over the sea.
 - Faithful import of original saves and scenarios (the experimental
   entry above is not that), native SAV export.
 - Full diplomacy and negotiations (against the original's AI: what is listed there); the original's messages about a moved
   capital, a civil war or an advance taken with a city.
-- Building teleporters, and fuller original workflows
+- Fuller original workflows
   for research and city screens. With the Open demo terrain improvements
   show as simple marks on the map instead of the original's pictures.
 - Spaceships of the opponents other than the original's AI.
-- Native victory handling; passages between maps that units build.
 
 A required but unsupported phase stops with a clear message and can
 still be saved; it is never silently answered.

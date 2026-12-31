@@ -550,6 +550,9 @@ when a later fix added breakages.
 | `new-game-as-original.json` | `crates/engine/src/newgame.rs` | `original` | 5 |
 | `new-game-as-original-asked.json` | `crates/engine/src/player.rs` | `a_generated_game_begins` | 2 |
 | `review-v0.31.0.json` | `crates/engine/src/recall.rs` | `recall` | 6 |
+| `game-options.json` | `crates/totui/src/client/options.rs` (`-p totui --lib`) | `options` | 5 |
+| `enemy-moves.json` | `crates/totui/src/client/moves.rs` (`-p totui --lib`) | `client` | 5 |
+| `tutorial.json` | `crates/totui/src/client/tutorial.rs` (`-p totui --lib`) | `options` | 4 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

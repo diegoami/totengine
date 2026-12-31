@@ -7,6 +7,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- **Productivity and land in Demographics (F11)**: productivity counts trade before corruption, as in the original, and your land has the tiles that your cities work from the first turn on. In The Fall of Rome the West Romans begin with 52 and 1,004,000, where it said 49 and 933,000.
 - **Reports open while a choice is still to be made**, as that of the next advance. The menus Advisors and World seemed dead then: they said why only in the line at the bottom.
 - The arrows `<` and `>` in the top bar are gone. They scrolled the map a little; in the original they go from map to map, for which there is a key at the overview.
 

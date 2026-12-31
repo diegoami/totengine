@@ -523,7 +523,7 @@ that waits for its order; the city window has them all.
   sleeping there. Landfall is only offered on land with no city and no
   enemy units.
 - Ships fight: steer one into enemy ships at sea, into enemy units on the
-  shore or into an enemy city's defenders, and confirm the attack, whether
+  shore or into an enemy city's defenders, whether
   or not it carries units. A ship cannot take an undefended city. When a
   ship goes down its cargo goes with it. A Trireme that ends its move at
   sea with no land next to it may sink with everything on its tile; the

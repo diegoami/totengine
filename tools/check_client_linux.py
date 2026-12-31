@@ -191,7 +191,7 @@ def run():
                 wait(lambda s:s["phase"]=="Setup")
                 knowledge=os.environ.get("TOTENGINE_KNOWLEDGE_PREFLIGHT")
                 if knowledge:
-                    click_button("Open scenario (experimental)")
+                    click_button("Options");click_button("Open scenario (experimental)")
                     for _ in range(40):
                         if has(scene(),knowledge):break
                         key("Next")
@@ -208,12 +208,17 @@ def run():
                     assert "ToTEngine's own last screen" in text,text
                     key("Escape");key("Escape")
                     wait(lambda s:s["phase"]=="Setup")
+                # What the first form asked for has its place behind Options.
+                if not has(scene(),"Generated seed"):click_button("Options")
                 click_button("Generated seed")
                 for _ in range(len(scene()["entry"]["value"])): key("BackSpace")
                 write("7")
                 button(start_label)
                 wait(lambda s:has(s,"Choose research"));button("Save pending choice");save_dialog("research");research()
-                key("F3");wait(lambda s:has(s,"Foreign Minister") and has(s,"No known contacts."))
+                key("F3")
+                # The title has the date behind it, and who is not known yet is said in the installation's words.
+                def told(s,test):return any(test(d.get("text","")) for d in s["draws"])
+                wait(lambda s:told(s,lambda t:t.startswith("Foreign Minister")) and told(s,lambda t:"contact" in t))
                 key("Escape")
                 key("b");wait(lambda s:has(s,"Name your city"));button("Save pending choice");save_dialog("founding")
                 wait(lambda s:has(s,"Name your city"));write("athenx");key("BackSpace");key("a");key("Return");wait(lambda s:s["status"]=="founded 0")
@@ -230,7 +235,7 @@ def run():
                     key("Ctrl+n")
                     if has(scene(),"End your turn with movable units?"):key("Return")
                     wait(lambda s:s["phase"]=="Human" and turn_of(s)==turn+1)
-                research();key("Ctrl+s");save_dialog("tenrounds");wait(lambda s:s["status"]=="Engine checkpoint saved: tenrounds")
+                research();key("Ctrl+s");save_dialog("tenrounds");wait(lambda s:s["status"]=="Game saved: tenrounds")
                 def load(name):
                     key("Ctrl+l");save_dialog(name)
                 load("research");research();key("b");button("Save pending choice");save_dialog("researchnext")

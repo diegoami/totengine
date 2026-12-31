@@ -6249,7 +6249,8 @@ impl Client {
         // Decision 0009: the original has no bottom status bar. The client's
         // one-line feedback stays, as map text over the stone surround.
         // What helps on the start screen helps in none of its boxes.
-        let hint = self.status == gallery::HINT && self.modal.is_some();
+        let hint = self.status == gallery::HINT
+            && (self.modal.is_some() || self.in_gallery() && !self.catalogue().installed);
         if !self.filming() && !hint {
             draws.push(text(
                 30.,

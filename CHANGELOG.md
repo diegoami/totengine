@@ -21,6 +21,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **A new start screen.** The game you played last stands large above, with the picture of its scenario, your side, the date and the objectives you hold: **Continue** goes on, **Begin anew** starts it again. Below stand your scenarios as cards with their pictures and their own names, those played last first; type to search. New Game, Load, Watch and Options stand at the top right. What the first form asked for is under Options, and the boxes of a new game have pictures behind them. Without an installation the screen asks for its folder. All of it works with the keys alone.
+- **Saving proposes a name** from your side and the date and shows what is saved already. **Loading** names each game's scenario, side, date and when it was saved, the newest first; games of another version are shown and not offered.
+- After the end of a game **Esc** goes back to the start screen.
+- The files a scenario can begin from, as the eight of The Fall of Rome, are chosen on its page.
+- In the desktop client small letters stand closer, as they should: lines were up to a seventh too wide and ran over what stood beside them.
 - **More Game Options**: let a turn end by itself after the last unit, watch the others' moves in your sight on the map (with or without a pause, slow or fast), lessons for beginners, and the Civilopedia's page for each new advance.
 - **More choices for a new game**: Simplified Combat, Flat World and Don't Restart Eliminated Players, and a world of your own size (Custom: 20 to 250 each way, 1,000 to 10,000 squares).
 

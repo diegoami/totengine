@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');
-const fs=require('fs');
+const fs=require('fs'),path=require('path');
 const demo=process.env.TOTENGINE_OPEN_DEMO==='1';
 const startLabel=demo?'Start open demo':'Start game (Original rules)';
 const unitChoice=demo?'Guards':'Warriors';
@@ -51,6 +51,9 @@ fs.mkdirSync(out,{recursive:true});
   const posted=page.waitForRequest(request=>request.url().endsWith('/input')&&request.method()==='POST'&&request.postDataJSON()?.input?.type==='focus'&&request.postDataJSON().input.focused===true);
   await page.evaluate(()=>dispatchEvent(new Event('focus')));await posted;await idle();
  }
+ // What the first form asked for has its place behind Options.
+ async function options(){if(!has(await state(),'Generated seed'))await click('Options')}
+ await options();
  // Hold an actual request, then blur while busy. The focus transition must
  // reach the controller after the request instead of being dropped.
  await idle();
@@ -113,12 +116,16 @@ fs.mkdirSync(out,{recursive:true});
   await key('Escape');await key('Escape');
   if((await state()).phase!==setupPhase)throw Error('cancelled preflight changed setup');
  }
- await idle();await click('Generated seed');await fill('7');await click(startLabel);
+ await options();await click('Generated seed');await fill('7');await click(startLabel);
  // The required-choice dialog opens asynchronously after the start click.
  await page.waitForFunction(()=>frame.draws.some(d=>d.kind==='text'&&d.text==='Save pending choice'),{timeout:30000});
  await click('Save pending choice');await save('research');await research();
  await key('F3');
- if(!has(await state(),'Foreign Minister')||!has(await state(),'No known contacts.'))throw Error('F3 contact panel missing');
+ // Nobody is known yet, in the installation's words where it has them.
+ const gameText=['Original/Game.txt','Game.txt'].map(f=>path.join(process.env.CIVTOT_HOME||'',f)).find(f=>process.env.CIVTOT_HOME&&fs.existsSync(f));
+ const own=gameText&&/@NOFOREIGN\r?\n(?:@.*\r?\n)*([^@]*?)\r?\n\r?\n/.exec(fs.readFileSync(gameText,'latin1'));
+ const nobody=['No known contacts.',own?.[1].split(/\r?\n/).join(' ')],f3=await state();
+ if(!f3.draws.some(d=>d.text?.startsWith('Foreign Minister'))||!nobody.some(words=>words&&has(f3,words)))throw Error('F3 contact panel missing');
  await key('Escape');
  await key('b');await click('Save pending choice');await save('founding');await fill('athenx');await page.keyboard.press('Backspace');await page.keyboard.type('a');await page.waitForFunction(()=>frame.entry?.value==='athena'&&!busy);await key('Enter');
  // Decision 0009 / #439: the city opens from its tile; the map screen has

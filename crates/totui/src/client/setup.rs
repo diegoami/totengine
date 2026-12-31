@@ -680,6 +680,7 @@ impl Client {
                         self.wizard_action(Action::Pick(row))?;
                         self.wizard_action(Action::Accept)
                     }
+                    Some(a @ Action::NewGameBoxes(_)) => self.action(a),
                     Some(
                         a @ (Action::Cancel
                         | Action::WizardRandom
@@ -771,6 +772,8 @@ impl Client {
             };
             add(462., 100., &label, Action::OwnSize);
         }
+        // The original has it beside "Start a New Game"; here it leads to the same first box.
+        let shape = step == Step::Size && !w.steps.contains(&Step::LandMass);
         add(
             572.,
             240.,
@@ -781,6 +784,16 @@ impl Client {
             },
             Action::Cancel,
         );
+        if shape {
+            out.push(Button {
+                x: 212.,
+                y: 290.,
+                w: 300.,
+                h: 32.,
+                label: "Customize World…".into(),
+                action: Action::NewGameBoxes(true),
+            });
+        }
         if step == Step::Competition {
             out.push(Button {
                 x: 212.,

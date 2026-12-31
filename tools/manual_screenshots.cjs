@@ -65,6 +65,8 @@ async function waitForServer(){
   async function save(n){await fill(n);await key('Enter')}
   async function shot(name){await idle();await page.screenshot({path:path.join(out,name+'.png')});console.log('captured',name)}
   function has(f,t){return f.draws.some(d=>d.kind==='text'&&d.text===t)}
+  // What the first form asked for has its place behind Options.
+  async function options(){if(!has(await state(),'Generated seed'))await click('Options')}
   async function research(){
     if(has(await state(),'Choose research')){
       await key('ArrowDown');await key('Enter');
@@ -84,14 +86,14 @@ async function waitForServer(){
 
   // Experimental scenario preflight (the installed-save listing).
   try{
-    await click('Open scenario (experimental)');
+    await options();await click('Open scenario (experimental)');
     await page.waitForTimeout(500);await idle();
     await shot('scenario-preflight');
     await key('Escape');await key('Escape');
   }catch(e){console.error('scenario-preflight failed:',e.message)}
 
   // Start a fresh Original-rules game, found Athens, choose production.
-  await click('Generated seed');await fill('7');await click('Start game (Original rules)');
+  await options();await click('Generated seed');await fill('7');await click('Start game (Original rules)');
   if(has(await state(),'Save pending choice')){await click('Save pending choice');await save('research')}
   await research();
   await key('b');

@@ -7,6 +7,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **Warnings in time**, an addition of ours. As your turn begins, the list of events says what the next turn will bring your cities if nothing changes: which runs out of food now, which will starve or fall into disorder, which could grow but for an aqueduct or a sewer, and which finishes something with nothing to build after it. A click leads to the city. The game's own rules are asked, not a guess. "Warn of what the next turn brings the cities" in Game Options turns it off.
 - **Settlers and Engineers can join a city**, as in the original: **B** in it, or Orders > Join City. The city has one citizen more and the unit is gone. It works only below the size that needs an aqueduct (8 in the usual rules). A city that is not yours takes them too, after a question. Programs that play a seat have it as `join_city`.
 
 ### Fixed

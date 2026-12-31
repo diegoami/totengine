@@ -54,6 +54,7 @@ mod tips;
 mod tutorial;
 mod units;
 mod valor;
+mod warnings;
 mod watch;
 mod words;
 use crate::resources::Resources;
@@ -1133,6 +1134,8 @@ pub struct Client {
     /// The other civ's move that is on the screen ([`moves`]).
     shown_move: Option<moves::Shown>,
     battles: battles::Battles,
+    /// The turn of which the warnings are told.
+    warned: Option<i16>,
     /// The original's question before the attack that the box asks about.
     incident_asked: Option<(Command, ending::Question)>,
     /// The civ that hears the person's emissary.
@@ -1290,6 +1293,7 @@ impl Client {
             pages_due: Default::default(),
             shown_move: None,
             battles: Default::default(),
+            warned: None,
             incident_asked: None,
             audience_with: None,
             saved_turn: None,
@@ -1627,7 +1631,7 @@ impl Client {
         (lines, (24., 112., 400., h))
     }
     fn reset_notices(&mut self) {
-        (self.ordered_on, self.shown_move) = (None, None);
+        (self.ordered_on, self.shown_move, self.warned) = (None, None, None);
         self.end_the_play();
         self.tutor = Default::default();
         self.known_before = None;
@@ -2511,6 +2515,7 @@ impl Client {
             self.status = error.clone();
         }
         self.sync_notices();
+        self.warn_in_time();
         self.show_new_advances();
         self.teach();
         self.end_the_turn_by_itself();
@@ -6470,6 +6475,7 @@ impl Client {
                 (Some(Modal::Production { .. }), Action::Choose(_)) => (production::NAME, 7.),
                 (Some(Modal::Units { .. }), Action::Choose(_)) => (units::NAME, 2.),
                 (None, Action::InspectSale(..)) if b.h < 24. => (7., 2.),
+                (Some(Modal::Options), _) if b.h < 24. => (7., 2.),
                 _ => (7., 7.),
             };
             draws.push(text(

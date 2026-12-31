@@ -57,6 +57,7 @@ The original has a box for each; most can be switched off (`MESSAGEOPTIONS`).
 | Hunger, and the unit, people or food route lost (`FAMINE0` to `FAMINE2`) | the same | there |
 | A unit cannot be supported (`SUPPORT`) | the same | there |
 | An improvement sold because the treasury is empty (`INHOCK`) | the same | there |
+| Hunger, disorder, a limit to growth, nothing left to build: before it happens | nothing in the original but three turns of falling stores (`FOODSHORTAGE`); in the list | an addition of ours |
 | Settlers in a city that is too large for them (`ONLY10`) | the box, in the original's words | there |
 | A city needs an aqueduct to grow (`FURTHERGROWTH`) | the same, also at the size where the original opens a tutorial page | there |
 | Something is built; a wonder begun, finished, lost | in the list; a wonder finished has a box with a picture | there |

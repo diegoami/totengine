@@ -3492,6 +3492,14 @@ impl HumanSession {
             .collect()
     }
 
+    /// What the next turn will bring the person's cities, if nothing changes ([`crate::warnings`]).
+    pub fn city_warnings(&self) -> Vec<(usize, crate::warnings::Warning)> {
+        if self.phase() != Phase::Human || self.watch.is_some() {
+            return Vec::new();
+        }
+        self.game.world.city_warnings(&self.game.rules, self.human)
+    }
+
     /// Takes the event TEXT boxes fired since the last call that the human
     /// may see. Runs after every AI step, round and human input, so boxes
     /// fired by opponents wait for the human's turn in order.

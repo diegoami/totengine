@@ -31,6 +31,7 @@ mod told;
 mod totpp;
 mod valor;
 mod versions;
+mod warnings;
 
 use super::*;
 use std::fs;

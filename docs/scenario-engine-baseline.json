@@ -10,11 +10,11 @@
     "crates/engine/src/effects.rs": "7528e835b22f0263cc624ecec3d634385964790486bc12ed7302984257230891",
     "crates/engine/src/turn.rs": "eb721c4862ff07dc60c5e9c17fa6e4a42a03ec0f66d7420f534ac9a3058c7db6",
     "crates/engine/src/player.rs": "36261921ca48c71ca275a877f185533d6bdfcf2858ee2abd5619554233ee2ecb",
-    "crates/engine/src/human.rs": "6104095e32b0eed34d308f5dd5cc1f7593ce9648ac79411c94791d901eb10bef",
+    "crates/engine/src/human.rs": "fd847aca1e2d631acbe7005e5d4b925b2829e052048be1fea65d3289f4067ee1",
     "crates/engine/src/human/checkpoint.rs": "f47c52255bd3b5ea7dd186b770481730e46036c6d5ca49f9e094a02690508a71",
-    "crates/engine/src/lib.rs": "30dc95d3339753bfca8b7d85c5be222079b8a5b90cbaa4d10ac1c12a0a0758aa",
+    "crates/engine/src/lib.rs": "9876baaf01414216887c28cee1b34594a2aa2fdb4533093a1cb7e750f942c7de",
     "crates/tot-kit/src/rules.rs": "0442c8a63237dc07b115bb0a4847b5a40df16cfdbe281da12d540240eac733da",
-    "crates/totui/src/client/mod.rs": "28703e663ff6590cbebb8da1f0d298dc508dc121790a67b586d67c1a3ba2dfe1",
+    "crates/totui/src/client/mod.rs": "1e436b93d19160363eff79203dc4a831bc31d7bc5f362e72a8dafd93aa410611",
     "crates/totui/src/resources.rs": "354523eeb7d889f0529770ec14cdd3f67d38fd3f481378c3f94fda16cfe755be",
     "crates/lua-host/src/lib.rs": "3d9a956b9ae7e33f39dc05a859250bf1163481915503e7eb0f15ec942da2dd5a",
     "crates/engine/src/human/initializer.rs": "07a5545f5a0e1dd24fed4649cf7defcbcf9820d1c82859d738e24340f9038856",
@@ -822,6 +822,15 @@
         "crates/totui/src/client/pedia.rs"
       ],
       "finding": "Client only: the pages name things as links, the window is that of the reports, and one more picture of Tiles.dll is read outside the resource identity. No engine code, order, rule, checksum, checkpoint field or scenario admission changed."
+    },
+    {
+      "change": "Warnings in time of what the next turn brings the person's cities",
+      "files": [
+        "crates/engine/src/human.rs",
+        "crates/engine/src/lib.rs",
+        "crates/totui/src/client/mod.rs"
+      ],
+      "finding": "A read-only question of the session, answered on a copy of the world; the client lists it at the beginning of a turn and has one more option. No draw of lots, trigger or action coverage, event path, order, rule, checksum, checkpoint field or scenario admission changed."
     }
   ]
 }

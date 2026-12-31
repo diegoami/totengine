@@ -816,6 +816,11 @@ game asks it again.
 
 ### Messages and help
 
+- **Warnings in time** (ours): as your turn begins, the list says what the next one will bring your cities if nothing changes.
+  A city that *runs out of food this turn* needs more food now: once its stores are empty it starves next turn, whatever you
+  do. It also names cities that will fall into disorder, that could grow but for an aqueduct or a sewer, and that finish a
+  building or a wonder with nothing to build after it. A click leads to the city. Enemies may still change it. **Game Options >
+  Warn of what the next turn brings the cities** turns this off.
 - **?** (or **Game > Keys**) shows the keyboard help with every
   supported original key and the ToTEngine additions.
 - **Messages** (World menu) lists every notice of the session, newest

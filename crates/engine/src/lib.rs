@@ -154,6 +154,7 @@ pub mod unit_orders;
 pub mod unit_place;
 pub mod upkeep;
 pub mod victory;
+pub mod warnings;
 pub mod wonders;
 pub mod workers;
 pub mod worldgen;

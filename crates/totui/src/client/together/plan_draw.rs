@@ -293,6 +293,13 @@ impl Client {
             small,
             vec![Part::new(counts, style::TEXT)],
         );
+        if plan.lines().is_empty() {
+            let words = vec![Part::new(
+                "Nothing in the plan has these letters.",
+                style::TEXT,
+            )];
+            line(draws, x + PAD, y + HEAD + 6., room, small, words);
+        }
         for (at, top, high) in self.plan_lines() {
             match at {
                 Line::Head(group) => {

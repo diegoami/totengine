@@ -407,7 +407,7 @@ impl Client {
         }
         let here = self.together.is_some() || self.program_here().is_some();
         // Letters of a search come before all that letters mean otherwise.
-        if self.plan_open() && self.plan().is_some_and(|p| p.typing) && self.plan_types(key) {
+        if self.plan_typing() && self.plan_types(key) {
             return Some(Ok(()));
         }
         match key {

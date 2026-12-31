@@ -666,6 +666,14 @@ impl Client {
         self.focus_button = answer.unwrap_or(0);
     }
 
+    /// Whether the frame stands on the button that begins. A side with a program or a leader has buttons that another has not:
+    /// the frame stays with its button then, not with its number.
+    pub(super) fn holds_the_answer(&self) -> bool {
+        let buttons = self.buttons();
+        let held = buttons.get(self.focus_button);
+        held.is_some_and(|b| matches!(b.action, Action::Accept))
+    }
+
     pub(super) fn start_box_buttons(&self, choice: &ScenarioChoice) -> Vec<Button> {
         let mut b = Vec::new();
         let mut add = |x: f64, y: f64, w: f64, h: f64, label: String, action: Action| {

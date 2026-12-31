@@ -1682,3 +1682,17 @@ fn whole_plans_are_the_programs_own_game() {
         assert_eq!(record(&c)["board"], own["board"]);
     }
 }
+
+/// A side that a program knows has a button more; Enter begins the game all the same.
+#[test]
+fn enter_begins_whatever_side_is_chosen() {
+    let Some(home) = home() else { return };
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = Client::with_fallback(home, scratch.path().join("saves"), None);
+    c.pick_scenario(ROME).unwrap();
+    c.focus_the_answer();
+    for side in [3, 0, 5, 0] {
+        c.action(Action::ScenarioCiv(side)).unwrap();
+        assert!(c.holds_the_answer(), "side {side}");
+    }
+}

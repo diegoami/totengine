@@ -346,6 +346,11 @@ impl Client {
         Some((unit, row.from))
     }
 
+    /// Letters are what the person looks for in the list, and no orders.
+    pub(in crate::client) fn plan_typing(&self) -> bool {
+        self.plan_open() && self.plan().is_some_and(|p| p.typing)
+    }
+
     /// A key while the list stands open and the person types what to look for.
     pub(super) fn plan_types(&mut self, key: &str) -> bool {
         let Some(plan) = self.together.as_mut().and_then(|t| t.plan.as_mut()) else {

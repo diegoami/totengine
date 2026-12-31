@@ -21,6 +21,7 @@ struct InputBatch {
     modal: u64,
     in_modal: bool,
     in_gallery: bool,
+    in_a_plan: bool,
     city: Option<engine::human::Entity>,
 }
 impl InputBatch {
@@ -30,6 +31,7 @@ impl InputBatch {
             modal: client.modal_id,
             in_modal: client.modal.is_some(),
             in_gallery: client.in_gallery(),
+            in_a_plan: client.plan_open(),
             city: client
                 .city
                 .filter(|_| client.city_open && client.modal.is_none()),
@@ -64,6 +66,8 @@ impl InputBatch {
             || (same_city && matches!(&input, Input::Key { .. }))
             // Letters typed quickly all belong to the search.
             || (self.in_gallery && client.in_gallery() && matches!(&input, Input::Key { .. }))
+            || (client.plan_typing() && matches!(&input, Input::Key { .. }))
+            || (self.in_a_plan && client.plan_open() && matches!(&input, Input::Wheel { .. }))
             // Wheel notches only scroll lists in the same dialog or city
             // window; several in one batch must all apply (#284).
             || ((same_dialog || same_city) && matches!(&input, Input::Wheel { .. }))

@@ -3417,6 +3417,7 @@ impl Client {
                 }
             }
             Action::ScenarioCiv(i) => {
+                let held = self.holds_the_answer();
                 if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
                     if i < choice.preflight.civs.len() {
                         if choice.civ != i {
@@ -3427,6 +3428,9 @@ impl Client {
                         choice.seats = choice.seats.filter(|_| choice.offers_original());
                         choice.settle();
                     }
+                }
+                if held {
+                    self.focus_the_answer();
                 }
             }
             Action::AllMaps => {

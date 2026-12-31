@@ -282,7 +282,7 @@ fn the_faces_and_the_upkeep_add_up() {
             .iter()
             .filter_map(|p| match &p.look {
                 ledger::Look::Picture(name, ..) => Some(name.as_str()),
-                ledger::Look::Words(..) => None,
+                _ => None,
             })
             .collect();
         assert_eq!(names.len(), size, "{}", ledger::said(&row.cells[0]));
@@ -402,4 +402,64 @@ fn the_first_five_and_the_objectives_of_rome() {
     assert!(all.rows.len() > known);
     key(&mut c, "Enter");
     assert!(c.modal.is_none());
+}
+
+/// A lost wonder is told apart from those of a red civ, and of any other: dim, struck through, and without a frame in
+/// anybody's colour. West Rome is red, and the Great Library is lost from the start.
+#[test]
+fn a_lost_wonder_looks_like_nobodys() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    let own = c.view().unwrap().observation.civ;
+    assert_eq!(watch::color(own), watch::color(1), "the red one");
+    let table = c.report_table(ReportFamily::Wonders).unwrap();
+    let (mut lost, mut mine) = (0, 0);
+    for row in &table.rows {
+        let frame = row.frame.unwrap();
+        match &row.cells[0][0].look {
+            ledger::Look::Struck(name, _, [letters, _]) => {
+                assert_eq!(name, "Great Library");
+                assert!((0..8).all(|k| *letters != watch::letters(k) && frame != watch::color(k)));
+                lost += 1;
+            }
+            ledger::Look::Words(_, _, letters) if frame == watch::color(own) => {
+                assert_eq!(*letters, watch::letters(own));
+                mine += 1;
+            }
+            _ => (),
+        }
+    }
+    assert!(lost == 1 && mine > 3, "{lost} {mine}");
+    c.action(Action::Report(ReportFamily::Wonders)).unwrap();
+    assert_places(&c, "a lost wonder");
+}
+
+/// A leader has the title of the own row in `@LEADERS` before that of the government: the Huns' is a warlord, and West
+/// Rome's an emperor, both under a monarchy. The Constantine scenario's file has titles of its own.
+#[test]
+fn leaders_have_the_titles_of_their_own_rows() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    c.open_minister();
+    let said = texts_of(&c);
+    for leader in [
+        "Warlord Rugila of the Huns",
+        "King Hengist of the Anglo-Saxons",
+    ] {
+        assert!(said.contains(&leader.to_string()), "{leader}: {said:?}");
+    }
+    assert_eq!(c.ruler_title(&c.view().unwrap()), "Emperor");
+    let rules = c.loaded.as_ref().unwrap().session.rules_in_force();
+    let title = |leader, government| leader::titles(rules, leader, government).unwrap()[0].clone();
+    assert_eq!(title(Some(13), 2), "Warlord");
+    assert_eq!(title(Some(13), 1), title(None, 1));
+    let home = std::env::var("CIVTOT_HOME").unwrap();
+    let file = Path::new(&home).join("Scenario/ToT_Constantine/Const.scn");
+    if let Ok(file) = fs::read(file) {
+        assert_eq!(leader::stored_titles(&file)[1][2], "Caesar");
+    }
 }

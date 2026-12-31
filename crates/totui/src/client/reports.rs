@@ -3,7 +3,7 @@
 //! report views; sorting, selection and paging are presentation only, and
 //! opening a report never submits a command. An own-city row drills into the
 //! city workspace and Esc returns to the same report, sort and selection.
-use super::ledger::{self, cell, figure, picture_at, words_at, Cell};
+use super::ledger::{self, cell, figure, picture_at, words_at, Cell, Look, Piece};
 use super::style;
 use super::*;
 use engine::human::{Report, ReportFamily};
@@ -500,7 +500,7 @@ impl Client {
         let city = v
             .as_ref()
             .and_then(|v| v.observation.cities.iter().find(|c| c.index == slot));
-        let mut out = vec![words_at(58., 0., name, style::TYPE_SMALL, style::TEXT)];
+        let mut out = vec![words_at(54., 0., name, ledger::ROWS, style::TEXT)];
         if let Some(c) = city {
             let sprite = self.city_sprite(c.owner, c.size, (c.x, c.y), c.size > 7);
             out.push(picture_at(0., 0., &sprite, 48., 36.));
@@ -519,7 +519,7 @@ impl Client {
                 (format!("improvement-{id}"), 36., 20., color)
             }
         };
-        let mut out = vec![words_at(42., 0., &name, style::TYPE_SMALL, color)];
+        let mut out = vec![words_at(40., 0., &name, ledger::ROWS, color)];
         if self.has_picture(&sprite) {
             out.push(picture_at(18. - w / 2., 0., &sprite, w, h));
         }
@@ -580,7 +580,7 @@ impl Client {
 
     fn unit_cell(&self, kind: u8) -> (Cell, String) {
         let name = self.item_name(kind as i8);
-        let mut out = vec![words_at(48., 0., &name, style::TYPE_SMALL, style::TEXT)];
+        let mut out = vec![words_at(46., 0., &name, ledger::ROWS, style::TEXT)];
         let sprite = format!("unit-{kind}");
         if self.has_picture(&sprite) {
             out.push(picture_at(2., 0., &sprite, 38., 38.));
@@ -653,7 +653,7 @@ impl Client {
                     false => word.clone(),
                 };
                 let last = lines.last().map_or("", String::as_str);
-                if ledger::width(&(last.to_string() + &word), style::TYPE_SMALL) > ABLE - 10. {
+                if ledger::width(&(last.to_string() + &word), ledger::ROWS) > ABLE - 10. {
                     lines.push(String::new());
                 }
                 if let Some(last) = lines.last_mut() {
@@ -661,13 +661,13 @@ impl Client {
                 }
             }
             lines.truncate(2);
-            let top = if lines.len() > 1 { -8. } else { 0. };
+            let top = if lines.len() > 1 { -9. } else { 0. };
             let line = |(i, l): (usize, &String)| {
                 words_at(
                     0.,
-                    top + 16. * i as f64,
+                    top + 18. * i as f64,
                     l.trim_end(),
-                    style::TYPE_SMALL,
+                    ledger::ROWS,
                     "#a8c8ff",
                 )
             };
@@ -877,7 +877,8 @@ impl Client {
             ..Default::default()
         };
         // Beside the cities each kind of building that costs something: how many, and what all of them cost.
-        let room = (ledger::WIDE - SIDE) / 2.;
+        let across = if upkeep.len() > DOWN { 2. } else { 1. };
+        let room = (ledger::WIDE - SIDE) / across;
         let head = self.label(0x16d, "Maintenance Costs");
         let head = vec![words_at(
             0.,
@@ -886,13 +887,14 @@ impl Client {
             style::TYPE_BODY,
             style::TEXT_BRIGHT,
         )];
-        let mut side = vec![(SIDE, ledger::HEAD_Y + 12., 2. * room - 8., head)];
+        let mut side = vec![(SIDE, ledger::HEAD_Y + 12., ledger::WIDE - SIDE - 8., head)];
         for (i, u) in upkeep.iter().take(2 * DOWN).enumerate() {
             let sprite = format!("improvement-{}", u.improvement);
             let name = self.item_name(-(u.improvement as i8));
             // A long name gives way to the figure, never the other way round.
             let cost = format!(" ({})", u.count * u.each);
-            let small = style::TYPE_SMALL;
+            let whole = format!("{} {name}{cost}", u.count);
+            let small = ledger::fitting(&whole, ledger::ROWS, room - 40.);
             let left = room - 6. - 34. - ledger::width(&cost, small);
             let words = ledger::cut(&format!("{} {name}", u.count), small, left) + &cost;
             let mut kind = vec![words_at(34., 0., &words, small, style::TEXT)];
@@ -1390,7 +1392,6 @@ impl Client {
         let one = |r: engine::human::WorldWonderRow| {
             let id = usize::from(r.wonder);
             let name = self.item_name(-(r.wonder as i8 + 40));
-            // One that is lost has the barbarians' red (`0x4282ce`).
             let (city, civ, letters, color) = match &r.city {
                 Some((_, city, civ)) => {
                     let mut people = people(*civ);
@@ -1402,11 +1403,22 @@ impl Client {
                 }
                 None => {
                     let lost = self.label(0xac, "Lost");
-                    (lost, String::new(), LOST, LOST)
+                    (lost, String::new(), LOST, style::GOLD_DIM)
                 }
             };
             let said = |s: &str| vec![words_at(0., 0., s, style::TYPE_BODY, letters)];
-            let mut wonder = vec![words_at(66., 0., &name, style::TYPE_BODY, letters)];
+            // The original has the lost in the barbarians' red (`0x4282ce`), which may be somebody's own colour here.
+            let mut wonder = match r.city {
+                Some(_) => vec![words_at(66., 0., &name, style::TYPE_BODY, letters)],
+                None => {
+                    let look = Look::Struck(name.clone(), style::TYPE_BODY, [GONE, LOST]);
+                    vec![Piece {
+                        dx: 66.,
+                        dy: 0.,
+                        look,
+                    }]
+                }
+            };
             let sprite = format!("improvement-{}", id + 40);
             if self.has_picture(&sprite) {
                 wonder.push(picture_at(4., 0., &sprite, 54., 30.));
@@ -1452,5 +1464,7 @@ fn face_columns(moods: [i32; 3], specialists: [i32; 3]) -> Vec<usize> {
     columns
 }
 
+/// The dim letters of a wonder that is lost; no civ has them.
+const GONE: &str = "#8f8b80";
 /// The red of what is lost.
 const LOST: &str = "#ff6a5a";

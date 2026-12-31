@@ -15,7 +15,9 @@ const REPORTS: std::ops::RangeInclusive<u32> = 1..=10;
 /// The largest side of a picture here; those of the game are 601 x 425 at most.
 const LARGEST: u32 = 2048;
 /// How bright a picture may be on the whole, for light letters on it. Most of the game's are darker as they are.
-const BRIGHTEST: u64 = 46;
+const BRIGHTEST: u64 = 40;
+/// Lights above this are drawn together, or small letters on them are hard to read.
+const GLARE: u64 = 52;
 
 pub fn of(library: &[u8]) -> Backdrops {
     let Some(found) = gifs(library) else {
@@ -39,10 +41,11 @@ pub fn draw(gif: &[u8], room: (f64, f64)) -> Option<RgbaImage> {
     let light = |p: &image::Rgba<u8>| p.0[..3].iter().map(|&c| u64::from(c)).sum::<u64>() / 3;
     let mean = out.pixels().map(light).sum::<u64>() / u64::from(wide * high);
     for p in out.pixels_mut() {
-        if mean > BRIGHTEST {
-            for c in &mut p.0[..3] {
-                *c = (u64::from(*c) * BRIGHTEST / mean) as u8;
-            }
+        let bright = light(p);
+        let scaled = bright * BRIGHTEST / mean.max(BRIGHTEST);
+        let calm = scaled.min(GLARE + scaled.saturating_sub(GLARE) / 4);
+        for c in &mut p.0[..3] {
+            *c = (u64::from(*c) * calm / bright.max(1)) as u8;
         }
         p[3] = 255;
     }

@@ -167,7 +167,7 @@ impl Client {
         if leader.is_empty() || leader == names.plural {
             return contact.name.clone();
         }
-        let title = self.title_of(civ.ruled, |l| l.session.names_of(id).female);
+        let title = self.title_of(id, civ.ruled, |l| l.session.names_of(id).female);
         let title = title.map_or(String::new(), |t| t + " ");
         format!(
             "{title}{leader} {} {}",

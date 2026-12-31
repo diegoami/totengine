@@ -959,6 +959,7 @@ struct Loaded {
     scenario_snapshot: Option<Vec<u8>>,
     /// For the pictures of the cities of a game that began from a file.
     city_styles: engine::city_look::CityStyles,
+    civ_titles: leader::StoredTitles,
     /// The second map's look and on, in a game on several.
     others: Vec<maps::Look>,
     /// The events that had led on in the author's files when their names and pictures were taken last, and what they took
@@ -1376,6 +1377,7 @@ impl Client {
             files_shown: None,
             first_files: None,
             city_styles: Default::default(),
+            civ_titles: Default::default(),
             others: Vec::new(),
         });
         self.assets = storage::nonce()?;
@@ -3988,6 +3990,7 @@ impl Client {
                                 files_shown: None,
                                 first_files: None,
                                 city_styles: Default::default(),
+                                civ_titles: Default::default(),
                                 others: Vec::new(),
                             });
                             self.assets = assets;

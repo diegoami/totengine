@@ -2231,6 +2231,14 @@ impl HumanSession {
         self.lost_names.get(&slot).map(String::as_str)
     }
 
+    /// The row of a civ's leader in `@LEADERS`, in a game whose civs have leaders.
+    pub fn leader_row(&self, civ: u8) -> Option<usize> {
+        let world = &self.game.world;
+        let named = world.civs.iter().find(|c| c.id == civ)?;
+        named.names.first().filter(|n| !n.is_empty())?;
+        usize::try_from(*world.ai_state.leader_ids.get(usize::from(civ))?).ok()
+    }
+
     /// What a civ is called: its leader, its plural and its adjective. In a game without tribes they are its
     /// plain label; the barbarians have no leader.
     pub fn names_of(&self, civ: u8) -> CivNames {

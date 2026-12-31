@@ -12,15 +12,14 @@ use super::ledger::{say, say_centred, FOOT_Y, LEFT, WIDE};
 
 const BOX_Y: f64 = 188.;
 const KEYS_Y: f64 = 262.;
-const LISTS_Y: f64 = 330.;
-const ROWS_Y: f64 = 356.;
+/// The lists begin here; lower where the lines of the path to the goal stand over them.
+const LISTS_Y: f64 = 300.;
+const PATH_H: f64 = 30.;
 const ROW: f64 = 23.;
-const ROWS: usize = 11;
 /// The advances one can take up next stand at the left, those one knows beside them in two columns.
 const NEXT_W: f64 = 272.;
 const KNOWN_X: f64 = LEFT + NEXT_W + 10.;
 const KNOWN_W: f64 = (WIDE - NEXT_W - 10.) / 2.;
-const KNOWN_PAGE: usize = 2 * ROWS;
 
 impl Client {
     fn known_advances(o: &engine::player::Observation, count: usize) -> Vec<bool> {
@@ -76,9 +75,21 @@ impl Client {
         known.enumerate().filter(|k| k.1).map(|k| k.0).collect()
     }
 
+    /// Where the lists begin, their first row, and how many rows there are.
+    fn science_lists(&self) -> (f64, f64, usize) {
+        let down = if self.enhancements.goal_estimates {
+            PATH_H
+        } else {
+            0.
+        };
+        let first = LISTS_Y + down + 26.;
+        let rows = ((FOOT_Y + 32. - first) / ROW) as usize;
+        (LISTS_Y + down, first, rows)
+    }
+
     pub(super) fn science_pages(&self) -> usize {
         let known = self.view().map_or(0, |v| self.known_list(&v).len());
-        known.div_ceil(KNOWN_PAGE).max(1)
+        known.div_ceil(2 * self.science_lists().2).max(1)
     }
 
     pub(super) fn science_buttons(&self) -> Vec<Button> {
@@ -90,6 +101,7 @@ impl Client {
             label: label.into(),
             action,
         };
+        let (lists, ..) = self.science_lists();
         let mut b = vec![button(
             LEFT + 8.,
             KEYS_Y,
@@ -115,7 +127,7 @@ impl Client {
             };
             b.push(button(
                 LEFT + NEXT_W - 98.,
-                LISTS_Y - 3.,
+                lists - 3.,
                 98.,
                 24.,
                 label,
@@ -125,8 +137,8 @@ impl Client {
         if self.science_pages() > 1 {
             let right = LEFT + WIDE - 6.;
             let (up, down) = (Action::Page(-1), Action::Page(1));
-            b.push(button(right - 190., LISTS_Y - 3., 92., 24., "Previous", up));
-            b.push(button(right - 92., LISTS_Y - 3., 92., 24., "Next", down));
+            b.push(button(right - 190., lists - 3., 92., 24., "Previous", up));
+            b.push(button(right - 92., lists - 3., 92., 24., "Next", down));
         }
         b
     }
@@ -158,8 +170,9 @@ impl Client {
             }
         }
         let words = self.tech_name(tech) + more;
-        let to = (at.0 + 42., at.1 + 2.);
-        say(draws, to, &words, style::TYPE_SMALL, color, room - 44.);
+        let to = (at.0 + 42., at.1 + 1.);
+        let size = ledger::fitting(&words, ledger::ROWS, room - 44.);
+        say(draws, to, &words, size, color, room - 44.);
     }
 
     /// The flasks so far in a row as wide as the whole cost, closer together the more they are (`0x4a1ae0`), or a plain bar
@@ -269,6 +282,8 @@ impl Client {
             };
             say(draws, (x, 309.), &estimate, size, style::GOLD, room);
         }
+        let (lists, first, rows) = self.science_lists();
+        let per_page = 2 * rows;
         // Available next.
         let mut available: Vec<(usize, String)> = o
             .research
@@ -281,11 +296,11 @@ impl Client {
         }
         let title = format!("Available next ({})", available.len());
         let (size, bright) = (style::TYPE_BODY, style::TEXT_BRIGHT);
-        say(draws, (LEFT + 8., LISTS_Y), &title, size, bright, 162.);
-        let shown = if available.len() > ROWS {
-            ROWS - 1
+        say(draws, (LEFT + 8., lists), &title, size, bright, 162.);
+        let shown = if available.len() > rows {
+            rows - 1
         } else {
-            ROWS
+            rows
         };
         for (row, (t, _)) in available.iter().take(shown).enumerate() {
             let toward = path.as_ref().is_some_and(|p| p.contains(t));
@@ -293,12 +308,12 @@ impl Client {
                 true => (style::GOLD, " · toward goal"),
                 false => (style::TEXT, ""),
             };
-            let at = (LEFT + 8., ROWS_Y + row as f64 * ROW);
+            let at = (LEFT + 8., first + row as f64 * ROW);
             self.advance_draw(draws, at, *t, NEXT_W - 8., color, more);
         }
         if available.len() > shown {
             let line = format!("+{} more in the research choice", available.len() - shown);
-            let at = (LEFT + 8., ROWS_Y + shown as f64 * ROW + 2.);
+            let at = (LEFT + 8., first + shown as f64 * ROW + 2.);
             say(
                 draws,
                 at,
@@ -316,15 +331,15 @@ impl Client {
         if pages > 1 {
             title += &format!(" · page {}/{pages}", page + 1);
         }
-        say(draws, (KNOWN_X, LISTS_Y), &title, size, bright, 330.);
+        say(draws, (KNOWN_X, lists), &title, size, bright, 330.);
         for (i, &t) in known
             .iter()
-            .skip(page * KNOWN_PAGE)
-            .take(KNOWN_PAGE)
+            .skip(page * per_page)
+            .take(per_page)
             .enumerate()
         {
-            let x = KNOWN_X + (i / ROWS) as f64 * KNOWN_W;
-            let at = (x, ROWS_Y + (i % ROWS) as f64 * ROW);
+            let x = KNOWN_X + (i / rows) as f64 * KNOWN_W;
+            let at = (x, first + (i % rows) as f64 * ROW);
             self.advance_draw(draws, at, t, KNOWN_W, style::TEXT, "");
         }
         let line = "The goal only steers the next suggestion; the running project never changes.";

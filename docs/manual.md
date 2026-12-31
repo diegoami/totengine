@@ -695,7 +695,7 @@ round do not pollute at all.
   original's thirteen figures of your people, your rank in each, and whose the best is
   if you have an embassy there.
 - **F7 Wonders** has all wonders of the world that stand or stood, by their age,
-  each in the colour of its owner; lost ones are red. As in the original, wonders
+  each in the colour of its owner; lost ones are dim and struck through. As in the original, wonders
   whose effect has ended are not marked.
 - **Civilopedia** shows your installation's own reference text by
   category. It needs a ToT installation; the Open demo has no

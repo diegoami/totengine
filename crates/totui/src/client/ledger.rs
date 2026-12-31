@@ -144,8 +144,13 @@ pub(super) fn outline(draws: &mut Vec<Draw>, (x, y, w, h): (f64, f64, f64, f64),
     draws.push(rect(x + w - 1., y, 1., h, color));
 }
 
+/// The letters of the rows. Words that have no room so are smaller, and cut only then.
+pub(super) const ROWS: u32 = style::TYPE_BODY;
+
 #[derive(Debug, Clone)]
 pub(super) enum Look {
+    /// Struck through, in the first colour, by a line of the second.
+    Struck(String, u32, [&'static str; 2]),
     Words(String, u32, &'static str),
     Picture(String, f64, f64),
 }
@@ -171,14 +176,14 @@ pub(super) fn picture_at(dx: f64, dy: f64, sprite: &str, w: f64, h: f64) -> Piec
 }
 
 pub(super) fn cell(s: &str) -> Cell {
-    vec![words_at(0., 0., s, style::TYPE_SMALL, style::TEXT)]
+    vec![words_at(0., 0., s, ROWS, style::TEXT)]
 }
 
 /// Its words.
 #[cfg(test)]
 pub(super) fn said(cell: &Cell) -> String {
     let words = cell.iter().filter_map(|p| match &p.look {
-        Look::Words(s, ..) => Some(s.as_str()),
+        Look::Words(s, ..) | Look::Struck(s, ..) => Some(s.as_str()),
         Look::Picture(..) => None,
     });
     words.collect::<Vec<_>>().join(" ")
@@ -186,10 +191,19 @@ pub(super) fn said(cell: &Cell) -> String {
 
 /// A figure with its picture behind it.
 pub(super) fn figure(s: &str, sprite: &str) -> Cell {
-    let dx = width(s, style::TYPE_SMALL) + 4.;
+    let dx = width(s, ROWS) + 3.;
     let mut out = cell(s);
     out.push(picture_at(dx, 0., sprite, 13., 13.));
     out
+}
+
+/// The size in which the words have room, if a smaller step helps.
+pub(super) fn fitting(s: &str, size: u32, room: f64) -> u32 {
+    if size > style::TYPE_SMALL && width(s, size) > room {
+        style::TYPE_SMALL
+    } else {
+        size
+    }
 }
 
 /// Draws a cell of a row whose middle is at `y`, in `room`.
@@ -197,8 +211,16 @@ pub(super) fn draw_cell(draws: &mut Vec<Draw>, x: f64, y: f64, room: f64, cell: 
     for p in cell {
         match &p.look {
             Look::Words(s, size, color) => {
-                let top = y + p.dy - f64::from(*size) * 0.6;
-                say(draws, (x + p.dx, top.round()), s, *size, color, room - p.dx);
+                let size = fitting(s, *size, room - p.dx);
+                let top = y + p.dy - f64::from(size) * 0.6;
+                say(draws, (x + p.dx, top.round()), s, size, color, room - p.dx);
+            }
+            Look::Struck(s, size, [color, line]) => {
+                let size = fitting(s, *size, room - p.dx);
+                let top = y + p.dy - f64::from(size) * 0.6;
+                say(draws, (x + p.dx, top.round()), s, size, color, room - p.dx);
+                let wide = style::letters_width(&cut(s, size, room - p.dx), size);
+                draws.push(rect(x + p.dx, (y + p.dy).round(), wide, 2., line));
             }
             Look::Picture(sprite, w, h) if p.dx + w <= room => draws.push(Draw::Sprite {
                 x: x + p.dx,

@@ -91,7 +91,7 @@ pub(super) fn next_file(chosen: Option<usize>, of: usize) -> Option<usize> {
 
 impl ScenarioChoice {
     /// Who plays every civ when the scenario is watched: the person's choice, else the original's
-    /// AI where it can. A person who plays gets it only by choosing it.
+    /// AI where it can.
     pub(super) fn bot(&self) -> AiPolicy {
         if self.offers_original() && !self.picked {
             AiPolicy::OriginalUnits1

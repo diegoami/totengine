@@ -1260,7 +1260,7 @@ impl WorldState {
     pub fn can_build_by_rules(&self, rules: &Rules, civ: u8, city: usize, item: i8) -> bool {
         let c = &self.cities[city];
         if let Some(unit) = self.unit_item(item) {
-            self.can_build_unit_at(rules, civ, c.y, unit)
+            self.can_build_unit_at(rules, civ, c.y, unit) && !self.too_far_inland(rules, city, unit)
         } else {
             let id = -(item as i32) as usize;
             if self.has_ships() && crate::spaceship::ROWS.contains(&id) {
@@ -2922,6 +2922,10 @@ impl Game {
                 FAR_SIGHT,
             )
             | CITIES_FIRST
+            | when(
+                (0..self.rules.unit_types()).any(|t| self.rules.unit_domain(t) == Some(2)),
+                crate::open_water::SHIPS_ON_THE_SHORE,
+            )
             | when(self.is_filed_otherwise(), crate::filed::AS_FILED)
             | when(
                 self.who_begins().is_some(),

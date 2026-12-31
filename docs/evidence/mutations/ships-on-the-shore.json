@@ -1,0 +1,5 @@
+[
+ ["never refused", "            && !self.reaches_open_water(city)\n    }", "            && false\n    }"],
+ ["nothing inland", "            && rules.unit_domain(unit) == Some(2)\n", ""],
+ ["old games too", "        self.corrections & SHIPS_ON_THE_SHORE != 0\n            && rules", "        rules"]
+]

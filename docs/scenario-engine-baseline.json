@@ -10,11 +10,11 @@
     "crates/engine/src/effects.rs": "7528e835b22f0263cc624ecec3d634385964790486bc12ed7302984257230891",
     "crates/engine/src/turn.rs": "eb721c4862ff07dc60c5e9c17fa6e4a42a03ec0f66d7420f534ac9a3058c7db6",
     "crates/engine/src/player.rs": "ecbd463b538d47fb8d02f3d248758b162394c2fed49414545d5691b8ab84f50d",
-    "crates/engine/src/human.rs": "6f568838750cda24358f8ae6f92e8943ff81f9e61c0c04ccbe5729e56ab3cdb7",
+    "crates/engine/src/human.rs": "ed0ec08327c007cc73346d80ea2ef7860e2f1ef67386f93b0c5ed3e0a7104c65",
     "crates/engine/src/human/checkpoint.rs": "6f20ee995827e325bd184cda7c4d00faea9d4112febac7781d6fc50e68653575",
-    "crates/engine/src/lib.rs": "fa3ca7e5bd5b488a47dcb07b2281df8842da9bcdf1d3d0acd9a707d23414b146",
+    "crates/engine/src/lib.rs": "4a1ca4cf9b0d00bda54ac078994ad21e9796da998fc4dd6544349cc46e20db44",
     "crates/tot-kit/src/rules.rs": "0442c8a63237dc07b115bb0a4847b5a40df16cfdbe281da12d540240eac733da",
-    "crates/totui/src/client/mod.rs": "7080a5e732e3ea25467eabdb65cc42681dc03d8d1db2d5f9cf55c672a9a3917b",
+    "crates/totui/src/client/mod.rs": "bb83b0969ce016ec0b9614c9b585e5f76b0ba5f9e1d4bf040083fe8ee89689fb",
     "crates/totui/src/resources.rs": "354523eeb7d889f0529770ec14cdd3f67d38fd3f481378c3f94fda16cfe755be",
     "crates/lua-host/src/lib.rs": "3d9a956b9ae7e33f39dc05a859250bf1163481915503e7eb0f15ec942da2dd5a",
     "crates/engine/src/human/initializer.rs": "07a5545f5a0e1dd24fed4649cf7defcbcf9820d1c82859d738e24340f9038856",
@@ -38,10 +38,10 @@
     "crates/engine/src/human/diplomacy.rs": "df72f389f3aa3207c8551c2a4b9f27291621426d4bf557951df550557fe98cc5",
     "crates/totui/src/client/routes.rs": "9f32146013cebd129d6ea40d09e0b39efc7b5d9b7ce6cf461e3f60731996d1f5",
     "crates/totui/src/client/chrome.rs": "7c53a138ac1afdbc3429002ca9e722229a65272024efe22adc58d4fbf823e355",
-    "crates/totui/src/client/desktop.rs": "e8ce9525cc6b119a1f4b75f5999b1668bffe6ea82c83e7eb32cec19c3aa07995",
-    "crates/totui/src/client/play.js": "130d9af03e31124c319e8c35ea7bc8d8e362963019028e95435feb06b5e2cb90",
+    "crates/totui/src/client/desktop.rs": "04012375d0558ac894b869bb8aaae59c2a6b6a48ca9bcc43f34779ec222ddc3d",
+    "crates/totui/src/client/play.js": "60428c216a13c245d4bc8846d1e706e7606c57ecb4c16d0fd9290608124f96d4",
     "crates/totui/src/client/pedia.rs": "e3142f81ea5c29b9ceb218f2b30d5f681c8d29eece97392600516f9117ec7e6e",
-    "crates/engine/src/movement.rs": "c555f400bd6a244fecac7de817e44b04448d3826979d54c06724930a7ca84f02",
+    "crates/engine/src/movement.rs": "7b903435f507a3c389ad5b27097a8a065eac841d8afe39b96604f73da7a06919",
     "crates/engine/src/scenario/opponent_founding.rs": "937010ec715c0560c2287b852bd2754c976b3af76c808739a67ed44923647212"
   },
   "triggers": {
@@ -781,6 +781,18 @@
         "crates/totui/src/client/routes.rs"
       ],
       "finding": "Read-only additions. The save reader also names the seven titles in a civ's block of names; the session tells the row of a civ's leader and the figures of the reports; the clients read the report pictures of Tiles.dll outside the resource identity. No trigger or action coverage, event path, order, rule, checksum, checkpoint field or scenario admission changed."
+    },
+    {
+      "change": "Battles shown to the person who plays, and the step of an own unit",
+      "files": [
+        "crates/engine/src/human.rs",
+        "crates/engine/src/lib.rs",
+        "crates/engine/src/movement.rs",
+        "crates/totui/src/client/mod.rs",
+        "crates/totui/src/client/desktop.rs",
+        "crates/totui/src/client/play.js"
+      ],
+      "finding": "The world has a field for notes of the rounds of a battle, empty unless a client asks and outside checksum and checkpoint; the session hands out those that the person fought or sees. The frame carries the pictures and both adapters play them by themselves. No draw of lots, trigger or action coverage, event path, order, rule, checksum, checkpoint field or scenario admission changed."
     }
   ]
 }

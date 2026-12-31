@@ -137,6 +137,9 @@ pub(super) struct Look {
     map: usize,
 }
 
+/// A unit's place in the list, where it stood and where it stands.
+type Step = (usize, (u16, u16), (u16, u16));
+
 #[derive(Default)]
 pub(super) struct Battles {
     serial: u64,
@@ -144,7 +147,7 @@ pub(super) struct Battles {
     /// Set while a scene is drawn: the units in these places are drawn by the play.
     staging: Option<Vec<usize>>,
     /// The step of an own unit that the last order was.
-    step: Option<(usize, (u16, u16), (u16, u16))>,
+    step: Option<Step>,
 }
 
 /// A unit in a picture: its middle on the ground, and what is left of it.
@@ -761,7 +764,7 @@ impl Client {
         draws
     }
 
-    fn show_own_step(&mut self, (slot, from, to): (usize, (u16, u16), (u16, u16))) {
+    fn show_own_step(&mut self, (slot, from, to): Step) {
         // What the step has met is told at once.
         if self.modal.is_some() || self.city_open || split(to).0 != self.map_shown {
             return;

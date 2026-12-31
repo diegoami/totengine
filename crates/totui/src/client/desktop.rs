@@ -329,6 +329,26 @@ fn letter_places(font: &fontdue::Font, cut: f32, line: impl Iterator<Item = char
     .collect()
 }
 
+/// How far below its place the picture of a line begins, less than nothing for above it. The places are those of the
+/// browser, where the letters hang from the top of their square ("top"); the library begins with the face's whole height
+/// and a gap above. The middle of a smaller face stays where it is.
+fn line_top(font: &fontdue::Font, size: f32, face: f32) -> f64 {
+    let cut = size * face;
+    let base = |m: fontdue::LineMetrics| cut * m.ascent / (m.ascent - m.descent);
+    let base = font.horizontal_line_metrics(cut).map_or(cut * 0.8, base);
+    f64::from((size - cut) / 2. + base - drawn_base(font, cut))
+}
+
+/// Where the letters stand in the picture that `ink` makes of a line.
+fn drawn_base(font: &fontdue::Font, cut: f32) -> f32 {
+    let mut glyphs = fontdue::layout::Layout::new(fontdue::layout::CoordinateSystem::PositiveYDown);
+    glyphs.append(&[font], &fontdue::layout::TextStyle::new("H", cut, 0));
+    let lines = glyphs.lines();
+    lines
+        .and_then(|l| l.first().map(|l| l.baseline_y))
+        .unwrap_or(cut)
+}
+
 type LettersKey = (String, u32, String);
 
 /// A line of letters: its width and height, and how much of each pixel is covered.
@@ -552,7 +572,7 @@ impl Painter<'_> {
                 let all: f32 = parts.iter().map(|p| wide(&p.text)).sum();
                 // Narrower where the face is wider than its room.
                 let narrow = (w as f32 / all.max(1.)).min(1.);
-                let y = y + f64::from(size) * f64::from(1. - face) / 2.;
+                let y = y + line_top(font, size as f32, face);
                 let whole = |v: f32| (v * sharp).round() / sharp;
                 // The edges first: none may lie on its neighbour's letters.
                 for dark in [true, false] {
@@ -598,7 +618,7 @@ impl Painter<'_> {
                     let whole = |v: f64| (v as f32 * sharp).round() / sharp;
                     let (w, h) = (q.width as f32 / sharp, q.height as f32 / sharp);
                     // The middle of the line stays where it is.
-                    let y = y + f64::from(size) * f64::from(1. - face) / 2.;
+                    let y = y + line_top(font, size as f32, face);
                     canvas.copy_f(t, None, FRect::new(whole(x), whole(y), w, h))?;
                 }
             }
@@ -1819,6 +1839,40 @@ mod tests {
         assert_eq!(now.lent, 8 * second);
         now.take(play(5, true), 0);
         assert!(now.lent.is_zero());
+    }
+
+    /// A line stands where the browser puts it: the first and the last row of an H drawn at 100 by Chromium (measured on
+    /// its canvas, "top"), give or take the one pixel by which the two draw an edge.
+    #[test]
+    fn a_line_stands_where_the_browser_puts_it() {
+        for (file, seen) in [
+            (
+                "liberation/LiberationSerif-Regular",
+                [(13, 101, 109), (16, 101, 111), (20, 102, 114)],
+            ),
+            (
+                "dejavu/DejaVuSerif",
+                [(13, 100, 109), (16, 100, 111), (20, 100, 114)],
+            ),
+        ] {
+            let path = format!("/usr/share/fonts/truetype/{file}.ttf");
+            let Ok(bytes) = std::fs::read(&path) else {
+                eprintln!("skipping: {path} is not installed");
+                continue;
+            };
+            let font = fontdue::Font::from_bytes(bytes, Default::default()).unwrap();
+            for (size, first, last) in seen {
+                let (w, h, cover) = ink(&font, "H", size as f32);
+                let row = |y: &usize| cover[y * w..(y + 1) * w].iter().any(|&c| c > 100);
+                let top = (100. + line_top(&font, size as f32, 1.)).round() as i32;
+                let rows: Vec<i32> = (0..h).filter(row).map(|y| top + y as i32).collect();
+                let off = (rows[0] - first, rows[rows.len() - 1] - last);
+                assert!(
+                    off.0.abs() <= 1 && off.1.abs() <= 1,
+                    "{file} {size}: {off:?}"
+                );
+            }
+        }
     }
 
     /// No letter takes ink from the one before it: a `j` reaches under a `b`.

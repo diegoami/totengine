@@ -14,7 +14,7 @@
     "crates/engine/src/human/checkpoint.rs": "419ac07e012c42d14735a42fd91dfaabbc0f1edd7c477cb1d0ccaa9a46ad6785",
     "crates/engine/src/lib.rs": "9876baaf01414216887c28cee1b34594a2aa2fdb4533093a1cb7e750f942c7de",
     "crates/tot-kit/src/rules.rs": "0442c8a63237dc07b115bb0a4847b5a40df16cfdbe281da12d540240eac733da",
-    "crates/totui/src/client/mod.rs": "2035e3f31440851631873488d38110a53cef073c7cbc59e4ed5e8fd0d6ecac66",
+    "crates/totui/src/client/mod.rs": "7c30b89ccf0f61a06bdd4b5c4d4e5bf7d9ac5334f715d99a1af12bef678cdefa",
     "crates/totui/src/resources.rs": "ec247c771a2fc3e5c368fcc1b1d70ead9f956fe64321c0ef3b70393981910542",
     "crates/lua-host/src/lib.rs": "3d9a956b9ae7e33f39dc05a859250bf1163481915503e7eb0f15ec942da2dd5a",
     "crates/engine/src/human/initializer.rs": "07a5545f5a0e1dd24fed4649cf7defcbcf9820d1c82859d738e24340f9038856",
@@ -37,8 +37,8 @@
     "crates/totui/src/resources/original/inspection/staged_round.rs": "f212d124feeaaa196b76c1c899146b2c90402f0213ec6352daa2dccfe993e3e7",
     "crates/engine/src/human/diplomacy.rs": "df72f389f3aa3207c8551c2a4b9f27291621426d4bf557951df550557fe98cc5",
     "crates/totui/src/client/routes.rs": "ff1ad565ee81f0b066e1f9cc54cf162d5768f38c6150d4bfb340fa22cbaf917c",
-    "crates/totui/src/client/chrome.rs": "8cff9d323f3802b3fe7f85af24c5b6ac5dc3e56fa4f96a5633b0c85965fcd590",
-    "crates/totui/src/client/desktop.rs": "90d72329aa5783f640e93a82511089b9618052d8ce4061bced72986a3d2ff0cd",
+    "crates/totui/src/client/chrome.rs": "79b05f730b12b178bfdd9a0809466554f9bbf20fb3fe5cffbf3af154a40deb3e",
+    "crates/totui/src/client/desktop.rs": "7bab71cdd41d6bd5dfe7b9b8276e2eddc1b620793bcf831666c25c8f7d8061f3",
     "crates/totui/src/client/play.js": "410c588429e587c0948020f4b2e6398d25fcdc4d8e09be1ef0b70247276db86c",
     "crates/totui/src/client/pedia.rs": "e15f22a89d98b7c79dc33788a4cd6d41e85c3af8a3db4778a87c6ef55e72e2a6",
     "crates/engine/src/movement.rs": "295ffc935ae2646cd53f77ef83d0722fccdb095f7465113657a8dd1104b628bf",
@@ -851,6 +851,15 @@
         "crates/totui/src/client/pedia.rs"
       ],
       "finding": "Client only: seven entries in the menu, each opening its part, and larger pictures of units in the list. No engine code, order, rule, checksum, checkpoint field or scenario admission changed."
+    },
+    {
+      "change": "The menu's Join City, the letters' height on the desktop, and the bottom line",
+      "files": [
+        "crates/totui/src/client/mod.rs",
+        "crates/totui/src/client/chrome.rs",
+        "crates/totui/src/client/desktop.rs"
+      ],
+      "finding": "Client only, with one more column in the vectors of join-city: the name of a menu row, where the desktop client puts a line of text, and where the bottom line is cut. No engine code outside a test, order, rule, checksum, checkpoint field or scenario admission changed."
     }
   ]
 }

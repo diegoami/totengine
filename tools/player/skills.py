@@ -112,6 +112,10 @@ class Player(Seat):
     def unit(self, index):
         return next((u for u in self.units if u["index"] == index), None)
 
+    def named(self, p):
+        """What a town at this place is called, for a reason."""
+        return (self.city_at(p) or self.foreign_city_at(p) or {"name": "the town"})["name"]
+
     def city_at(self, p):
         return next((c for c in self.cities if self.at(c) == p), None)
 

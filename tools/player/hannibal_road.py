@@ -6,6 +6,7 @@ and Hannibal himself, whose death loses the war from part 2 on, never fights and
 import re
 
 import hannibal
+from seat import why
 from hannibal import LAND, LILYBAEUM, MESSANA, OCEAN, RHEGIUM, ROME
 
 SCENARIO, CIV = hannibal.SCENARIO, hannibal.CIV
@@ -103,6 +104,7 @@ class Road(hannibal.Carthage):
     def fighter(self, u):
         return super().fighter(u) and not u["name"].startswith(HERO)
 
+    @why("Hannibal's death loses the war: he stays behind a strong garrison.")
     def shelter(self):
         """They live in the south of Spain behind a garrison, before the Romans land there. Once the enemy is near nobody leaves a town
         for the road: he moves only if he sleeps in another town of ours the same day."""
@@ -137,6 +139,7 @@ class Road(hannibal.Carthage):
             self.look()
         self.escort()
 
+    @why("Four guards stand with Hannibal.")
     def escort(self):
         """Four garrison soldiers stand with him: the spare ones of the towns around, and the town itself makes the rest."""
         homes = {self.at(u) for u in self.heroes() if self.city_at(self.at(u))} | ({self.refuge} if self.refuge else set())

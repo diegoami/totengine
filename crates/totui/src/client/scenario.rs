@@ -88,6 +88,8 @@ pub(super) struct ScenarioChoice {
     pub page: brief::Page,
     /// The person plays together with the program that knows this side, where there is one ([`together`]).
     pub companion: bool,
+    /// The program plays alone, and the person looks on.
+    pub looks_on: bool,
 }
 
 /// The next of `of` files after the one chosen by hand; after the last the lot again.
@@ -106,6 +108,7 @@ impl ScenarioChoice {
     /// options have it otherwise.
     pub(super) fn next_companion(&mut self) {
         self.companion = !self.companion;
+        self.looks_on = false;
         if self.companion && self.offers_original() {
             self.wants = AiPolicy::OriginalUnits1;
             if self.seats.take().is_some() {
@@ -464,6 +467,7 @@ impl Client {
             meant,
             page: brief::Page::Front,
             companion: false,
+            looks_on: false,
             events: (0..files.levels.len().max(1))
                 .map(|level| {
                     files.level = level;
@@ -608,6 +612,8 @@ impl Client {
                     title: "Playing together",
                     lines: event_lines(&format!("{why} You play alone; J tries it again.")),
                 });
+            } else if choice.looks_on {
+                self.look_on_as_it_plays();
             }
         }
         Ok(())

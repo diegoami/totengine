@@ -7,7 +7,7 @@ use engine::forecast::Forecast;
 use engine::human::Unknown;
 
 /// A unit and a place, as a remark has them.
-type About = (Option<usize>, Option<(u16, u16)>);
+pub(in crate::client) type About = (Option<usize>, Option<(u16, u16)>);
 
 /// How the rows stand together, in the order of the list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -115,6 +115,9 @@ pub(in crate::client) struct Plan {
     pub(super) opened: BTreeSet<(u16, u16)>,
     /// What is ticked is done without showing each step.
     pub(super) quick: bool,
+    /// Only rows with these letters are shown; and whether the keys are letters of it now.
+    pub(super) search: String,
+    pub(super) typing: bool,
 }
 
 /// The day on the copy as it goes on.
@@ -206,6 +209,21 @@ impl Plan {
     /// What the list shows: headings, and the rows of those that are not folded.
     pub(super) fn lines(&self) -> Vec<Line> {
         let mut out = Vec::new();
+        if !self.search.is_empty() {
+            let wanted = self.search.to_lowercase();
+            let has = |r: &Row| {
+                let words = [&r.title, &r.detail, &r.why];
+                words.iter().any(|w| w.to_lowercase().contains(&wanted))
+            };
+            for group in Group::ALL {
+                let mut rows = self.of(group).filter(|(_, r)| has(r)).peekable();
+                if rows.peek().is_some() {
+                    out.push(Line::Head(group));
+                    out.extend(rows.map(|(n, _)| Line::Row(n)));
+                }
+            }
+            return out;
+        }
         for group in Group::ALL {
             if self.of(group).next().is_none() {
                 continue;
@@ -328,6 +346,57 @@ impl Client {
         Some((unit, row.from))
     }
 
+    /// Letters are what the person looks for in the list, and no orders.
+    pub(in crate::client) fn plan_typing(&self) -> bool {
+        self.plan_open() && self.plan().is_some_and(|p| p.typing)
+    }
+
+    /// A key while the list stands open and the person types what to look for.
+    pub(super) fn plan_types(&mut self, key: &str) -> bool {
+        let Some(plan) = self.together.as_mut().and_then(|t| t.plan.as_mut()) else {
+            return false;
+        };
+        if key == "Shift+f" {
+            (plan.typing, plan.first) = (true, 0);
+            return true;
+        }
+        if !plan.typing {
+            // Escape first brings the whole list back.
+            let back = key == "Escape" && !plan.search.is_empty();
+            if back {
+                (plan.first, _) = (0, plan.search.clear());
+            }
+            return back;
+        }
+        let key = key.strip_prefix("Shift+").unwrap_or(key);
+        let mut letters = key.chars();
+        match (key, letters.next(), letters.next()) {
+            ("Enter", ..) => plan.typing = false,
+            ("Escape", ..) => {
+                plan.typing = false;
+                plan.search.clear();
+            }
+            ("Backspace", ..) => {
+                plan.search.pop();
+            }
+            (_, Some(c), None) if plan.search.chars().count() < 24 => plan.search.push(c),
+            // The keys that go through the list, and the mouse, work as ever.
+            _ => return false,
+        }
+        plan.first = 0;
+        true
+    }
+
+    /// Unit and place that the program's proposal is about, or the row of the list that is looked at.
+    pub(in crate::client) fn spoken_of(&self) -> Option<About> {
+        let waiting = self.together.as_ref()?.waiting.as_ref();
+        match waiting {
+            Some(p) if !p.ends_the_turn() => Some((p.words.unit.map(|u| u.slot), p.words.from)),
+            Some(_) => None,
+            None => self.plan_row_chosen().filter(|_| self.plan_open()),
+        }
+    }
+
     /// It is being done, step by step.
     pub(super) fn plan_goes_on(&self) -> bool {
         self.plan().is_some_and(|p| p.doing && !p.quick)
@@ -433,6 +502,8 @@ impl Client {
             folded: BTreeSet::from([Group::Stays]),
             opened: BTreeSet::new(),
             quick: false,
+            search: String::new(),
+            typing: false,
         };
         let (Some(v), Some(after)) = (now, after) else {
             return plan;
@@ -749,6 +820,9 @@ impl Client {
         let (whom, at) = (row.whom.clone(), row.from);
         if let Some(at) = at {
             self.bring_into_sight(at);
+        }
+        if !again {
+            (self.inspect, self.moving) = (None, false);
         }
         match whom {
             Whom::Unit(unit) if again => {

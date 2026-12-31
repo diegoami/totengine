@@ -13,6 +13,16 @@ const STACK_LINES: usize = 4;
 
 /// Moves left as whole moves, counted in `parts` of one (3 in most games): 3 → "1", 4 → "1 1/3", 2 → "2/3".
 pub(super) fn moves_text(left: u32, parts: u32) -> String {
+    fn common(a: u32, b: u32) -> u32 {
+        if b == 0 {
+            a
+        } else {
+            common(b, a % b)
+        }
+    }
+    // A third is one, in however many parts the scenario counts.
+    let by = common(left % parts, parts);
+    let (left, parts) = (left / by, parts / by);
     match (left / parts, left % parts) {
         (whole, 0) => whole.to_string(),
         (0, part) => format!("{part}/{parts}"),

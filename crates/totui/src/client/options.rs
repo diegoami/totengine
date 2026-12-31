@@ -406,7 +406,9 @@ impl Client {
         };
         let busy = self.modal.is_some() || self.city_open || self.menu.is_some() || self.moving;
         let picking = self.goto_pick.is_some() || self.paradrop_pick.is_some();
-        if busy || picking || self.watching() || self.long_move().is_some() {
+        // Beside a program the person says when a turn is over.
+        let beside = self.together.is_some();
+        if busy || picking || beside || self.watching() || self.long_move().is_some() {
             return;
         }
         let Some(v) = self.whole_view() else { return };

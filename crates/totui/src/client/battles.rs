@@ -243,6 +243,11 @@ impl Client {
         }
     }
 
+    /// An order of this input has moved a unit, and that is to be seen.
+    pub(super) fn has_a_step_to_show(&self) -> bool {
+        self.battles.step.is_some()
+    }
+
     /// After an input: takes up the battles it brought, or the step.
     pub(super) fn show_battles(&mut self, look: Look) {
         let step = self.battles.step.take();

@@ -88,6 +88,17 @@ pub(super) fn height(f: &Forecast) -> f64 {
     }
 }
 
+/// The verdict in one line, for a proposal's card ([`super::together`]).
+pub(super) fn in_a_line(f: &Forecast) -> (String, &'static str) {
+    match f {
+        Forecast::Unknown => ("The defender is unknown".into(), style::WARN),
+        Forecast::Known(o) => {
+            let (words, color) = verdict(o.chance);
+            (format!("{}: {words}", in_per_cent(o.chance)), color)
+        }
+    }
+}
+
 /// What stands below the figures of both.
 fn foot(o: &Odds) -> Vec<String> {
     let mut out = Vec::new();

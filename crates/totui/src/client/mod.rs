@@ -53,6 +53,7 @@ pub mod start;
 pub mod storage;
 mod style;
 mod tips;
+mod together;
 mod tutorial;
 mod units;
 mod valor;
@@ -362,6 +363,13 @@ pub struct Frame {
     /// The game plays itself: a key or click pressed during a tick is sent after it.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub watching: bool,
+    /// A program that sits beside the person has something to do: ticks are to be sent, and a key or click pressed during one
+    /// goes after it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub ticks: bool,
+    /// It plays without asking: any click stops it, wherever.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub plays_on: bool,
     /// Only the map is shown: the page's own labels go too.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub film: bool,
@@ -736,6 +744,8 @@ enum Modal {
     Audience(audience::AudienceBox),
     /// The ending screen ([`ending`]).
     Ending(ending::Screen),
+    /// A remark for the record, or what stops a program that plays on ([`together`]).
+    Together(together::Sheet),
 }
 /// A G list row: the city name and the native item's decoration
 /// (`0x5493c7`: the Settlers' polluted-tile count and the Airport marker);
@@ -821,6 +831,10 @@ fn pillage_label(entry: u8) -> &'static str {
 }
 #[derive(Clone)]
 enum Action {
+    /// Playing together with a program ([`together`]).
+    Together(together::Do),
+    /// With whom one plays, in a scenario's start box.
+    PlayWith,
     /// To the place that great news speaks of.
     GreatPlace,
     /// The list of all own units on a square.
@@ -1303,6 +1317,14 @@ pub struct Client {
     typed: String,
     /// By which rule the installation counts objectives ([`objectives`]).
     counted: objectives::Counted,
+    /// The program that plays with the person, the record of the game, and what stops the program ([`together`]).
+    together: Option<Box<together::Together>>,
+    keeper: Option<together::Keeper>,
+    stops: together::Stops,
+    /// The record is whole, and its place has yet to be said.
+    record_is_saved: Option<String>,
+    /// The keys have chosen a button: then Enter is for that.
+    tabbed: bool,
 }
 impl Client {
     pub fn new(home: String, saves: PathBuf) -> Self {
@@ -1318,6 +1340,7 @@ impl Client {
     /// Explicit configuration also lets tests avoid process-global environment.
     pub fn with_fallback(home: String, saves: PathBuf, fallback_pack: Option<PathBuf>) -> Self {
         let enhancements = storage::load_enhancements(&saves);
+        let stops = together::Stops::load(&saves);
         let memory = storage::load_setup_memory(&saves);
         let options = options::GameOptions::load(&saves);
         let (seed, status) = match random_seed() {
@@ -1328,6 +1351,11 @@ impl Client {
             Err(why) => (String::new(), format!("{why}. Enter a seed manually.")),
         };
         Self {
+            together: None,
+            keeper: None,
+            stops,
+            record_is_saved: None,
+            tabbed: false,
             loaded: None,
             wizard: None,
             closed: false,
@@ -1489,6 +1517,7 @@ impl Client {
         atlas: Atlas,
     ) -> Result<(), String> {
         let identity = resources.identity();
+        (self.together, self.keeper) = (None, None);
         self.reset_notices();
         self.loaded = Some(Loaded {
             resources,
@@ -1565,6 +1594,10 @@ impl Client {
         };
     }
     fn required(&mut self) {
+        // The program is asked, and its answer is a proposal like its orders.
+        if self.program_answers() {
+            return;
+        }
         match self.view().and_then(|v| v.decision) {
             Some(Decision::Audience {
                 id,
@@ -2572,7 +2605,15 @@ impl Client {
         if !matches!(input, Input::Focus { .. }) {
             self.end_the_play();
         }
-        let result = self.handle(input.clone(), id);
+        let result = match self.stop_playing_on(&input) {
+            true => Ok(()),
+            false => self.handle(input.clone(), id),
+        };
+        if !matches!(&input, Input::Tick | Input::Key { .. }) {
+            self.tabbed = false;
+        }
+        self.tell_of_the_record();
+        self.heed_the_person();
         self.tell_of_unit();
         self.sync_files();
         self.sync_ground();
@@ -2650,6 +2691,10 @@ impl Client {
                 Ok(())
             }
             Input::Tick => {
+                if self.program_ticks() {
+                    self.together_tick();
+                    return Ok(());
+                }
                 if !self.opponent_work_running() || self.shows_a_move() {
                     return Ok(());
                 }
@@ -2732,7 +2777,7 @@ impl Client {
                 if let Some(b) = buttons.into_iter().find(|b| b.contains(x, y)) {
                     return self.action(b.action);
                 }
-                if self.list_click(x, y) {
+                if self.on_the_card(x, y) || self.list_click(x, y) {
                     return Ok(());
                 }
                 if matches!(self.modal, Some(Modal::Square { .. })) {
@@ -2890,6 +2935,10 @@ impl Client {
             self.menu_row = Some(0);
             return Ok(());
         }
+        if let Some(result) = self.together_key(key) {
+            return result;
+        }
+        self.tabbed = matches!(key, "Tab" | "ShiftTab");
         if key == "Tab" || key == "ShiftTab" {
             let count = self.buttons().len();
             if count > 0 {
@@ -3670,6 +3719,8 @@ impl Client {
                         return Ok(());
                     }
                     Modal::GoToTurn => return self.accept_turn(),
+                    Modal::Together(together::Sheet::Remark) => return self.keep_the_remark(),
+                    Modal::Together(together::Sheet::Stops) => self.modal = None,
                     Modal::Rename { city } => {
                         // The original's dialog turns leading blanks into
                         // underscores (`0x4f695b`); trailing ones are dropped.
@@ -4208,6 +4259,8 @@ impl Client {
                             });
                             self.assets = assets;
                         }
+                        self.together = None;
+                        self.take_up_the_record();
                         // What the save lacks was not lost: the great news begin anew.
                         self.great = Default::default();
                         self.saved_turn = None;
@@ -4303,6 +4356,13 @@ impl Client {
                 }
                 .into();
             }
+            Action::Together(what) => self.together_does(what)?,
+            Action::PlayWith => {
+                if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
+                    choice.next_companion();
+                }
+            }
+            Action::End if self.proposes_the_end() => self.together_does(together::Do::Yes)?,
             Action::End => {
                 let v = self.whole_view().ok_or("Start a game first")?;
                 if v.phase != Phase::Human {
@@ -5483,7 +5543,12 @@ impl Client {
                 })
             }
             Some(
-                Modal::Name | Modal::Rename { .. } | Modal::GoToTurn | Modal::Save | Modal::Load,
+                Modal::Name
+                | Modal::Rename { .. }
+                | Modal::GoToTurn
+                | Modal::Save
+                | Modal::Load
+                | Modal::Together(together::Sheet::Remark),
             ) => Some(Entry {
                 id: format!("dialog-{}", self.modal_id),
                 value: self.entry.clone(),
@@ -5564,6 +5629,9 @@ impl Client {
     fn screen_buttons(&self) -> Vec<Button> {
         if let Some(Modal::Square { at }) = self.modal {
             return self.square_buttons(at);
+        }
+        if let Some(buttons) = self.sheet_buttons() {
+            return buttons;
         }
         let mut b = Vec::new();
         let mut add = |x, y, w, h, label: String, action| {
@@ -6086,6 +6154,9 @@ impl Client {
             for cb in self.band_buttons(&v) {
                 add(cb.x, cb.y, cb.w, cb.h, cb.label, cb.action);
             }
+            for cb in self.card_buttons() {
+                add(cb.x, cb.y, cb.w, cb.h, cb.label, cb.action);
+            }
         }
         if self.notice_overlay() {
             let (_, (x, y, w, h)) = self.notice_overlay_rect();
@@ -6117,6 +6188,9 @@ impl Client {
         if self.watching() {
             return self.watch_running();
         }
+        if self.program_ticks() {
+            return true;
+        }
         self.opponent_work_running() && self.view().is_some_and(|v| v.phase == Phase::Opponents)
     }
     pub fn frame(&self) -> Frame {
@@ -6143,6 +6217,8 @@ impl Client {
                 width: self.stage_w,
                 fullscreen: self.fullscreen,
                 watching: false,
+                ticks: false,
+                plays_on: false,
                 film: false,
                 alone: false,
                 wait: 0,
@@ -6253,6 +6329,7 @@ impl Client {
                 self.bars_draw(&mut draws, v);
                 self.dock_draw(&mut draws);
                 self.side_draw(&mut draws, v);
+                self.program_draw(&mut draws);
                 self.strip_draw(&mut draws, v);
                 if self.city_open {
                     // Decision 0009 / #439: the original's city window floats over the map screen. The map stays in view
@@ -6323,7 +6400,10 @@ impl Client {
             for line in lines {
                 draws.push(text(x + 16., y + 38., line, style::TYPE_SMALL, style::TEXT));
             }
-        } else if self.asking_draw(&mut draws) || self.told_square_draw(&mut draws) {
+        } else if self.asking_draw(&mut draws)
+            || self.told_square_draw(&mut draws)
+            || self.sheet_draw(&mut draws)
+        {
         } else if let Some(modal) = &self.modal {
             let page = ledger::Page::of(modal);
             let (x, y, w, h) = Self::window_of(modal);
@@ -6345,6 +6425,8 @@ impl Client {
                     format!("Select Destination for {name}")
                 }
                 _ => match modal {
+                    // It has a frame of its own.
+                    Modal::Together(_) => "",
                     Modal::Name => "Name your city",
                     Modal::Rename { .. } => "Rename city",
                     Modal::GoToTurn => "Go to a turn",
@@ -6738,11 +6820,13 @@ impl Client {
             width: self.stage_w,
             fullscreen: self.fullscreen,
             watching,
+            ticks: self.program_ticks(),
+            plays_on: self.program_plays_on(),
             film: self.filming(),
             alone: self.alone(),
             wait: match watching {
                 true => self.watch_wait(),
-                false => self.move_wait(),
+                false => self.move_wait().max(self.program_wait()),
             },
             play,
             gone: gone.unwrap_or(0),
@@ -7104,6 +7188,7 @@ impl Client {
         if !self.watching() {
             self.mark_draw(draws, v);
             self.forecast_at_the_cursor(draws, v);
+            self.arrow_draw(draws);
         }
         let cursor = if self.moving { None } else { self.inspect };
         if let Some((x, y)) = cursor {

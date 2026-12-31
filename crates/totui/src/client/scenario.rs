@@ -75,6 +75,8 @@ pub(super) struct ScenarioChoice {
     pub meant: Vec<String>,
     /// The page of the box that is open.
     pub page: brief::Page,
+    /// The person plays together with the program that knows this side, where there is one ([`together`]).
+    pub companion: bool,
 }
 
 /// The next of `of` files after the one chosen by hand; after the last the lot again.
@@ -83,6 +85,35 @@ pub(super) fn next_file(chosen: Option<usize>, of: usize) -> Option<usize> {
 }
 
 impl ScenarioChoice {
+    /// The program that knows the side chosen now.
+    pub(super) fn program(&self) -> Option<&'static crate::programs::Program> {
+        let civ = self.preflight.civs.get(self.civ)?.civ;
+        crate::programs::beside(&self.path, civ)
+    }
+
+    /// Nobody, or that program. Its games were all played against the original's AI, so with it comes that opponent; the
+    /// options have it otherwise.
+    pub(super) fn next_companion(&mut self) {
+        self.companion = !self.companion;
+        if self.companion && self.offers_original() {
+            self.policy = AiPolicy::OriginalUnits1;
+            self.picked = true;
+        }
+    }
+
+    /// What is chosen here and is not the scenario's own, as a record of the game has it.
+    fn settings(&self) -> crate::seat::Settings {
+        let (woman, leader) = self.leader.chosen();
+        crate::seat::Settings {
+            all_maps: self.all_maps,
+            without_totpp: !self.totpp_rules,
+            level: self.level,
+            woman,
+            leader,
+            lot: (self.lots > 0).then_some(self.lot),
+        }
+    }
+
     /// Who plays every civ when the scenario is watched: the person's choice, else the original's
     /// AI where it can. A person who plays gets it only by choosing it.
     pub(super) fn bot(&self) -> AiPolicy {
@@ -397,6 +428,7 @@ impl Client {
             picture: brief::Picture::of(home, &files.path),
             meant,
             page: brief::Page::Front,
+            companion: false,
             events: (0..files.levels.len().max(1))
                 .map(|level| {
                     files.level = level;
@@ -466,6 +498,14 @@ impl Client {
     /// Starts the game the preflight showed.
     pub(super) fn start_scenario(&mut self, choice: &ScenarioChoice) -> Result<(), String> {
         let seed: u64 = random_seed()?.parse().map_err(|_| "seed")?;
+        self.start_scenario_with(choice, seed)
+    }
+
+    pub(super) fn start_scenario_with(
+        &mut self,
+        choice: &ScenarioChoice,
+        seed: u64,
+    ) -> Result<(), String> {
         let (resources, mut files, drawn) = self.drawn_scenario(choice, seed)?;
         (files.woman, files.leader) = choice.leader.chosen();
         let identity = resources.scenario_identity();
@@ -480,6 +520,7 @@ impl Client {
         self.enter_scenario(resources, atlas, session, identity, files.bytes)?;
         self.tell_of_the_lot(drawn);
         self.opening = true;
+        self.begin_the_record(choice.settings());
         let several = if choice.all_maps {
             " (experimental)"
         } else {
@@ -499,6 +540,15 @@ impl Client {
                 false => "About this scenario and Read Me",
             }
         );
+        if choice.companion && choice.program().is_some() {
+            // Without it the game is there all the same.
+            if let Err(why) = self.program_on() {
+                self.open(Modal::Notice {
+                    title: "Playing together",
+                    lines: event_lines(&format!("{why} You play alone; J tries it again.")),
+                });
+            }
+        }
         Ok(())
     }
 
@@ -568,6 +618,7 @@ impl Client {
         snapshot: Vec<u8>,
     ) -> Result<(), String> {
         let assets = storage::nonce()?;
+        (self.together, self.keeper) = (None, None);
         self.report_return = None;
         self.reset_notices();
         let city_styles = CityStyles::of(&resources.rules, &snapshot);

@@ -20,13 +20,15 @@ class Over(Exception):
 
 
 class Seat:
-    def __init__(self, scenario, civ, seed, policy="original-units-1", program=None, corrections=None, difficulty=None, barbarians=None):
+    def __init__(self, scenario, civ, seed, policy="original-units-1", program=None, corrections=None, difficulty=None, barbarians=None, more=()):
         program = program or os.environ.get("SEAT", f"{ROOT}/target/release/examples/seat")
         self.start = {"scenario": scenario, "civ": civ, "seed": seed, "policy": policy}
-        self.pipe = subprocess.Popen([program, scenario, str(civ), str(seed), policy]
+        # The game is there already when a client runs the player beside itself (`beside.py`).
+        self.pipe = program if hasattr(program, "stdout") else subprocess.Popen([program, scenario, str(civ), str(seed), policy]
                                      + ([] if corrections is None else [f"corrections={corrections}"])
                                      + ([] if difficulty is None else [f"difficulty={difficulty}"])
-                                     + ([] if barbarians is None else [f"barbarians={barbarians}"]),
+                                     + ([] if barbarians is None else [f"barbarians={barbarians}"])
+                                     + list(more),
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
         self.civ, self.orders, self.messages, self.over = civ, [], [], None
         self.state, self.squares = None, {}
@@ -100,7 +102,7 @@ class Seat:
             return result
         if not result["ok"]:
             return result
-        if action not in ("save", "load", "price"):
+        if action not in ("save", "load", "price", "board"):
             self.orders.append(order)
         self.apply(order, result)
         if action in ("end_turn", "load"):
@@ -198,18 +200,20 @@ def replay(path, show=None, initial=None):
     with open(path) as f:
         game = json.load(f)
     orders = game["orders"]
-    answers = iter([o for o in orders if "action" not in o])
+    # What a person ordered while a question stood open comes with the answers.
+    answers = iter([o for o in orders if "action" not in o or o.get("during")])
+    more = ["again"] + ([f"settings={json.dumps(game['settings'])}"] if game.get("settings") else []) if "together" in game else []
 
     class Again(Seat):
         def on_question(self, q):
             return next(answers)
 
     seat = Again(game["scenario"], game["civ"], game["seed"], game["policy"], corrections=game.get("corrections"),
-                 difficulty=game.get("difficulty"), barbarians=game.get("barbarian_level"))
+                 difficulty=game.get("difficulty"), barbarians=game.get("barbarian_level"), more=more)
     if initial:
         initial(seat)
     for o in orders:
-        if "action" not in o:
+        if "action" not in o or o.get("during"):
             continue
         o = dict(o)
         r = seat.act(o.pop("action"), **o)
@@ -217,6 +221,11 @@ def replay(path, show=None, initial=None):
             show(seat, o, r)
         if r["type"] == "result" and not r["ok"]:
             raise ValueError(f"refused on replay: {r['error']}")
+    if game.get("position") and not game.get("board"):  # a person's game, which stops before the scenario does
+        here = seat.act("board")
+        if here.get("board") != game["position"]:
+            raise ValueError(f"another board than the recorded {game['position']}, made with {game.get('commit')}: {here}")
+        return seat
     if not game.get("board"):
         print(f"{path} names no board, so nobody can tell whether this is the recorded game; it was made with "
               f"{game.get('commit') or 'a build it does not name'}", file=sys.stderr)
@@ -243,7 +252,7 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["replay"]:
         at = replay(sys.argv[2])
         print(at.settings(), file=sys.stderr)  # the board alone on the first stream, for programs
-        print(json.dumps(at.over))
+        print(json.dumps(at.over or {"stops": at.state["turn"], "board": "as recorded"}))
     elif sys.argv[1:2] == ["resume"]:
         at = resume(sys.argv[2], sys.argv[3])
         print(f"{at.settings()}, turn {at.state['turn']}, {len(at.state['cities'])} cities, {len(at.state['units'])} units, {at.state['civ']['gold']} gold: kept in {sys.argv[3]}")

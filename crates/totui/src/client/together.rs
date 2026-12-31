@@ -1,0 +1,1001 @@
+//! Playing together with a program that knows the scenario ([`crate::programs`], `docs/play/together.md`): it runs beside the
+//! client ([`link`]) and hears of the game what the seat's protocol says ([`crate::seat::voice`]). Each of its orders is a
+//! proposal until the person says yes. The person can play by hand at any moment and give the word back; the program then
+//! begins its day anew. Every game of a scenario is recorded, with a program or without ([`keeper`]).
+//!
+//! What is taken is given to the game in the program's own words, by the same code as in the program's own games
+//! ([`crate::seat::order`]).
+use super::*;
+use crate::programs::{self, Program};
+use crate::seat::{self, voice::Voice, Asked};
+use engine::player::OrderResult;
+use link::{Heard, Link};
+use serde_json::{json, Value};
+use std::collections::BTreeSet;
+use std::time::{Duration, Instant};
+
+mod draw;
+mod keeper;
+mod link;
+#[cfg(test)]
+mod tests;
+mod words;
+
+pub(super) use keeper::{Keeper, Stops};
+pub(super) use words::Matter;
+use words::Words;
+
+/// A program that says nothing for so long has lost its way.
+const PATIENCE: Duration = Duration::from_secs(60);
+/// So long may one tick work for a program that plays on.
+const WORK: Duration = Duration::from_millis(40);
+const MOMENT: Duration = Duration::from_millis(15);
+/// A key that is pressed as a proposal comes was not meant for it.
+const SEEN: Duration = Duration::from_millis(150);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Mode {
+    /// Each order waits for a word.
+    Asks,
+    /// It plays until something matters.
+    PlaysOn,
+    /// The person plays; the program waits.
+    ByHand,
+}
+
+/// What the program is to hear once the others have moved and nothing is asked any more.
+enum Due {
+    Nothing,
+    /// The board, for a day that begins or begins anew.
+    Turn,
+    /// What came of its order.
+    Result(Value, Option<OrderResult>),
+}
+
+struct Proposal {
+    number: u64,
+    order: Value,
+    /// It answers this.
+    asked: Option<Asked>,
+    words: Words,
+    /// Where it stood as it was proposed, for the record.
+    about: serde_json::Map<String, Value>,
+    since: Instant,
+}
+
+impl Proposal {
+    fn ends_the_turn(&self) -> bool {
+        self.order["action"] == "end_turn"
+    }
+}
+
+pub(super) struct Together {
+    program: &'static Program,
+    link: Link,
+    voice: Voice,
+    mode: Mode,
+    due: Due,
+    told: Vec<Value>,
+    /// The question that the program has been given and has yet to answer.
+    asked: Option<Asked>,
+    waiting: Option<Proposal>,
+    /// How long it has had the word and said nothing, counted by ticks: while a box stands open nobody listens.
+    silent: Duration,
+    ticked: Instant,
+    patience: Duration,
+    /// How often it had to begin anew; until it has said so for the last time, what comes is of no use any more.
+    begun: u64,
+    stale: bool,
+    /// Foreign units seen before, by slot, owner and kind.
+    known: BTreeSet<(usize, u8, u8)>,
+    /// The unit whose way has been taken with its first step, for this turn.
+    going: Option<Entity>,
+    /// Why it has stopped playing on.
+    stopped: Option<String>,
+}
+
+/// What a click or a key does here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Do {
+    Switch,
+    Off,
+    Yes,
+    No,
+    ByHand,
+    GoOn,
+    PlayOn,
+    Remark,
+    Stops,
+    Stop(Matter),
+    WholeWay,
+    SaveRecord,
+}
+
+/// The boxes of this part.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Sheet {
+    Remark,
+    Stops,
+}
+
+impl Client {
+    /// The program that can sit beside the person in the running game.
+    pub(super) fn program_here(&self) -> Option<&'static Program> {
+        if self.watching() {
+            return None;
+        }
+        let session = &self.loaded.as_ref()?.session;
+        let origin = session.scenario_origin()?;
+        programs::beside(&origin.path, session.view().observation.civ)
+    }
+
+    /// A program sits beside the person and has the word: it proposes, or plays on.
+    pub(super) fn program_leads(&self) -> bool {
+        self.together
+            .as_ref()
+            .is_some_and(|t| t.mode != Mode::ByHand)
+    }
+
+    /// Ticks are needed for it: it has something to do, or something is expected of it.
+    pub(super) fn program_ticks(&self) -> bool {
+        let Some(t) = &self.together else {
+            return false;
+        };
+        let human = self.view().is_some_and(|v| v.phase != Phase::Opponents);
+        human
+            && t.waiting.is_none()
+            && t.mode != Mode::ByHand
+            && self.modal.is_none()
+            && !self.city_open
+            && self.menu.is_none()
+    }
+
+    pub(super) fn program_plays_on(&self) -> bool {
+        (self.together.as_ref()).is_some_and(|t| t.mode == Mode::PlaysOn)
+    }
+
+    /// Milliseconds until it is worth asking again whether it has said something.
+    pub(super) fn program_wait(&self) -> u32 {
+        let thinks = |t: &Together| matches!(t.due, Due::Nothing) || t.asked.is_some();
+        let waits = self.program_ticks() && self.together.as_deref().is_some_and(thinks);
+        if waits {
+            30
+        } else {
+            0
+        }
+    }
+
+    /// Seats the program beside the person.
+    pub(super) fn program_on(&mut self) -> Result<(), String> {
+        let program = self
+            .program_here()
+            .ok_or("No program knows this side of this game")?;
+        let l = self.loaded.as_ref().ok_or("Start a game first")?;
+        let origin = l.session.scenario_origin().ok_or("no scenario")?;
+        let bytes = l.scenario_snapshot.as_deref().ok_or("no scenario")?;
+        let civ = l.session.view().observation.civ;
+        let mut voice = Voice::new(&l.resources, &origin.path, bytes, civ)?;
+        let game = json!({"scenario": origin.path, "civ": civ, "seed": origin.seed});
+        let link = Link::start(&program.module, &game)
+            .map_err(|why| format!("{} cannot play: {why}.", capital(&program.name)))?;
+        link.say(&voice.hello(&l.session));
+        if let Some(k) = &mut self.keeper {
+            k.record.person(&l.session);
+            k.record.program_on(&l.session, &program.id);
+        }
+        self.sit_down(program, link, voice);
+        self.status = format!("{} plays with you.", capital(&program.name));
+        Ok(())
+    }
+
+    fn sit_down(&mut self, program: &'static Program, link: Link, voice: Voice) {
+        self.together = Some(Box::new(Together {
+            program,
+            link,
+            voice,
+            mode: Mode::Asks,
+            due: Due::Turn,
+            told: Vec::new(),
+            asked: None,
+            waiting: None,
+            silent: Duration::ZERO,
+            ticked: Instant::now(),
+            patience: PATIENCE,
+            begun: 0,
+            stale: false,
+            known: BTreeSet::new(),
+            going: None,
+            stopped: None,
+        }));
+        self.look_out();
+    }
+
+    pub(super) fn program_off(&mut self, why: String) {
+        if self.together.take().is_some() {
+            self.status = why;
+            // A question that the program was to answer is the person's now.
+            if self.modal.is_none() {
+                self.required();
+            }
+        }
+    }
+
+    /// It has crashed, or hangs: a sentence, and the game goes on by hand.
+    fn program_fails(&mut self, why: &str) {
+        let Some(t) = &self.together else { return };
+        let name = capital(&t.program.name);
+        let key = "J starts it again.";
+        self.program_off(format!(
+            "{name} {why}. The game goes on, and you play by hand. {key}"
+        ));
+        self.open(Modal::Notice {
+            title: "Playing together",
+            lines: event_lines(&self.status.clone()),
+        });
+    }
+
+    /// What is done by keys and buttons.
+    pub(super) fn together_does(&mut self, what: Do) -> Result<(), String> {
+        match what {
+            Do::Switch => match self.together.as_ref().map(|t| t.mode) {
+                None => self.program_on(),
+                Some(Mode::ByHand) => self.together_does(Do::GoOn),
+                Some(_) => self.together_does(Do::ByHand),
+            },
+            Do::Off => {
+                self.refuse("by hand");
+                self.program_off("You play alone.".into());
+                Ok(())
+            }
+            Do::Yes => self.say_yes(),
+            Do::No => self.say_no(),
+            Do::ByHand => {
+                self.by_hand();
+                self.status = "You play. J gives the word back to the program.".into();
+                Ok(())
+            }
+            Do::GoOn => {
+                self.go_on(Mode::Asks);
+                Ok(())
+            }
+            Do::PlayOn => {
+                match self.together.as_ref().map(|t| t.mode) {
+                    None => {
+                        self.program_on()?;
+                        if let Some(t) = &mut self.together {
+                            t.mode = Mode::PlaysOn;
+                        }
+                    }
+                    Some(Mode::ByHand) => self.go_on(Mode::PlaysOn),
+                    Some(_) => {
+                        // What stands there now is taken with it.
+                        if let Some(t) = &mut self.together {
+                            t.mode = Mode::PlaysOn;
+                            t.stopped = None;
+                        }
+                        if self.together.as_ref().is_some_and(|t| t.waiting.is_some()) {
+                            self.take_it()?;
+                        }
+                    }
+                }
+                self.status = "The program plays on. Any key or click stops it.".into();
+                Ok(())
+            }
+            Do::Remark | Do::Stops => {
+                if self.loaded.is_none() {
+                    return Err("Start a game first".into());
+                }
+                if what == Do::Remark && self.keeper.is_none() {
+                    return Err("Only a game of a scenario is recorded".into());
+                }
+                self.open(Modal::Together(match what {
+                    Do::Remark => Sheet::Remark,
+                    _ => Sheet::Stops,
+                }));
+                Ok(())
+            }
+            Do::Stop(matter) => {
+                self.stops.flip(matter);
+                self.keep_stops();
+                Ok(())
+            }
+            Do::WholeWay => {
+                self.stops.whole_way = !self.stops.whole_way;
+                self.keep_stops();
+                Ok(())
+            }
+            Do::SaveRecord => self.save_record(),
+        }
+    }
+
+    /// The keys of this part on the map; `None` leaves the key to the others.
+    pub(super) fn together_key(&mut self, key: &str) -> Option<Result<(), String>> {
+        if !self.map_surface() || self.watching() {
+            return None;
+        }
+        let here = self.together.is_some() || self.program_here().is_some();
+        match key {
+            "j" if here => return Some(self.together_does(Do::Switch)),
+            "Shift+j" if here => return Some(self.together_does(Do::PlayOn)),
+            "y" if self.keeper.is_some() => return Some(self.together_does(Do::Remark)),
+            _ => {}
+        }
+        let t = self.together.as_ref()?;
+        let waits = t.waiting.is_some();
+        match key {
+            // Enter never ends a turn as long as a program sits here, whoever plays.
+            "Enter" => {
+                if self.tabbed {
+                    let buttons = self.buttons();
+                    let chosen = buttons.get(self.focus_button);
+                    let ends = chosen.is_some_and(|b| {
+                        matches!(b.action, Action::End | Action::Together(Do::Yes))
+                    });
+                    if chosen.is_some() && !ends {
+                        return None;
+                    }
+                }
+                Some(self.enter())
+            }
+            "Escape" if t.mode != Mode::ByHand => {
+                if self.goto_pick.is_some() || self.paradrop_pick.is_some() {
+                    return None;
+                }
+                Some(self.together_does(Do::ByHand))
+            }
+            // In a game on several maps N goes to another one, and there Shift+N is the No.
+            "n" if waits && self.maps() == 1 => Some(self.together_does(Do::No)),
+            "Shift+n" if waits => Some(self.together_does(Do::No)),
+            // The turn's end that the program proposes, given in the usual way.
+            "Ctrl+n" if self.proposes_the_end() => Some(self.take_it()),
+            _ => None,
+        }
+    }
+
+    fn enter(&mut self) -> Result<(), String> {
+        let end = "Enter does not end the turn. Ctrl+N or the button does.";
+        let Some(t) = &self.together else {
+            return Ok(());
+        };
+        match &t.waiting {
+            Some(p) if p.ends_the_turn() => self.status = end.into(),
+            Some(_) => return self.together_does(Do::Yes),
+            None if t.mode == Mode::ByHand => self.status = end.into(),
+            None => {}
+        }
+        Ok(())
+    }
+
+    /// The program proposes to end the turn.
+    pub(super) fn proposes_the_end(&self) -> bool {
+        let t = self.together.as_ref();
+        t.and_then(|t| t.waiting.as_ref())
+            .is_some_and(Proposal::ends_the_turn)
+    }
+
+    /// Any key or click stops a program that plays on, and does nothing else. Whether it did.
+    pub(super) fn stop_playing_on(&mut self, input: &Input) -> bool {
+        let meant = matches!(
+            input,
+            Input::Click { .. }
+                | Input::DoubleClick { .. }
+                | Input::Drag { .. }
+                | Input::RightClick { .. }
+                | Input::Key { .. }
+        );
+        // A box that has opened in between is answered as ever.
+        let boxed = self.modal.is_some() || self.city_open || self.menu.is_some();
+        match &mut self.together {
+            Some(t) if meant && !boxed && t.mode == Mode::PlaysOn => {
+                t.mode = Mode::Asks;
+                t.stopped = Some("You have stopped it.".into());
+                self.status = "The program asks again before each order.".into();
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn say_yes(&mut self) -> Result<(), String> {
+        let Some(p) = self.together.as_ref().and_then(|t| t.waiting.as_ref()) else {
+            return Ok(());
+        };
+        if p.since.elapsed() < SEEN {
+            return Ok(());
+        }
+        let (unit, whole) = (p.words.unit, self.stops.whole_way);
+        let step = p.order["action"] == "move";
+        if let Some(t) = &mut self.together {
+            t.going = unit.filter(|_| whole && step);
+        }
+        self.take_it()
+    }
+
+    /// Gives the order that waits to the game, or the answer.
+    fn take_it(&mut self) -> Result<(), String> {
+        let Some(t) = &mut self.together else {
+            return Ok(());
+        };
+        let Some(p) = t.waiting.take() else {
+            return Ok(());
+        };
+        t.stopped = None;
+        t.silent = Duration::ZERO;
+        let given = match &p.asked {
+            None => self.give(&p),
+            Some(asked) => self.give_answer(&p, asked),
+        };
+        self.look_out_for_losses();
+        given
+    }
+
+    fn give(&mut self, p: &Proposal) -> Result<(), String> {
+        let v = self.whole_view().ok_or("Start a game first")?;
+        let order = &p.order;
+        let ends = p.ends_the_turn();
+        let slot = order["unit"].as_u64().map(|n| n as usize);
+        let stood = slot.and_then(|slot| self.stands_at(slot));
+        let l = self.loaded.as_mut().ok_or("Start a game first")?;
+        let command = seat::command(&l.session, order);
+        let fighters = command.ok().and_then(|c| self.who_fights(&c, &v));
+        let l = self.loaded.as_mut().ok_or("Start a game first")?;
+        if let Some(k) = &mut self.keeper {
+            k.record.person(&l.session);
+        }
+        let done = seat::order(&mut l.session, order);
+        let Some(t) = &mut self.together else {
+            return Ok(());
+        };
+        match done {
+            Ok(done) => {
+                if let Some(k) = &mut self.keeper {
+                    k.record.program(&l.session, order, Some(p.number));
+                }
+                t.due = Due::Result(order.clone(), done.clone());
+                self.hear_order(done.as_ref(), fighters);
+                if let Some(slot) = slot {
+                    self.has_stepped(slot, stood);
+                }
+                if let Some(done) = &done {
+                    self.status = done.to_string();
+                }
+                if ends {
+                    self.advancing = true;
+                    self.moving = false;
+                }
+                self.refresh();
+                self.after_a_step(slot);
+                Ok(())
+            }
+            Err(why) => {
+                // As in its own games: it hears why, and thinks of something else.
+                t.link.say(&refusal(order, &why, false));
+                self.status = format!("The game does not take this order: {why}.");
+                self.refresh();
+                Ok(())
+            }
+        }
+    }
+
+    /// The unit in hand is the one that has just moved, as long as it can.
+    fn after_a_step(&mut self, slot: Option<usize>) {
+        let Some(v) = self.whole_view() else { return };
+        let unit = slot.and_then(|slot| v.units.iter().copied().find(|e| e.slot == slot));
+        if unit.is_some() {
+            self.active = unit;
+        } else if self.active.is_some_and(|a| !v.units.contains(&a)) {
+            self.active = None;
+        }
+    }
+
+    fn give_answer(&mut self, p: &Proposal, asked: &Asked) -> Result<(), String> {
+        let l = self.loaded.as_mut().ok_or("Start a game first")?;
+        if let Some(k) = &mut self.keeper {
+            k.record.person(&l.session);
+        }
+        let done = seat::reply(&mut l.session, asked, &p.order);
+        let Some(t) = &mut self.together else {
+            return Ok(());
+        };
+        match done {
+            Ok(()) => {
+                if let Some(k) = &mut self.keeper {
+                    k.record.program(&l.session, &p.order, Some(p.number));
+                }
+            }
+            // As in its own games: the reason, and the same question again.
+            Err(why) => t.link.say(&json!({"type": "error", "error": why})),
+        }
+        self.advancing = self.view().is_some_and(|v| v.phase == Phase::Opponents);
+        self.refresh();
+        Ok(())
+    }
+
+    /// The proposal that waits is not taken. Its number and order, if there was one.
+    fn refuse(&mut self, how: &str) -> Option<Proposal> {
+        let t = self.together.as_mut()?;
+        t.going = None;
+        t.stopped = None;
+        let p = t.waiting.take()?;
+        if let Some(k) = &mut self.keeper {
+            k.record.refused(&p.about, p.number, &p.order, how);
+        }
+        Some(p)
+    }
+
+    fn say_no(&mut self) -> Result<(), String> {
+        let waiting = self.together.as_ref().and_then(|t| t.waiting.as_ref());
+        if waiting.is_some_and(|p| p.since.elapsed() < SEEN) {
+            return Ok(());
+        }
+        let Some(p) = self.refuse("no") else {
+            return Ok(());
+        };
+        if p.asked.is_some() || p.ends_the_turn() {
+            // There is no third way: the person answers, or goes on with the turn.
+            self.play_by_hand();
+            self.status = match p.asked {
+                Some(_) => "Then answer it yourself. J gives the word back to the program.",
+                None => "Then go on yourself. J gives the word back to the program.",
+            }
+            .into();
+            return Ok(());
+        }
+        if let Some(t) = &mut self.together {
+            t.link
+                .say(&refusal(&p.order, "the person has said no", true));
+            t.silent = Duration::ZERO;
+        }
+        self.status = match p.order["unit"].is_u64() {
+            true => "No. The program leaves this unit alone for today.",
+            false if p.order["city"].is_u64() => {
+                "No. The program leaves this city alone for today."
+            }
+            false => "No. The program does not ask for it again today.",
+        }
+        .into();
+        Ok(())
+    }
+
+    /// The person plays from here on.
+    pub(super) fn by_hand(&mut self) {
+        if self.program_leads() {
+            self.refuse("by hand");
+            self.play_by_hand();
+        }
+    }
+
+    fn play_by_hand(&mut self) {
+        if let Some(t) = &mut self.together {
+            t.mode = Mode::ByHand;
+            t.asked = None;
+            t.told.clear();
+        }
+        // What the program was to answer is asked of the person.
+        if self.modal.is_none() {
+            self.required();
+        }
+        if self.modal.is_none() && self.active.is_some() && self.may_go() {
+            self.moving = true;
+            self.inspect = None;
+        }
+    }
+
+    fn may_go(&self) -> bool {
+        self.whole_view().is_some_and(|v| {
+            self.active
+                .is_some_and(|a| self.ready_units(&v).contains(&a))
+        })
+    }
+
+    /// The program has the word again and begins its day anew: what it was about to do is void.
+    fn go_on(&mut self, mode: Mode) {
+        // An open box of a question goes: the program is asked first.
+        let asked = self.loaded.as_ref().and_then(|l| seat::asked(&l.session));
+        if asked.is_some() {
+            self.modal = None;
+        }
+        let Some(t) = &mut self.together else { return };
+        t.begun += 1;
+        t.link.say(&json!({"type": "again", "count": t.begun}));
+        t.stale = true;
+        t.mode = mode;
+        t.due = Due::Turn;
+        t.asked = None;
+        t.waiting = None;
+        t.going = None;
+        t.stopped = None;
+        t.silent = Duration::ZERO;
+        self.moving = false;
+        self.look_out();
+        self.status = "The program looks at the board and begins its day anew.".into();
+    }
+
+    /// After an input: orders that are not the program's are the person's, and then it is the person who plays.
+    pub(super) fn heed_the_person(&mut self) {
+        let Some(l) = &self.loaded else { return };
+        let Some(k) = &mut self.keeper else { return };
+        let ordered = l.session.given(k.record.taken_up()).flatten().any(|c| {
+            !matches!(
+                c,
+                Command::PickUnit { .. }
+                    | Command::CloseProduction { .. }
+                    | Command::AskLongMoves
+                    | Command::LiveUnits
+                    | Command::WakeBarbarians
+            )
+        });
+        if ordered && self.program_leads() {
+            // It comes instead of what stood there.
+            self.refuse("by hand");
+            if let Some(t) = &mut self.together {
+                t.mode = Mode::ByHand;
+                t.asked = None;
+                t.told.clear();
+            }
+            self.status = format!("{} You play now; J gives the word back.", self.status);
+        }
+        if let (Some(k), Some(l)) = (&mut self.keeper, &self.loaded) {
+            k.record.person(&l.session);
+        }
+        self.keep_the_record();
+    }
+
+    /// The program answers the game's questions now, so that they open no box of their own.
+    pub(super) fn program_answers(&self) -> bool {
+        self.program_leads()
+    }
+
+    /// One tick for the program: tells it what has happened, hears what it wants, and takes that at once while it plays on.
+    pub(super) fn together_tick(&mut self) {
+        let begun = Instant::now();
+        while self.program_ticks() && !self.shows_a_move() {
+            // One step at a time, so that each can be seen.
+            let more = self.program_goes();
+            if self.shows_an_order() || begun.elapsed() > WORK {
+                return;
+            }
+            if !more {
+                // While it plays on its next word is mostly there in a moment, sooner than another tick.
+                if !self.program_plays_on() || begun.elapsed() > MOMENT {
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        }
+    }
+
+    /// An order has just been carried out that the map shows.
+    fn shows_an_order(&self) -> bool {
+        let fought = self
+            .together
+            .as_ref()
+            .is_some_and(|t| matches!(t.due, Due::Result(_, Some(OrderResult::Attacked { .. }))));
+        fought || self.has_a_step_to_show()
+    }
+
+    /// One thing between the program and the game. Whether there may be more at once.
+    fn program_goes(&mut self) -> bool {
+        let (Some(l), Some(t)) = (&mut self.loaded, &mut self.together) else {
+            return false;
+        };
+        if l.session.phase() == Phase::Opponents {
+            self.advancing = true;
+            return false;
+        }
+        // The game first: what it asks, and what has come of the last order.
+        if t.asked.is_none() && !matches!(t.due, Due::Nothing) {
+            let going = l.session.phase() == Phase::Human && l.session.deadline().is_none();
+            if going && matches!(seat::goes_on(&mut l.session), Ok(true)) {
+                return true;
+            }
+            t.told.extend(t.voice.news(&l.session));
+            if let Some(asked) = seat::asked(&l.session).filter(|_| going) {
+                let mut q = asked.said(&t.voice, &l.session);
+                q["messages"] = json!(std::mem::take(&mut t.told));
+                t.link.say(&q);
+                t.asked = Some(asked);
+                t.silent = Duration::ZERO;
+                return true;
+            }
+            return self.tell_what_came();
+        }
+        match t.link.hear() {
+            Heard::Said(said) => {
+                t.ticked = Instant::now();
+                self.program_says(said)
+            }
+            Heard::Nothing => {
+                t.silent += t.ticked.elapsed().min(Duration::from_millis(250));
+                t.ticked = Instant::now();
+                if t.silent > t.patience {
+                    let long = t.patience.as_secs();
+                    self.program_fails(&format!(
+                        "has said nothing for {long} seconds and was ended"
+                    ));
+                }
+                false
+            }
+            Heard::Ended(why) => {
+                self.program_fails(&match why.is_empty() {
+                    true => "has stopped".to_string(),
+                    false => format!("has stopped with an error ({why})"),
+                });
+                false
+            }
+        }
+    }
+
+    /// The last order is done, and the others have moved after a turn's end.
+    fn tell_what_came(&mut self) -> bool {
+        self.look_out_for_enemies();
+        let (Some(l), Some(t)) = (&mut self.loaded, &mut self.together) else {
+            return false;
+        };
+        let told = std::mem::take(&mut t.told);
+        let lost = lost_in(&told);
+        let over = t.voice.result_of_game(&l.session);
+        match std::mem::replace(&mut t.due, Due::Nothing) {
+            Due::Turn => {
+                let mut state = t.voice.state(&l.session, "turn");
+                state["messages"] = json!(told);
+                t.link.say(&state);
+            }
+            Due::Result(order, done) => {
+                let ends = order["action"] == "end_turn";
+                t.link
+                    .say(&t.voice.result(&l.session, &order, done.as_ref(), told));
+                if over.is_none() && ends {
+                    t.link.say(&t.voice.state(&l.session, "turn"));
+                }
+                if ends {
+                    t.going = None;
+                }
+            }
+            Due::Nothing => {}
+        }
+        t.silent = Duration::ZERO;
+        if over.is_some() {
+            self.together = None;
+            self.status = "The game is over.".into();
+            return false;
+        }
+        if let Some(lost) = lost {
+            self.stop_for(Matter::Loss, &lost);
+        }
+        true
+    }
+
+    /// An order, an answer or a question of the program's.
+    fn program_says(&mut self, said: Value) -> bool {
+        let (Some(l), Some(t)) = (&self.loaded, &mut self.together) else {
+            return false;
+        };
+        let action = said["action"].as_str().unwrap_or("").to_string();
+        if t.stale {
+            // It had said this before it heard that the person has played.
+            t.stale = !(action == "begun" && said["count"] == t.begun);
+            return true;
+        }
+        t.silent = Duration::ZERO;
+        if let Some(asked) = t.asked.take() {
+            if !action.is_empty() {
+                t.asked = Some(asked);
+                t.link
+                    .say(&json!({"type": "error", "error": "the question first"}));
+                return true;
+            }
+            let words = self.answer_words(&asked, &said);
+            return self.propose(said, Some(asked), words);
+        }
+        match action.as_str() {
+            "state" => {
+                let state = t.voice.state(&l.session, "state");
+                t.link.say(&state);
+                return true;
+            }
+            "price" => {
+                let price = t.voice.price(&l.session, &said);
+                t.link
+                    .say(&price.unwrap_or_else(|why| refusal(&said, &why, false)));
+                return true;
+            }
+            // Files are none of its business.
+            "save" | "load" | "board" | "" => {
+                t.link.say(&refusal(&said, "not here", false));
+                return true;
+            }
+            _ => {}
+        }
+        // What the game would not take is no proposal: the program hears so at once, as in its own games.
+        if let Some(why) = seat::problem(&l.session, &said) {
+            t.link.say(&refusal(&said, &why, false));
+            return true;
+        }
+        let words = self.order_words(&said);
+        self.propose(said, None, words)
+    }
+
+    fn propose(&mut self, order: Value, asked: Option<Asked>, words: Words) -> bool {
+        let number = match &mut self.keeper {
+            Some(k) => {
+                k.record.proposals += 1;
+                k.record.proposals
+            }
+            None => 0,
+        };
+        let stop = words.matters.iter().copied().find(|m| self.stops.stops(*m));
+        let about = self.loaded.as_ref().map_or_else(Default::default, |l| {
+            crate::seat::record::whereabouts(&l.session, &order)
+        });
+        let Some(t) = &mut self.together else {
+            return false;
+        };
+        let on = t.mode == Mode::PlaysOn;
+        // The rest of a way that was taken with its first step.
+        let same = words.unit.is_some() && t.going == words.unit && order["action"] == "move";
+        let waits = match on {
+            true => stop.is_some(),
+            false => !same || !words.matters.is_empty(),
+        };
+        if on && waits {
+            t.mode = Mode::Asks;
+            t.stopped = stop.map(|m| format!("Stopped: {}.", m.name()));
+        }
+        if waits {
+            t.going = None;
+        }
+        t.waiting = Some(Proposal {
+            number,
+            order,
+            asked,
+            words,
+            about,
+            since: Instant::now(),
+        });
+        if waits {
+            self.show_proposal();
+            return false;
+        }
+        self.follow_the_program();
+        if let Err(why) = self.take_it() {
+            self.status = why;
+        }
+        true
+    }
+
+    /// The map goes to the proposal, and its unit is in hand, so that the ordinary keys are for it.
+    fn show_proposal(&mut self) {
+        let Some(p) = self.together.as_ref().and_then(|t| t.waiting.as_ref()) else {
+            return;
+        };
+        let (unit, from, to) = (p.words.unit, p.words.from, p.words.to);
+        if unit.is_some() {
+            self.active = unit;
+            self.moving = self.may_go();
+            self.inspect = None;
+        } else {
+            self.moving = false;
+        }
+        if let Some(at) = to.or(from) {
+            self.bring_into_sight(at);
+        }
+    }
+
+    /// While it plays on the map follows what can be seen moving.
+    fn follow_the_program(&mut self) {
+        let Some(p) = self.together.as_ref().and_then(|t| t.waiting.as_ref()) else {
+            return;
+        };
+        if p.words.unit.is_some() {
+            if let Some(at) = p.words.to {
+                self.bring_into_sight(at);
+            }
+        }
+    }
+
+    fn bring_into_sight(&mut self, at: (u16, u16)) {
+        let (map, _) = engine::several_maps::split(at);
+        let (x, y) = self.middle(at);
+        let (mx, my, mw, mh) = self.map_rect();
+        let edge = (96. * self.zoom).min(mw / 4.).min(mh / 4.);
+        let well = (mx + edge..mx + mw - edge).contains(&x)
+            && (my + edge..my + mh - edge).contains(&y)
+            && map == self.map_shown;
+        if !well {
+            let (x, y) = self.show_map_of(at);
+            self.center_on(x, y);
+        }
+    }
+
+    /// Whom one sees now is known.
+    fn look_out(&mut self) {
+        let Some(v) = self.whole_view() else { return };
+        if let Some(t) = &mut self.together {
+            let o = &v.observation;
+            let foreign = o.units.iter().filter(|u| u.owner != o.civ);
+            t.known
+                .extend(foreign.map(|u| (u.index, u.owner, u.type_id)));
+        }
+    }
+
+    /// Somebody at war with us whom we have not seen before.
+    fn look_out_for_enemies(&mut self) {
+        let Some(v) = self.whole_view() else { return };
+        let Some(t) = &self.together else { return };
+        let o = &v.observation;
+        let new = o.units.iter().find(|u| {
+            u.owner != o.civ
+                && Self::at_war_with(&v, u.owner)
+                && !t.known.contains(&(u.index, u.owner, u.type_id))
+        });
+        if let Some(u) = new {
+            let whose = self.civ_words(u.owner).1;
+            let name = self.item_name(u.type_id as i8);
+            let place = self.place_words(&v, (u.x, u.y));
+            self.stop_for(
+                Matter::Enemy,
+                &format!("An enemy comes into sight: {whose} {name}, {place}."),
+            );
+        }
+        self.look_out();
+    }
+
+    /// An attack of ours that was lost.
+    fn look_out_for_losses(&mut self) {
+        let lost = self.together.as_ref().is_some_and(|t| {
+            matches!(
+                t.due,
+                Due::Result(_, Some(OrderResult::Attacked { won: false }))
+            )
+        });
+        if lost {
+            self.stop_for(Matter::Loss, "The attack was lost.");
+        }
+    }
+
+    fn stop_for(&mut self, matter: Matter, why: &str) {
+        let stops = self.stops.stops(matter);
+        if let Some(t) = self.together.as_mut().filter(|_| stops) {
+            if t.mode == Mode::PlaysOn {
+                t.mode = Mode::Asks;
+                t.stopped = Some(why.into());
+            }
+            t.going = None;
+        }
+    }
+}
+
+/// What the program hears of an order that is not carried out; `person`: because somebody said no.
+fn refusal(order: &Value, why: &str, person: bool) -> Value {
+    let mut out = json!({"type": "result", "action": order["action"], "ok": false, "error": why});
+    if person {
+        out["refused"] = json!(true);
+    }
+    out
+}
+
+/// What the news say of own losses.
+fn lost_in(told: &[Value]) -> Option<String> {
+    told.iter().find_map(|m| {
+        let units = m["lost"].as_array().filter(|l| !l.is_empty());
+        match m["section"].as_str() {
+            Some("CITYCAPTURE") => Some(format!(
+                "{} is lost.",
+                m["city"].as_str().unwrap_or("A city")
+            )),
+            Some("ATTACKED") => {
+                let names: Vec<&str> = units?.iter().filter_map(Value::as_str).collect();
+                Some(format!("Lost in an attack on us: {}.", names.join(", ")))
+            }
+            _ => None,
+        }
+    })
+}
+
+fn capital(words: &str) -> String {
+    let mut letters = words.chars();
+    letters.next().map_or_else(String::new, |first| {
+        first.to_uppercase().collect::<String>() + letters.as_str()
+    })
+}

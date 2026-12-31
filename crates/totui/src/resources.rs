@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use image::{ImageFormat, ImageReader, Limits, RgbaImage};
 
 pub mod backdrops;
+pub mod gallery;
 pub mod intro;
 mod maps;
 pub mod meant;
@@ -429,6 +430,11 @@ fn lending_folder(root: &Path, folder: &Path) -> Result<Option<PathBuf>, String>
 /// the root itself (a scenario needs its own folder), hidden entries and
 /// symlinks that escape the install are skipped.
 pub fn list_scenarios(home: &Path) -> Vec<String> {
+    list_files(home, &[".scn", ".sav"], 400)
+}
+
+/// The files with one of these endings, `most` of them, by the same rules.
+fn list_files(home: &Path, endings: &[&str], most: usize) -> Vec<String> {
     let Ok(root) = home.canonicalize() else {
         return Vec::new();
     };
@@ -458,12 +464,12 @@ pub fn list_scenarios(home: &Path) -> Vec<String> {
                 continue;
             }
             let lower = name.to_ascii_lowercase();
-            if (lower.ends_with(".scn") || lower.ends_with(".sav")) && depth > 0 {
+            if endings.iter().any(|e| lower.ends_with(e)) && depth > 0 {
                 if let Ok(rel) = e.path().strip_prefix(&root) {
                     found.push(rel.to_string_lossy().replace('\\', "/"));
                 }
             }
-            if found.len() >= 400 {
+            if found.len() >= most {
                 found.sort_by_key(|p| p.to_ascii_lowercase());
                 return found;
             }

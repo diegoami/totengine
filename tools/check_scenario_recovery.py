@@ -246,7 +246,7 @@ def run():
         desktop = Desktop(env, saves, scratch)
         try:
             desktop.wait(lambda s: s["phase"] == "Setup")
-            desktop.click("Load engine checkpoint")
+            desktop.click("Load")
             desktop.type("recover")
             desktop.wait(lambda s: s["phase"] == "Human")
             desktop.key("Ctrl+s")

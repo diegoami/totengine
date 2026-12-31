@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');
-const fs=require('fs');
+const fs=require('fs'),path=require('path');
 const demo=process.env.TOTENGINE_OPEN_DEMO==='1';
 const startLabel=demo?'Start open demo':'Start game (Original rules)';
 const unitChoice=demo?'Guards':'Warriors';
@@ -72,6 +72,9 @@ fs.mkdirSync(out,{recursive:true});
   const posted=page.waitForRequest(request=>request.url().endsWith('/input')&&request.method()==='POST'&&request.postDataJSON()?.input?.type==='focus'&&request.postDataJSON().input.focused===true);
   await page.evaluate(()=>dispatchEvent(new Event('focus')));await posted;await idle();
  }
+ // What the first form asked for has its place behind Options.
+ async function options(){if(!has(await state(),'Generated seed'))await click('Options')}
+ await options();
  // Hold an actual request, then blur while busy. The focus transition must
  // reach the controller after the request instead of being dropped.
  await idle();
@@ -134,14 +137,14 @@ fs.mkdirSync(out,{recursive:true});
   await key('Escape');await key('Escape');
   if((await state()).phase!==setupPhase)throw Error('cancelled preflight changed setup');
  }
- await idle();await click('Generated seed');await fill('7');await click(startLabel);
+ await options();await click('Generated seed');await fill('7');await click(startLabel);
  // The required-choice dialog opens asynchronously after the start click.
- await page.waitForFunction(()=>frame.draws.some(d=>d.kind==='text'&&d.text==='Save pending choice'),{timeout:30000});
- await click('Save pending choice');await save('research');await research();
+ await page.waitForFunction(()=>frame.draws.some(d=>d.kind==='text'&&d.text==='Save game'),{timeout:30000});
+ await click('Save game');await save('research');await research();
  await key('F3');
  const s3=await state();if(!s3.draws.some(d=>d.text?.startsWith('Foreign Minister'))||!['No known contacts.','We have not yet made contact with other civilizations.'].some(none=>has(s3,none)))throw Error('F3 contact panel missing');
  await key('Escape');
- await key('b');await click('Save pending choice');await save('founding');await fill('athenx');await page.keyboard.press('Backspace');await page.keyboard.type('a');await page.waitForFunction(()=>frame.entry?.value==='athena'&&!busy);await key('Enter');
+ await key('b');await click('Save game');await save('founding');await fill('athenx');await page.keyboard.press('Backspace');await page.keyboard.type('a');await page.waitForFunction(()=>frame.entry?.value==='athena'&&!busy);await key('Enter');
  // Decision 0009 / #439: the city opens from its tile; the map screen has
  // no city buttons, so choose production in the city window and close it.
  await openCity();await click('Choose production');
@@ -162,7 +165,7 @@ fs.mkdirSync(out,{recursive:true});
  // Resume through real dialog input; checkpoints must preserve pending choices.
  await resizeViewport(1024,768);
  async function load(name){await key('Control+l');await fill(name);await key('Enter')}
- await load('research');await research();await key('b');await click('Save pending choice');await save('researchnext');
+ await load('research');await research();await key('b');await click('Save game');await save('researchnext');
  await loadPending('founding');await fill('athena');await key('Enter');await openCity();
  await click('Choose production');
  await chooseItem(unitChoice);
@@ -181,12 +184,12 @@ fs.mkdirSync(out,{recursive:true});
    fs.copyFileSync(path.join(peace,'peace-'+name+'.cth'),path.join(saves,slot+'.cth'));
    await load(slot);await research();await key('F3');await click('Offer Peace');
    await click('Review peace proposal');await key('Escape');await click('Review peace proposal');
-   await click('Save pending choice');await save(pending);
+   await click('Save game');await save(pending);
    for(const run of ['direct','resumed']){
-    if(run==='resumed'){await click('Load checkpoint');await save(pending)}
+    if(run==='resumed'){await click('Load game');await save(pending)}
     await click('Send peace proposal');
     if(!(await state()).draws.some(d=>d.text?.startsWith('The proposal was '+result+'.')))throw Error('peace result differs '+slot);
-    await click('Save pending choice');await save(slot+run);
+    await click('Save game');await save(slot+run);
    }
    if(!read(slot+'direct').equals(read(slot+'resumed')))throw Error('peace replay differs '+slot);
    await click('Return to contacts');await key('Escape');
@@ -202,7 +205,7 @@ fs.mkdirSync(out,{recursive:true});
    fs.copyFileSync(initial,path.join(saves,'victoryinitial.cth'));
    await load('victoryinitial');await idle();
    if(!has(await state(),'Choose research'))throw Error('saved initial view lost required research');
-   await click('Save pending choice');await save('savedviewinitial');
+   await click('Save game');await save('savedviewinitial');
    if(!fs.readFileSync(path.join(saves,'savedviewinitial.cth')).equals(fs.readFileSync(initial)))throw Error('saved initial view checkpoint differs');
    await page.screenshot({path:out+'/saved-view-initial.png'});
    await research();await key('Control+s');await save('savedviewplayed');

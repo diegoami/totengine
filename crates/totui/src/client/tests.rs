@@ -6,8 +6,10 @@ mod by_name;
 mod city_window;
 mod emissary;
 mod facts;
+mod gallery;
 mod great;
 mod hand;
+mod join;
 mod jump;
 mod maps;
 mod marks;
@@ -17,6 +19,7 @@ mod odds;
 mod on_the_ground;
 mod options;
 mod own_list;
+mod pedia;
 mod production;
 mod replay;
 mod reports_and_saves;
@@ -31,6 +34,7 @@ mod told;
 mod totpp;
 mod valor;
 mod versions;
+mod warnings;
 
 use super::*;
 use std::fs;
@@ -114,7 +118,7 @@ fn demo_research_names_preserve_rules_and_old_checkpoint_identity() {
     assert_eq!(c.checkpoint().unwrap(), before);
     storage::save(&saves, "existing-demo", &before).unwrap();
     let mut restored = Client::with_fallback(String::new(), saves, Some(pack));
-    button(&mut restored, "Load engine checkpoint");
+    button(&mut restored, "Load");
     edit(&mut restored, "existing-demo");
     key(&mut restored, "Enter");
     assert_eq!(restored.checkpoint().unwrap(), before);
@@ -478,6 +482,10 @@ fn button(c: &mut Client, label: &str) {
             c.start_box_page(page);
         }
     }
+    // So have the settings of the start screen.
+    if c.in_gallery() && !c.buttons().iter().any(|b| b.label.contains(label)) {
+        button(c, "Options");
+    }
     let buttons = c.buttons();
     let b = buttons
         .iter()
@@ -678,13 +686,13 @@ fn dialog_buttons_inside_the_band_range_stay_drawn() {
     let mut c = f.client();
     button(&mut c, "Start game");
     assert!(matches!(c.modal, Some(Modal::Research)), "{}", c.status);
-    // "Save pending choice" sits at y=120, inside the band's y range. The
+    // "Save game" sits at y=120, inside the band's y range. The
     // band's own-key skip must not apply to a dialog, or the button is
     // invisible and the label-driven routes cannot find it.
     let save = c
         .buttons()
         .into_iter()
-        .find(|b| b.label == "Save pending choice")
+        .find(|b| b.label == "Save game")
         .expect("the research dialog offers a pending-choice save");
     assert!(
         save.y >= chrome::MENU_H && save.y < chrome::MENU_H + chrome::BAND_H,
@@ -692,7 +700,7 @@ fn dialog_buttons_inside_the_band_range_stay_drawn() {
     );
     assert!(c.frame().draws.iter().any(|d| matches!(
         d,
-        Draw::Text { text, .. } if text == "Save pending choice"
+        Draw::Text { text, .. } if text == "Save game"
     )));
 }
 
@@ -702,13 +710,13 @@ fn shared_ui_plays_ten_rounds_and_resumes_required_choices() {
     let mut c = f.client();
     button(&mut c, "Start game");
     assert!(matches!(c.modal, Some(Modal::Research)));
-    button(&mut c, "Save pending");
+    button(&mut c, "Save game");
     edit(&mut c, "initial-research");
     key(&mut c, "Enter");
     assert!(f.0.join("saves/initial-research.cth").exists());
     research(&mut c);
     key(&mut c, "b");
-    button(&mut c, "Save pending");
+    button(&mut c, "Save game");
     edit(&mut c, "pending-name");
     key(&mut c, "Enter");
     assert!(matches!(c.modal, Some(Modal::Name)));
@@ -821,7 +829,7 @@ fn invalid_load_and_existing_slot_cannot_destroy_the_running_game() {
     assert!(c.status.contains("unsupported"));
     assert!(storage::load(&c.saves, "../keep").is_err());
     let mut fresh = f.client();
-    button(&mut fresh, "Load engine checkpoint");
+    button(&mut fresh, "Load");
     edit(&mut fresh, "keep");
     key(&mut fresh, "Enter");
     assert_eq!(fresh.checkpoint().unwrap(), before);
@@ -2312,7 +2320,7 @@ fn generated_warrior_mouse_fixture() {
     fs::create_dir_all(&out).unwrap();
     let mut c = seeded_client(home, out.clone());
     storage::save(&out, "source", &before).unwrap();
-    button(&mut c, "Load engine checkpoint");
+    button(&mut c, "Load");
     edit(&mut c, "source");
     key(&mut c, "Enter");
     // Warrior #1 is reached through ordinary selection, never a world mutation.
@@ -3093,7 +3101,7 @@ fn generated_city_panels_fixture() {
         let name = format!("source{}", storage::nonce().unwrap());
         fs::copy(source, c.saves.join(format!("{name}.cth"))).unwrap();
         if c.loaded.is_none() {
-            button(c, "Load engine checkpoint");
+            button(c, "Load");
         } else {
             key(c, "Ctrl+l");
         }
@@ -3361,7 +3369,7 @@ fn checkpoint_load_defaults_to_info_only_after_leaving_city_workspace() {
     assert_eq!(c.checkpoint().unwrap(), saved);
 
     let mut fresh = f.client();
-    button(&mut fresh, "Load engine checkpoint");
+    button(&mut fresh, "Load");
     edit(&mut fresh, "budget");
     key(&mut fresh, "Enter");
     assert!(fresh.city_open);
@@ -3690,10 +3698,10 @@ fn revolution_cancel_confirm_chooser_review_and_reload() {
     key(&mut c, "Enter");
     assert!(c.status.contains("Select a government"), "{}", c.status);
     assert!(!c.buttons().iter().any(|b| b.label.contains("Cancel")));
-    button(&mut c, "Save pending");
+    button(&mut c, "Save game");
     edit(&mut c, "pending-government");
     key(&mut c, "Enter");
-    button(&mut c, "Load checkpoint");
+    button(&mut c, "Load game");
     edit(&mut c, "pending-government");
     key(&mut c, "Enter");
     assert!(
@@ -3861,7 +3869,7 @@ fn generated_government_route() {
     key(&mut c, "Enter");
     // A fresh client loads the start state, exactly as each real client will.
     let mut c = seeded_client(home, out.clone());
-    button(&mut c, "Load engine checkpoint");
+    button(&mut c, "Load");
     edit(&mut c, "govstart");
     key(&mut c, "Enter");
     assert!(c.loaded.is_some(), "{}", c.status);
@@ -3931,10 +3939,10 @@ fn generated_government_route() {
     // The chooser is required: Escape and an empty Enter keep it; reload restores it.
     r.key(&mut c, "Escape");
     r.key(&mut c, "Enter");
-    r.button(&mut c, "Save pending choice");
+    r.button(&mut c, "Save game");
     r.entry(&mut c, "govchooser");
     r.0.push(serde_json::json!({"op":"compare","name":"govchooser"}));
-    r.button(&mut c, "Load checkpoint");
+    r.button(&mut c, "Load game");
     r.entry(&mut c, "govchooser");
     assert_eq!(title(&c), "Choose a government");
     r.key(&mut c, "ArrowDown");
@@ -3942,10 +3950,10 @@ fn generated_government_route() {
     assert_eq!(title(&c), "Review your rates");
     r.key(&mut c, "ArrowRight");
     r.key(&mut c, "Escape");
-    r.button(&mut c, "Save pending choice");
+    r.button(&mut c, "Save game");
     r.entry(&mut c, "govreview");
     r.0.push(serde_json::json!({"op":"compare","name":"govreview"}));
-    r.button(&mut c, "Load checkpoint");
+    r.button(&mut c, "Load game");
     r.entry(&mut c, "govreview");
     assert_eq!(title(&c), "Review your rates");
     r.key(&mut c, "Enter");
@@ -4357,7 +4365,7 @@ fn generated_reports_route() {
     edit(&mut c, "repstart");
     key(&mut c, "Enter");
     let mut c = seeded_client(home, out.clone());
-    button(&mut c, "Load engine checkpoint");
+    button(&mut c, "Load");
     edit(&mut c, "repstart");
     key(&mut c, "Enter");
     assert!(c.loaded.is_some(), "{}", c.status);
@@ -4444,7 +4452,7 @@ fn civilopedia_wraps_text_and_has_the_rules_things_without_a_describe_file() {
     let f = Fixture::new();
     let mut c = f.client();
     start(&mut c);
-    button(&mut c, "Civilopedia");
+    button(&mut c, "Civilization Advances");
     assert!(matches!(c.modal, Some(Modal::Pedia { .. })), "{}", c.status);
     assert!(texts_of(&c).iter().any(|t| t == "Units"));
     assert!(!texts_of(&c).iter().any(|t| t.starts_with("Text from")));
@@ -4458,7 +4466,7 @@ fn civilopedia_browses_reads_and_returns_without_touching_the_game() {
     start(&mut c);
     founding(&mut c);
     let before = c.checkpoint().unwrap();
-    button(&mut c, "Civilopedia");
+    button(&mut c, "Civilization Advances");
     assert!(matches!(
         c.modal,
         Some(Modal::Pedia {
@@ -4483,7 +4491,10 @@ fn civilopedia_browses_reads_and_returns_without_touching_the_game() {
     assert!(!matches!(c.modal, Some(Modal::Pedia { section: 0, .. })));
     button(&mut c, "Concepts");
     assert!(matches!(c.modal, Some(Modal::Pedia { section: 6, .. })));
-    assert!(!shown(&c, "Govts"), "only categories with entries appear");
+    assert!(
+        !shown(&c, "Governments"),
+        "only categories with entries appear"
+    );
     key(&mut c, "ArrowDown");
     key(&mut c, "Enter");
     assert!(matches!(
@@ -4567,11 +4578,11 @@ fn generated_pedia_route() {
     let mut c = seeded_client(home.clone(), out.clone());
     button(&mut c, "Start game");
     assert!(matches!(c.modal, Some(Modal::Research)));
-    button(&mut c, "Save pending");
+    button(&mut c, "Save game");
     edit(&mut c, "pedstart");
     key(&mut c, "Enter");
     let mut c = seeded_client(home, out.clone());
-    button(&mut c, "Load engine checkpoint");
+    button(&mut c, "Load");
     edit(&mut c, "pedstart");
     key(&mut c, "Enter");
     assert!(matches!(c.modal, Some(Modal::Research)), "{}", c.status);
@@ -4591,7 +4602,7 @@ fn generated_pedia_route() {
     assert_eq!(title(&c), serde_json::Value::Null);
     // The main lookup: categories, reading, scrolling, back.
     r.menu(&mut c, "Civilopedia");
-    r.button(&mut c, "Civilopedia");
+    r.button(&mut c, "Civilization Advances");
     assert_eq!(title(&c), "Civilopedia");
     r.key(&mut c, "ArrowRight");
     r.key(&mut c, "ArrowRight");
@@ -4664,7 +4675,7 @@ fn scenario_pedia_route() {
     .unwrap();
     storage::save(&out, "pedstart", &initial.checkpoint(&identity)).unwrap();
     let mut c = seeded_client(home, out.clone());
-    button(&mut c, "Load engine checkpoint");
+    button(&mut c, "Load");
     edit(&mut c, "pedstart");
     key(&mut c, "Enter");
     assert!(matches!(c.modal, Some(Modal::Research)), "{}", c.status);
@@ -4681,7 +4692,7 @@ fn scenario_pedia_route() {
     r.key(&mut c, "Enter");
     assert!(matches!(c.modal, Some(Modal::Research)));
     assert_eq!(c.choice, choice);
-    r.button(&mut c, "Save pending choice");
+    r.button(&mut c, "Save game");
     r.entry(&mut c, "pedpending");
     r.0.push(serde_json::json!({"op":"compare","name":"pedpending"}));
     assert_eq!(c.checkpoint().unwrap(), start);
@@ -4690,7 +4701,7 @@ fn scenario_pedia_route() {
     assert!(c.modal.is_none(), "{}", c.status);
     let before_browse = c.checkpoint().unwrap();
     r.menu(&mut c, "Civilopedia");
-    r.button(&mut c, "Civilopedia");
+    r.button(&mut c, "Civilization Advances");
     r.key(&mut c, "PageDown");
     r.expect_text(&c, "Scenario topic 12");
     r.key(&mut c, "Enter");
@@ -5023,7 +5034,7 @@ fn mouse_wheel_scrolls_lists_only_and_never_touches_the_game() {
     key(&mut c, "Escape");
     // The Civilopedia list moves one page per notch (it needs the
     // install's Describe.txt, which the asset-free fixture lacks).
-    button(&mut c, "Civilopedia");
+    button(&mut c, "Civilization Advances");
     if c.modal.is_some() {
         wheel(&mut c, 400., 1);
         assert!(matches!(c.modal, Some(Modal::Pedia { selected, .. }) if selected > 0));
@@ -5553,7 +5564,12 @@ fn map_screen_menus_and_band_reach_every_command_and_never_touch_the_game() {
         "Top 5 Cities",
         "Civilization Score",
         "Demographics",
-        "Civilopedia",
+        "Civilization Advances",
+        "City Improvements",
+        "Military Units",
+        "Governments",
+        "Terrain Types",
+        "Game Concepts",
     ] {
         assert!(labels.iter().any(|l| l == want), "no menu entry {want}");
     }
@@ -5992,6 +6008,7 @@ fn wide_stage_widens_the_map_centres_windows_and_toggles_full_screen() {
         .unwrap();
     };
     display(&mut c, 1365, false);
+    button(&mut c, "Options");
     let quick = c
         .buttons()
         .into_iter()
@@ -6312,7 +6329,7 @@ fn experimental_scenario_entry_lists_preflights_starts_and_reloads() {
     key(&mut d, "Enter");
     assert_eq!(d.checkpoint().unwrap(), saved, "{}", d.status);
     assert!(
-        d.status.contains("Experimental scenario checkpoint"),
+        d.status == "Loaded: rome (Fall of the Roman Empire)",
         "{}",
         d.status
     );
@@ -6476,10 +6493,7 @@ fn installed_checked_checkpoint_uses_saved_viewport_and_next_turn_anchor() {
     edit(&mut c, "waiting");
     key(&mut c, "Enter");
     assert_eq!(c.active.map(|actor| actor.slot), Some(26));
-    assert_eq!(
-        c.status,
-        "Experimental scenario checkpoint restored (Original/Ph_Auto2.SAV)."
-    );
+    assert_eq!(c.status, "Loaded: waiting (Ph_Auto2)");
 
     key(&mut c, "Ctrl+l");
     edit(&mut c, "checked-turn");
@@ -7191,7 +7205,7 @@ fn peace_proposal_can_go_back_and_resume_to_the_same_result() {
         ));
         button(&mut c, "Review peace proposal");
         let pending = c.checkpoint().unwrap();
-        button(&mut c, "Save pending choice");
+        button(&mut c, "Save game");
         edit(&mut c, label);
         key(&mut c, "Enter");
         assert_eq!(c.checkpoint().unwrap(), pending);
@@ -7276,7 +7290,7 @@ fn scenario_game_over_shows_every_box_and_blocks_further_play() {
     );
     assert!(!screen.lines.iter().any(|l| l.1.contains("ENDGAME")));
     let labels: Vec<_> = c.buttons().into_iter().map(|b| b.label).collect();
-    assert_eq!(labels, ["Close [Enter]"]);
+    assert_eq!(labels, ["Close [Enter]", "Start screen [Esc]"]);
     key(&mut c, "Enter");
     assert!(c.modal.is_none());
     assert!(c
@@ -11234,7 +11248,7 @@ mod endings {
 
         storage::save(&f.saves(), "retired", &saved).unwrap();
         let mut restored = f.client();
-        button(&mut restored, "Load engine checkpoint");
+        button(&mut restored, "Load");
         edit(&mut restored, "retired");
         key(&mut restored, "Enter");
         assert_eq!(restored.checkpoint().unwrap(), saved);
@@ -12220,7 +12234,8 @@ mod new_game {
     #[test]
     fn the_setup_screen_names_the_barbarian_level_of_a_plain_start() {
         let f = Fixture::new();
-        let c = f.client();
+        let mut c = f.client();
+        button(&mut c, "Options");
         assert!(has_text(&c, "barbarians at Villages Only"));
         assert!(!has_text(&c, "no barbarians"));
     }
@@ -12511,6 +12526,8 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
             continue;
         }
         let mut c = Client::new(home.display().to_string(), f.0.join("opening-saves"));
+        // The original's AI has corrections of its own besides.
+        c.scenario_opponents = Some(AiPolicy::BuiltIn1);
         c.pick_scenario(path).unwrap();
         let Some(Modal::ScenarioStart(choice)) = c.modal.clone() else {
             panic!("preflight: {}", c.status);

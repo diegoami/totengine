@@ -724,6 +724,9 @@ enum CommandArg {
     HomeCity {
         unit: EntityArg,
     },
+    JoinCity {
+        unit: EntityArg,
+    },
     /// 4 fortress, 5 road/railroad, 6 irrigation, 7 mine, 8 transform,
     /// 9 pollution, 10 airbase (#560).
     TerrainJob {
@@ -940,6 +943,7 @@ fn parse_command(value: &Value) -> Result<Parsed, String> {
         CommandArg::Fortify { unit } => Command::Fortify { unit: unit.into() },
         CommandArg::Sentry { unit } => Command::Sentry { unit: unit.into() },
         CommandArg::ClearOrders { unit } => Command::ClearOrders { unit: unit.into() },
+        CommandArg::JoinCity { unit } => Command::JoinCity { unit: unit.into() },
         CommandArg::Disband { unit } => Command::Disband { unit: unit.into() },
         CommandArg::HomeCity { unit } => Command::SetHomeCity { unit: unit.into() },
         CommandArg::TerrainJob { unit, job } => Command::TerrainJob {

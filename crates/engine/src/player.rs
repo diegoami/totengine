@@ -190,6 +190,10 @@ pub enum Order {
     SetHomeCity {
         unit: usize,
     },
+    /// Settlers join the city they stand in ([`crate::join_city`]).
+    JoinCity {
+        unit: usize,
+    },
     /// A Settlers/Engineers terrain job ([`crate::terrain_work`]): 4 fortress,
     /// 5 road/railroad, 6 irrigation, 7 mine, 8 transform, 9 pollution,
     /// 10 airbase.
@@ -368,6 +372,11 @@ pub enum OrderResult {
     Fortified,
     Sentried,
     OrdersCleared,
+    /// Settlers have joined this city, which has this size now.
+    JoinedCity {
+        city: usize,
+        size: u16,
+    },
     /// The unit was disbanded; shields added to a city on its tile.
     Disbanded(i32),
     /// A caravan helped build a wonder: shields added, shields still needed.
@@ -473,6 +482,7 @@ impl Order {
             | Self::ClearOrders { unit, .. }
             | Self::Disband { unit, .. }
             | Self::SetHomeCity { unit, .. }
+            | Self::JoinCity { unit }
             | Self::TerrainJob { unit, .. }
             | Self::Automate { unit, .. }
             | Self::GoTo { unit, .. }
@@ -559,6 +569,7 @@ impl fmt::Display for Order {
             Order::Sentry { unit } => write!(f, "sentry {unit}"),
             Order::ClearOrders { unit } => write!(f, "clear-orders {unit}"),
             Order::Disband { unit } => write!(f, "disband {unit}"),
+            Order::JoinCity { unit } => write!(f, "join-city {unit}"),
             Order::SetHomeCity { unit } => write!(f, "home-city {unit}"),
             Order::TerrainJob { unit, job } => write!(f, "job {unit} {job}"),
             Order::Automate { unit } => write!(f, "automate {unit}"),
@@ -683,6 +694,7 @@ impl fmt::Display for OrderResult {
             OrderResult::Crossed => write!(f, "crossed"),
             OrderResult::ShipPartChosen => write!(f, "ship part chosen"),
             OrderResult::ShipLaunched => write!(f, "ship launched"),
+            OrderResult::JoinedCity { city, size } => write!(f, "joined-city {city} {size}"),
             OrderResult::Disbanded(shields) => write!(f, "disbanded {shields}"),
             OrderResult::WonderHelped(added, left) => write!(f, "wonder-helped {added} {left}"),
             OrderResult::RouteEstablished(gold) => write!(f, "route-established {gold}"),
@@ -850,6 +862,9 @@ impl Order {
                 unit: u.parse().ok()?,
             }),
             ["disband", u] => Some(Order::Disband {
+                unit: u.parse().ok()?,
+            }),
+            ["join-city", u] => Some(Order::JoinCity {
                 unit: u.parse().ok()?,
             }),
             ["home-city", u] => Some(Order::SetHomeCity {
@@ -1808,6 +1823,10 @@ impl WorldState {
             },
             Order::Disband { unit } => match self.disband_unit(rules, civ, unit) {
                 Ok(shields) => OrderResult::Disbanded(shields),
+                Err(why) => OrderResult::Rejected(why),
+            },
+            Order::JoinCity { unit } => match self.join_city(rules, civ, unit) {
+                Ok((city, size)) => OrderResult::JoinedCity { city, size },
                 Err(why) => OrderResult::Rejected(why),
             },
             Order::SetHomeCity { unit } => match self.rehome_unit(rules, civ, unit) {

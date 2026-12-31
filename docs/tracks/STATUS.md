@@ -393,6 +393,8 @@ Pull request 1011 merged: the release documents of v0.31.0. Gate at d09cc6fd: Ru
 
 Pull request 1015 merged: more of the original's Game Options. Gate at 68a2e8e7: Rust 1982 passed, 0 failed, 31 ignored; desktop 484 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Instant advice stays open.
 
+Pull request 1016 merged: the choices of a new game and the edges of a flat world. Gate at b3ab8b2f: Rust 1988 passed, 0 failed, 31 ignored; desktop 485 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Recorded games of Alexander, Hannibal and the Falklands end as on v0.31.0.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

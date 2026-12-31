@@ -1,0 +1,5 @@
+[
+ ["always meet", "        if !self.wraps() && self.corrections & FLAT_EDGES != 0 {", "        if false {"],
+ ["without the correction too", "        if !self.wraps() && self.corrections & FLAT_EDGES != 0 {", "        if !self.wraps() {"],
+ ["round worlds too", "        if !self.wraps() && self.corrections & FLAT_EDGES != 0 {", "        if self.corrections & FLAT_EDGES != 0 {"]
+]

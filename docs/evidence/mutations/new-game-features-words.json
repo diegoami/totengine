@@ -1,0 +1,5 @@
+[
+ ["no simple combat", "            !self.simple_combat,\n", "            true,\n"],
+ ["no flat bit", "bit(self.shape.flat, crate::movement::GAME_FLAG_FLAT)", "bit(false, crate::movement::GAME_FLAG_FLAT)"],
+ ["no restart bit", "bit(self.no_restart, crate::new_civ::NO_RESTART)", "bit(false, crate::new_civ::NO_RESTART)"]
+]

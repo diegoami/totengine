@@ -1,0 +1,18 @@
+{
+  "probe": "tools/simple_combat_check.py",
+  "edition": "ToT 1.1 (civ2.bak, unpatched)",
+  "source": "native probe",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": {
+    "battle": "0x541425 (real = 1)",
+    "damage forgotten": "0x568d3e",
+    "one round": "0x543e0f, 0x543fef"
+  },
+  "contexts": 550,
+  "rounds": {
+    "0": 7,
+    "1": 543
+  },
+  "attacker won": 265,
+  "vectors_sha256": "8368f7e8a66d45f21fcb8bec55ef3473f1141ab7a36125fb9ee42f3dd56f9dc5"
+}

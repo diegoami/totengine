@@ -3510,6 +3510,21 @@ impl HumanSession {
         }
     }
 
+    /// The person's own knowledge follows the edges of a flat world too ([`crate::movement::FLAT_EDGES`]).
+    fn forget_over_the_edge(&mut self) {
+        let tiles = &self.game.over_the_edge[usize::from(self.human)];
+        for &i in tiles {
+            if let Some(known) = self.known_tiles.get_mut(i) {
+                *known = None;
+            }
+        }
+        let map = &self.game.world.map;
+        self.known_cities.retain(|_, (_, city)| {
+            let at = map.stored_index(city.x, city.y);
+            city.owner == self.human || at.is_none_or(|i| !tiles.contains(&i))
+        });
+    }
+
     fn knowledge_fingerprint(&self) -> u64 {
         // Versioned checkpoint consistency, not an authenticity signature.
         let mut data = format!("{:?} {:?}", self.known_tiles, self.known_cities);
@@ -4363,6 +4378,9 @@ impl HumanSession {
                 }
                 self.game.correct(self.human, which)?;
                 self.seat_players_anew()?;
+                if which & crate::movement::FLAT_EDGES != 0 {
+                    self.forget_over_the_edge();
+                }
                 // The first question was put before; now there are more advances to choose from.
                 let more = which & crate::research::MORE_ADVANCES != 0;
                 if more && matches!(self.decision, Some(Decision::Research { .. })) {

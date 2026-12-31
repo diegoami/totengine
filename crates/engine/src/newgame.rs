@@ -178,6 +178,7 @@ pub(crate) fn generate_for(
         })
         .ok_or("Rules need an initially available land settler for all active civs")?;
     let generated = worldgen::generate_shaped(config.world, config.options.shape)?;
+    let flat = config.options.shape.flat;
     let n = generated.terrain.len();
     let mut landmass = vec![0u8; n];
     let mut values = vec![0i16; 256];
@@ -196,7 +197,7 @@ pub(crate) fn generate_for(
             if sea {
                 values[next_region] += 1;
             }
-            for j in worldgen::neighbors(config.world, at) {
+            for j in worldgen::neighbors(config.world, flat, at) {
                 if landmass[j] == 0 && (generated.terrain[j] == 10) == sea {
                     landmass[j] = next_region as u8;
                     stack.push(j);
@@ -212,7 +213,7 @@ pub(crate) fn generate_for(
         &Terrain {
             width: config.world.width as i32,
             height: config.world.height as i32,
-            flat: false,
+            flat,
             resource_seed: config.world.seed as u16,
             tiles: &tiles,
             landmass: &landmass,
@@ -223,7 +224,7 @@ pub(crate) fn generate_for(
         w2: config.world.width as i32,
         h: config.world.height as i32,
         seed: config.world.seed as u16,
-        flat: false,
+        flat,
         huts: true,
         tiles: (0..n)
             .map(|i| [tiles[i], 0, 0, landmass[i], 0, 0xf0 | fertility[i]])
@@ -296,10 +297,7 @@ pub(crate) fn generate_for(
         difficulty: config.difficulty,
         rivals: config.civilizations - 1,
         seed_word: u16::from(config.options.barbarians),
-        game_flags: match config.options.bloodlust {
-            true => 0x10 | crate::spaceship::NO_RACE,
-            false => 0x10,
-        },
+        game_flags: config.options.game_flags(),
         human_mask: human.map_or(0, |civ| 1 << civ),
         power_order: std::array::from_fn(|i| i as u8),
         game_mode: 0,

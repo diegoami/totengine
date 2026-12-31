@@ -1,0 +1,5 @@
+[
+ ["the map maker joins the edges", " && !(flat && !(0..width).contains(&(x + dx))))", ")"],
+ ["rivers cross", "drainage(config, shape.flat, &terrain", "drainage(config, false, &terrain"],
+ ["only 256 columns", "(32..=500)", "(32..=256)"]
+]

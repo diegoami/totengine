@@ -199,7 +199,38 @@ fn terrain_cost(rules: &Rules, terrain: usize, parts: u32) -> u32 {
     parts * rules.terrain_move_cost(terrain).unwrap_or(1).max(1)
 }
 
+/// The correction ([`WorldState::corrections`]) by which the edges of a flat world do not meet for the city's radius, for
+/// what a civ sees, and for a new city's ocean and first worked tile either: the original takes every column there
+/// through `0x566ae2`, which leaves it as it is on a flat world. Only flat worlds ask for it.
+pub(crate) const FLAT_EDGES: u64 = 1 << 37;
+
 impl WorldState {
+    /// A column beside a unit or city: past the edge of a flat world there is none, with [`FLAT_EDGES`].
+    pub(crate) fn column(&self, x: i32) -> i32 {
+        if !self.wraps() && self.corrections & FLAT_EDGES != 0 {
+            x
+        } else {
+            x.rem_euclid((2 * self.map.stored_w as i32).max(1))
+        }
+    }
+
+    /// [`WorldState::reveal`] as a game begins, before it may ask for [`FLAT_EDGES`]: what a civ then knows of a flat world
+    /// over its edge alone.
+    pub(crate) fn reveal_first(&mut self, civ: u8) -> Vec<usize> {
+        let bit = 1u8 << (civ & 7);
+        let knew: Vec<bool> = self.map.visible.iter().map(|v| v & bit != 0).collect();
+        self.reveal(civ);
+        if self.wraps() {
+            return Vec::new();
+        }
+        let all = self.visible_indices(civ);
+        let asked = std::mem::replace(&mut self.corrections, FLAT_EDGES);
+        let rightly = self.visible_indices(civ);
+        self.corrections = asked;
+        let over = |i: &usize| !knew[*i] && rightly.binary_search(i).is_err();
+        all.into_iter().filter(over).collect()
+    }
+
     /// Whether the world wraps east-west (the game-flags flat bit is clear).
     pub fn wraps(&self) -> bool {
         self.game_flags & GAME_FLAG_FLAT == 0
@@ -1608,6 +1639,46 @@ mod tests {
                 (6, 4),
                 (7, 3)
             ]
+        );
+    }
+
+    /// At the west edge of a flat world a unit and a city see nothing of the east, and the city works nothing there
+    /// ([`FLAT_EDGES`]). A round world, and a flat one that began without the correction, has them meet.
+    #[test]
+    fn the_edges_of_a_flat_world_do_not_meet() {
+        let rules = tot_kit::parse_rules(include_str!("../tests/fixtures/campaign-rules.txt"));
+        let look = |flags: u16, corrections: u64| {
+            let mut w = crate::newgame::generate(Default::default(), &rules).unwrap();
+            w.game_flags = flags;
+            w.corrections = corrections;
+            w.map.terrain.fill(2);
+            let u = w.units.iter().position(|u| u.owner == 1).unwrap();
+            for other in 0..w.units.len() {
+                if other != u {
+                    w.units[other].id = 0;
+                }
+            }
+            (w.units[u].x, w.units[u].y) = (0, 20);
+            let east = |w: &crate::WorldState| {
+                let stride = w.map.stored_w;
+                let seen = w.visible_indices(1);
+                seen.iter().any(|i| i % stride > stride / 2)
+            };
+            let by_unit = (east(&w), w.sees_now(1, 78, 20));
+            let city = w.found_city(&rules, u).unwrap();
+            let k = (0..21)
+                .find(|&k| (crate::yields::RADIUS_DX[k], crate::yields::RADIUS_DY[k]) == (-2, 0))
+                .unwrap();
+            let food = w.tile_yield(&rules, city, k)[0];
+            (by_unit, east(&w), w.sees_now(1, 78, 20), food > 0)
+        };
+        let meet = ((true, true), true, true, true);
+        assert_eq!(look(0x10, 0), meet);
+        assert_eq!(look(0x10, FLAT_EDGES), meet);
+        assert_eq!(look(0x8010, 0), meet);
+        assert_eq!(
+            look(0x8010, FLAT_EDGES),
+            ((false, false), false, false, false)
         );
     }
 }

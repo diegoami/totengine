@@ -8,6 +8,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 ### Clients
 
 - **More Game Options**: let a turn end by itself after the last unit, watch the others' moves in your sight on the map (with or without a pause, slow or fast), lessons for beginners, and the Civilopedia's page for each new advance.
+- **More choices for a new game**: Simplified Combat, Flat World and Don't Restart Eliminated Players, and a world of your own size (Custom: 20 to 250 each way, 1,000 to 10,000 squares).
+
+### Rules
+
+- **The edges of a flat world do not meet.** In new games on flat worlds, as most scenarios are, cities and units at one edge no longer see or work the opposite edge. Recorded games replay as they went.
+- With Simplified Combat one round decides a battle, as in the original; it was fought to the death. No scenario known here uses it.
 
 ## [0.31.0] — Scenarios play as they are meant to — 2026-12-30
 

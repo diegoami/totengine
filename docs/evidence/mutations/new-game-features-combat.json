@@ -1,0 +1,6 @@
+[
+ ["to the death", "        if one {\n            decided = attacker_wins;\n            break;\n        }\n", ""],
+ ["the damage decides", "    let attacker_won = decided || !one && def.damage >= def.hp;", "    let attacker_won = def.damage >= def.hp;"],
+ ["always one round", "                let one = self.game_flags & GAME_FLAG_PERSISTENT_DAMAGE == 0;", "                let one = true;"],
+ ["forgotten without a round", " == 0 && fire != (0, 0) {", " == 0 {"]
+]

@@ -6684,6 +6684,10 @@ impl Client {
     }
 
     fn feedback(&self) -> String {
+        let scripts = |l: &Loaded| l.session.scripts_are_next();
+        if self.opponent_work_running() && self.loaded.as_ref().is_some_and(scripts) {
+            return "The scenario's own script is working …".into();
+        }
         if let Some(said) = words::sentence(&self.status) {
             return said.into();
         }

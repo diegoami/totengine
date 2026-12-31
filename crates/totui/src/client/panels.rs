@@ -15,6 +15,7 @@ const LINE: f64 = 15.;
 /// The same in larger letters, which a panel has whose lines have more than this height.
 const LARGE_LINE: f64 = 19.;
 const HIGH: f64 = 100.;
+const PAGE: &str = "A click on the name opens its page of the Civilopedia.";
 const SMALL: u32 = style::TYPE_SMALL;
 const FINE: u32 = style::TYPE_FINE;
 /// A unit's place in the panel of the square: the largest that all have room in.
@@ -128,11 +129,17 @@ fn put(
 
 /// The words in lines of this width, broken between its parts where that is possible.
 fn broken(words: &str, size: u32, room: f64) -> Vec<String> {
+    broken_in(words, size, &|_| room)
+}
+
+/// The same where every line has its own width.
+fn broken_in(words: &str, size: u32, room: &dyn Fn(usize) -> f64) -> Vec<String> {
     let plain = |words: &str| words.replace('\u{a0}', " ");
     let mut out: Vec<String> = Vec::new();
     for word in words.split(' ') {
+        let n = out.len().saturating_sub(1);
         match out.last_mut() {
-            Some(line) if ledger::width(&plain(&format!("{line} {word}")), size) <= room => {
+            Some(line) if ledger::width(&plain(&format!("{line} {word}")), size) <= room(n) => {
                 *line = format!("{line} {word}");
             }
             _ => out.push(word.into()),
@@ -590,32 +597,47 @@ impl Client {
     }
 
     /// Lines below each other, broken where one is too long, as far as there is room; in larger letters where all have room.
-    fn lines_draw(draws: &mut Vec<Draw>, lines: &[String], (x, y, w): (f64, f64, f64), end: f64) {
-        let in_size =
-            |size: u32| -> Vec<Vec<String>> { lines.iter().map(|l| broken(l, size, w)).collect() };
-        let rows = |line: f64| ((end - y) / line + 0.2).floor().max(0.) as usize;
-        let large = in_size(style::TYPE_BODY);
-        let count: usize = large.iter().map(Vec::len).sum();
-        let (size, line, parts) = match count <= rows(LARGE_LINE) && end - y > HIGH {
-            true => (style::TYPE_BODY, LARGE_LINE, large),
-            false => (SMALL, LINE, in_size(SMALL)),
-        };
-        // Every line has its first part before any has its second.
-        let mut spare = rows(line).saturating_sub(lines.len());
-        let mut y = y;
-        for parts in parts.iter().take(rows(line)) {
-            let take = 1 + spare.min(parts.len().saturating_sub(1));
-            spare -= take - 1;
-            for (n, part) in parts.iter().take(take).enumerate() {
-                let more = n + 1 == take && take < parts.len();
-                let words = if more {
-                    ledger::cut(&parts[n..].join(" "), size, w)
-                } else {
-                    part.clone()
-                };
-                put(draws, (x, y), w, &words, &[size], style::TEXT);
-                y += line;
+    /// Beside a picture in the corner below, from this height on, they are shorter by so much.
+    fn lines_draw(
+        draws: &mut Vec<Draw>,
+        lines: &[String],
+        (x, y, w): (f64, f64, f64),
+        end: f64,
+        corner: Option<(f64, f64)>,
+    ) {
+        // The rows, and whether everything is in them.
+        let laid = |size: u32, line: f64| -> (Vec<String>, bool) {
+            let rows = ((end - y) / line + 0.2).floor().max(0.) as usize;
+            let room = |n: usize| match corner {
+                Some((from, less)) if y + line * (n + 1) as f64 > from => w - less,
+                _ => w,
+            };
+            let (mut out, mut whole) = (Vec::new(), true);
+            for (i, words) in lines.iter().enumerate() {
+                if out.len() >= rows {
+                    return (out, false);
+                }
+                // Every line has its first part before any has its second.
+                let others = lines.len() - i - 1;
+                let may = (rows - out.len()).saturating_sub(others).max(1);
+                let first = out.len();
+                let mut parts = broken_in(words, size, &|n| room(first + n));
+                if parts.len() > may {
+                    let rest = parts.split_off(may - 1).join(" ");
+                    parts.push(ledger::cut(&rest, size, room(first + may - 1)));
+                    whole = false;
+                }
+                out.extend(parts);
             }
+            (out, whole)
+        };
+        let large = laid(style::TYPE_BODY, LARGE_LINE);
+        let (size, line, rows) = match large.1 && end - y > HIGH {
+            true => (style::TYPE_BODY, LARGE_LINE, large.0),
+            false => (SMALL, LINE, laid(SMALL, LINE).0),
+        };
+        for (n, words) in rows.iter().enumerate() {
+            draws.push(text(x, y + line * n as f64, words, size, style::TEXT));
         }
     }
 
@@ -659,7 +681,7 @@ impl Client {
             style::TEXT_BRIGHT,
         );
         bar(draws, (tx, y + 36., wide, 5.), part, "#6fb7e8");
-        Self::lines_draw(draws, &lines[2..], (x, y + 43., room), end);
+        Self::lines_draw(draws, &lines[2..], (x, y + 43., room), end, None);
     }
 
     fn unit_panel_draw(
@@ -685,7 +707,13 @@ impl Client {
                 1 => "One unit waits for its order: V takes it in hand.".into(),
                 n => format!("{n} units wait for their orders: V takes one in hand."),
             };
-            Self::lines_draw(draws, &[more], (x + PAD, y + 30., w - 2. * PAD), y + h - 4.);
+            Self::lines_draw(
+                draws,
+                &[more],
+                (x + PAD, y + 30., w - 2. * PAD),
+                y + h - 4.,
+                None,
+            );
             return;
         };
         let size = portrait(w, h);
@@ -717,7 +745,7 @@ impl Client {
             let sizes = [18, style::TYPE_BODY, SMALL, FINE];
             put(draws, (fx, fy + 12.), fw - 3., &f.value, &sizes, f.color);
         }
-        Self::lines_draw(draws, &told.lines, (left, y + 58., room), y + h - 4.);
+        Self::lines_draw(draws, &told.lines, (left, y + 58., room), y + h - 4., None);
     }
 
     /// Where the five figures stand in the unit's panel.
@@ -746,27 +774,21 @@ impl Client {
             &sizes,
             style::TEXT_BRIGHT,
         );
-        let mut top = y + 28.;
-        // The square's picture in the corner below, on the right of short lines, or over them all in a high bar.
-        let need = LINE * (lines.len() - 1) as f64;
-        let over = top + need + 44. <= y + h - 4.;
-        let corner = y + h - 42.;
-        let mut low = lines[1..].iter().enumerate();
-        let free = low.all(|(n, l)| {
-            let end = top + LINE * (n + 1) as f64;
-            end <= corner || ledger::width(l, SMALL) <= room - 70.
-        });
-        if known && (over || free && h >= 80.) {
+        // The square's picture always stands in the corner below, except in a low bar.
+        let corner = Some((y + h - 42., 70.)).filter(|_| known && h >= 80.);
+        if let Some((from, _)) = corner {
             let i = paths::stored(&v.observation, at.0, at.1);
             let ground = ground::Ground::of(self, v, (1., 1.), false, false);
-            let place = match over {
-                true => (left + 32., top + 24.),
-                false => (left + room - 32., corner + 20.),
-            };
+            let place = (left + room - 32., from + 20.);
             self.tile_draw(draws, &ground, (i, at.0, at.1), place);
-            top += if over { 44. } else { 0. };
         }
-        Self::lines_draw(draws, &lines[1..], (left, top, room), y + h - 4.);
+        Self::lines_draw(
+            draws,
+            &lines[1..],
+            (left, y + 28., room),
+            y + h - 4.,
+            corner,
+        );
     }
 
     /// Where the pictures of the square's units stand, and how many there is room for.
@@ -914,11 +936,56 @@ impl Client {
         ));
     }
 
-    /// The keys of the units on the square and that of the turn, as they stand in the bar.
+    /// The names of the unit and the ground lead to their pages of the Civilopedia.
+    fn page_links(
+        &self,
+        v: &HumanView,
+        at: (u16, u16),
+        unit: Option<&engine::player::UnitView>,
+    ) -> Vec<Button> {
+        let p = self.panels();
+        let link = |x: f64, y: f64, room: f64, name: &str, part: &str, id: usize| {
+            let section = pedia::SECTIONS.iter().position(|s| s.0 == part)?;
+            Some(Button {
+                x: x - 2.,
+                y: y + 4.,
+                w: ledger::width(name, style::TYPE_BODY).min(room) + 4.,
+                h: 19.,
+                label: format!("Civilopedia: {name}"),
+                action: Action::PediaLink(section, id),
+            })
+        };
+        let unit = unit.and_then(|u| {
+            let left = PAD + portrait(p.unit.2, p.unit.3) + 8.;
+            let name = self.item_name(u.type_id as i8);
+            let (x, room) = (p.unit.0 + left, p.unit.2 - PAD - left);
+            link(
+                x,
+                p.unit.1,
+                room,
+                name.trim(),
+                facts::UNIT,
+                usize::from(u.type_id),
+            )
+        });
+        let o = &v.observation;
+        let tile = o.seen.get(paths::stored(o, at.0, at.1)).copied().flatten();
+        let ground = tile.and_then(|t| {
+            let id = usize::from(t.terrain);
+            let rules = self.rules_here().filter(|_| id < facts::GROUNDS)?;
+            let name = tips::ground_name(rules, t.terrain);
+            let (x, room) = (p.ground.0 + PAD, p.ground.2 - 2. * PAD);
+            link(x, p.ground.1, room, &name, facts::GROUND, id)
+        });
+        unit.into_iter().chain(ground).collect()
+    }
+
+    /// The names with a page of the Civilopedia, the units on the square, and the key of the turn, as they stand in the bar.
     pub(super) fn panel_buttons(&self, v: &HumanView) -> Vec<Button> {
-        let mut out = Vec::new();
         let at = self.told_square(v);
         let units = at.map(|at| self.crowd(v, at)).unwrap_or_default();
+        let links = at.map(|at| self.page_links(v, at, units.first()));
+        let mut out = links.unwrap_or_default();
         let places = self.crowd_places(units.len());
         let more = units.len() > places.len();
         let shown = if more {
@@ -989,11 +1056,14 @@ impl Client {
             }
             let mut lines = vec![told.title];
             lines.extend(told.lines);
+            lines.push(PAGE.into());
             tips.push(tip(p.unit, lines));
         }
         tips.push(tip(p.realm, self.realm_lines(v).0));
         if let Some(at) = at {
-            tips.push(tip(p.ground, self.ground_lines(v, at).1));
+            let mut lines = self.ground_lines(v, at).1;
+            lines.push(PAGE.into());
+            tips.push(tip(p.ground, lines));
         }
         for (u, place) in units.iter().zip(self.crowd_places(units.len())) {
             if let Some(told) = self.unit_told(v, u) {

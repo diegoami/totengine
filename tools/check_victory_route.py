@@ -16,7 +16,7 @@ def run_victory(scene, key, save_dialog, load, wait, work, fixture, click_button
         shutil.copyfile(initial,work/'saves/victoryinitial.cth')
         load('victoryinitial')
         wait(lambda s:any(d.get('text')=='Choose research' for d in s['draws']))
-        click_button('Save pending choice');save_dialog('savedviewinitial')
+        click_button('Save game');save_dialog('savedviewinitial')
         assert (work/'saves/savedviewinitial.cth').read_bytes()==initial.read_bytes()
         research()
         key('Ctrl+s');save_dialog('savedviewplayed')

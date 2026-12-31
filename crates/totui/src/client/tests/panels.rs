@@ -90,7 +90,9 @@ fn assert_sound(c: &Client, whose: &str) {
     let keys = c.panel_buttons(&c.view().unwrap());
     for (i, k) in keys.iter().enumerate() {
         let place = (k.x, k.y, k.w, k.h);
-        assert!(within(place, crowd), "{whose}: {}", k.label);
+        let link = matches!(k.action, Action::PediaLink(..));
+        let mut homes = if link { [unit, ground] } else { [crowd; 2] }.into_iter();
+        assert!(homes.any(|p| within(place, p)), "{whose}: {}", k.label);
         let mut rest = keys[i + 1..].iter();
         assert!(rest.all(|q| apart(place, (q.x, q.y, q.w, q.h))), "{whose}");
     }
@@ -294,6 +296,36 @@ fn the_unit_in_hand_is_told_whole() {
     }
     let keys = c.panel_buttons(&v);
     assert!(!keys.iter().any(|k| matches!(k.action, Action::Unit(_))));
+}
+
+/// The names of the unit and of the ground lead to their pages, and Esc comes back to the map.
+#[test]
+fn the_names_open_their_pages() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    for at in 0..2 {
+        let before = (c.active, c.moving, c.pan, c.checkpoint());
+        let k = c.panel_buttons(&c.view().unwrap()).swap_remove(at);
+        let name = k
+            .label
+            .strip_prefix("Civilopedia: ")
+            .expect("a name")
+            .to_string();
+        assert!(said(&c).iter().any(|t| t.starts_with(&name)), "{name}");
+        let (x, y) = (k.x + 5., k.y + 5.);
+        input(&mut c, Input::Click { x, y });
+        assert!(
+            matches!(c.modal, Some(Modal::Pedia { reading: true, .. })),
+            "{}",
+            c.status
+        );
+        let page = serde_json::to_string(&c.frame().draws).unwrap();
+        assert!(page.contains(&name), "{name}");
+        key(&mut c, "Escape");
+        assert!(c.modal.is_none());
+        assert_eq!((c.active, c.moving, c.pan, c.checkpoint()), before);
+    }
 }
 
 /// The scenario's objectives, the next better end and the turns left stand in the realm's panel, and in the low bar the unit's

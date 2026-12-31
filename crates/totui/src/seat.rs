@@ -217,6 +217,7 @@ fn command(s: &HumanSession, a: &Value) -> Result<Command, String> {
         "sentry" => Command::Sentry { unit: unit()? },
         "disband" => Command::Disband { unit: unit()? },
         "unload" => Command::Unload { unit: unit()? },
+        "join_city" => Command::JoinCity { unit: unit()? },
         "home_city" => Command::SetHomeCity { unit: unit()? },
         "automate" => Command::Automate { unit: unit()? },
         "wake" => Command::ClearOrders { unit: unit()? },

@@ -31,7 +31,7 @@ const ADVANCE_FACTS: [&[usize]; 12] = [
 ];
 /// The last line: "Cancels the effect of" a wonder.
 const CANCELS: usize = 12;
-const GROUNDS: usize = 11;
+pub(super) const GROUNDS: usize = 11;
 /// A file larger than this is not read.
 const LARGEST: usize = 1 << 20;
 
@@ -65,6 +65,72 @@ pub(super) fn same_name(a: &str, b: &str) -> bool {
     let (a, b) = (plain(a), plain(b));
     !a.is_empty() && !b.is_empty() && (a.contains(&b) || b.contains(&a))
 }
+
+/// A part of a line: words, or the name of a thing that has a page of its own.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum Bit {
+    Words(String),
+    Thing(&'static str, usize, String),
+}
+
+/// A line of a page.
+pub(super) type Fact = Vec<Bit>;
+
+pub(super) const ADVANCE: &str = "ADVANCE";
+pub(super) const UNIT: &str = "UNIT";
+pub(super) const IMPROVEMENT: &str = "IMPROVEMENT";
+pub(super) const WONDER: &str = "WONDER";
+pub(super) const GROUND: &str = "TERRAIN_AND_RESOURCE";
+
+#[cfg(test)]
+impl Bit {
+    fn words(&self) -> &str {
+        match self {
+            Bit::Words(s) | Bit::Thing(.., s) => s,
+        }
+    }
+}
+
+fn words(s: impl Into<String>) -> Fact {
+    vec![Bit::Words(s.into())]
+}
+
+/// "`before` this, that and `between` them.", each a thing.
+fn listed(before: &str, things: Vec<Fact>, between: &str) -> Fact {
+    let mut line = words(before);
+    for (i, thing) in things.into_iter().enumerate() {
+        if i > 0 {
+            line.push(Bit::Words(between.into()));
+        }
+        line.extend(thing);
+    }
+    line.push(Bit::Words(".".into()));
+    line
+}
+
+/// An improvement or a wonder, by its number in the Rules.
+fn building(id: usize, name: String) -> Bit {
+    Bit::Thing(if id < 40 { IMPROVEMENT } else { WONDER }, id, name)
+}
+
+/// What the flags of a unit's type mean, in our words where the installation has none (`PEDIAUNITFACTS`).
+const ABILITIES: [&str; 15] = [
+    "Sees two squares far.",
+    "Passes the zones of control of others.",
+    "Attacks from a ship.",
+    "Is seen only from the next square.",
+    "Attacks aircraft in flight.",
+    "May be lost at sea out of sight of land.",
+    "City walls do not help against it.",
+    "Carries aircraft.",
+    "Can be dropped by parachute.",
+    "Moves everywhere as on a road.",
+    "Defends half better against riders.",
+    "Only fanatics can build it.",
+    "Is used up by its attack.",
+    "Defends better against aircraft and missiles.",
+    "Finds submarines on the next squares.",
+];
 
 /// A field of the Rules names an advance, none, or what nobody can learn.
 enum Needs {
@@ -163,17 +229,24 @@ impl Client {
         Some(entries.into_iter().filter(|e| !e.1.is_empty()).collect())
     }
 
-    /// What the page of a thing says before its description.
+    /// What the page of a thing says before its description, in words alone.
+    #[cfg(test)]
     pub(super) fn facts(&self, section: &str, id: usize) -> Vec<String> {
+        let line = |f: Fact| f.iter().map(Bit::words).collect();
+        self.page_facts(section, id).into_iter().map(line).collect()
+    }
+
+    /// The same with the things it names.
+    pub(super) fn page_facts(&self, section: &str, id: usize) -> Vec<Fact> {
         let Some(l) = &self.loaded else {
             return Vec::new();
         };
         let rules = l.session.rules_in_force();
         match section {
-            "ADVANCE" => self.advance_facts(rules, id),
-            "UNIT" => self.unit_facts(rules, id),
-            "IMPROVEMENT" | "WONDER" => self.improvement_facts(rules, id),
-            "TERRAIN_AND_RESOURCE" => ground_facts(rules, id),
+            ADVANCE => self.advance_facts(rules, id),
+            UNIT => self.unit_facts(rules, id),
+            IMPROVEMENT | WONDER => self.improvement_facts(rules, id),
+            GROUND => ground_facts(rules, id),
             _ => Vec::new(),
         }
     }
@@ -182,14 +255,18 @@ impl Client {
         self.pedia_words.get(key)?.get(line).cloned()
     }
 
-    fn needs_line(&self, rules: &Rules, raw: Option<&str>, unit: bool) -> String {
+    fn needs_line(&self, rules: &Rules, raw: Option<&str>, unit: bool) -> Fact {
         let loaded = self.loaded.as_ref();
         let met = loaded.is_some_and(|l| l.session.nobodys_advance_is_met(unit));
         match needs(rules, raw, met) {
-            Needs::Nothing => "Needs no advance.".into(),
-            Needs::Advance(id) => format!("Needs {}.", self.rules_tech(rules, id)),
-            Needs::Never => "Cannot be built.".into(),
+            Needs::Nothing => words("Needs no advance."),
+            Needs::Advance(id) => listed("Needs ", vec![vec![self.advance(rules, id)]], ""),
+            Needs::Never => words("Cannot be built."),
         }
+    }
+
+    fn advance(&self, rules: &Rules, id: usize) -> Bit {
+        Bit::Thing(ADVANCE, id, self.rules_tech(rules, id))
     }
 
     fn rules_tech(&self, rules: &Rules, id: usize) -> String {
@@ -197,22 +274,21 @@ impl Client {
         name.unwrap_or_else(|| self.tech_name(id))
     }
 
-    fn advance_facts(&self, rules: &Rules, id: usize) -> Vec<String> {
+    fn advance_facts(&self, rules: &Rules, id: usize) -> Vec<Fact> {
         let techs = rules.tech_defs();
         let slot = |raw: &Option<String>| rules.advance_slot(raw.as_deref()?);
-        let name = |id: usize| techs.get(id).map(|t| t.name.trim().to_string());
+        let named = |id: usize| {
+            let name = techs.get(id).map(|t| t.name.trim().to_string());
+            Some(Bit::Thing(ADVANCE, id, name.filter(|n| !n.is_empty())?))
+        };
         let Some(tech) = techs.get(id) else {
             return Vec::new();
         };
-        let needed: Vec<String> = tech
-            .prereqs
-            .iter()
-            .filter_map(slot)
-            .filter_map(name)
-            .collect();
+        let needed = tech.prereqs.iter().filter_map(slot).filter_map(named);
+        let needed: Vec<Fact> = needed.map(|b| vec![b]).collect();
         let mut lines = vec![match needed.is_empty() {
-            true => "Needs no advance.".into(),
-            false => format!("Needs {}.", needed.join(" and ")),
+            true => words("Needs no advance."),
+            false => listed("Needs ", needed, " and "),
         }];
         let leads = techs.iter().enumerate().filter_map(|(other, t)| {
             let [a, b] = [slot(&t.prereqs[0]), slot(&t.prereqs[1])];
@@ -221,99 +297,129 @@ impl Client {
                 (_, true) => a,
                 _ => return None,
             };
-            let own = name(other).filter(|n| !n.is_empty())?;
-            Some(match with.and_then(name) {
-                Some(with) => format!("{own} (with {with})"),
-                None => own,
-            })
+            let mut line = vec![named(other)?];
+            if let Some(with) = with.and_then(named) {
+                line.extend([Bit::Words(" (with ".into()), with, Bit::Words(")".into())]);
+            }
+            Some(line)
         });
         let needs_it = |raw: Option<&str>| matches!(needs(rules, raw, false), Needs::Advance(needed) if needed == id);
-        let units = rules.unit_names().into_iter().enumerate();
-        let units = units.filter(|&(u, _)| needs_it(rules.unit_prereq_raw(u)));
-        let built = |ids: std::ops::Range<usize>| -> Vec<String> {
+        let names = rules.unit_names();
+        let unit = |u: usize| vec![Bit::Thing(UNIT, u, names[u].trim().into())];
+        let units = (0..names.len()).filter(|&u| needs_it(rules.unit_prereq_raw(u)));
+        let old = (0..names.len()).filter(|&u| {
+            // One that nobody can build is no loss.
+            needs_it(rules.unit_until_raw(u))
+                && !matches!(needs(rules, rules.unit_prereq_raw(u), true), Needs::Never)
+        });
+        let built = |ids: std::ops::Range<usize>| -> Vec<Fact> {
             ids.filter(|&i| needs_it(rules.improvement_prereq_raw(i)))
-                .filter_map(|i| improvement_name(rules, i))
+                .filter_map(|i| Some(vec![building(i, improvement_name(rules, i)?)]))
                 .collect()
         };
-        for (what, names) in [
-            ("Leads to", leads.collect::<Vec<_>>()),
-            ("Units", units.map(|(_, n)| n.trim().into()).collect()),
-            ("Improvements", built(1..40)),
-            ("Wonders", built(40..68)),
+        for (what, things) in [
+            ("Leads to: ", leads.collect::<Vec<_>>()),
+            ("Units: ", units.map(unit).collect()),
+            ("Improvements: ", built(1..40)),
+            ("Wonders: ", built(40..68)),
+            ("No longer built: ", old.map(unit).collect()),
         ] {
-            if !names.is_empty() {
-                lines.push(format!("{what}: {}.", names.join(", ")));
+            if !things.is_empty() {
+                lines.push(listed(what, things, ", "));
             }
         }
         for (line, ids) in ADVANCE_FACTS.iter().enumerate() {
             if ids.contains(&id) {
-                lines.extend(self.effect("PEDIACIVFACTS", line));
+                lines.extend(self.effect("PEDIACIVFACTS", line).map(words));
             }
         }
         for wonder in (0..28).filter(|&w| rules.wonder_expiry(w) == Some(id)) {
             let ours = || "Cancels the effect of".into();
-            let words = self.effect("PEDIACIVFACTS", CANCELS);
+            let said = self.effect("PEDIACIVFACTS", CANCELS);
             if let Some(name) = improvement_name(rules, 40 + wonder) {
-                lines.push(format!("{} {name}.", words.unwrap_or_else(ours)));
+                let said = format!("{} ", said.unwrap_or_else(ours));
+                lines.push(listed(&said, vec![vec![building(40 + wonder, name)]], ""));
             }
         }
         lines
     }
 
-    fn unit_facts(&self, rules: &Rules, id: usize) -> Vec<String> {
+    fn unit_facts(&self, rules: &Rules, id: usize) -> Vec<Fact> {
         let n = |v: Option<u32>| v.unwrap_or(0);
         let rows = n(rules.cosmic_row(4)).max(1);
         let mut lines = vec![
-            format!(
+            words(format!(
                 "Attack {} · Defence {} · Moves {} · Hit points {} · Firepower {}",
                 n(rules.unit_attack(id)),
                 n(rules.unit_defense(id)),
                 n(rules.unit_move(id)),
                 n(rules.unit_hits(id)),
                 n(rules.unit_firepower(id))
-            ),
-            format!("Cost {} shields.", n(rules.unit_cost(id)) * rows),
+            )),
+            words(format!("Cost {} shields.", n(rules.unit_cost(id)) * rows)),
             self.needs_line(rules, rules.unit_prereq_raw(id), true),
         ];
+        if let Needs::Advance(end) = needs(rules, rules.unit_until_raw(id), false) {
+            let end = vec![vec![self.advance(rules, end)]];
+            lines.push(listed("No longer built after ", end, ""));
+        }
+        let place = match rules.unit_domain(id) {
+            Some(1) => "Flies.",
+            Some(2) => "Goes by sea.",
+            _ => "Goes by land.",
+        };
+        let work = match rules.unit_role(id) {
+            Some(5) => " Founds cities, joins them and works the ground.",
+            Some(6) => " Goes into foreign cities as an envoy or a spy.",
+            Some(7) => " Opens trade routes and helps to build wonders.",
+            _ => "",
+        };
+        lines.push(words(format!("{place}{work}")));
         match n(rules.unit_range(id)) {
             0 => {}
-            range => lines.push(format!("Must land every {}.", turns(range))),
+            range => lines.push(words(format!("Must land every {}.", turns(range)))),
         }
         match n(rules.unit_hold(id)) {
             0 => {}
-            1 => lines.push("Carries one unit.".into()),
-            hold => lines.push(format!("Carries {hold} units.")),
+            1 => lines.push(words("Carries one unit.")),
+            hold => lines.push(words(format!("Carries {hold} units."))),
         }
         let flags = n(rules.unit_flags(id));
         let effects = (0..15).filter(|bit| flags >> bit & 1 != 0);
-        lines.extend(effects.filter_map(|bit| self.effect("PEDIAUNITFACTS", bit)));
+        lines.extend(effects.map(|bit| {
+            let said = self.effect("PEDIAUNITFACTS", bit);
+            words(said.unwrap_or_else(|| ABILITIES[bit].into()))
+        }));
         lines
     }
 
-    fn improvement_facts(&self, rules: &Rules, id: usize) -> Vec<String> {
+    fn improvement_facts(&self, rules: &Rules, id: usize) -> Vec<Fact> {
         let n = |v: Option<u32>| v.unwrap_or(0);
         let rows = n(rules.cosmic_row(4)).max(1);
         let mut lines = Vec::new();
         // Capitalization costs nothing.
         if id != 39 {
             let cost = n(rules.improvement_cost(id)) * rows;
-            lines.push(match id {
+            lines.push(words(match id {
                 40.. => format!("Cost {cost} shields."),
                 _ => format!(
                     "Cost {cost} shields · maintenance {} gold a turn.",
                     n(rules.improvement_upkeep(id))
                 ),
-            });
+            }));
         }
         lines.push(self.needs_line(rules, rules.improvement_prereq_raw(id), false));
         if let Some(end) = id.checked_sub(40).and_then(|w| rules.wonder_expiry(w)) {
-            lines.push(format!(
-                "Loses its effect with {}.",
-                self.rules_tech(rules, end)
-            ));
+            let end = vec![vec![self.advance(rules, end)]];
+            lines.push(listed("Loses its effect with ", end, ""));
         }
         let effect = self.pedia_words.get(&format!("PEDIAIMPROVE{id}"));
-        lines.extend(effect.map(|e| e.join(" ")).filter(|e| !e.is_empty()));
+        lines.extend(
+            effect
+                .map(|e| e.join(" "))
+                .filter(|e| !e.is_empty())
+                .map(words),
+        );
         lines
     }
 }
@@ -323,7 +429,7 @@ fn yields(rules: &Rules, row: usize) -> String {
     format!("food {}, shields {}, trade {}", n(0), n(1), n(2))
 }
 
-fn ground_facts(rules: &Rules, id: usize) -> Vec<String> {
+fn ground_facts(rules: &Rules, id: usize) -> Vec<Fact> {
     let Some(row) = rules.section("TERRAIN").and_then(|s| s.rows.get(id)) else {
         return Vec::new();
     };
@@ -335,36 +441,43 @@ fn ground_facts(rules: &Rules, id: usize) -> Vec<String> {
         let at = abbreviations?.iter().take(GROUNDS);
         let mut at = at.map(|c| c.trim());
         let at = at.position(|c| c.eq_ignore_ascii_case(field(i)))?;
-        names.get(at).map(|n| n.trim().to_string())
+        Some(Bit::Thing(GROUND, at, names.get(at)?.trim().to_string()))
     };
     let bonus = |half: i32| match half {
         2 => String::new(),
         _ => format!(" · defence {:+}%", (half - 2) * 50),
     };
     let mut lines = vec![
-        format!("Yields {}.", yields(rules, id)),
-        format!("Move cost {}{}.", number(1), bonus(number(2))),
+        words(format!("Yields {}.", yields(rules, id))),
+        words(format!("Move cost {}{}.", number(1), bonus(number(2)))),
     ];
     for (name, at, gives) in [("Irrigation", 6, "food"), ("Mining", 10, "shields")] {
         let effect = if field(at).eq_ignore_ascii_case("yes") {
-            format!("{:+} {gives}", number(at + 1))
+            words(format!("{:+} {gives}", number(at + 1)))
         } else if let Some(ground) = becomes(at) {
-            format!("turns it into {ground}")
+            vec![Bit::Words("turns it into ".into()), ground]
         } else {
             continue;
         };
         let work = turns(number(at + 2).max(0) as u32);
-        lines.push(format!("{name}: {effect}, {work} of work."));
+        let mut line = words(format!("{name}: "));
+        line.extend(effect);
+        line.push(Bit::Words(format!(", {work} of work.")));
+        lines.push(line);
     }
     if let Some(ground) = becomes(14) {
-        lines.push(format!("Engineers can turn it into {ground}."));
+        lines.push(listed(
+            "Engineers can turn it into ",
+            vec![vec![ground]],
+            "",
+        ));
     }
     let special = |kind: usize| {
         let row = kind * GROUNDS + id;
         let name = rules.section("TERRAIN")?.rows.get(row)?.first()?.trim();
         let gives = (0..3).any(|kind| rules.terrain_yield(row, kind).is_some_and(|n| n > 0));
         let new = gives && plain(name) != plain(names.get(id)?);
-        new.then(|| format!("{name}: {}.", yields(rules, row)))
+        new.then(|| words(format!("{name}: {}.", yields(rules, row))))
     };
     lines.extend([1, 2].into_iter().filter_map(special));
     lines

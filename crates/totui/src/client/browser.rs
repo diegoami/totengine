@@ -184,15 +184,16 @@ fn connection(
             if client.frame().assets != asset {
                 return failure(stream, "409 Conflict", "Resources changed; refresh");
             }
+            let picture = client.picture(key);
             // The box that had it is closed: not to be kept as a picture that is missing.
-            if key.starts_with(super::brief::TITLE) && client.picture(key).is_none() {
+            if key.starts_with(super::brief::TITLE) && picture.is_none() {
                 return failure(stream, "409 Conflict", "Resources changed; refresh");
             }
-            if client.atlas().is_none() && client.picture(key).is_none() {
+            if client.atlas().is_none() && picture.is_none() {
                 return failure(stream, "404 Not Found", "Unknown sprite");
             }
             // A picture these sheets do not have: the page draws nothing there and paints the rest (#886).
-            let Some(sprite) = client.picture(key) else {
+            let Some(sprite) = picture else {
                 return response(stream, "204 No Content", "application/octet-stream", &[]);
             };
             let mut data = Vec::with_capacity(sprite.rgba.len() + 8);
@@ -334,6 +335,7 @@ mod tests {
     #[test]
     fn input_retry_is_idempotent_and_changed_or_stale_input_is_rejected() {
         let mut client = Client::new(String::new(), std::env::temp_dir());
+        client.stage = super::super::gallery::Stage::Options;
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let address = listener.local_addr().unwrap();
         let origin = format!("http://{address}");
@@ -343,7 +345,7 @@ mod tests {
             (0, 1, 362, "409"),
             (0, 2, 362, "409"),
         ] {
-            let body=format!("{{\"revision\":{revision},\"id\":{id},\"input\":{{\"type\":\"click\",\"x\":{x},\"y\":392}}}}");
+            let body=format!("{{\"revision\":{revision},\"id\":{id},\"input\":{{\"type\":\"click\",\"x\":{x},\"y\":240}}}}");
             let request=format!("POST /input HTTP/1.1\r\nHost: {address}\r\nOrigin: {origin}\r\nX-Totengine-Token: test-token\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",body.len());
             let sender = std::thread::spawn(move || {
                 let mut s = TcpStream::connect(address).unwrap();

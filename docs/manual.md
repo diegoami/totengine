@@ -1141,16 +1141,15 @@ work; the preflight always names the gaps before you commit.
 The recreation is in progress, and several original systems are still
 missing or partial:
 
-- Ferrying, airlift and paradrop by the computer players.
+- Ferrying and airlift by ToTEngine's own opponents; the original's AI, which you can choose, carries troops over the sea.
 - Faithful import of original saves and scenarios (the experimental
   entry above is not that), native SAV export.
 - Full diplomacy and negotiations (against the original's AI: what is listed there); the original's messages about a moved
   capital, a civil war or an advance taken with a city.
-- Building teleporters, and fuller original workflows
+- Fuller original workflows
   for research and city screens. With the Open demo terrain improvements
   show as simple marks on the map instead of the original's pictures.
 - Spaceships of the opponents other than the original's AI.
-- Native victory handling; passages between maps that units build.
 
 A required but unsupported phase stops with a clear message and can
 still be saved; it is never silently answered.

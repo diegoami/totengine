@@ -431,7 +431,8 @@ pub fn run(mut client: Client) -> Result<(), String> {
     // map drag (#623, `map_drag_press`). The press: when, Shift, clicks.
     let mut shift_held = false;
     // And where, and whether on the selected unit.
-    let mut press: Option<(Instant, bool, u8, (f64, f64), bool)> = None;
+    type Press = (Instant, bool, u8, (f64, f64), bool);
+    let mut press: Option<Press> = None;
     // The map or the overview in the hand, and the button that holds it.
     let mut drag: Option<(Drag, sdl2::mouse::MouseButton)> = None;
     // Parts of a wheel's notch that a touchpad gives.

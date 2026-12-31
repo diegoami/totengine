@@ -174,11 +174,14 @@ impl Client {
             style::TYPE_SMALL,
             style::TEXT,
         ));
+        // The focus counts the rows that are keys.
+        let mut keys = 0;
         for (i, row) in self.square_page(at) {
             let y = y + HEAD + ROW * i as f64;
             if row.own.is_some() {
                 draws.push(rect(x + 12., y, w - 24., ROW - 4., style::BUTTON));
-                if self.focus_button == i {
+                keys += 1;
+                if self.focus_button + 1 == keys {
                     for (rx, ry, rw, rh) in [
                         (x + 12., y, w - 24., 1.),
                         (x + 12., y + ROW - 5., w - 24., 1.),

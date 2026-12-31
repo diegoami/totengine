@@ -6472,6 +6472,13 @@ impl Client {
             if matches!(b.action, Action::Menu(_) | Action::MenuItem(..)) {
                 continue;
             }
+            // The box of a square draws its rows itself, with the units' pictures.
+            if matches!(
+                (&self.modal, &b.action),
+                (Some(Modal::Square { .. }), Action::Unit(_))
+            ) {
+                continue;
+            }
             // The band draws its own keys and prompts (decision 0009, #439):
             // generic button chrome would put provisional boxes over the
             // original's frame. Dialogs keep their own buttons: several sit

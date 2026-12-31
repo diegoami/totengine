@@ -538,6 +538,29 @@ fn the_right_button_tells_of_a_square_and_the_middle_one_centres_it() {
     for wanted in ["Athena · size", "from Athena", "moves", "hp", "Open city"] {
         assert!(told.contains(wanted), "{wanted}: {told}");
     }
+    // Nothing is drawn over a unit's picture and words.
+    let draws = c.frame().draws;
+    let inside = |i: usize, x: f64, y: f64| {
+        let over = |d: &Draw| {
+            matches!(d, Draw::Rect { x: a, y: b, w, h, .. } | Draw::Tile { x: a, y: b, w, h, .. }
+            if (*a..a + w).contains(&x) && (*b..b + h).contains(&y))
+        };
+        draws[i + 1..].iter().any(over)
+    };
+    let mut seen = 0;
+    for (i, d) in draws.iter().enumerate() {
+        match d {
+            Draw::Sprite { x, y, w, h, sprite } if *w == 38. && sprite.starts_with("unit-") => {
+                assert!(!inside(i, x + w / 2., y + h / 2.));
+                seen += 1;
+            }
+            Draw::Text { x, y, text, .. } if text.contains("from Athena") => {
+                assert!(!inside(i, x + 4., y + 6.), "{text}");
+            }
+            _ => {}
+        }
+    }
+    assert!(seen >= 2);
     // Every unit there once, with its picture, inside of the box and clear of the marked square.
     let units: Vec<_> = v
         .observation

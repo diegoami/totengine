@@ -806,6 +806,11 @@ impl Client {
                     .say(&price.unwrap_or_else(|why| refusal(&said, &why, false)));
                 return true;
             }
+            // It answers a word that nobody has given: from here on it would hear of one order what came of another.
+            "begun" => {
+                self.program_fails("has lost its way in the talk with the game");
+                return false;
+            }
             // Files are none of its business.
             "save" | "load" | "board" | "" => {
                 t.link.say(&refusal(&said, "not here", false));

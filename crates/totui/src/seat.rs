@@ -550,9 +550,7 @@ impl Settings {
             },
         };
         let yes = |key: &str| v[key].as_bool();
-        let leader = v["leader"]
-            .as_str()
-            .map(|name| engine::tribes::Name::new(name));
+        let leader = v["leader"].as_str().map(engine::tribes::Name::new);
         Ok(Self {
             all_maps: yes("all_maps").unwrap_or(false),
             without_totpp: yes("without_totpp").unwrap_or(false),

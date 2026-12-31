@@ -40,6 +40,9 @@ pub(super) struct Link {
     to: Option<Sender<String>>,
     from: Receiver<Option<Value>>,
     trouble: Arc<Mutex<Vec<u8>>>,
+    /// All that it was told.
+    #[cfg(test)]
+    pub(super) told: std::cell::RefCell<Vec<String>>,
 }
 
 /// The interpreters to try, one after the other.
@@ -139,6 +142,8 @@ impl Link {
             to: Some(to),
             from,
             trouble,
+            #[cfg(test)]
+            told: Default::default(),
         };
         link.say(&json!({"modules": modules, "run": module}));
         link.say(game);
@@ -146,6 +151,8 @@ impl Link {
     }
 
     pub(super) fn say(&self, value: &Value) {
+        #[cfg(test)]
+        self.told.borrow_mut().push(value.to_string());
         if let Some(to) = &self.to {
             let _ = to.send(value.to_string());
         }

@@ -207,7 +207,7 @@ impl Client {
         let (screen, played) = Played::begin(&resources, &files, &recorded, &identity)?;
         let side = Side::new(&played.side).the();
         let bytes = files.bytes.clone();
-        let origin = jump::Origin::Recorded(files, recorded, identity.clone());
+        let origin = jump::Origin::Recorded(files, Box::new(recorded), identity.clone());
         self.enter_scenario(resources, atlas, screen, identity, bytes)?;
         self.begin_watching(policy.into(), seed, civ, Follow::Civ(civ), origin);
         self.status = format!(

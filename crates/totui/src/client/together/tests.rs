@@ -120,7 +120,7 @@ fn files() -> (Resources, crate::resources::ScenarioFiles, String) {
 }
 
 /// The program's own game, as `examples/seat.rs` plays it, up to the beginning of `last`.
-fn own_game(seed: u64, last: i16) -> (Vec<Value>, u64) {
+fn own_game(seed: u64, last: i16) -> (Vec<Value>, u64, Vec<String>) {
     let (r, f, identity) = files();
     let mut s = seat::begin(&r, &f, 1, AiPolicy::OriginalUnits1, seed, &identity).unwrap();
     let mut voice = Voice::new(&r, ROME, &f.bytes, 1).unwrap();
@@ -173,7 +173,7 @@ fn own_game(seed: u64, last: i16) -> (Vec<Value>, u64) {
                     link.say(&voice.result(&s, &a, done.as_ref(), told));
                     if action == "end_turn" {
                         if s.view().observation.turn == last {
-                            return (orders, s.board());
+                            return (orders, s.board(), link.told.borrow().clone());
                         }
                         link.say(&voice.state(&s, "turn"));
                     }
@@ -210,13 +210,27 @@ fn a_game_in_which_every_proposal_is_taken_is_the_programs_own() {
             break;
         }
         yes(&mut c);
+        assert!(
+            !c.status.starts_with("The game does not take"),
+            "what the game refuses is no proposal: {}",
+            c.status
+        );
         while c.view().unwrap().phase == Phase::Opponents {
             c.shown_move = None;
             send(&mut c, Input::Tick);
         }
     }
+    // What came of the last order is told with the next tick.
+    until_it_asks(&mut c);
     let record = record(&c);
-    let (orders, board) = own_game(26201, last);
+    let (orders, board, told) = own_game(26201, last);
+    // It hears the very same, word for word, but for the first two lines: its own text, and who sits where.
+    let heard = c.together.as_ref().unwrap().link.told.borrow();
+    assert!(told.len() > 100, "{}", told.len());
+    assert!(heard.len() >= told.len(), "{} {}", heard.len(), told.len());
+    for (n, (here, there)) in heard.iter().zip(&told).enumerate().skip(2) {
+        assert!(here == there, "line {n}: {here:.400}\nis not {there:.400}");
+    }
     let mine = plain(&record);
     let same = mine.iter().zip(&orders).take_while(|(a, b)| a == b).count();
     assert!(orders.len() > 100, "{}", orders.len());
@@ -384,6 +398,25 @@ fn the_word_goes_to_and_fro() {
     key(&mut c, " ");
     assert!(!c.program_leads(), "{}", c.status);
 
+    // The word is taken while the program thinks: the order it gives meanwhile is void, and only the new day counts.
+    key(&mut c, "j");
+    until_it_asks(&mut c);
+    yes(&mut c);
+    send(&mut c, Input::Tick);
+    assert!(c.together.as_ref().unwrap().waiting.is_none());
+    key(&mut c, "Escape");
+    std::thread::sleep(Duration::from_millis(800));
+    key(&mut c, "j");
+    for _ in 0..3 {
+        until_it_asks(&mut c);
+        yes(&mut c);
+    }
+    until_it_asks(&mut c);
+    let unit = c.ready_units(&c.view().unwrap())[0];
+    c.active = Some(unit);
+    key(&mut c, " ");
+    assert!(!c.program_leads(), "{}", c.status);
+
     // A remark, and a save.
     key(&mut c, "y");
     c.entry = "never leave Roma empty".into();
@@ -510,10 +543,10 @@ fn it_plays_on_until_something_matters() {
         c.shown_move = None;
         send(&mut c, Input::Tick);
     }
-    let board = session(&c).board();
+    let inputs = session(&c).inputs();
     key(&mut c, " ");
     assert!(!c.program_plays_on() && c.program_leads());
-    assert_eq!(session(&c).board(), board, "the key has only stopped it");
+    assert_eq!(session(&c).inputs(), inputs, "the key has only stopped it");
 }
 
 #[test]

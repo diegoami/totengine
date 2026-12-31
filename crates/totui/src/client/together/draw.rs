@@ -93,6 +93,8 @@ impl Client {
         if let Some(sort) = t.waiting.as_ref().and_then(Proposal::sort) {
             let label = format!("Yes to all {} today", sort.name());
             rows.push(vec![(label, "Shift+Y", Do::YesToAll)]);
+        } else if t.waiting.is_none() && self.plan_goes_on() {
+            rows.push(vec![key("The rest at once", "Enter", Do::AtOnce)]);
         } else if t.mode != Mode::PlaysOn && t.drafting.is_none() {
             rows.push(vec![key("Plan of the day", "Shift+L", Do::Plan)]);
         }
@@ -433,6 +435,9 @@ impl Client {
         let waiting = self.together.as_ref().and_then(|t| t.waiting.as_ref());
         if let Some(p) = waiting {
             return (p.words.unit.map(|u| u.slot), p.words.from);
+        }
+        if let Some(chosen) = self.plan_row_chosen().filter(|_| self.plan_open()) {
+            return chosen;
         }
         match self.active.filter(|_| self.moving) {
             Some(unit) => (Some(unit.slot), self.stands_at(unit.slot)),

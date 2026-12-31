@@ -132,6 +132,8 @@ pub(super) enum Do {
     /// The plan of the day.
     Plan,
     Ticked,
+    /// The rest of it, without showing each step.
+    AtOnce,
     /// Without the list: each order is asked.
     OneByOne,
 }
@@ -366,6 +368,13 @@ impl Client {
                 self.do_the_plan();
                 Ok(())
             }
+            Do::AtOnce => {
+                if let Some(plan) = self.together.as_mut().and_then(|t| t.plan.as_mut()) {
+                    plan.quick = true;
+                }
+                self.status = "The program does the rest of the plan at once.".into();
+                Ok(())
+            }
             Do::OneByOne => {
                 self.plan_away();
                 self.go_on(Mode::Asks);
@@ -392,10 +401,7 @@ impl Client {
             match key {
                 "Enter" if !self.tabbed => return Some(self.together_does(Do::Ticked)),
                 "Escape" if !self.moving => return Some(self.together_does(Do::OneByOne)),
-                "PageDown" | "PageUp" => {
-                    self.plan_scroll(if key == "PageDown" { 8 } else { -8 });
-                    return Some(Ok(()));
-                }
+                _ if self.plan_key(key) => return Some(Ok(())),
                 _ => {}
             }
         }
@@ -441,6 +447,7 @@ impl Client {
             Some(p) if p.ends_the_turn() => self.status = end.into(),
             Some(_) => return self.together_does(Do::Yes),
             None if t.mode == Mode::ByHand => self.status = end.into(),
+            None if self.plan_goes_on() => return self.together_does(Do::AtOnce),
             None => {}
         }
         Ok(())
@@ -751,15 +758,19 @@ impl Client {
     /// One tick for the program: tells it what has happened, hears what it wants, and takes that at once while it plays on.
     pub(super) fn together_tick(&mut self) {
         let begun = Instant::now();
-        while self.program_ticks() && !self.shows_a_move() {
+        let quick = self.plan().is_some_and(|p| p.doing && p.quick);
+        while self.program_ticks() && (quick || !self.shows_a_move()) {
             // One step at a time, so that each can be seen.
             let more = self.program_goes();
+            if quick {
+                self.show_nothing_of_it();
+            }
             if self.shows_an_order() || begun.elapsed() > WORK {
                 return;
             }
             if !more {
                 // While it plays on its next word is mostly there in a moment, sooner than another tick.
-                if !self.program_plays_on() || begun.elapsed() > MOMENT {
+                if !(quick || self.program_plays_on()) || begun.elapsed() > MOMENT {
                     return;
                 }
                 std::thread::sleep(Duration::from_millis(1));

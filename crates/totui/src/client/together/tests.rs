@@ -1275,6 +1275,11 @@ fn a_plan_that_is_all_ticked_is_the_programs_own_day() {
             let all = c.view().unwrap().units.len();
             assert_eq!(plan.rows.iter().filter(units).count(), all);
             key(&mut c, "Enter");
+            if lists == 2 {
+                // One turn without the slides.
+                key(&mut c, "Enter");
+                assert!(c.plan().unwrap().quick);
+            }
             assert!(!c.plan_open());
         } else if turn(&c) < last {
             asked += usize::from(!c.proposes_the_end());
@@ -1423,4 +1428,81 @@ fn a_plan_is_for_its_turn_only() {
     assert!(until_the_plan(&mut c), "but when it is asked for");
     key(&mut c, "j");
     assert!(!c.plan_open() && !c.program_leads());
+}
+
+/// Whoever could move stands first and by himself; those at their posts are gathered by their squares. Nothing is cut off, and
+/// the bar and the keys go from one end to the other.
+#[test]
+fn the_plan_can_be_read_to_its_end() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome_with_plans(scratch.path(), 26215) else {
+        return;
+    };
+    assert!(until_the_plan(&mut c));
+    let v = c.view().unwrap();
+    let ready = c.ready_units(&v);
+    let plan = c.plan().unwrap();
+    for (_, row) in plan.of(plan::Group::Stays) {
+        let plan::Whom::Unit(unit) = row.whom else {
+            panic!("a unit's row");
+        };
+        assert!(!ready.contains(&unit), "{}", row.title);
+        assert!(!row.detail.is_empty(), "{}", row.title);
+    }
+    assert!(plan.of(plan::Group::Idle).count() > 0);
+    let folded = plan.lines().len();
+    let all = plan.of(plan::Group::Stays).count();
+    c.together
+        .as_mut()
+        .unwrap()
+        .plan
+        .as_mut()
+        .unwrap()
+        .folded
+        .clear();
+    let plan = c.plan().unwrap();
+    let gathered = plan.lines().len() - folded;
+    assert!(gathered * 3 < all * 2, "{gathered} lines for {all}");
+    let place = plan.lines().into_iter().find_map(|l| match l {
+        plan::Line::Place(n) => plan.rows[n].from,
+        _ => None,
+    });
+    let place = place.unwrap();
+    let (many, lines) = (plan.at(place).count(), plan.lines().len());
+    c.together
+        .as_mut()
+        .unwrap()
+        .plan
+        .as_mut()
+        .unwrap()
+        .opened
+        .insert(place);
+    assert_eq!(c.plan().unwrap().lines().len(), lines + many);
+
+    // Each line comes into sight on the way down.
+    let lines = c.plan().unwrap().lines();
+    let mut seen = BTreeSet::new();
+    let first = |c: &Client| c.plan().unwrap().first;
+    loop {
+        let shown = c.plan_in_sight();
+        seen.extend(first(&c)..first(&c) + shown.len());
+        let before = first(&c);
+        key(&mut c, "PageDown");
+        if first(&c) == before {
+            assert_eq!(shown.last(), lines.last());
+            break;
+        }
+    }
+    assert_eq!(seen.len(), lines.len());
+    let end = first(&c);
+    key(&mut c, "Home");
+    assert_eq!(first(&c), 0);
+    key(&mut c, "End");
+    assert_eq!(first(&c), end);
+
+    // A remark goes with the row that is looked at.
+    let n = c.plan().unwrap().of(plan::Group::Moves).next().unwrap().0;
+    c.choose_row(n);
+    let from = c.plan().unwrap().rows[n].from;
+    assert_eq!(c.remark_goes_to().1, from);
 }

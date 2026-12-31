@@ -13,15 +13,27 @@ pub(in crate::client) enum Group {
     Moves,
     Cities,
     Realm,
+    /// They could move, and nobody has an order for them but to rest.
+    Idle,
     Stays,
 }
 
+/// A line of the list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Line {
+    Head(Group),
+    Row(usize),
+    /// All that stay on one square, by the first of them.
+    Place(usize),
+}
+
 impl Group {
-    pub(super) const ALL: [Self; 5] = [
+    pub(super) const ALL: [Self; 6] = [
         Self::Attacks,
         Self::Moves,
         Self::Cities,
         Self::Realm,
+        Self::Idle,
         Self::Stays,
     ];
 
@@ -31,8 +43,14 @@ impl Group {
             Self::Moves => "Moves",
             Self::Cities => "Cities",
             Self::Realm => "Research, rates, talks",
-            Self::Stays => "Units that stay",
+            Self::Idle => "Could move, but stay",
+            Self::Stays => "At their posts",
         }
+    }
+
+    /// Nothing is done with them: there is nothing to tick.
+    pub(super) fn rests(self) -> bool {
+        matches!(self, Self::Idle | Self::Stays)
     }
 }
 
@@ -64,8 +82,8 @@ pub(in crate::client) struct Row {
     pub(super) to: Option<(u16, u16)>,
     pub(super) mark: Mark,
     /// What the program would order, and how much of that it has ordered by now.
-    orders: Vec<Value>,
-    given: usize,
+    pub(super) orders: Vec<Value>,
+    pub(super) given: usize,
     /// Nobody can say how it goes on after that.
     pub(super) open: bool,
 }
@@ -90,6 +108,10 @@ pub(in crate::client) struct Plan {
     pub(super) first: usize,
     pub(super) chosen: Option<usize>,
     pub(super) folded: BTreeSet<Group>,
+    /// The squares whose units are listed one by one.
+    pub(super) opened: BTreeSet<(u16, u16)>,
+    /// What is ticked is done without showing each step.
+    pub(super) quick: bool,
 }
 
 /// The day on the copy as it goes on.
@@ -135,6 +157,10 @@ impl Plan {
         }
     }
 
+    pub(super) fn stay(&self) -> usize {
+        self.rows.iter().filter(|r| r.group.rests()).count()
+    }
+
     /// Of the rows that are to be done, those that have begun, and all.
     pub(super) fn done(&self) -> (usize, usize) {
         let to_do = |r: &&Row| r.mark == Mark::Yes && !r.orders.is_empty();
@@ -152,18 +178,41 @@ impl Plan {
     }
 
     /// What the list shows: headings, and the rows of those that are not folded.
-    pub(super) fn lines(&self) -> Vec<Result<usize, Group>> {
+    pub(super) fn lines(&self) -> Vec<Line> {
         let mut out = Vec::new();
         for group in Group::ALL {
             if self.of(group).next().is_none() {
                 continue;
             }
-            out.push(Err(group));
-            if !self.folded.contains(&group) {
-                out.extend(self.of(group).map(|(n, _)| Ok(n)));
+            out.push(Line::Head(group));
+            if self.folded.contains(&group) {
+                continue;
+            }
+            if group != Group::Stays {
+                out.extend(self.of(group).map(|(n, _)| Line::Row(n)));
+                continue;
+            }
+            // They stand by their places.
+            let mut last = None;
+            for (n, row) in self.of(group) {
+                let at = row.from.unwrap_or_default();
+                let more = self.at(at).nth(1).is_some();
+                if more && last != Some(at) {
+                    out.push(Line::Place(n));
+                }
+                last = Some(at);
+                if !more || self.opened.contains(&at) {
+                    out.push(Line::Row(n));
+                }
             }
         }
         out
+    }
+
+    /// The rows of those at their posts on this square.
+    pub(super) fn at(&self, at: (u16, u16)) -> impl Iterator<Item = &Row> {
+        let here = move |r: &&Row| r.group == Group::Stays && r.from.unwrap_or_default() == at;
+        self.rows.iter().filter(here)
     }
 
     pub(super) fn tick(&mut self, n: usize) {
@@ -194,6 +243,22 @@ impl Client {
     /// The list stands open and waits for the person.
     pub(in crate::client) fn plan_open(&self) -> bool {
         self.plan().is_some_and(|p| !p.doing)
+    }
+
+    /// Unit and place of the row that is looked at.
+    pub(super) fn plan_row_chosen(&self) -> Option<(Option<usize>, Option<(u16, u16)>)> {
+        let plan = self.plan()?;
+        let row = plan.rows.get(plan.chosen?)?;
+        let unit = match row.whom {
+            Whom::Unit(unit) => Some(unit.slot),
+            _ => None,
+        };
+        Some((unit, row.from))
+    }
+
+    /// It is being done, step by step.
+    pub(super) fn plan_goes_on(&self) -> bool {
+        self.plan().is_some_and(|p| p.doing && !p.quick)
     }
 
     /// Has the program play its day on a copy from the board as it stands. Whether it can be done now.
@@ -244,7 +309,7 @@ impl Client {
             }
             Answer::Over => {
                 let plan = self.plan_of(*drafting);
-                let (n, stay) = (plan.rows.len(), plan.of(Group::Stays).count());
+                let (n, stay) = (plan.rows.len(), plan.stay());
                 self.status = format!("The plan of the day: {} to do, {stay} stay.", n - stay);
                 let first = plan.rows.first().and_then(|r| r.from);
                 if let Some(t) = &mut self.together {
@@ -287,6 +352,8 @@ impl Client {
             first: 0,
             chosen: None,
             folded: BTreeSet::from([Group::Stays]),
+            opened: BTreeSet::new(),
+            quick: false,
         };
         let (Some(v), Some(after)) = (now, after) else {
             return plan;
@@ -353,7 +420,12 @@ impl Client {
         for &unit in v.units.iter().filter(|u| !moved.contains(&u.slot)) {
             plan.rows.push(self.plan_of_unit(&v, unit, &[]));
         }
-        plan.rows.sort_by_key(|r| r.group);
+        // Those at their posts by their places, the cities first.
+        let cities: BTreeSet<_> = (v.observation.cities.iter()).map(|c| (c.x, c.y)).collect();
+        plan.rows.sort_by_key(|r| {
+            let place = (r.group == Group::Stays).then_some(r.from).flatten();
+            (r.group, place.map(|at| (!cities.contains(&at), at)))
+        });
         plan
     }
 
@@ -381,6 +453,8 @@ impl Client {
         let act =
             |g: &&(&Drafted, &Words)| !RESTS.contains(&g.0.order["action"].as_str().unwrap_or(""));
         let Some((last, words)) = given.iter().rev().find(act).copied() else {
+            let ready = self.ready_units(v).contains(&unit);
+            row.group = if ready { Group::Idle } else { Group::Stays };
             row.why = given.last().map_or_else(String::new, |g| g.0.why.clone());
             row.detail = match given.last() {
                 Some((_, words)) => words.what.to_lowercase(),

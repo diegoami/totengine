@@ -499,6 +499,14 @@ fn a_persons_game_is_recorded_and_shown_again() {
             if let Modal::Notice { title, lines } = modal {
                 boxes.push((title.to_string(), lines.concat()));
             }
+            if matches!(modal, Modal::Ending(_)) {
+                // The last screen comes while the others still move, and leads to the start screen.
+                c.advancing = true;
+                key(&mut c, "Escape");
+                assert!(c.loaded.is_none() && !c.advancing);
+                assert!(matches!(c.modal, Some(Modal::Notice { .. })), "at once");
+                continue;
+            }
             key(&mut c, "Escape");
             continue;
         }

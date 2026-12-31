@@ -127,6 +127,8 @@ impl Client {
         self.report_return = None;
         self.leave_the_record();
         self.loaded = None;
+        // A game can be left while the others move.
+        self.advancing = false;
         self.seed = seed;
         self.city_open = false;
         self.modal = None;

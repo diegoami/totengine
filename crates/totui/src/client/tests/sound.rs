@@ -390,13 +390,13 @@ fn the_loudness_is_kept_for_the_next_time() {
     );
     let last = c.frame().sounds.last().unwrap().serial;
     later(&mut c);
-    button(&mut c, "Test sound");
+    button(&mut c, "Test");
     assert_eq!(since(&c, last).0, ["test tone"]);
     let tone = c.sound("test tone").unwrap();
     assert!((0.5..1.).contains(&tone.seconds()));
     assert!(tone.samples.iter().all(|s| s.abs() <= 16_384));
     button(&mut c, "Quieter");
-    button(&mut c, "Sound effects");
+    button(&mut c, "Sound Effects");
     assert_eq!((c.frame().volume, c.status.as_str()), (0, "Sound off."));
     let d = f.client();
     assert!(!d.options.sound && d.options.volume == 9);

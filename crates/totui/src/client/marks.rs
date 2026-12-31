@@ -116,9 +116,35 @@ impl Client {
                 });
             }
         }
-        for u in self.display_units(v) {
+        let sliding = self.sliding();
+        let slides = |u: &engine::player::UnitView| sliding.is_some_and(|s| s.0 == u.index);
+        for u in self.display_units(v).into_iter().filter(|u| !slides(u)) {
             for at in place(u.x, u.y) {
                 self.unit_draw(draws, v, u, at, m);
+            }
+        }
+        // The square a shown unit goes to.
+        for u in o
+            .units
+            .iter()
+            .filter(|u| self.shown_unit() == Some(u.index))
+        {
+            for (x, y) in place(u.x, u.y) {
+                draws.push(Draw::Cursor {
+                    x,
+                    y,
+                    w: 64. * z,
+                    h: 32. * z,
+                    color: style::GOLD.into(),
+                    blink: false,
+                });
+            }
+        }
+        // Over the others, on its way.
+        for u in o.units.iter().filter(|u| slides(u)) {
+            let (dx, dy) = sliding.map_or((0., 0.), |s| s.1);
+            for (px, py) in place(u.x, u.y) {
+                self.unit_draw(draws, v, u, (px + dx, py + dy), m);
             }
         }
         let name = (NAME * m).round() as u32;

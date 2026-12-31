@@ -837,7 +837,7 @@ impl Client {
     }
 
     /// Well inside the map's window, clear of the head line.
-    pub(super) fn comfortably_in_view(&self, at: (u16, u16), loose: bool) -> bool {
+    pub(in crate::client) fn comfortably_in_view(&self, at: (u16, u16), loose: bool) -> bool {
         let (map, (x, y)) = engine::several_maps::split(at);
         if map != self.map_shown {
             return false;

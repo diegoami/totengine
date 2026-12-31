@@ -21,7 +21,7 @@ Item 4 of [settings-audit.md](../../settings-audit.md), 2026-12-31. `client/opti
 
 ## Checks
 
-`client/tests/options.rs`, `client/moves.rs`. Mutations, `-p totui --lib`, filter `options`: `docs/evidence/mutations/game-options.json` (`client/options.rs`), `enemy-moves.json` (`client/moves.rs`), `tutorial.json` (`client/tutorial.rs`).
+`client/tests/options.rs`, `client/moves.rs`. Mutations, `-p totui --lib`, filter `options`, for `enemy-moves.json` `client`: `docs/evidence/mutations/game-options.json` (`client/options.rs`), `enemy-moves.json` (`client/moves.rs`), `tutorial.json` (`client/tutorial.rs`).
 
 ## Registry texts
 

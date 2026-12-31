@@ -44,6 +44,7 @@ pub mod start;
 pub mod storage;
 mod style;
 mod tips;
+mod tutorial;
 mod valor;
 mod watch;
 use crate::resources::Resources;
@@ -1088,6 +1089,7 @@ pub struct Client {
     recruits: valor::Recruits,
     /// The turn in which a unit of the person's has had an order last ([`options`]).
     ordered_on: Option<i16>,
+    tutor: tutorial::Tutor,
     /// The other civ's move that is on the screen ([`moves`]).
     shown_move: Option<moves::Shown>,
     /// The civ that hears the person's emissary.
@@ -1229,6 +1231,7 @@ impl Client {
             pedia_words: Default::default(),
             recruits: Default::default(),
             ordered_on: None,
+            tutor: Default::default(),
             shown_move: None,
             audience_with: None,
             saved_turn: None,
@@ -1558,6 +1561,7 @@ impl Client {
     }
     fn reset_notices(&mut self) {
         (self.ordered_on, self.shown_move) = (None, None);
+        self.tutor = Default::default();
         self.notice_log.clear();
         self.chronicle = watch::Chronicle::default();
         self.recruits.clear();
@@ -2415,6 +2419,7 @@ impl Client {
             self.status = error.clone();
         }
         self.sync_notices();
+        self.teach();
         self.end_the_turn_by_itself();
         self.autosave();
         self.sync_watch();

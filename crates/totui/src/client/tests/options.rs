@@ -1,6 +1,8 @@
 //! "Game Options": the box, and what each of its rows does.
 use super::super::options::GameOption;
 use super::*;
+use engine::city_told::CityTold;
+use engine::human::Notice;
 
 /// The box, framed on the row of an option.
 fn frame(c: &mut Client, option: GameOption) {
@@ -181,4 +183,97 @@ fn a_shown_unit_slides_and_rests_as_chosen() {
         assert!(!c.shows_a_move());
         assert_eq!((c.move_wait(), c.sliding()), (0, None));
     }
+}
+
+fn lesson(c: &Client) -> Option<String> {
+    match &c.modal {
+        Some(Modal::Reading(r)) => r.page().map(|p| p.title.clone()),
+        _ => None,
+    }
+}
+
+/// The lessons come when they are of use, once, in the installation's words or ours; and none without the option.
+#[test]
+fn lessons_are_given_once() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    assert_eq!(lesson(&c), None, "off as before");
+
+    fs::write(
+        f.rules_root().join("Original/Tutorial.txt"),
+        "@FIRSTPRODUCT\n@width=400\n@title=Lesson of the city\nBuild\nwisely.\n^\n^Always.\n\n",
+    )
+    .unwrap();
+    let mut c = f.client();
+    c.options.tutorial = true;
+    button(&mut c, "Start game");
+    // Before the first choice of an advance; after it the choice is there again.
+    assert_eq!(lesson(&c).as_deref(), Some("Advances"));
+    key(&mut c, "Enter");
+    assert!(matches!(c.modal, Some(Modal::Research)), "{}", c.status);
+    research(&mut c);
+    assert_eq!(lesson(&c).as_deref(), Some("Your first city"));
+    assert_no_overlaps(&c, "lesson");
+    key(&mut c, "Enter");
+    assert_eq!(lesson(&c), None);
+    founding(&mut c);
+    key(&mut c, "c");
+    assert_eq!(lesson(&c).as_deref(), Some("Lesson of the city"));
+    assert!(texts_of(&c).join(" ").contains("wisely."));
+    key(&mut c, "Enter");
+    key(&mut c, "c");
+    assert_eq!(lesson(&c), None, "told once");
+}
+
+/// What the person has, their news and the turn bring the others.
+#[test]
+fn every_lesson_has_its_moment() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    c.options.tutorial = true;
+    c.teach();
+    c.modal = None;
+    let v = c.view().unwrap();
+    let city = v.cities[0].slot;
+    let due = |c: &Client, v: &HumanView| c.lesson_due_for_tests(v);
+    let news = |notice: Notice| {
+        let mut v = v.clone();
+        v.notices = vec![notice];
+        v
+    };
+    for (id, key) in [
+        (71, "REPUBLIC"),
+        (67, "RAILROADS"),
+        (84, "TRADE"),
+        (88, "WRITING"),
+    ] {
+        assert_eq!(due(&c, &news(Notice::Discovery(id))), Some(key));
+    }
+    assert_eq!(due(&c, &news(Notice::Discovery(3))), None);
+    let told = |t| news(Notice::City(city, t));
+    assert_eq!(due(&c, &told(CityTold::Disorder)), Some("DISORDER"));
+    assert_eq!(due(&c, &told(CityTold::NeedsToGrow(9))), Some("AQUEDUCT"));
+    assert_eq!(due(&c, &told(CityTold::NeedsToGrow(23))), None);
+    let at = |turn: i16, size: u16| {
+        let mut v = v.clone();
+        v.observation.turn = turn;
+        v.observation.cities[0].size = size;
+        v
+    };
+    for (turn, key) in [(20, "HELP1"), (40, "HELP2"), (60, "HELP1"), (80, "HELP2")] {
+        assert_eq!(due(&c, &at(turn, 1)), Some(key));
+    }
+    assert_eq!(due(&c, &at(35, 3)), Some("ONECITY"));
+    assert_eq!((due(&c, &at(35, 2)), due(&c, &at(36, 3))), (None, None));
+    let mut free = v.clone();
+    free.observation.government = 5;
+    assert_eq!(due(&c, &free), Some("DEMOCRATS"));
+    c.city_open = true;
+    c.city = Some(v.cities[0]);
+    assert_eq!(due(&c, &at(5, 4)), Some("CITYSTUFF"));
+    assert_eq!(due(&c, &at(5, 3)), None);
 }

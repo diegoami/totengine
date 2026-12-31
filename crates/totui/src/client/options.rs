@@ -20,12 +20,13 @@ pub(super) enum GameOption {
     ShowEnemies,
     NoPause,
     FastSlide,
+    Tutorial,
     MouseMove,
     EnterClosesCity,
 }
 
 /// Each with its row in the original's box, our words for it and what it does.
-const ROWS: [(GameOption, usize, &str, &str); 9] = [
+const ROWS: [(GameOption, usize, &str, &str); 10] = [
     (
         GameOption::Sound,
         0,
@@ -67,6 +68,12 @@ const ROWS: [(GameOption, usize, &str, &str); 9] = [
         6,
         "Fast piece slide.",
         "A unit that is shown is quicker on its way to the next square.",
+    ),
+    (
+        GameOption::Tutorial,
+        8,
+        "Tutorial help.",
+        "Lessons for a beginner, each once in a game when it is of use.",
     ),
     (
         GameOption::MouseMove,
@@ -111,6 +118,8 @@ pub(super) struct GameOptions {
     pub(super) no_pause: bool,
     #[serde(default)]
     pub(super) fast_slide: bool,
+    #[serde(default)]
+    pub(super) tutorial: bool,
 }
 
 /// Below the sounds, which it is behind.
@@ -152,6 +161,7 @@ impl GameOptions {
                 show_enemies: false,
                 no_pause: false,
                 fast_slide: false,
+                tutorial: false,
             })
     }
 
@@ -175,6 +185,7 @@ impl GameOptions {
             GameOption::ShowEnemies => &mut self.show_enemies,
             GameOption::NoPause => &mut self.no_pause,
             GameOption::FastSlide => &mut self.fast_slide,
+            GameOption::Tutorial => &mut self.tutorial,
             GameOption::MouseMove => &mut self.mouse_move,
             GameOption::EnterClosesCity => &mut self.enter_closes_city,
         }
@@ -192,6 +203,7 @@ impl Client {
             GameOption::ShowEnemies => o.show_enemies,
             GameOption::NoPause => o.no_pause,
             GameOption::FastSlide => o.fast_slide,
+            GameOption::Tutorial => o.tutorial,
             GameOption::MouseMove => o.mouse_move,
             GameOption::EnterClosesCity => o.enter_closes_city,
         }

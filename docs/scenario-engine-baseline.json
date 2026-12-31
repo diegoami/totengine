@@ -38,8 +38,8 @@
     "crates/engine/src/human/diplomacy.rs": "df72f389f3aa3207c8551c2a4b9f27291621426d4bf557951df550557fe98cc5",
     "crates/totui/src/client/routes.rs": "9f32146013cebd129d6ea40d09e0b39efc7b5d9b7ce6cf461e3f60731996d1f5",
     "crates/totui/src/client/chrome.rs": "e58d837b242fcff14815f5ae5013a698069a31e4a155875105da165250d0767d",
-    "crates/totui/src/client/desktop.rs": "04012375d0558ac894b869bb8aaae59c2a6b6a48ca9bcc43f34779ec222ddc3d",
-    "crates/totui/src/client/play.js": "60428c216a13c245d4bc8846d1e706e7606c57ecb4c16d0fd9290608124f96d4",
+    "crates/totui/src/client/desktop.rs": "85a02a39ebda1caf88d1288422a1eff0c5c9b4495ed1aaa239653e907b118b7f",
+    "crates/totui/src/client/play.js": "7fb03bdebe42d7cdc1088c32e50b8a352c62ab26db8f0ed018c1cea26e49c864",
     "crates/totui/src/client/pedia.rs": "e3142f81ea5c29b9ceb218f2b30d5f681c8d29eece97392600516f9117ec7e6e",
     "crates/engine/src/movement.rs": "295ffc935ae2646cd53f77ef83d0722fccdb095f7465113657a8dd1104b628bf",
     "crates/engine/src/scenario/opponent_founding.rs": "937010ec715c0560c2287b852bd2754c976b3af76c808739a67ed44923647212"
@@ -802,6 +802,14 @@
         "crates/totui/src/client/mod.rs"
       ],
       "finding": "A read-only question of the session, computed from the battle's own strengths and rounds; the client opens its box before an attack only where the original asks, and has two more options. No draw of lots, trigger or action coverage, event path, order, rule, checksum, checkpoint field or scenario admission changed."
+    },
+    {
+      "change": "What happened in a battle stays under the pointer",
+      "files": [
+        "crates/totui/src/client/desktop.rs",
+        "crates/totui/src/client/play.js"
+      ],
+      "finding": "Adapters only: the last picture of a battle lasts up to eight seconds longer while the pointer rests on its words. No new input kind, order, rule, checkpoint field or scenario coverage."
     }
   ]
 }

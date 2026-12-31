@@ -491,3 +491,31 @@ fn a_battle_goes_on_in_a_window_of_another_size() {
     input(&mut c, Input::Focus { focused: true });
     assert_eq!(c.play_for_tests().unwrap().serial, before.serial);
 }
+
+/// While a battle goes on the list beside the map has nothing of its end, a promotion least of all.
+#[test]
+fn the_list_does_not_tell_the_end_before_the_battle_has() {
+    let f = fixture();
+    let mut promoted = 0;
+    for seed in 1..14 {
+        let mut c = f.client();
+        scene(&mut c, &[5], &[3]);
+        // The client gets to know the unit as a recruit.
+        input(&mut c, Input::Focus { focused: true });
+        luck(&mut c, seed);
+        let before = words(&c.frame().draws);
+        attack(&mut c);
+        let play = c.play_for_tests().unwrap();
+        let of = |draws: &[Draw], what: &str| words(draws).contains(what);
+        let after = c.frame().draws;
+        for told in ["is a veteran now", "hit points left"] {
+            assert!(!of(&play.scenes[0].draws, told), "{before}");
+        }
+        assert!(of(&after, "hit points left"), "{}", words(&after));
+        promoted += usize::from(of(&after, "is a veteran now"));
+        // The list itself is whole again.
+        let all = c.chronicle.words_for_tests().len();
+        assert!((1..=2).contains(&all));
+    }
+    assert!(promoted > 1, "{promoted}");
+}

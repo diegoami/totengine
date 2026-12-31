@@ -570,7 +570,7 @@ that waits for its order; the city window has them all.
 - **Watching a battle**: your own attacks, attacks on you and battles in your sight are shown round by round, as they were
   fought: the bar over the shield of whoever is hit grows shorter. Then it stands at the square for some seconds who won,
   how many hit points the winner has left, what fell with the loser and whether the winner is a veteran now. The messages
-  of the turn keep it. A click, **Esc**, **Enter** or the space bar skips the battle and is no order; any other key ends it
+  of the turn keep it, and the words stay a while longer under the pointer. A click, **Esc**, **Enter** or the space bar skips the battle and is no order; any other key ends it
   and does what it always does. If something else has opened meanwhile, every key only skips. The others wait until a battle
   in their turn is over, whether or not **Show enemy moves** is on.
 - **What changes a battle**, as in the original:

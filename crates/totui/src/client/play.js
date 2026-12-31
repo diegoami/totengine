@@ -197,7 +197,9 @@ function drawWords(d) {
   ctx.restore();
 }
 // A battle or a step that goes on by itself (`client/battles.rs`): since when, as if it had begun with its first picture.
-let play = null, playBegun = 0, playOver = 0, playTimer = null, playSkipped = -1e9;
+let play = null, playBegun = 0, playOver = 0, playTimer = null, playSkipped = -1e9, playLent = 0;
+// What happened stays longer under the pointer, so much at most (`LINGER` of the core).
+const PLAY_LINGER_MS = 8000, PLAY_LOOK_MS = 100;
 const lengthOf = (pictures) => pictures.reduce((all, p) => all + p.ms, 0);
 function scenesLength(p) {
   return p.scenes.reduce((all, s) => all + lengthOf(s.pictures), 0);
@@ -212,7 +214,7 @@ function playShows() {
   if (ms === null) return null;
   for (const { draws, pictures } of [...play.scenes, { draws: null, pictures: play.after }])
     for (const p of pictures) {
-      if (ms < p.ms) return { under: draws, over: p.draws, left: p.ms - ms };
+      if (ms < p.ms) return { under: draws, over: p.draws, left: p.ms - ms, held: p.held };
       ms -= p.ms;
     }
   return null;
@@ -224,6 +226,7 @@ function takePlay(next) {
   else {
     play = next.play;
     playBegun = performance.now() - (next.gone || 0);
+    playLent = 0;
   }
   playOn();
 }
@@ -231,9 +234,18 @@ function playOn() {
   clearTimeout(playTimer);
   playTimer = null;
   if (!play) return;
-  const now = playShows();
+  let now = playShows();
   if (now) {
-    playTimer = setTimeout(playOn, Math.max(4, now.left));
+    const [x, y, w, h] = now.held || [0, 0, 0, 0];
+    const rests = hover && hover.x >= x && hover.x < x + w && hover.y >= y && hover.y < y + h;
+    // Shortly before its end, and only as long as the pointer is there.
+    if (rests && now.left <= PLAY_LOOK_MS && playLent < PLAY_LINGER_MS) {
+      playBegun += PLAY_LOOK_MS;
+      playLent += PLAY_LOOK_MS;
+      now = playShows();
+    }
+    const early = now.held && now.left > PLAY_LOOK_MS ? PLAY_LOOK_MS - 10 : 0;
+    playTimer = setTimeout(playOn, Math.max(4, now.left - early));
     drawCanvas();
   } else endPlay();
 }

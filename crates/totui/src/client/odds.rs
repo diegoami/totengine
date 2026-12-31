@@ -92,10 +92,11 @@ pub(super) fn height(f: &Forecast) -> f64 {
 fn foot(o: &Odds) -> Vec<String> {
     let mut out = Vec::new();
     if let Some(chance) = o.if_fortified {
-        out.push(format!(
-            "{} if it is fortified, which we cannot see.",
-            in_per_cent(chance)
-        ));
+        let figure = match in_per_cent(chance) {
+            few if few.starts_with("under") => format!("Only {few}"),
+            most => most.replace("over", "Over"),
+        };
+        out.push(format!("{figure} if it is fortified, which we cannot see."));
     }
     if o.stack > 0 {
         let units = if o.stack == 1 { "unit" } else { "units" };
@@ -402,5 +403,35 @@ mod tests {
         assert_eq!(signed(&m), "+50 % terrain");
         let less = Modifier { after: 8, ..m };
         assert_eq!(signed(&less), "−50 % terrain");
+    }
+
+    #[test]
+    fn a_line_begins_with_a_large_letter() {
+        let side = Contender {
+            slot: 0,
+            kind: 5,
+            owner: 1,
+            strength: 16,
+            firepower: 1,
+            hit_points: 10,
+            now: 10,
+            keeps: 4.,
+        };
+        for (chance, says) in [
+            (0.001, "Only under 1 % if"),
+            (0.999, "Over 99 % if"),
+            (0.4, "40 % if"),
+        ] {
+            let odds = Odds {
+                attacker: side.clone(),
+                defender: side.clone(),
+                modifiers: Default::default(),
+                chance: 0.5,
+                if_fortified: Some(chance),
+                stack: 0,
+                scripts: false,
+            };
+            assert!(foot(&odds)[0].starts_with(says), "{:?}", foot(&odds));
+        }
     }
 }

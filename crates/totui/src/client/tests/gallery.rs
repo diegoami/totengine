@@ -579,6 +579,42 @@ fn a_scenario_begins_from_one_of_its_files_and_goes_on() {
     );
 }
 
+/// During a game the list has the scenarios of the start screen, by their names and those played last first.
+#[test]
+fn the_list_during_a_game_has_names_and_no_files() {
+    let f = Fixture::new();
+    many(&f, 14);
+    let mut c = f.client();
+    // From the options it has the single files, saved games too.
+    button(&mut c, "Open scenario (experimental)");
+    assert!(labels(&c).contains(&"Scenario/S000/Old.sav".to_string()));
+    key(&mut c, "Escape");
+    key(&mut c, "Escape");
+    start(&mut c);
+    let about = storage::About {
+        scenario: Some("Scenario/S007/Quest007.scn".into()),
+        ..Default::default()
+    };
+    c.last = Some(storage::remember_game(&f.saves(), about, None).unwrap());
+    c.modal = None;
+    c.action(Action::Scenarios).unwrap();
+    let rows = labels(&c);
+    assert!(rows[0].starts_with("Quest007") && rows[1].starts_with("Quest000"));
+    assert!(
+        !rows.iter().any(|r| r.contains(".s") || r.contains('/')),
+        "{rows:?}"
+    );
+    assert!(shows(&c, "14 scenarios"));
+    c.action(Action::ScenarioPick("Scenario/S007/Quest007.scn".into()))
+        .unwrap();
+    assert!(matches!(c.modal, Some(Modal::ScenarioStart(_))));
+    key(&mut c, "Escape");
+    assert!(
+        matches!(c.modal, Some(Modal::Scenarios)),
+        "back to the list"
+    );
+}
+
 /// No programmer's words on these pages.
 #[test]
 fn the_words_are_a_players() {

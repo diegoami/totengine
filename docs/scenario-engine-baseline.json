@@ -9,17 +9,17 @@
     "crates/engine/src/events.rs": "7a46de32e725452e5917a040f637336aec736a734c3e3608b7935098b64323cb",
     "crates/engine/src/effects.rs": "7528e835b22f0263cc624ecec3d634385964790486bc12ed7302984257230891",
     "crates/engine/src/turn.rs": "eb721c4862ff07dc60c5e9c17fa6e4a42a03ec0f66d7420f534ac9a3058c7db6",
-    "crates/engine/src/player.rs": "ecbd463b538d47fb8d02f3d248758b162394c2fed49414545d5691b8ab84f50d",
-    "crates/engine/src/human.rs": "6f568838750cda24358f8ae6f92e8943ff81f9e61c0c04ccbe5729e56ab3cdb7",
+    "crates/engine/src/player.rs": "b7a08f8ff4bd506586d7dd11c846ab681407b20d055d0631ad95a8a2c96b8646",
+    "crates/engine/src/human.rs": "43d64a385da1a1dfad5b52cdd939061e7523aeb3ee202a006af5e3ff8454eceb",
     "crates/engine/src/human/checkpoint.rs": "6f20ee995827e325bd184cda7c4d00faea9d4112febac7781d6fc50e68653575",
-    "crates/engine/src/lib.rs": "fa3ca7e5bd5b488a47dcb07b2281df8842da9bcdf1d3d0acd9a707d23414b146",
+    "crates/engine/src/lib.rs": "9f5708836fd087e145c0211537552bcc110a03162126e765680b9f95c739849f",
     "crates/tot-kit/src/rules.rs": "0442c8a63237dc07b115bb0a4847b5a40df16cfdbe281da12d540240eac733da",
-    "crates/totui/src/client/mod.rs": "af41f6b6ea233f57726e15338d711103f113da96c9148338d62500c0a4322370",
+    "crates/totui/src/client/mod.rs": "55a41ebfa04d0f658c13463f4a6227ab082a20227ec34ba8f26e887b3f89c7b6",
     "crates/totui/src/resources.rs": "ec247c771a2fc3e5c368fcc1b1d70ead9f956fe64321c0ef3b70393981910542",
     "crates/lua-host/src/lib.rs": "3d9a956b9ae7e33f39dc05a859250bf1163481915503e7eb0f15ec942da2dd5a",
     "crates/engine/src/human/initializer.rs": "07a5545f5a0e1dd24fed4649cf7defcbcf9820d1c82859d738e24340f9038856",
-    "crates/totui/src/client/scenario.rs": "1e101a50f1ed7e35badd9f04a49ad4ea53f7835ee1753fd135fcf0480c940271",
-    "crates/engine/src/saved_knowledge.rs": "269ecf197f6a0c03554a0a0c96973855d6cd1f1f0a189248bae291fd11a1f2f4",
+    "crates/totui/src/client/scenario.rs": "d764811dfa3cbc28dc11c4c86d5648c6c6fe1d4798a733f3841106a7fb12b5b8",
+    "crates/engine/src/saved_knowledge.rs": "57bde77af0789fc8253c73e853c3b62366649af393f202d77cd7db352a507a9a",
     "crates/engine/src/saved_knowledge/update.rs": "93889cf1bc92083d4db74a3113c496e62ee542c165979c9a992fe3736676a7b6",
     "crates/engine/src/saved_knowledge/city_memory.rs": "82951cf9147f2e61397150f4c1d471ca5d152d3fd6a28eee7422bd8791319efe",
     "crates/engine/src/human/saved_view.rs": "891d0fabe9229b135dbec89e477ab64784a5cd914ceb7e5b7609f8dcb59fe75e",
@@ -36,12 +36,12 @@
     "crates/totui/src/resources/original/inspection/evidence.rs": "a384fa0fa928efd0dbaccb16d90756373957b0bbb5556e24893af0b6365b6fd0",
     "crates/totui/src/resources/original/inspection/staged_round.rs": "f212d124feeaaa196b76c1c899146b2c90402f0213ec6352daa2dccfe993e3e7",
     "crates/engine/src/human/diplomacy.rs": "df72f389f3aa3207c8551c2a4b9f27291621426d4bf557951df550557fe98cc5",
-    "crates/totui/src/client/routes.rs": "2403faa4f09930b8134eee510cd17a7dba67c0b13b7981880ea09741a408f1e3",
-    "crates/totui/src/client/chrome.rs": "4bfdfd15ab6b36d4b6351506342ee0fef0eb73ff78990db5f3d2b86290c9066a",
-    "crates/totui/src/client/desktop.rs": "dc1abec7515566345ff82675d054e1ab7bda2bd940a9a19eaf94d950e27dd88a",
-    "crates/totui/src/client/play.js": "a7a1e246be03aa9bda8765694c5d073716adb22a99f25dadab59192a203c5ce7",
-    "crates/totui/src/client/pedia.rs": "e3142f81ea5c29b9ceb218f2b30d5f681c8d29eece97392600516f9117ec7e6e",
-    "crates/engine/src/movement.rs": "c555f400bd6a244fecac7de817e44b04448d3826979d54c06724930a7ca84f02",
+    "crates/totui/src/client/routes.rs": "e185e31d692d28190fcf76bceb50dcf44e4f954832c3105aba3de1b2b3c0e209",
+    "crates/totui/src/client/chrome.rs": "31c2017b1fed0c91ab2d7a2c65c706bde732bcf04bdf9e36f9d3b07b0981dd7e",
+    "crates/totui/src/client/desktop.rs": "78f4b9e0a392076ae821b5a1b05c3173d469d6d875395758d455d21bffa32637",
+    "crates/totui/src/client/play.js": "d88b30bafdcd5564dc59c4136812a2c72448a03a203dc976f1a80a7246017f83",
+    "crates/totui/src/client/pedia.rs": "23b425ac47afbb51db82385b8e0e8111fae568704da1d26703e0ac025b94787a",
+    "crates/engine/src/movement.rs": "295ffc935ae2646cd53f77ef83d0722fccdb095f7465113657a8dd1104b628bf",
     "crates/engine/src/scenario/opponent_founding.rs": "937010ec715c0560c2287b852bd2754c976b3af76c808739a67ed44923647212"
   },
   "triggers": {
@@ -781,6 +781,27 @@
         "crates/totui/src/client/routes.rs"
       ],
       "finding": "Read-only additions. The save reader also names the seven titles in a civ's block of names; the session tells the row of a civ's leader and the figures of the reports; the clients read the report pictures of Tiles.dll outside the resource identity. No trigger or action coverage, event path, order, rule, checksum, checkpoint field or scenario admission changed."
+    },
+    {
+      "change": "Battles shown to the person who plays, and the step of an own unit",
+      "files": [
+        "crates/engine/src/human.rs",
+        "crates/engine/src/lib.rs",
+        "crates/engine/src/movement.rs",
+        "crates/totui/src/client/mod.rs",
+        "crates/totui/src/client/desktop.rs",
+        "crates/totui/src/client/play.js"
+      ],
+      "finding": "The world has a field for notes of the rounds of a battle, empty unless a client asks and outside checksum and checkpoint; the session hands out those that the person fought or sees. The frame carries the pictures and both adapters play them by themselves. No draw of lots, trigger or action coverage, event path, order, rule, checksum, checkpoint field or scenario admission changed."
+    },
+    {
+      "change": "The odds before an attack, and no confirmation of our own before one",
+      "files": [
+        "crates/engine/src/human.rs",
+        "crates/engine/src/lib.rs",
+        "crates/totui/src/client/mod.rs"
+      ],
+      "finding": "A read-only question of the session, computed from the battle's own strengths and rounds; the client opens its box before an attack only where the original asks, and has two more options. No draw of lots, trigger or action coverage, event path, order, rule, checksum, checkpoint field or scenario admission changed."
     }
   ]
 }

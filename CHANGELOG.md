@@ -7,6 +7,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- **You can build ships and aircraft.** The list of production left them out, although the game had long known them; only the computer players built any. Ships are offered in cities by open water, as in the original.
+- **Productivity and land in Demographics (F11)**: productivity counts trade before corruption, as in the original, and your land has the tiles that your cities work from the first turn on. In The Fall of Rome the West Romans begin with 52 and 1,004,000, where it said 49 and 933,000.
 - **Reports open while a choice is still to be made**, as that of the next advance. The menus Advisors and World seemed dead then: they said why only in the line at the bottom.
 - The arrows `<` and `>` in the top bar are gone. They scrolled the map a little; in the original they go from map to map, for which there is a key at the overview.
 
@@ -17,6 +19,17 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **The top five cities (F8) are chosen as in the original**: by size, happy and unhappy citizens, and ten for each wonder. Before, size alone counted. The window shows the citizens and the wonders as pictures.
 - **Civilization Score (F9) is your own score**, with your citizens, your wonders and every part of it. In a scenario that decides by objectives it says how many there are, how many are yours, what each victory and defeat needs and how you stand. The table of all civilizations is the second page (V), and it tells the figures of others only where you have an embassy.
 - In reports without cities, Enter closes the window.
+- **Objectives are marked.** In a scenario that objectives decide, the city's window, Find City and City Status (F1) say "Objective", or "Objective x3" where a city counts for more, with its wonders where they count. Find City says whose the city is, too, and on the map a gold sign stands beside its name. Of cities you do not know nothing is told, and of others what you saw last.
+- **The city's window has the original's rows of icons**: food, trade, tax, luxuries, science and shields, with surplus or hunger, support, waste and corruption, which were not told before. Every citizen has a face that shows the mood, and a specialist's face is clicked to change the work. Food and shields fill boxes with icons. Units supported and present stand there with their pictures, their home or place and their order, improvements with their pictures, seven to a page instead of five; the mouse wheel leafs on. The mood is shown step by step in faces. On a wide screen the improvements stand beside the units, always in view, and the map stays visible around the window, darkened.
+- **Where does this number come from?** Rest the pointer on a figure in the city's window, and a box tells what it is made of: squares, trade routes, distance to the capital, buildings, wonders, units.
+- **Choosing what to build shows what one needs to know**: pictures, the cost in shields and the turns of everything, attack, defence and moves of units, and with H the Civilopedia's page. Units, improvements and wonders stand apart in the original's order, and the list begins at what is built now. The list shows 19 things at once.
+- **A city you found opens its window at once**, as in the original.
+- **Units have names, not numbers.** Lists and tooltips show each unit's picture, name, veteran mark, home city, order and moves; "#62" and "moves 15" are gone. All units of a square can be chosen: the panel shows two and leads to the list of all. The panel tells the home city of the unit in hand.
+- **The Orders menu greys what the unit in hand cannot do** and says why; outside a city it says "Go Home To Nearest City".
+- **Answers are sentences** that say why: "The unit cannot go there: the ground, the coast or another people's units bar the way" for "move refused", and so for every refusal. After retiring, the panel says so and no longer "scenario event".
+- **Type the first letters** in Find City, Go To and the airlift's list to go to a city.
+- **Great news has a box with a picture** from your installation: a city lost or taken, a wonder finished, a civil war, a people destroyed. Several of a kind stand in one box, and it can show the place. Game Options > "Pictures for great news" turns the boxes off; the list of events tells everything as before.
+- The tooltips of the map name the people whose a city or a unit is; before, they said "civ 2".
 - **Leaders have their own titles**, as in the original: the Huns' Rugila is a warlord and West Rome's ruler an emperor under the same monarchy, by the leader's row in the rules or the scenario's file.
 
 ### Clients
@@ -24,13 +37,20 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **A new start screen.** The game you played last stands large above, with the picture of its scenario, your side, the date and the objectives you hold: **Continue** goes on, **Begin anew** starts it again. Below stand your scenarios as cards with their pictures and their own names, those played last first; type to search. New Game, Load, Watch and Options stand at the top right. What the first form asked for is under Options, and the boxes of a new game are as large as their words, each with a picture. Without an installation the screen asks for its folder. All of it works with the keys alone.
 - **Saving proposes a name** from your side and the date and shows what is saved already. **Loading** names each game's scenario, side, date and when it was saved, the newest first; games of another version are shown and not offered.
 - After the end of a game **Esc** goes back to the start screen.
+- **Open Scenario** during a game lists the scenarios by their names and dates, those played last first. "Save pending choice" and "Load checkpoint" are called **Save game** and **Load game**.
 - The files a scenario can begin from, as the eight of The Fall of Rome, are chosen on its page. The button of its options says who plays against you.
 - In the desktop client small letters stand closer, as they should: lines were up to a seventh too wide and ran over what stood beside them.
+- **You see your battles.** When you attack, are attacked, or a battle happens in your sight, the attacker moves toward the enemy, and round by round the bar of whoever is hit grows shorter under an explosion, until one falls. Then for some seconds it stands at the square who won, how much is left of the winner, what fell with the loser and whether the winner is a veteran now; the same stands in the messages. Aircraft, missiles, ships and bombardment too, and a nuclear strike has its cloud. A click, Esc, Enter or the space bar skips a battle and gives no order. "Show battles blow by blow" in Game Options leaves only the words.
+- **An attack goes ahead at once.** Our own question before every attack, and before an undefended city is taken, is gone. Only what the original asks is asked, in its words and in a small box beside the unit: whether a tired unit shall fight, and whether a treaty shall be broken. "Ask before every attack" in Game Options brings the old way back.
+- **The odds before an attack**, an addition of ours: rest the pointer on an enemy beside your selected unit, or go there with the keys, and a small panel tells the chance to win, both strengths, every modifier by name with its per cent, and what the winner is likely to keep. It stands in the boxes that ask too. What you cannot see it does not tell: who defends a city, and whether a unit is fortified. "Show the odds before an attack" in Game Options turns it off.
+- **Your own units slide to the next square**; "Fast piece slide" makes that and the battles quicker.
 - **More Game Options**: let a turn end by itself after the last unit, watch the others' moves in your sight on the map (with or without a pause, slow or fast), lessons for beginners, and the Civilopedia's page for each new advance.
 - **More choices for a new game**: Simplified Combat, Flat World and Don't Restart Eliminated Players, and a world of your own size (Custom: 20 to 250 each way, 1,000 to 10,000 squares).
 
 ### Rules
 
+- **Units with extended sight see two squares far**, as aircraft, most warships, forts and scouts do in the original: from the air everything, on land and at sea what is of their own kind. In new games, for you and for the computer players; recorded games replay as they went (#1014).
+- **Submarines are hidden** from those who cannot find them. A ship that runs into one stops, and has found it.
 - **The edges of a flat world do not meet.** In new games on flat worlds, as most scenarios are, cities and units at one edge no longer see or work the opposite edge. Recorded games replay as they went.
 - With Simplified Combat one round decides a battle, as in the original; it was fought to the death. No scenario known here uses it.
 

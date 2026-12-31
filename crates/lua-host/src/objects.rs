@@ -515,7 +515,7 @@ pub fn get(shared: &Shared, lua: &Lua, w: &WorldState, of: &Value, key: &Value) 
                 ),
                 "veteran" => truth(u.veteran),
                 "domainSpec" => int(u.work as i8),
-                "visibility" => int(w.script_noticed(slot.into()) as i8),
+                "visibility" => int(w.script_noticed(rules, slot.into()) as i8),
                 _ => Ok(Value::Nil),
             }
         }

@@ -98,6 +98,12 @@ impl WorldState {
             };
             let damage = &mut self.units[hit].damage;
             *damage = (i32::from(*damage) + power).clamp(0, 255) as u8;
+            if let Some(notes) = &mut self.fight_notes {
+                notes.blows.push(crate::fights::Blow {
+                    attacker_hits: rolled.attacker_won,
+                    damage: power,
+                });
+            }
             last = Some(rolled);
             rounds += 1;
             if !taken {

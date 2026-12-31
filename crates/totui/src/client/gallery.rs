@@ -146,17 +146,39 @@ impl Client {
 
     /// The scenarios that the search leaves, those played last first, then by name.
     fn cards(&self, all: &Catalogue) -> Vec<usize> {
-        let played = self.last.as_ref().map_or(&[][..], |l| &l.played);
-        let place = |n: &usize| {
-            let starts = &all.scenarios[*n].starts;
-            let at = |p: &String| starts.iter().any(|s| same(&s.path, p));
-            (played.iter().position(at).unwrap_or(usize::MAX), *n)
-        };
         let mut out: Vec<usize> = (0..all.scenarios.len())
             .filter(|&n| all.scenarios[n].answers(&self.search))
             .collect();
-        out.sort_by_key(place);
+        self.sort_cards(all, &mut out);
         out
+    }
+
+    fn sort_cards(&self, all: &Catalogue, cards: &mut [usize]) {
+        let played = self.last.as_ref().map_or(&[][..], |l| &l.played);
+        cards.sort_by_key(|n| {
+            let starts = &all.scenarios[*n].starts;
+            let at = |p: &String| starts.iter().any(|s| same(&s.path, p));
+            (played.iter().position(at).unwrap_or(usize::MAX), *n)
+        });
+    }
+
+    /// The scenarios' own files in the order of the cards, for the list during a game.
+    pub(super) fn card_paths(&self) -> Vec<String> {
+        let all = self.catalogue();
+        let mut cards: Vec<usize> = (0..all.scenarios.len()).collect();
+        self.sort_cards(&all, &mut cards);
+        let path = |n: usize| all.scenarios[n].path().to_string();
+        cards.into_iter().map(path).collect()
+    }
+
+    /// A scenario's name and dates in one line of that list; of an unknown file its path.
+    pub(super) fn card_line(&self, path: &str) -> String {
+        let all = self.catalogue();
+        let Some(s) = all.of(path).map(|n| &all.scenarios[n]) else {
+            return path.into();
+        };
+        let words = [s.title.clone(), s.lines().swap_remove(0)];
+        fit(&words.join(" · "), style::TYPE_BODY, 580.)
     }
 
     fn hero(&self, all: &Catalogue) -> Hero {

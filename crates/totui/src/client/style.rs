@@ -195,6 +195,14 @@ fn rect(x: f64, y: f64, w: f64, h: f64, color: &str) -> Draw {
     }
 }
 
+/// A line around a place, light above and dark below.
+pub fn frame_line(draws: &mut Vec<Draw>, (x, y, w, h): (f64, f64, f64, f64)) {
+    draws.push(rect(x, y, w, 1., BAND_EDGE));
+    draws.push(rect(x, y, 1., h, BAND_EDGE));
+    draws.push(rect(x, y + h - 1., w, 1., GOLD_DIM));
+    draws.push(rect(x + w - 1., y, 1., h, GOLD_DIM));
+}
+
 /// A raised (`band` texture) or sunken (`panel-mid` texture) stone frame,
 /// shared by the top band, the city panels and the dialogs (#439).
 pub fn panel_frame(draws: &mut Vec<Draw>, x: f64, y: f64, w: f64, h: f64, raised: bool) {

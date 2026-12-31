@@ -159,6 +159,13 @@ impl Client {
             // The inspector's own name rule and lookup: offer nothing they refuse.
             retain_selectable_saves(&home, &mut self.scenarios);
         }
+        // During a game it has the scenarios of the start screen; the single files are listed from its options.
+        if !inspecting && self.loaded.is_some() {
+            let named = self.card_paths();
+            if !named.is_empty() {
+                self.scenarios = named;
+            }
+        }
         if self.scenarios.is_empty() {
             return Err(if inspecting {
                 "No saved game (.sav, plain ASCII name) found directly in the installation's Original folder"
@@ -605,7 +612,7 @@ impl Client {
         self.assets = assets;
         self.advancing = self.view().is_some_and(|v| v.phase == Phase::Opponents);
         self.city_panel = CityPanel::Info;
-        self.city_panel_page = 0;
+        self.first_city_pages();
         self.editing.clear();
         self.active = None;
         self.city = None;
@@ -914,7 +921,10 @@ impl Client {
                         ROW_Y + row as f64 * ROW_STEP,
                         600.,
                         30.,
-                        path.clone(),
+                        match modal {
+                            Modal::Scenarios if self.loaded.is_some() => self.card_line(path),
+                            _ => path.clone(),
+                        },
                         Action::ScenarioPick(path.clone()),
                     );
                 }
@@ -942,17 +952,18 @@ impl Client {
                 } else {
                     "experimental: gaps are listed before starting"
                 };
+                let what = match (modal, self.loaded.is_some()) {
+                    (Modal::OriginalSaves, _) => "saves in Original",
+                    (_, true) => "scenarios",
+                    (_, false) => "files in the installation",
+                };
                 draws.push(text(
                     212.,
                     150.,
                     &format!(
                         "{} {} · page {} of {pages} · {mode}",
                         self.scenarios.len(),
-                        if matches!(modal, Modal::OriginalSaves) {
-                            "saves in Original"
-                        } else {
-                            "files in the installation"
-                        },
+                        what,
                         self.page + 1
                     ),
                     style::TYPE_SMALL,

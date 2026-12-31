@@ -730,7 +730,7 @@ fn situations(seed: u32, rules: &Rules) -> Vec<(String, WorldState, usize)> {
         if carriers {
             stage.load(unit);
         }
-        stage.w.reveal(civ);
+        stage.w.reveal(rules, civ);
         stage.w.combat_rng = crate::combat::CrtRand::new(stage.rng.next_u32());
         let pass = stage.draw(2) as u8;
         let turn = stage.w.turn;
@@ -746,7 +746,7 @@ fn situations(seed: u32, rules: &Rules) -> Vec<(String, WorldState, usize)> {
         // In every other situation all who see a unit have noticed it; in the rest a unit put there is new.
         if number % 2 == 1 {
             for slot in 0..stage.w.units.len() {
-                stage.w.set_noticed(slot, stage.w.watchers(slot));
+                stage.w.set_noticed(slot, stage.w.watchers(rules, slot));
             }
         }
         let crt = stage.w.combat_rng.state();

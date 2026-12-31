@@ -451,6 +451,13 @@ pub(super) struct Places {
     pub(super) bottom: f64,
 }
 
+impl Places {
+    /// Top and height of the box.
+    pub(super) fn down(&self) -> (f64, f64) {
+        (self.top, self.bottom - self.top)
+    }
+}
+
 const FOOT: f64 = 626.;
 /// The picture's height where there is room, and the highest place of a box.
 const PICTURE: f64 = 210.;

@@ -94,11 +94,11 @@ async function waitForServer(){
 
   // Start a fresh Original-rules game, found Athens, choose production.
   await options();await click('Generated seed');await fill('7');await click('Start game (Original rules)');
-  if(has(await state(),'Save pending choice')){await click('Save pending choice');await save('research')}
+  if(has(await state(),'Save game')){await click('Save game');await save('research')}
   await research();
   await key('b');
-  if(has(await state(),'Save pending choice')){
-    await click('Save pending choice');await fill('founding');await key('Enter');
+  if(has(await state(),'Save game')){
+    await click('Save game');await fill('founding');await key('Enter');
   }
   await fill('athena');await key('Enter');
   const afterName=await state();
@@ -111,12 +111,15 @@ async function waitForServer(){
     let city=f.draws.find(d=>d.kind==='sprite'&&d.sprite&&d.sprite.startsWith('city-'));
     if(!city){await key('c');f=await state();city=f.draws.find(d=>d.kind==='sprite'&&d.sprite&&d.sprite.startsWith('city-'))}
     const rect=await page.locator('#game').boundingBox();
-    await page.mouse.dblclick(rect.x+(city.x+city.w/2)*rect.width/f.width,rect.y+(city.y+city.h*.6)*rect.height/768);
+    // A city just founded shows its window by itself.
+    if(!f.draws.some(d=>d.text==='Currently producing:'))
+      await page.mouse.dblclick(rect.x+(city.x+city.w/2)*rect.width/f.width,rect.y+(city.y+city.h*.6)*rect.height/768);
     await idle();
     await page.waitForFunction(()=>frame.draws.some(d=>d.kind==='text'&&/population/i.test(d.text)),{timeout:15000});
     await click('Choose production');
-    for(let n=0;n<80;n++){await key('ArrowDown');
-      if((await state()).draws.some(d=>d.text?.startsWith('●')&&d.text.includes('Warriors')))break}
+    // The list begins at what is built now, which may be them.
+    const chosen=async()=>(await state()).draws.some(d=>d.text?.startsWith('●')&&d.text.includes('Warriors'));
+    for(const arrow of ['ArrowUp','ArrowDown'])for(let n=0;n<80&&!await chosen();n++)await key(arrow);
     await key('Enter');
     await shot('city-window');
     await key('Escape');

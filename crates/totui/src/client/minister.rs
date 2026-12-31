@@ -203,9 +203,16 @@ impl Client {
             && answers
                 .iter()
                 .all(|a| *a == Err(engine::human::NO_SUCH_TALKS));
-        silent.then_some(
-            "The opponents of this game receive no emissaries. In a war you can offer them peace.",
-        )
+        // The original's players come to talk by themselves in a scenario, where nobody can be sent to them.
+        let talk = session.policy() == engine::campaign::AiPolicy::OriginalUnits1;
+        silent.then_some(match talk {
+            true => {
+                "You cannot send emissaries in this game, but theirs may come to you. In a war you can offer peace."
+            }
+            false => {
+                "The opponents of this game neither send nor receive emissaries. In a war you can offer peace."
+            }
+        })
     }
 
     /// All that the embassy tells, page by page; then the minister is there again.

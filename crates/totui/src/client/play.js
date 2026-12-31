@@ -196,6 +196,80 @@ function drawWords(d) {
   }
   ctx.restore();
 }
+// A battle or a step that goes on by itself (`client/battles.rs`): since when, as if it had begun with its first picture.
+let play = null, playBegun = 0, playOver = 0, playTimer = null, playSkipped = -1e9;
+const lengthOf = (pictures) => pictures.reduce((all, p) => all + p.ms, 0);
+function scenesLength(p) {
+  return p.scenes.reduce((all, s) => all + lengthOf(s.pictures), 0);
+}
+// Milliseconds since its beginning, or null when none goes on.
+function playGone() {
+  return play ? performance.now() - playBegun : null;
+}
+// The picture that is due, what lies under it, and how long it stays.
+function playShows() {
+  let ms = playGone();
+  if (ms === null) return null;
+  for (const { draws, pictures } of [...play.scenes, { draws: null, pictures: play.after }])
+    for (const p of pictures) {
+      if (ms < p.ms) return { under: draws, over: p.draws, left: p.ms - ms };
+      ms -= p.ms;
+    }
+  return null;
+}
+function takePlay(next) {
+  // Each is played once, however often its frame comes; one that another page began goes on from where it is.
+  if (!next.play || next.play.serial === playOver) play = null;
+  else if (play?.serial === next.play.serial) play = next.play;
+  else {
+    play = next.play;
+    playBegun = performance.now() - (next.gone || 0);
+  }
+  playOn();
+}
+function playOn() {
+  clearTimeout(playTimer);
+  playTimer = null;
+  if (!play) return;
+  const now = playShows();
+  if (now) {
+    playTimer = setTimeout(playOn, Math.max(4, now.left));
+    drawCanvas();
+  } else endPlay();
+}
+function endPlay() {
+  if (!play) return;
+  clearTimeout(playTimer);
+  playOver = play.serial;
+  play = playTimer = null;
+  drawCanvas();
+  resumeOpponents();
+}
+// How long the scenes still last; the opponents' next move waits for them.
+function playLeft() {
+  return play ? Math.max(0, scenesLength(play) - playGone()) : 0;
+}
+// What a key does, or a click (null), while the scenes go on, as `Play::press`: true where it is spent on that.
+function playPress(key) {
+  const skips = [null, "Escape", "Enter", " "].includes(key), ms = playGone();
+  if (skips && performance.now() - playSkipped < PLAY_GRACE_MS) return true;
+  if (ms === null || ms >= scenesLength(play)) return false;
+  if (play.boxed || (play.holds && skips)) {
+    playSkipped = performance.now();
+    const next = play.stops.find((stop) => stop > ms);
+    if (next === undefined) endPlay();
+    else {
+      playBegun = performance.now() - next;
+      playOn();
+      if (!playLeft()) rearmOpponents();
+    }
+    return true;
+  }
+  endPlay();
+  return false;
+}
+// So long after a skip its keys are still those of a person who means the battle.
+const PLAY_GRACE_MS = 300;
 function drawCanvas() {
   if (!paintedFrame) return;
   // Draw in logical stageW x 768 coordinates; the transform maps them onto the
@@ -204,9 +278,20 @@ function drawCanvas() {
   ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
   ctx.clearRect(0, 0, stageW, 768);
   ctx.imageSmoothingEnabled = false;
-  const tip = hoverTip(), lit = litUnder();
-  litShown = lit;
-  for (const d of paintedFrame.draws.concat(lit?.draws || [], tip ? tipDraws(tip) : [])) {
+  const shows = playShows(), tip = shows?.under ? null : hoverTip();
+  // Neither a tip nor a brightened button lies on a battle.
+  const lit = litShown = shows?.under ? null : litUnder();
+  drawAll(shows?.under || paintedFrame.draws.concat(lit?.draws || [], tip ? tipDraws(tip) : []));
+  if (!shows) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(...play.clip);
+  ctx.clip();
+  drawAll(shows.over);
+  ctx.restore();
+}
+function drawAll(draws) {
+  for (const d of draws) {
     switch (d.kind) {
       case "rect":
         ctx.fillStyle = d.color;
@@ -308,7 +393,7 @@ let dragPress = null;
 canvas.addEventListener("mousedown", (e) => {
   const seen = frame && !loading() ? paintedFrame : null;
   dragPress = e.button === 0
-    ? { shift: e.shiftKey, at: performance.now(), seen, text: shownText(), first: e.detail <= 1 }
+    ? { battle: !!play?.holds && playLeft() > 0, shift: e.shiftKey, at: performance.now(), seen, text: shownText(), first: e.detail <= 1 }
     : null;
   restartHover();
 });
@@ -483,9 +568,15 @@ async function paint(next) {
   }
   const serial = ++paintSerial;
   next = { ...next, draws: together(next.draws) };
+  let all = next.draws;
+  if (next.play && next.play.serial !== playOver) {
+    const scenes = next.play.scenes.map((s) => ({ ...s, draws: together(s.draws) }));
+    next.play = { ...next.play, scenes };
+    all = all.concat(...scenes.flatMap((s) => [s.draws, ...s.pictures.map((p) => p.draws)]));
+  }
   const keys = [
     ...new Set(
-      next.draws.filter((d) => d.kind === "sprite" || d.kind === "unit_sprite" || d.kind === "tile").map((d) => d.sprite),
+      all.filter((d) => d.kind === "sprite" || d.kind === "unit_sprite" || d.kind === "tile").map((d) => d.sprite),
     ),
   ];
   const images = await Promise.all(keys.map(sprite));
@@ -497,6 +588,7 @@ async function paint(next) {
   for (const k of sprites.keys()) if (k.startsWith("title-") && !ready.has(k)) sprites.delete(k);
   paintedFrame = next;
   paintedImages = ready;
+  takePlay(next);
   if (next.width !== stageW) resize();
   else drawCanvas();
   // Full screen follows the player's choice (#321). A refused request (no
@@ -549,13 +641,20 @@ async function refresh() {
   resumeOpponents();
 }
 let opponentTimer = null;
+function rearmOpponents() {
+  clearTimeout(opponentTimer);
+  opponentTimer = null;
+  resumeOpponents();
+}
 function resumeOpponents() {
   if (staleHost || opponentTimer !== null || frame?.phase !== "Opponents" || !frame.advancing) return;
   opponentTimer = setTimeout(() => {
     opponentTimer = null;
     // The active request's finally block will rearm this if it is still busy.
+    // A battle that is still being painted is not over.
+    if ((loading() && frame.play && frame.play.serial !== playOver) || playLeft() > 0) return void resumeOpponents();
     if (!busy && frame?.phase === "Opponents" && frame.advancing) send({ type: "tick" });
-  }, Math.max(20, frame.wait || 0));
+  }, Math.max(20, frame.wait || 0, playLeft()));
 }
 // A watched game ticks all the time: a key or click pressed meanwhile waits for the answer.
 // Nothing in such a game changes by it, so the picture it was meant for does not matter.
@@ -777,6 +876,8 @@ canvas.addEventListener("click", (e) => {
   const x = (e.clientX - r.left) / scale, y = (e.clientY - r.top) / scale;
   const press = dragPress;
   dragPress = null;
+  // Pressed or released during a battle it only skips that.
+  if (playPress(null) || press?.battle) return;
   // The host checks a double click against the screen of its first press.
   // Every other click must have been pressed on the picture it is released
   // on, a second press whose gesture is no longer valid included (#749).
@@ -855,7 +956,7 @@ addEventListener("keydown", (e) => {
       // For a scenario's scripts, which may listen to any key.
       (!editing && /^([djquy0]|Digit[0-9]|Shift\+[a-z])$/.test(key))) {
     e.preventDefault();
-    send({ type: "key", key });
+    if (!playPress(key)) send({ type: "key", key });
   }
 });
 addEventListener("blur", () => {

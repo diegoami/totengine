@@ -1284,9 +1284,9 @@ Warriors, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 000000000000000\n\
             let tiles = (0..rows).flat_map(|y| (0..columns).map(move |x| (2 * x + y % 2, y)));
             let seen: Vec<usize> = tiles
                 .enumerate()
-                .filter_map(|(i, (x, y))| w.sees_now(civ, x, y).then_some(i))
+                .filter_map(|(i, (x, y))| w.sees_now(&g.rules, civ, x, y).then_some(i))
                 .collect();
-            assert_eq!(w.visible_indices(civ), seen, "{civ}");
+            assert_eq!(w.visible_indices(&g.rules, civ), seen, "{civ}");
         }
     }
 }

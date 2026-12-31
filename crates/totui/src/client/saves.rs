@@ -251,13 +251,14 @@ impl Client {
             });
             self.assets = assets;
         }
+        // What the save lacks was not lost: the great news begin anew.
+        self.great = Default::default();
         self.saved_turn = None;
         self.recruits.clear();
         self.report_return = None;
         if !self.city_open {
             self.city_panel = CityPanel::Info;
-            self.city_panel_page = 0;
-            self.specialist_page = false;
+            self.first_city_pages();
         }
         self.advancing = false;
         self.active = focus;

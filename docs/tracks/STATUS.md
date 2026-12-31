@@ -397,6 +397,12 @@ Pull request 1016 merged: the choices of a new game and the edges of a flat worl
 
 Pull request 1017 merged: the ten report windows as in the original. Gate at 85ab86f8: Rust 2002 passed, 0 failed, 31 ignored; desktop 497 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Open: who was first to discover an advance, the size of others' armies, the Casualty Timeline.
 
+Pull request 1018 merged: reports open while a choice waits. Gate at 8e5ec455: Rust 2003 passed, 0 failed, 31 ignored; desktop 498 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. The arrows of the top bar are gone.
+
+Pull request 1019 merged: two-square sight and hidden submarines. Gate at bfac8b06: Rust 2007 passed, 0 failed, 31 ignored; desktop 498 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Open in issue 1014: barbarian aircraft and submarines.
+
+Pull request 1020 merged: battles you can see, and their odds. Gate at 3ab66cc9: Rust 2029 passed, 0 failed, 31 ignored; desktop 514 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Small things follow on claude/battles-2.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

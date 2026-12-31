@@ -306,7 +306,10 @@ fn other_games_say_why_there_is_no_emissary() {
     assert!(!labels.contains(&"Send Emissary".to_string()));
     assert!(labels.contains(&"Offer Peace".to_string()));
     let said = texts_of(&c).join(" ");
-    assert!(said.contains("receive no emissaries"), "{said}");
+    assert!(
+        said.contains("neither send nor receive emissaries"),
+        "{said}"
+    );
     assert!(c.action(Action::SendEmissary(2)).is_err());
 }
 

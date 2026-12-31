@@ -169,7 +169,24 @@ try {
         [SpikeWindow]::Click($window,$app.Id,$X,$Y)
         [void](Wait-Scene {param($s) $s.revision -gt $oldRevision})
     }
+    # The list of production begins at what is built now: up from there first, then down.
+    function Select-Item([string]$Name) {
+        foreach($arrow in 38,40) {
+            $last=$null
+            for($n=0;$n -lt 150;$n++) {
+                $s=Read-Scene
+                $row=@($s.draws | Where-Object {$_.kind -eq 'text' -and $_.text.StartsWith([string][char]0x25cf)})[0]
+                $now=if($row){$row.text}else{$null}
+                if($now -and $now.Contains($Name)){return}
+                if($now -and $now -eq $last){break}
+                $last=$now;Send-Key $arrow
+            }
+        }
+        throw "Not in the list: $Name"
+    }
     function Open-City {
+        # A city just founded shows its window by itself.
+        if(Has-Text (Read-Scene) 'Currently producing:'){return}
         # Decision 0009 / #439: the original opens a city from its map tile;
         # the sidebar "Manage city" button is gone.
         $scene=Read-Scene
@@ -203,6 +220,18 @@ try {
         }
         throw "Button did not focus: $Label"
     }
+    # A specialist is a face in the citizens' strip: 1 an entertainer, 2 a tax collector, 3 a scientist.
+    function Focus-Face([int]$Role) {
+        for($n=0;$n -lt 40;$n++) {
+            $scene=Read-Scene
+            $face=@($scene.draws | Where-Object {$_.kind -eq 'sprite' -and ($_.sprite -match "^face-\d-$(7+$Role)`$" -or $_.sprite -eq "citizen-$Role")})[0]
+            if(-not $face){throw "Specialist absent: $Role"}
+            $selected=@($scene.draws | Where-Object {$_.kind -eq 'rect' -and $_.x -eq $face.x -and $_.y -eq $face.y -and $_.color -eq '#e8c85a'}).Count -gt 0
+            if($selected){Send-Key 13;return}
+            Send-Key 9
+        }
+        throw "Specialist did not focus: $Role"
+    }
     function Research {
         $scene=Read-Scene
         if(Has-Text $scene 'Choose research') {
@@ -225,13 +254,13 @@ try {
     Send-Text '7'
     Focus-Button $startLabel
     [void](Wait-Scene {param($s) Has-Text $s 'Choose research'})
-    Focus-Button 'Save pending choice'
+    Focus-Button 'Save game'
     Save-Dialog 'research'
     [void](Wait-Scene {param($s) Has-Text $s 'Choose research'})
     Research
     Send-Text 'b'
     [void](Wait-Scene {param($s) Has-Text $s 'Name your city'})
-    Focus-Button 'Save pending choice'
+    Focus-Button 'Save game'
     Save-Dialog 'founding'
     [void](Wait-Scene {param($s) Has-Text $s 'Name your city'})
     Send-Text 'athenx';Send-Key 8;Send-Text 'a'
@@ -240,11 +269,7 @@ try {
     [void](Wait-Scene {param($s) $s.status -eq 'founded 0'})
     Open-City
     Focus-Button 'Choose production'
-    for($n=0;$n -lt 80;$n++) {
-        Send-Key 40
-        $s=Read-Scene
-        if(@($s.draws | Where-Object {$_.kind -eq 'text' -and $_.text.StartsWith([string][char]0x25cf) -and $_.text.Contains($unitChoice)}).Count -gt 0){break}
-    }
+    Select-Item $unitChoice
     Send-Key 13
     [void](Wait-Scene {param($s) $s.status -eq 'prod-set'})
     Send-Key 27
@@ -262,15 +287,11 @@ try {
     Send-Chord 83;Save-Dialog 'tenrounds'
     [void](Wait-Scene {param($s) $s.status -eq 'Game saved: tenrounds'})
     function Load-Slot([string]$Name) { Send-Chord 76; Save-Dialog $Name }
-    Load-Slot 'research';Research;Send-Text 'b';Focus-Button 'Save pending choice';Save-Dialog 'researchnext'
+    Load-Slot 'research';Research;Send-Text 'b';Focus-Button 'Save game';Save-Dialog 'researchnext'
     Send-Key 27;Load-Slot 'founding';Send-Text 'athena';Send-Key 13
     Open-City
     Focus-Button 'Choose production'
-    for($n=0;$n -lt 80;$n++) {
-        Send-Key 40
-        $s=Read-Scene
-        if(@($s.draws | Where-Object {$_.kind -eq 'text' -and $_.text.StartsWith([string][char]0x25cf) -and $_.text.Contains($unitChoice)}).Count -gt 0){break}
-    }
+    Select-Item $unitChoice
     Send-Key 13;Send-Key 27;Send-Chord 83;Save-Dialog 'foundingnext'
     Load-Slot 'normal';Send-Chord 78
     if(Has-Text (Read-Scene) 'End your turn with movable units?'){Send-Key 13}
@@ -288,14 +309,14 @@ try {
         }
         Load-Slot 'mature';Open-City
         if(-not (Has-Text (Read-Scene) 'Currently producing:')){throw 'current production label missing'}
-        for($n=0;$n -lt 21;$n++) {if(Has-Text (Read-Scene) ('Tile '+$meta.worker_tile)){break};Send-Key 39}
+        for($n=0;$n -lt 21;$n++) {if(Has-Text (Read-Scene) $meta.worker_at){break};Send-Key 39}
         Send-Key 32;Compare-Citizens 'cityentertainer' 'after-entertainer'
-        Focus-Button '1: Entertainer';Compare-Citizens 'citytax' 'after-tax'
-        Focus-Button '1: Tax collector';Compare-Citizens 'cityscience' 'after-science'
-        Focus-Button '1: Scientist';Compare-Citizens 'citycycle' 'after-cycle'
+        Focus-Face 1;Compare-Citizens 'citytax' 'after-tax'
+        Focus-Face 2;Compare-Citizens 'cityscience' 'after-science'
+        Focus-Face 3;Compare-Citizens 'citycycle' 'after-cycle'
         Focus-Button 'Choose production';Send-Key 40;Send-Key 27
-        Focus-Button 'Auto workers (centre tile)';Load-Slot 'citycycle'
-        for($n=0;$n -lt 21;$n++) {if(Has-Text (Read-Scene) ('Tile '+$meta.worker_tile)){break};Send-Key 39}
+        Focus-Button 'Arrange the workers';Load-Slot 'citycycle'
+        for($n=0;$n -lt 21;$n++) {if(Has-Text (Read-Scene) $meta.worker_at){break};Send-Key 39}
         Send-Key 32;Compare-Citizens 'cityresume' 'after-resume'
         Send-Key 27;Open-City
         if($env:TOTENGINE_NAVIGATION_FIXTURE) {
@@ -377,7 +398,10 @@ try {
             Copy-Item (Join-Path $env:TOTENGINE_PRODUCTION_FIXTURES ($route.name+'-before.cth')) (Join-Path $env:TOTENGINE_SAVES ($name+'.cth'))
             Load-Slot $name
             foreach($item in $route.inputs) {
-                if($item.type -eq 'click'){Click-At $item.x $item.y}
+                # A double click opens the city; after a load the map may stand elsewhere than it was recorded.
+                $next=$route.inputs[[array]::IndexOf($route.inputs,$item)+1]
+                if($item.type -eq 'double_click'){Open-City}
+                elseif($item.type -eq 'click'){if($next.type -ne 'double_click'){Click-At $item.x $item.y}}
                 elseif($item.type -eq 'key'){
                     $vk=@{'ArrowDown'=40;'ArrowUp'=38;'Enter'=13;'Escape'=27}[$item.key]
                     if(-not $vk){throw ('unsupported production key '+$item.key)}

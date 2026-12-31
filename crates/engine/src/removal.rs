@@ -136,7 +136,7 @@ impl WorldState {
         }
         // The units that stood in the city are noticed by all who were in its reach (`0x434b48..0x434ba8`).
         for unit in self.tile_stack(x, y) {
-            self.set_noticed(unit, self.noticed_by(unit) | near);
+            self.add_noticed(unit, near);
         }
         if index + 1 == self.cities.len() {
             self.cities.pop();

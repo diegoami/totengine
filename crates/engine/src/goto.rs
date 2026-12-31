@@ -591,6 +591,7 @@ impl WorldState {
                 .iter()
                 .any(|o| o.id != 0 && o.owner != civ && (o.x, o.y) == (x, y))
             {
+                self.runs_into(rules, unit, (x, y));
                 self.units[unit].orders = NONE;
                 break;
             }
@@ -602,7 +603,7 @@ impl WorldState {
                 break;
             }
             let out = self.step_unit(rules, unit, x, y);
-            self.reveal(civ);
+            self.reveal(rules, civ);
             if out.exhausted {
                 break;
             }

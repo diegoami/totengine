@@ -1,4 +1,5 @@
 //! Native SDL presentation: direct calls to the shared controller; no HTTP.
+use super::battles::{Play, Press};
 use super::{map_drag_press, stage_width, Client, Draw, Input, HEIGHT, WIDTH};
 use sdl2::{
     event::{Event, WindowEvent},
@@ -9,6 +10,7 @@ use sdl2::{
 };
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 /// Input may continue within the received dialog/city, but must never follow a
@@ -295,6 +297,31 @@ fn letter_places(font: &fontdue::Font, cut: f32, line: impl Iterator<Item = char
 
 type LettersKey = (String, u32, String);
 
+/// A line of letters: its width and height, and how much of each pixel is covered.
+fn ink(font: &fontdue::Font, text: &str, cut: f32) -> (usize, usize, Vec<u8>) {
+    let layout = fontdue::layout::TextStyle::new(text, cut, 0);
+    let mut glyphs = fontdue::layout::Layout::new(fontdue::layout::CoordinateSystem::PositiveYDown);
+    glyphs.reset(&fontdue::layout::LayoutSettings::default());
+    glyphs.append(&[font], &layout);
+    let places = letter_places(font, cut, glyphs.glyphs().iter().map(|g| g.parent));
+    let ends = places.iter().zip(glyphs.glyphs());
+    let w = ends.map(|(x, g)| x + g.width).max().unwrap_or(1).max(1);
+    let h = glyphs.height().ceil().max(cut) as usize;
+    let mut ink = vec![0u8; w * h];
+    for (x, g) in places.iter().zip(glyphs.glyphs()) {
+        let (m, bitmap) = font.rasterize_config(g.key);
+        for (n, &cover) in bitmap.iter().enumerate() {
+            let (px, py) = (x + n % m.width, g.y as usize + n / m.width);
+            if px < w && py < h {
+                // Letters reach under one another, and the empty edge of one leaves its neighbour as it is.
+                let at = &mut ink[py * w + px];
+                *at = cover.max(*at);
+            }
+        }
+    }
+    (w, h, ink)
+}
+
 /// Makes the picture of a text, if there is none yet. `scale`: device pixels to one of the size.
 fn letters<'t>(
     cache: &mut BTreeMap<LettersKey, sdl2::render::Texture<'t>>,
@@ -308,29 +335,9 @@ fn letters<'t>(
     }
     let (text, size, s) = key;
     let cut = *size as f32 * scale;
-    let layout = fontdue::layout::TextStyle::new(text, cut, 0);
-    let mut glyphs = fontdue::layout::Layout::new(fontdue::layout::CoordinateSystem::PositiveYDown);
-    glyphs.reset(&fontdue::layout::LayoutSettings::default());
-    glyphs.append(&[font], &layout);
-    let places = letter_places(font, cut, glyphs.glyphs().iter().map(|g| g.parent));
-    let ends = places.iter().zip(glyphs.glyphs());
-    let w = ends.map(|(x, g)| x + g.width).max().unwrap_or(1).max(1);
-    let h = glyphs.height().ceil().max(cut) as usize;
-    let mut rgba = vec![0; w * h * 4];
+    let (w, h, ink) = ink(font, text, cut);
     let c = color(s);
-    for (x, g) in places.iter().zip(glyphs.glyphs()) {
-        let (m, bitmap) = font.rasterize_config(g.key);
-        for yy in 0..m.height {
-            for xx in 0..m.width {
-                let px = x + xx;
-                let py = g.y as usize + yy;
-                if px < w && py < h {
-                    let at = (py * w + px) * 4;
-                    rgba[at..at + 4].copy_from_slice(&[c.r, c.g, c.b, bitmap[yy * m.width + xx]]);
-                }
-            }
-        }
-    }
+    let rgba: Vec<u8> = ink.iter().flat_map(|&a| [c.r, c.g, c.b, a]).collect();
     let mut t = tc
         .create_texture_static(PixelFormatEnum::RGBA32, w as u32, h as u32)
         .map_err(|e| e.to_string())?;
@@ -341,6 +348,74 @@ fn letters<'t>(
     }
     cache.insert(key.clone(), t);
     Ok(())
+}
+
+/// So long after a battle was skipped its keys are still those of a person who means the battle; `play.js` has the same.
+const PLAY_GRACE: Duration = Duration::from_millis(300);
+
+/// The battle or step that goes on by itself.
+#[derive(Default)]
+struct Playing {
+    now: Option<(Arc<Play>, Instant)>,
+    /// The number of the last one that is over.
+    over: u64,
+    skipped: Option<Instant>,
+}
+impl Playing {
+    /// Each is played once, however often its frame comes.
+    fn take(&mut self, play: Option<Arc<Play>>, gone: u32) {
+        let play = play.filter(|p| p.serial != self.over);
+        self.now = play.map(|play| match &self.now {
+            Some((old, begun)) if old.serial == play.serial => (play, *begun),
+            _ => {
+                let gone = Duration::from_millis(gone.into());
+                let now = Instant::now();
+                (play, now.checked_sub(gone).unwrap_or(now))
+            }
+        });
+    }
+    fn gone(&self) -> Option<(&Arc<Play>, u32)> {
+        let (play, begun) = self.now.as_ref()?;
+        let gone = u32::try_from(begun.elapsed().as_millis()).unwrap_or(u32::MAX);
+        Some((play, gone))
+    }
+    fn in_a_scene(&self) -> bool {
+        self.gone().is_some_and(|(p, ms)| ms < p.scenes_ms())
+    }
+    fn holds(&self) -> bool {
+        self.in_a_scene() && self.now.as_ref().is_some_and(|n| n.0.holds)
+    }
+    fn end(&mut self) {
+        if let Some((play, _)) = self.now.take() {
+            self.over = play.serial;
+        }
+    }
+    /// Whether a key, or a click (`None`), is spent on the battle.
+    fn press(&mut self, key: Option<&str>) -> bool {
+        let skips = key.is_none_or(|k| matches!(k, "Escape" | "Enter" | " "));
+        if skips && self.skipped.is_some_and(|at| at.elapsed() < PLAY_GRACE) {
+            return true;
+        }
+        let Some((play, ms)) = self.gone() else {
+            return false;
+        };
+        match play.press(ms, key) {
+            Press::Passes => false,
+            Press::Ends => {
+                self.end();
+                false
+            }
+            Press::Skips(to) => {
+                let to = Duration::from_millis(to.into());
+                let now = Instant::now();
+                self.skipped = Some(now);
+                if let Some(n) = &mut self.now {
+                    n.1 = now.checked_sub(to).unwrap_or(now);
+                }
+                true
+            }
+        }
+    }
 }
 
 /// So many pictures are kept as textures; the next frame makes those it needs anew.
@@ -415,6 +490,9 @@ pub fn run(mut client: Client) -> Result<(), String> {
     // map drag (#623, `map_drag_press`). The press: when, Shift, clicks.
     let mut shift_held = false;
     let mut press: Option<(Instant, bool, u8)> = None;
+    let mut playing = Playing::default();
+    // The press was one on a battle.
+    let mut press_skips = false;
     // Map tooltips (#284) show once the pointer has rested this long; any
     // click or key restarts the wait, so a tip never hides what was clicked.
     let mut rested_since = Instant::now();
@@ -541,6 +619,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     // double-scaled every click at non-1x sizes (#292).
                     pointer = (x, y);
                     press = Some((Instant::now(), shift_held, clicks));
+                    press_skips = playing.holds();
                     None
                 }
                 Event::MouseButtonUp {
@@ -673,12 +752,22 @@ pub fn run(mut client: Client) -> Result<(), String> {
                 }
                 _ => None,
             };
-            if let Some(input) = input {
+            let spent = match &input {
+                Some(Input::Key { key }) => playing.press(Some(key)),
+                Some(Input::Click { .. } | Input::DoubleClick { .. } | Input::Drag { .. }) => {
+                    playing.press(None) || std::mem::take(&mut press_skips)
+                }
+                _ => false,
+            };
+            if let Some(input) = input.filter(|_| !spent) {
                 id += 1;
                 let _ = batch.submit(&mut client, id, revision, input);
             }
         }
-        if client.frame().phase == "Opponents" && client.frame().advancing {
+        // What the events have brought is played before the others go on.
+        let brought = client.frame();
+        playing.take(brought.play, brought.gone);
+        if brought.phase == "Opponents" && brought.advancing && !playing.in_a_scene() {
             id += 1;
             let _ = client.input(client.frame().revision, id, Input::Tick);
         }
@@ -686,6 +775,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
             break;
         }
         let frame = client.frame();
+        playing.take(frame.play.clone(), frame.gone);
         let why = speaker.hear(&frame.sounds, frame.drums.as_ref(), frame.volume, |name| {
             client.sound(name)
         });
@@ -732,8 +822,15 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     .map(|data| (PathBuf::from(p).with_extension("painted.json"), data))
             });
         let revision = frame.revision;
-        let mut draws = super::atlas::together(frame.draws);
+        let shows = playing.gone().and_then(|(play, ms)| {
+            let (under, over) = play.at(ms)?;
+            Some((under.map(<[Draw]>::to_vec), over.to_vec(), play.clip))
+        });
+        let (under, over, clip) = shows.map_or((None, Vec::new(), None), |s| (s.0, s.1, Some(s.2)));
+        let in_a_scene = under.is_some();
+        let mut draws = super::atlas::together(under.unwrap_or(frame.draws));
         if pointer_inside
+            && !in_a_scene
             && client.focused
             && rested_since.elapsed().as_millis() >= super::TIP_DELAY_MS
         {
@@ -743,13 +840,18 @@ pub fn run(mut client: Client) -> Result<(), String> {
                 draws.extend(super::tip_draws(&frame.route, tip));
             }
         }
-        if pointer_inside && client.focused {
+        if pointer_inside && !in_a_scene && client.focused {
             let (x, y) = (f64::from(pointer.0), f64::from(pointer.1));
             if let Some(lit) = super::tip_at(&frame.lit, x, y) {
                 draws.extend(lit.draws.iter().cloned());
             }
         }
-        for draw in draws {
+        let clip = clip.map(|(x, y, w, h)| Rect::new(x as i32, y as i32, w as u32, h as u32));
+        let under = draws.len();
+        for (n, draw) in draws.into_iter().chain(over).enumerate() {
+            if n == under {
+                canvas.set_clip_rect(clip);
+            }
             if matches!(&draw, Draw::UnitSprite { blink: true, .. })
                 && !(animation_start.elapsed().as_millis() / 500).is_multiple_of(2)
             {
@@ -943,6 +1045,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
                 }
             }
         }
+        canvas.set_clip_rect(None);
         if let Some(entry) = client.frame().entry {
             if entry.id == editor.field && client.focused {
                 let reach = |to: usize| {
@@ -1007,11 +1110,93 @@ mod tests {
                 assert!(places.is_sorted());
                 let last = font.metrics('n', cut).advance_width;
                 let wide = *places.last().unwrap() as f64 + f64::from(last);
+                // Never wider than with whole pixels, for which the windows were laid out before.
+                let whole: f32 = line
+                    .chars()
+                    .map(|c| font.metrics(c, cut).advance_width.ceil())
+                    .sum();
+                assert!(
+                    wide <= f64::from(whole),
+                    "{path} at {size}: {wide} for {whole}"
+                );
                 let laid = super::super::style::letters_width(line, size);
                 assert!(
                     wide <= laid * super::super::style::WIDEST,
                     "{path} at {size}: {wide} for {laid}"
                 );
+            }
+        }
+    }
+
+    /// A frame that comes again does not begin its battle anew, and a skipped one leaves its keys alone for a moment.
+    #[test]
+    fn a_battle_is_played_once() {
+        use super::{Play, Playing};
+        use std::sync::Arc;
+        let picture = |ms| super::super::battles::Picture {
+            ms,
+            draws: Vec::new(),
+        };
+        let scene = super::super::battles::Scene {
+            draws: Vec::new(),
+            pictures: vec![picture(60_000)],
+        };
+        let play = |serial, holds| {
+            Some(Arc::new(Play {
+                serial,
+                clip: (0., 0., 9., 9.),
+                scenes: vec![scene.clone()],
+                after: vec![picture(60_000)],
+                stops: vec![60_000],
+                holds,
+                boxed: false,
+            }))
+        };
+        let mut now = Playing::default();
+        assert!(!now.press(Some("Enter")));
+        now.take(play(1, true), 0);
+        assert!(now.in_a_scene() && now.holds());
+        assert!(now.press(None), "a click skips it");
+        assert!(!now.in_a_scene() && now.press(Some(" ")), "pressed twice");
+        assert!(!now.press(Some("b")));
+        now.take(play(1, true), 0);
+        assert!(!now.in_a_scene(), "the same frame again");
+        now.take(play(2, true), 0);
+        assert!(!now.press(Some("b")), "an order");
+        now.take(play(2, true), 0);
+        assert!(now.gone().is_none());
+        // One that has gone on for a while, and a step, which no click is spent on.
+        now.take(play(3, false), 59_000);
+        assert!(now.gone().unwrap().1 >= 59_000 && !now.holds());
+        now.skipped = None;
+        assert!(!now.press(None) && now.gone().is_none());
+        now.take(None, 0);
+        assert!(now.gone().is_none());
+    }
+
+    /// No letter takes ink from the one before it: a `j` reaches under a `b`.
+    #[test]
+    fn letters_leave_their_neighbours_whole() {
+        for path in [
+            "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+        ] {
+            let Ok(bytes) = std::fs::read(path) else {
+                continue;
+            };
+            let font = fontdue::Font::from_bytes(bytes, Default::default()).unwrap();
+            for size in [13, 16, 24] {
+                let cut = size as f32 * face_scale(&font);
+                let line = "Objective moves just now";
+                let mut before = ink(&font, "O", cut);
+                for end in 2..=line.len() {
+                    let now = ink(&font, &line[..end], cut);
+                    for (at, &cover) in before.2.iter().enumerate() {
+                        let (x, y) = (at % before.0, at / before.0);
+                        assert!(now.2[y * now.0 + x] >= cover, "{path}: {}", &line[..end]);
+                    }
+                    before = now;
+                }
             }
         }
     }

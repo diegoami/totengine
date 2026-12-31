@@ -573,6 +573,9 @@ pub struct HumanView {
     pub cities: Vec<Entity>,
     /// Identities only for cities present in the filtered observation.
     pub known_cities: Vec<Entity>,
+    /// Those of them that count as objectives, by slot, each as last seen: nothing where the scenario does not decide by
+    /// objectives.
+    pub objectives: Vec<crate::victory::CityObjective>,
     pub production_choices: Vec<(Entity, Vec<i8>)>,
     /// (visible unit slot, current HP, maximum HP), filtered before transport.
     pub unit_health: Vec<(usize, u32, u32)>,
@@ -640,6 +643,9 @@ pub struct HumanSession {
     view_cache: std::cell::RefCell<Option<(u64, HumanView)>>,
     known_tiles: Vec<Option<crate::player::TileView>>,
     known_cities: BTreeMap<usize, (u32, crate::player::CityView)>,
+    /// What each city was worth as an objective when it was last seen, by slot with the city's id. No checkpoint has it: it
+    /// follows from the journal as the cities do.
+    seen_worth: BTreeMap<usize, (u32, i32)>,
     origin: Origin,
     initializer: Option<ScenarioInitializer>,
     // Shared execution rules. A version-specific continuation reads the
@@ -678,6 +684,8 @@ pub struct HumanSession {
     /// News of the computer civs and the talk that waits for an answer.
     foreign: Box<Foreign>,
     sights: Sights,
+    /// Battles that a client has not taken yet; not in a checkpoint.
+    fights: Vec<crate::fights::Fight>,
     /// Entries of the event engine's text log already examined.
     event_cursor: usize,
     /// Nobody plays: every civ has a computer player ([`HumanSession::watch_scenario`]).
@@ -2125,6 +2133,7 @@ impl HumanSession {
             initial_living,
             known_tiles,
             known_cities: BTreeMap::new(),
+            seen_worth: BTreeMap::new(),
             view_cache: std::cell::RefCell::new(None),
             origin,
             initializer: None,
@@ -2173,6 +2182,7 @@ impl HumanSession {
             event_pictures: Vec::new(),
             foreign: Box::default(),
             sights: Sights::default(),
+            fights: Vec::new(),
             event_cursor: 0,
             watch: None,
             replaying: false,
@@ -2738,7 +2748,7 @@ impl HumanSession {
     #[doc(hidden)]
     pub fn edit_world_for_tests(&mut self, edit: impl FnOnce(&mut crate::WorldState, &Rules)) {
         edit(&mut self.game.world, &self.game.rules);
-        self.game.world.reveal(self.human);
+        self.game.world.reveal(&self.game.rules, self.human);
         self.remember();
         self.revision += 1;
     }
@@ -2838,10 +2848,11 @@ impl HumanSession {
         to: (u16, u16),
     ) -> Result<Option<crate::treatymove::StepIncident>, &'static str> {
         self.unit(unit)?;
-        Ok(self
-            .game
-            .world
-            .step_incident(&self.game.rules, unit.slot, to))
+        let world = &self.game.world;
+        if (world.unseen_ahead(&self.game.rules, self.human, to)).is_some() {
+            return Ok(None);
+        }
+        Ok(world.step_incident(&self.game.rules, unit.slot, to))
     }
 
     /// The Caravan Options menu the own caravan `unit` would meet stepping
@@ -2978,6 +2989,17 @@ impl HumanSession {
         Ok(self.game.world.incite_quote(unit.slot, city.slot))
     }
 
+    /// What an attack of the own `unit` on the units at `to`, a square beside it, is likely to come to; `None` where it
+    /// would not attack there ([`crate::forecast`]).
+    pub fn preview_battle(
+        &self,
+        unit: Entity,
+        to: (u16, u16),
+    ) -> Option<crate::forecast::Forecast> {
+        self.unit(unit).ok()?;
+        self.game.world.forecast(&self.game.rules, unit.slot, to)
+    }
+
     /// The Caravan Options menu the own `unit`'s Go To stopped at
     /// ([`crate::goto`]): the city, the items and the city's tile, or `None`.
     pub fn preview_goto_gate(&self, unit: Entity) -> Result<Option<GotoGate>, &'static str> {
@@ -2988,6 +3010,16 @@ impl HumanSession {
                 let id = w.cities[city].city_id;
                 (Entity { slot: city, id }, items, to)
             }))
+    }
+
+    /// Why the own unit cannot be given the order as it stands, for a menu that greys it.
+    pub fn order_problem(
+        &self,
+        unit: Entity,
+        order: crate::order_help::UnitOrder,
+    ) -> Result<(), &'static str> {
+        self.unit(unit)?;
+        (self.game.world).order_problem(&self.game.rules, self.human, unit.slot, order)
     }
 
     /// What the Pillage command (`Shift+P`) offers the own unit `unit`
@@ -3297,6 +3329,7 @@ impl HumanSession {
                     },
                 })
                 .collect(),
+            objectives: self.objectives_seen(&observation.cities),
             production_choices: observation
                 .cities
                 .iter()
@@ -3328,6 +3361,56 @@ impl HumanSession {
                 .collect(),
             observation,
         }
+    }
+
+    /// The known cities that count, by what was last seen of them; which wonders stand where is known to all (F7).
+    fn objectives_seen(
+        &self,
+        cities: &[crate::player::CityView],
+    ) -> Vec<crate::victory::CityObjective> {
+        let w = &self.game.world;
+        if !crate::victory::by_objectives(w) {
+            return Vec::new();
+        }
+        let seen = |c: &crate::player::CityView| {
+            let there = &w.cities[c.index];
+            let id = self.known_cities.get(&c.index).map(|k| k.0);
+            let same = c.owner == self.human || id.is_none_or(|id| id == there.city_id);
+            let old = self.seen_worth.get(&c.index).filter(|s| Some(s.0) == id);
+            let worth = match old {
+                Some(&(_, worth)) if c.owner != self.human => worth,
+                _ if same => crate::victory::worth(there),
+                _ => 0,
+            };
+            let wonders = if same {
+                crate::victory::counted_wonders(w, c.index)
+            } else {
+                0
+            };
+            let one = crate::victory::CityObjective {
+                city: c.index,
+                worth,
+                wonders,
+            };
+            (worth + wonders > 0).then_some(one)
+        };
+        cities.iter().filter_map(seen).collect()
+    }
+
+    /// What each figure of an own city is made of; nothing of the cities of others.
+    pub fn city_sources(&self, city: Entity) -> Option<crate::city_sources::CitySources> {
+        let there = self.game.world.cities.get(city.slot)?;
+        if there.city_id != city.id {
+            return None;
+        }
+        (self.game.world).city_sources(&self.game.rules, self.human, city.slot)
+    }
+
+    /// Whether ships can be built in an own city, as the original's list has them ([`WorldState::reaches_open_water`]).
+    pub fn city_offers_ships(&self, city: Entity) -> bool {
+        let there = self.game.world.cities.get(city.slot);
+        let own = |c: &crate::City| c.city_id == city.id && c.owner & 15 == u16::from(self.human);
+        there.is_some_and(own) && self.game.world.reaches_open_water(city.slot)
     }
 
     fn city_routes(&self, index: usize) -> Vec<CityRoute> {
@@ -3448,7 +3531,7 @@ impl HumanSession {
         let w = &self.game.world;
         let bit = 1u8 << self.human;
         let mut visible = vec![false; w.map.terrain.len()];
-        for i in w.visible_indices(self.human) {
+        for i in w.visible_indices(&self.game.rules, self.human) {
             visible[i] = true;
         }
         let mut newly_known = vec![false; visible.len()];
@@ -3497,6 +3580,8 @@ impl HumanSession {
                         .get(&index)
                         .is_none_or(|(id, _)| *id != c.city_id))
             {
+                let worth = crate::victory::worth(c);
+                self.seen_worth.insert(index, (c.city_id, worth));
                 self.known_cities.insert(
                     index,
                     (
@@ -4620,7 +4705,7 @@ impl HumanSession {
                             let events = self.game.events.as_ref();
                             let mut seen =
                                 world.observe_for(rules, self.cursor, last, &*player, events);
-                            self.game.recall.tell(world, tribe.into(), &mut seen);
+                            self.game.recall.tell(rules, world, tribe.into(), &mut seen);
                             player.act(&seen)
                         }
                     };

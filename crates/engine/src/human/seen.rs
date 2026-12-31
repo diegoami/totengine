@@ -29,9 +29,17 @@ impl HumanSession {
         if self.watch.is_some() {
             return moves(self);
         }
+        let near =
+            |s: &Self, at: (u16, u16)| s.game.world.sees_now(&s.game.rules, s.human, at.0, at.1);
         let before = Before::new(&self.game.world);
         let (turn, after) = (self.game.world.turn, self.foreign.serial);
         let result = moves(self);
+        let fought = self.new_fights();
+        for fight in fought {
+            if self.concerns_the_person(&fight) || near(self, fight.at) {
+                self.fights.push(fight);
+            }
+        }
         let world = &self.game.world;
         let battle = before.battle(world, &self.game.rules, civ);
         let told = self.reports_moves();
@@ -49,6 +57,45 @@ impl HumanSession {
         self.sights.serial += new.len() as u64;
         self.sights.list.extend(new);
         result
+    }
+}
+
+impl HumanSession {
+    /// Whether battles are to be told ([`crate::fights`]), for a client that shows them.
+    pub fn tell_fights(&mut self, tell: bool) {
+        let notes = &mut self.game.world.fight_notes;
+        if tell != notes.is_some() {
+            *notes = tell.then(|| crate::fights::Notes {
+                person: self.human,
+                ..Default::default()
+            });
+            self.fights.clear();
+        }
+    }
+
+    fn new_fights(&mut self) -> Vec<crate::fights::Fight> {
+        let notes = self.game.world.fight_notes.as_mut();
+        notes.map_or_else(Vec::new, |n| std::mem::take(&mut n.fights))
+    }
+
+    fn concerns_the_person(&self, f: &crate::fights::Fight) -> bool {
+        let theirs = |s: &crate::fights::Side| s.owner == self.human;
+        theirs(&f.attacker)
+            || f.defender.as_ref().is_some_and(theirs)
+            || f.fell.iter().any(|u| u.1 == self.human)
+    }
+
+    /// The battles since the last time, those that the person's civ fought or saw.
+    pub fn take_fights(&mut self) -> Vec<crate::fights::Fight> {
+        let own = self.new_fights().into_iter();
+        let own: Vec<_> = own.filter(|f| self.concerns_the_person(f)).collect();
+        self.fights.extend(own);
+        std::mem::take(&mut self.fights)
+    }
+
+    /// Whether there is a battle to take.
+    pub fn has_fights(&self) -> bool {
+        !self.fights.is_empty()
     }
 }
 
@@ -105,7 +152,10 @@ mod tests {
         for u in &mut s.game.world.units {
             u.moves_left = 3;
         }
-        assert!(!s.game.world.sees_now(1, 42, 20) && s.game.world.sees_now(1, 12, 10));
+        assert!(
+            !s.game.world.sees_now(&s.game.rules, 1, 42, 20)
+                && s.game.world.sees_now(&s.game.rules, 1, 12, 10)
+        );
         assert_eq!(falls(&mut s, 3, 2), []);
         assert_eq!(s.sights.serial, 0);
         // The same fight beside a unit of the person's.
@@ -160,7 +210,7 @@ mod tests {
         s.sights.list.clear();
         let mut city = crate::boot(&crate::tests_support::synthetic_save(), 1).cities[0].clone();
         (city.owner, city.x, city.y, city.city_id) = (2, 11, 11, 77);
-        assert!(s.game.world.sees_now(1, 11, 11));
+        assert!(s.game.world.sees_now(&s.game.rules, 1, 11, 11));
         s.seeing(2, |s| s.game.world.cities.push(city));
         assert_eq!(s.sights.list, [], "a founding beside the person's unit");
         s.seeing(3, |s| s.game.world.cities[0].owner = 3);

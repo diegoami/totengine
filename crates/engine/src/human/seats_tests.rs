@@ -227,3 +227,29 @@ fn an_heir_has_no_character() {
         assert_eq!(s.sheet_mark(), mark);
     }
 }
+
+/// Each seat has the player of its own policy, not only its name.
+#[test]
+fn the_players_are_those_of_the_line_up() {
+    let Some(f) = Files::of(ROME) else { return };
+    let lineup = LineUp::from(OriginalUnits1)
+        .with(1, Character1)
+        .with(2, BuiltIn1)
+        .with(3, BuiltIn2);
+    let s = begin(&f, 5, lineup).unwrap();
+    // What tells the kinds of players apart from without.
+    let kind =
+        |p: &dyn crate::player::Player| (p.action_cap(), p.looks_closer(), p.reads_economy(0));
+    let mut kinds = Vec::new();
+    for civ in [1, 2, 3, 4] {
+        let meant = lineup.of(civ).player_in(&s.game, 7, civ).unwrap();
+        let seated = s.game.players[usize::from(civ)].as_ref().unwrap();
+        kinds.push(kind(seated.as_ref()));
+        assert_eq!(kinds.last(), Some(&kind(meant.as_ref())), "civ {civ}");
+    }
+    let all = kinds.clone();
+    kinds.sort_unstable();
+    kinds.dedup();
+    // The character and the new one of ours look alike from here; the others do not.
+    assert_eq!(kinds.len(), 3, "{all:?}");
+}

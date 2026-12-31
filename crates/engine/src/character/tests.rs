@@ -107,9 +107,9 @@ fn our_own_sheets_are_sound() {
     assert_eq!(Sheet::among(&two, 3), None);
 }
 
-/// It is a policy of watched seats and of nothing else, and never goes by the original's name.
+/// It is a policy of a scenario's seats, watched or played against, and of nothing else, and never goes by the original's name.
 #[test]
-fn only_a_watched_seat_takes_it() {
+fn only_a_scenarios_seat_takes_it() {
     let line = LineUp::parse("original-units-1,1=character-1,2=builtin-1").unwrap();
     assert_eq!((line.of(1), line.characters()), (Character1, 1 << 1));
     assert_eq!((line.others(), line.has_the_originals()), (1 << 2, true));
@@ -119,11 +119,11 @@ fn only_a_watched_seat_takes_it() {
     );
     assert!(LineUp::from(Character1).has_the_originals());
     assert_eq!(Character1.id(), "character-1");
-    // Saves and tools read their policy with this.
+    // The policy of a whole game is read with this; a line-up names one for a seat.
     assert!(AiPolicy::parse("character-1").is_err());
     assert!(Campaign::with_policy(config(1), rules(), Character1).is_err());
     let person = HumanSession::generated_with_policy(config(1), rules(), 1, Character1);
-    assert!(person.is_err_and(|why| why.contains("watched")));
+    assert!(person.is_err_and(|why| why.contains("only in scenarios")));
 }
 
 fn game(lineup: LineUp, cast: Cast) -> Game {

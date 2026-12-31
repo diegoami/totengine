@@ -2268,6 +2268,12 @@ impl HumanSession {
         (self.watch.is_some() || civ != self.human).then(|| self.policy_of(civ))
     }
 
+    /// Who plays the civ whose turn it is in the others' moves.
+    pub fn moving(&self) -> Option<AiPolicy> {
+        let civ = Some(self.cursor).filter(|c| (1..8).contains(c));
+        civ.and_then(|civ| self.player_of(civ))
+    }
+
     /// The mark of the characters' settings, for a recorded game to be shown with the same.
     pub fn sheet_mark(&self) -> Option<u64> {
         self.sheet

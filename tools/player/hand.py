@@ -320,9 +320,10 @@ class Prompt(Macedon):
 
 
 def serve(path, scenario, civ, seed, *more):
-    """`more`: the policy of the others; difficulty=0..5 and barbarians=0..3 for other levels than the file's."""
-    levels = {k: int(v) for k, v in (w.split("=") for w in more if "=" in w)}
-    policy = [w for w in more if "=" not in w] or ["original-units-1"]
+    """`more`: the policy of the others, or with exceptions by number (original-units-1,6=character-1); difficulty=0..5 and barbarians=0..3 for other levels than the file's."""
+    is_level = lambda w: w.startswith(("difficulty=", "barbarians="))
+    levels = {k: int(v) for k, v in (w.split("=") for w in more if is_level(w))}
+    policy = [w for w in more if not is_level(w)] or ["original-units-1"]
     seat = Prompt(scenario, int(civ), int(seed), policy=policy[0], **levels)
     print(f"{scenario} civ {civ} seed {seed} against {policy[0]}: {seat.settings()}", flush=True)
     if os.path.exists(path):

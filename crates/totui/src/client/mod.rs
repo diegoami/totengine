@@ -1173,6 +1173,8 @@ pub struct Client {
     opponents: AiPolicy,
     /// Whom the person has chosen last to play a scenario against; the original's AI while nobody has chosen.
     scenario_opponents: Option<AiPolicy>,
+    /// Who played whom in the scenarios played last, by file ([`storage::SetupMemory::scenario_seats`]).
+    scenario_seats: Vec<(String, engine::lineup::LineUp)>,
     /// For watching a new world, a bot for each seat instead of `opponents` for all.
     world_seats: Option<engine::lineup::LineUp>,
     revision: u64,
@@ -1338,6 +1340,8 @@ impl Client {
             difficulty: memory.as_ref().map_or(2, |m| m.difficulty),
             size: memory.as_ref().map_or(0, |m| m.size),
             opponents: AiPolicy::BuiltIn1,
+            scenario_seats: (memory.as_ref())
+                .map_or_else(Vec::new, |m| storage::seats_of(&m.scenario_seats)),
             scenario_opponents: memory
                 .as_ref()
                 .and_then(|m| storage::opponents(m.scenario_opponents.as_deref()?)),
@@ -1496,6 +1500,9 @@ impl Client {
                 difficulty: self.difficulty,
                 size: self.size,
                 scenario_opponents: self.scenario_opponents.map(|p| p.id().into()),
+                scenario_seats: (self.scenario_seats.iter())
+                    .map(|(path, seats)| (path.clone(), seats.to_string()))
+                    .collect(),
                 new_game,
             },
         );
@@ -2607,8 +2614,8 @@ impl Client {
                     if l.session.phase() == Phase::Opponents {
                         // The original's AI takes one item for each visit of a unit, some hundreds a
                         // round and a fraction of a millisecond each.
-                        let items = match l.session.policy() {
-                            AiPolicy::OriginalUnits1 => 256,
+                        let items = match l.session.moving().unwrap_or(l.session.policy()) {
+                            bot if bot.runs_the_originals() => 256,
                             _ => 16,
                         };
                         self.advance_to_a_move(items);
@@ -3107,9 +3114,11 @@ impl Client {
             // In a scenario's preflight the choice is that scenario's.
             Action::Opponents => match &mut self.modal {
                 Some(Modal::ScenarioStart(choice)) if choice.offers_original() => {
-                    choice.picked = true;
-                    choice.seats = None;
-                    choice.wants = setup::other_opponents(choice.policy);
+                    // From a mixture first to one for all.
+                    if choice.one_for_all() == Some(choice.policy) {
+                        choice.wants = setup::other_opponents(choice.policy);
+                    }
+                    (choice.picked, choice.seats, choice.given) = (true, None, false);
                     choice.settle();
                 }
                 _ => {
@@ -3199,6 +3208,7 @@ impl Client {
                             choice.leader.forget();
                         }
                         choice.civ = i;
+                        choice.given = false;
                         choice.seats = choice.seats.filter(|_| choice.offers_original());
                         choice.settle();
                     }
@@ -3212,6 +3222,7 @@ impl Client {
                     let levels = (choice.difficulty.chosen, choice.barbarians.chosen);
                     let leader = choice.leader.clone();
                     let opponents = (choice.wants, choice.picked);
+                    let seats = (choice.seats, choice.given);
                     let focus = self.focus_button;
                     self.pick_scenario_on(&path, Some(all))?;
                     self.start_box_page(page);
@@ -3224,6 +3235,8 @@ impl Client {
                         (choice.difficulty.chosen, choice.barbarians.chosen) = levels;
                         (choice.wants, choice.picked) = opponents;
                         choice.settle();
+                        choice.seats = seats.0.filter(|_| choice.offers_original());
+                        choice.given = seats.1 && choice.seats.is_some();
                         if same.is_some() {
                             choice.leader.take_from(&leader);
                         }
@@ -5599,7 +5612,10 @@ impl Client {
                         }
                         Modal::Pedia { back: Some(_), .. } => "Back to research [Enter]",
                         Modal::Pedia { .. } => "Back to list [Enter]",
-                        Modal::ScenarioStart(choice) if choice.seats_open => "Watch [Enter]",
+                        Modal::ScenarioStart(choice) if choice.seats_open => match choice.given {
+                            true => "Watch [Enter]",
+                            false => "Done [Enter]",
+                        },
                         Modal::WorldSeats => "Watch [Enter]",
                         // Game.txt @LANDFALL's choices (#563).
                         Modal::Confirm {

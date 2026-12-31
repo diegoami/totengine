@@ -119,6 +119,9 @@ impl Client {
         if let Some(words) = self.standing() {
             ledger::say_centred(draws, 194., &words, body, style::TEXT_BRIGHT);
         }
+        if let Some(who) = self.who_plays_them() {
+            ledger::say(draws, (x, 624.), &who, small, style::TEXT_DIM, room);
+        }
         if let Some(why) = self.no_emissary(v) {
             ledger::say(draws, (x, 644.), why, small, style::TEXT_DIM, room);
         }
@@ -140,6 +143,7 @@ impl Client {
             let mut words: Vec<String> = Vec::new();
             words.extend(civ.and_then(|c| self.mood_word(c)));
             words.extend(self.treaty_word(contact));
+            words.extend(self.own_bot(id));
             match civ.map(|c| &c.known) {
                 Some(Some(k)) => words.extend([
                     self.government_word(k.government),
@@ -153,6 +157,23 @@ impl Client {
             let words = words.join(" · ");
             ledger::say(draws, (x, y + 22.), &words, small, style::TEXT, room);
         }
+    }
+
+    /// Who plays all the others, where it is one computer player.
+    fn who_plays_them(&self) -> Option<String> {
+        let seats = self.loaded.as_ref()?.session.seats();
+        let bot = seats.alike()?;
+        Some(format!("Against you plays {}.", watch::bot_name(bot)))
+    }
+
+    /// Who plays this civ, where each has a computer player of its own.
+    fn own_bot(&self, civ: u8) -> Option<String> {
+        let session = &self.loaded.as_ref()?.session;
+        if session.seats().alike().is_some() {
+            return None;
+        }
+        let bot = session.player_of(civ)?;
+        Some(format!("{} {}", seats::sign(bot), watch::bot_name(bot)))
     }
 
     /// "Emperor Theodosius of the East Romans", as the original has every civ in contact (`0x4274e1..0x427530`).
@@ -205,7 +226,11 @@ impl Client {
                 .all(|a| *a == Err(engine::human::NO_SUCH_TALKS));
         // The original's players come to talk by themselves in a scenario, where nobody can be sent to them.
         let talk = session.policy() == engine::campaign::AiPolicy::OriginalUnits1;
+        let mixed = session.seats().alike().is_none();
         silent.then_some(match talk {
+            true if mixed => {
+                "You cannot send emissaries in this game, but those of the original's AI may come to you. In a war you can offer peace."
+            }
             true => {
                 "You cannot send emissaries in this game, but theirs may come to you. In a war you can offer peace."
             }

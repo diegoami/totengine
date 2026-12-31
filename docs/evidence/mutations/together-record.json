@@ -1,0 +1,42 @@
+[
+  [
+    "the inputs have no mark",
+    "        .fold(sum, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193))",
+    "        .fold(sum, |h, _| h)"
+  ],
+  [
+    "what the save does not have is kept",
+    "            if at != *mark {\n                break;\n            }",
+    "            if false {\n                break;\n            }"
+  ],
+  [
+    "the order does not say what it came instead of",
+    "                if let Some(proposal) = self.instead_of.take() {",
+    "                if let Some(proposal) = self.instead_of.take().filter(|_| false) {"
+  ],
+  [
+    "what follows a refusal is not taken up after loading",
+    "        // What the file has not, or not yet: a game that was gone on with elsewhere.\n        out.person(s);",
+    "        // What the file has not, or not yet: a game that was gone on with elsewhere."
+  ],
+  [
+    "the refusals are lost in loading",
+    "        out.refused = before(list(\"refused\"), \"after_order\");",
+    "        out.refused = before(None, \"after_order\");"
+  ],
+  [
+    "the remarks are lost in loading",
+    "        out.remarks = before(list(\"remarks\"), \"after_order\");",
+    "        out.remarks = before(None, \"after_order\");"
+  ],
+  [
+    "the board is not the one where it stops",
+    "                out[\"position\"] = json!(hex(s.board()));",
+    "                out[\"position\"] = json!(hex(s.board() ^ 1));"
+  ],
+  [
+    "the inputs of the program's order are not counted",
+    "        for command in s.given(self.seen.0).flatten() {\n            self.seen.1 = mixed(self.seen.1, &command);\n        }",
+    "        "
+  ]
+]

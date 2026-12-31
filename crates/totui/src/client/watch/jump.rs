@@ -19,7 +19,7 @@ pub(super) enum Goal {
 pub(super) enum Origin {
     Scenario(Box<ScenarioFiles>, LineUp, u64),
     World(NewGameConfig, LineUp),
-    Recorded(Box<ScenarioFiles>, Recorded, String),
+    Recorded(Box<ScenarioFiles>, Box<Recorded>, String),
 }
 
 impl Origin {

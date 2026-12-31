@@ -511,3 +511,94 @@ fn a_recorded_game_has_its_own_opponents() {
         assert!(why.contains(tells), "{why}");
     }
 }
+
+/// A game played with the program, to the end of a scenario of three turns: the record is shown to where it stops in the
+/// middle, and to the end when it is whole; and the person is told where it is.
+#[test]
+fn a_persons_game_is_recorded_and_shown_again() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(home) = home(scratch.path()) else {
+        return;
+    };
+    let mut c = seeded_client(home.display().to_string(), scratch.path().join("own/saves"));
+    c.pick_scenario(FILE).unwrap();
+    let Some(Modal::ScenarioStart(mut choice)) = c.modal.take() else {
+        panic!("no start box");
+    };
+    choice.next_companion();
+    c.start_scenario_with(&choice, Some(26207)).unwrap();
+    let (mut middle, mut boxes, mut taken) = (None, Vec::new(), 0);
+    let (mut path, mut whole) = (PathBuf::new(), Value::Null);
+    for _ in 0..400_000 {
+        // The last screen leads to the start screen.
+        let over = (c.loaded.as_ref()).is_none_or(|l| l.session.deadline().is_some());
+        if over && c.loaded.is_some() {
+            (path, whole) = c.record_for_tests();
+        }
+        if let Some(modal) = &c.modal {
+            if let Modal::Notice { title, lines } = modal {
+                boxes.push((title.to_string(), lines.concat()));
+            }
+            if matches!(modal, Modal::Ending(_)) {
+                // The last screen comes while the others still move, and leads to the start screen.
+                c.advancing = true;
+                key(&mut c, "Escape");
+                assert!(c.loaded.is_none() && !c.advancing);
+                assert!(matches!(c.modal, Some(Modal::Notice { .. })), "at once");
+                continue;
+            }
+            key(&mut c, "Escape");
+            continue;
+        }
+        if over {
+            if boxes.iter().any(|b| b.0 == "The record of this game") {
+                break;
+            }
+            key(&mut c, "Escape");
+            continue;
+        }
+        let v = c.view().unwrap();
+        let second = v.observation.turn == 1 && v.phase == Phase::Human;
+        if second && taken == 5 && middle.is_none() {
+            middle = Some(c.record_for_tests().1);
+        }
+        if c.yes_for_tests() {
+            taken += u32::from(second);
+            continue;
+        }
+        c.shown_move = None;
+        input(&mut c, Input::Tick);
+    }
+    let told = boxes.iter().find(|b| b.0 == "The record of this game");
+    let told = &told.unwrap_or_else(|| panic!("{boxes:?}")).1;
+    assert!(told.contains(path.to_str().unwrap()), "{told}");
+    let written: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    assert_eq!(written, whole);
+    assert!(whole["board"].is_string() && whole["position"].is_null());
+
+    let mut shown = show(scratch.path(), &home, &whole, "|--speed=4").unwrap();
+    assert!(
+        shown.client.status.contains("played by a person"),
+        "{}",
+        shown.client.status
+    );
+    let end = shown.end_of_it().join(" ");
+    assert!(end.contains("to the last unit"), "{end}");
+
+    // The first turn and a part of the second.
+    let middle = middle.unwrap();
+    assert!(middle["board"].is_null() && middle["unfinished"] == true);
+    let end = |game: &Value| {
+        let mut shown = show(scratch.path(), &home, game, "|--speed=4").unwrap();
+        shown.end_of_it().join(" ") + &shown.client.status
+    };
+    let said = end(&middle);
+    assert!(said.contains("The record stops here"), "{said}");
+    let mut other = middle.clone();
+    other["position"] = "0123456789abcdef".into();
+    let said = end(&other);
+    assert!(
+        said.contains("plays the recorded game otherwise") || said.contains("git checkout"),
+        "{said}"
+    );
+}

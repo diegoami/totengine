@@ -219,6 +219,7 @@ impl Client {
                 ));
             }
         }
+        self.write_the_record();
         let scenario = HumanSession::checkpoint_scenario(&text);
         let mut focus = None;
         if let Some(origin) = &scenario {
@@ -253,6 +254,8 @@ impl Client {
             });
             self.assets = assets;
         }
+        self.together = None;
+        self.take_up_the_record();
         // What the save lacks was not lost: the great news begin anew.
         self.great = Default::default();
         self.saved_turn = None;

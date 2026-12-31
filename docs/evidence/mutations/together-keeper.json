@@ -1,0 +1,5 @@
+[
+ ["the end of the turn passes by itself", "            passes: BTreeSet::new(),", "            passes: BTreeSet::from([Matter::EndOfTurn]),"],
+ ["an older choice is taken up", "(stops.form == FORM).then_some(stops)", "Some(stops)"],
+ ["while it plays on nothing is written before the turn's end", "(!plays_on || k.since.elapsed() > OFTEN)", "!plays_on"]
+]

@@ -411,6 +411,18 @@ impl Client {
                     Some(true) => item("Rea&d Me", "", Action::ReadMe),
                     _ => entry("Rea&d Me", "", Err("This game is not a scenario.")),
                 },
+                match self.keeper.is_some() {
+                    true => item(
+                        "Save the Record of This Game",
+                        "",
+                        Action::Together(together::Do::SaveRecord),
+                    ),
+                    false => entry(
+                        "Save the Record of This Game",
+                        "",
+                        Err("Only a game of a scenario is recorded."),
+                    ),
+                },
                 order("|&Retire", "Ctrl+R", Action::Retire, false),
                 item("&Quit", "", Action::Quit),
             ],
@@ -1048,7 +1060,7 @@ impl Client {
         let Some((x, w)) = self.side() else {
             return;
         };
-        let top = self.frame_top() + self.head_reach();
+        let top = self.frame_top() + self.head_reach() + self.card_height();
         if self.list_shown() && !self.watching() {
             style::panel_frame(draws, x, top, w, 768. - 8. - top, false);
             self.list_draw(draws);

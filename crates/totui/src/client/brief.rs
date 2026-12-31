@@ -522,8 +522,27 @@ impl ScenarioChoice {
         }
     }
 
+    /// The lines about the program that knows the side chosen, and how much room they take with their button.
+    fn companion_said(&self) -> (Vec<String>, f64) {
+        let Some(program) = self.program() else {
+            return (Vec::new(), 0.);
+        };
+        let mut said = program.record(crate::seat::own_commit());
+        if self.companion && self.one_for_all() != Some(AiPolicy::OriginalUnits1) {
+            said.push("Your opponents are others than in those games: see Options.".into());
+        }
+        let lines = plain_wrap(&said.join(" "), style::TYPE_SMALL, ROOM);
+        let room = 34. + lines.len() as f64 * SMALL + 4.;
+        (lines, room)
+    }
+
+    /// Where the line about the side chosen stands, under the civs.
+    fn under_the_civs(&self) -> f64 {
+        528. - self.companion_said().1
+    }
+
     fn front(&self, replaces: bool) -> Front {
-        let civs = 526. - self.rows() * CIV_STEP;
+        let civs = self.under_the_civs() - 2. - self.rows() * CIV_STEP;
         let beside = f64::from(PICTURE_ROOM.0);
         let room = if self.picture.is_some() { beside } else { ROOM };
         let mut notes = self.notes(replaces, room);
@@ -685,6 +704,15 @@ impl Client {
                         format!("{} {}", if i == choice.civ { "●" } else { "○" }, c.name),
                         Action::ScenarioCiv(i),
                     );
+                }
+                if let Some(program) = choice.program() {
+                    let with = match choice.companion {
+                        true => &program.name,
+                        false => "nobody",
+                    };
+                    let label = format!("Play with: {with} ▸");
+                    let y = choice.under_the_civs() + 20.;
+                    add(left, y, 376., 28., label, Action::PlayWith);
                 }
                 let reads = !choice.manual.is_empty();
                 // The options name the opponents, and need the room for it.
@@ -990,7 +1018,12 @@ impl Client {
                 has.extend(events.and_then(|e| e.get(choice.civ)).cloned().flatten());
                 has.retain(|w| !w.is_empty());
                 let line = plain_wrap(&has.join(" · "), style::TYPE_SMALL, ROOM).swap_remove(0);
-                small(528., &line, style::TEXT, draws);
+                let y = choice.under_the_civs();
+                small(y, &line, style::TEXT, draws);
+                for (i, line) in choice.companion_said().0.iter().enumerate() {
+                    let y = y + 52. + i as f64 * SMALL;
+                    small(y, line, style::TEXT_DIM, draws);
+                }
             }
             Page::Words(_) => {
                 head(&paged(choice.title.clone()), draws);

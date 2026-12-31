@@ -1,5 +1,6 @@
 //! Browser interfaces and shared client resources. No game assets are bundled.
 pub mod client;
+pub mod programs;
 pub mod resources;
 pub mod seat;
 pub mod sounds;

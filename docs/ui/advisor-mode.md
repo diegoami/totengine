@@ -1,6 +1,6 @@
 # Advisor mode: the computer proposes, the person decides
 
-Status: **design, being built** (owner's request of 2026-12-31). Working name "Advisor". The owner's order of work: first an
+Status: **slice 1 is built** ([how to play](../play/together.md)), the rest is design (owner's request of 2026-12-31). Working name "Advisor". The owner's order of work: first an
 easy choice among the AIs and programs that have won a scenario, or at least know something about it.
 
 ## What it is

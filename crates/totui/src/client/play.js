@@ -920,14 +920,18 @@ function rearmOpponents() {
   opponentTimer = null;
   resumeOpponents();
 }
+// Others move, or a program that plays with the person has something to do.
+function goesOn() {
+  return frame?.phase === "Opponents" && frame.advancing || !!frame?.ticks;
+}
 function resumeOpponents() {
-  if (staleHost || opponentTimer !== null || frame?.phase !== "Opponents" || !frame.advancing) return;
+  if (staleHost || opponentTimer !== null || !goesOn()) return;
   opponentTimer = setTimeout(() => {
     opponentTimer = null;
     // The active request's finally block will rearm this if it is still busy.
     // A battle that is still being painted is not over.
     if ((loading() && frame.play && frame.play.serial !== playOver) || playLeft() > 0) return void resumeOpponents();
-    if (!busy && frame?.phase === "Opponents" && frame.advancing) send({ type: "tick" });
+    if (!busy && goesOn()) send({ type: "tick" });
   }, Math.max(20, frame.wait || 0, playLeft()));
 }
 // A watched game ticks all the time: a key or click pressed meanwhile waits for the answer.
@@ -936,9 +940,10 @@ let pendingWatch = null;
 function sendPendingWatch() {
   if (!pendingWatch || busy || !frame) return;
   if (loading()) return void setTimeout(sendPendingWatch, 10);
-  const input = pendingWatch;
+  const { input, seen } = pendingWatch;
   pendingWatch = null;
-  if (frame.watching) send(input);
+  // In a person's own game a click is for the picture it was made on; a program that plays on is stopped by any.
+  if (frame.watching || input.type === "key" || frame.plays_on || picture(seen) === picture(paintedFrame)) send(input);
 }
 // The newest frame is not on screen yet: the player still sees an older one
 // (or nothing), so nothing they do may act on the newer one (#498).
@@ -987,9 +992,10 @@ async function send(input, requestId = id(), focusRequest = null, typed = false)
     wakePaint?.();
     return sendTyped();
   }
-  if (frame.watching && ["key", "click", "right_click", "middle_click", "wheel"].includes(input.type) &&
-      (loading() || busy)) {
-    pendingWatch = input;
+  const ticking = frame.ticks && (loading() || inFlight?.input.type === "tick");
+  if ((frame.watching || ticking && entry.hidden) &&
+      ["key", "click", "right_click", "middle_click", "wheel"].includes(input.type) && (loading() || busy)) {
+    pendingWatch = { input, seen: paintedFrame };
     if (!busy) setTimeout(sendPendingWatch, 10);
     return;
   }

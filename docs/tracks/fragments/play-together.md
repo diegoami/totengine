@@ -1,0 +1,39 @@
+# Playing together with a program
+
+Owner, 2026-12-31: a decent AI for a scenario, play with it, record it, and improve the AI from the record. [Design](../../ui/advisor-mode.md),
+[how to play and how a session uses the record](../../play/together.md).
+
+- **One voice.** `totui::seat::voice` is all that a seat hears, for `examples/seat.rs` and the clients. The example says the same bytes as before the move: The Fall
+  of Rome 4 turns and Hannibal 3 turns, 104 MB compared line by line.
+- **The program beside the client.** `client/together/link.rs` starts `python3 -I` without a shell and gives it the text of `docs/play/players.json`'s programs, which are built
+  in (`totui::programs`). Three threads read and write; the window asks whether something has come. After 60 seconds of silence, counted by ticks, it is ended.
+- **`tools/player/beside.py`** runs an unchanged program. It keeps a copy of the program's memory as each day begins; `again` puts that back, for half a day's
+  plan (`commissions`, `alarm`, `sent`, `lurking`, an answer prepared for a talk) is none. After a No the unit or city has nothing left to do for the day.
+  Two traps it knows: a day that begins twice pays twice (the client says where something was bought today), and an order repeated for ever ends the day.
+- **Refused beforehand.** `HumanSession::refusal` tries an order on a copy of the world and tells only the refusal; what the game would not take is no proposal.
+- **The record** is made from the session's own journal (`HumanSession::given`), so every order of a person is in it; `seat::words` names every `Command`
+  without a wildcard. Marks over the journal find the record again after loading.
+- **Nothing is lost at a close.** The file is written after every input that adds an order, an answer, a No or a remark, under another name and then renamed; while the
+  program plays on once a second. So no signal and no closing code is needed: a window ended by SIGTERM had its last No in the file.
+- **The end of the turn stops the program** until the person chooses otherwise. "Yes to all of this kind today" (`Sort`) holds for one turn, until a No or an order by hand.
+- **Ticks have no receipts** beside a program, as in a watched game: a client takes 100,000 inputs, half an hour of ticks.
+- **Enter never ends a turn** while a program sits there; `required()` opens no box while the program is asked.
+- Not covered: games of generated worlds have no record; a program that is brought back after loading remembers nothing.
+
+## Checks
+
+- `cargo test -p totui --lib`: `client::together`, `client::tests::replay::a_persons_game_is_recorded_and_shown_again`, `seat::words`, `programs`; `cargo test -p engine --lib human::given`.
+- `python3 -m unittest discover -s tools/player -p 'test_beside.py'`, part of `make test`.
+- A whole game, ignored because it takes minutes: `TOTENGINE_OWN_GAME=FILE cargo test --release -p totui --lib -- --ignored a_whole_game`.
+- Mutations: `together.json`, `together-record.json`, `together-words.json`, `together-given.json`, `together-keeper.json`.
+
+## Registry texts
+
+### `CHANGELOG.md` (Unreleased)
+
+- **Play together with a program that knows the scenario**: for the West Romans of The Fall of Rome a program proposes its orders, with an arrow and the chance of an
+  attack; you say yes or no, play by hand, or let it play on until something matters. Every game of a scenario is recorded with your remarks, to be watched again or handed on.
+
+### `AGENTS.md`
+
+**Playing together** (owner, 2026-12-31): `client/together.rs` holds a program's orders as proposals, `seat::voice` is the one voice of the seat for it and `examples/seat.rs`, `seat::record` writes every scenario game as `*.orders`. A new `Command` needs words in `seat::words`. [How it is used](docs/play/together.md), [fragment](docs/tracks/fragments/play-together.md).

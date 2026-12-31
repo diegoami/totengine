@@ -200,8 +200,9 @@ impl Client {
         // Without the list, what is told stands in the head line, not on the map: beside the date, as large as there is room for.
         let after = mx + 12. + width(&when, HEAD) + 24.;
         let about = match &w.played {
-            Some(_) => format!(
-                "{PLAYED} played to a plan · {} {}",
+            Some(played) => format!(
+                "{PLAYED} {} · {} {}",
+                played.how(),
                 seats::sign(w.lineup.of(1)),
                 bot_name(w.lineup.of(1))
             ),

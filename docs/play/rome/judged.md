@@ -133,3 +133,23 @@ python3 tools/player/seat.py replay docs/play/rome/program-seed20001.orders
 python3 tools/player/seat.py replay docs/play/rome/program-seed20006.orders
 target/release/totplay --replay=docs/play/rome/program-seed20001.orders --film
 ```
+
+## Before playing together, 2026-12-31
+
+A check whether the unchanged program still plays decently, not a judgement: no criterion was written down before, and no control arms were run. Frozen at `7cac5637`,
+seeds **26101 to 26112**, which nobody had used, all other seats `original-units-1`, the scenario's own settings as the clients begin it.
+
+**10 victories in 12** (5 decisive, 5 marginal), two stalemates: seeds 26105 (32 points) and 26112 (34). Points 32 to 52, median 41. No crash, no hang.
+Lines per game: `judged-26101.jsonl`. Twelve games are few: this fits any true rate from about 52 to 98 %.
+
+**With somebody who interrupts it** (`tools/player/disturbed.py`, the same build, seeds 26301 to 26306). No judgement, a check that nothing breaks:
+
+| | Won | Points by seed |
+| --- | --- | --- |
+| nobody interrupts | 6 of 6 | 49, 39, 40, 47, 46, 39 |
+| its day begins anew once a day, at a chance moment | 5 of 5 | 42, 48, 48, 44, 48 |
+| one order in thirty is refused, and nothing is done instead | 1 of 3 | 34, 35, 41 |
+| every eighth day it has forgotten all days before | 1 of 1 | 48 |
+
+Beginning anew does it no harm that these few games show. Refusals without a better order of one's own do. Two games are missing: the engine stopped in both by a fault
+of its own, a remembered city that is no more (`a_remembered_objective_may_be_gone`), mended since.

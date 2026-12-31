@@ -1,0 +1,232 @@
+{
+ "about": "Which programs know a scenario, how often each has won its own games and under which conditions, and what each can be used for. The clients read it (crates/totui/src/programs.rs). A figure stands here only with the page that proves it; the newest measurement first. difficulty: 0 Chieftain to 5 Deity; barbarians: 0 Villages Only to 3 Raging Hordes; plays_with_me: it can sit beside a person in the clients.",
+ "programs": [
+  {
+   "id": "rome",
+   "name": "the West Roman program",
+   "scenario": "FallRome/ROMFALL.scn",
+   "civ": 1,
+   "side": "West Romans",
+   "module": "rome",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 10,
+     "of": 12,
+     "seeds": "26101 to 26112",
+     "build": "7cac5637",
+     "day": "31 December 2026",
+     "against": "original-units-1",
+     "difficulty": 5,
+     "barbarians": 3,
+     "note": "",
+     "page": "docs/play/rome/judged.md"
+    },
+    {
+     "won": 16,
+     "of": 19,
+     "seeds": "20001 to 20019",
+     "build": "fbab9f1d",
+     "day": "30 December 2026",
+     "against": "original-units-1",
+     "difficulty": 5,
+     "barbarians": 3,
+     "note": "stopped before all 24 games were played",
+     "page": "docs/play/rome/judged.md"
+    },
+    {
+     "won": 23,
+     "of": 24,
+     "seeds": "5001 to 5024",
+     "build": "81a3d6e",
+     "day": "28 December 2026",
+     "against": "original-units-1",
+     "difficulty": 5,
+     "barbarians": 3,
+     "note": "",
+     "page": "docs/play/rome/judged.md"
+    }
+   ],
+   "plan": "docs/play/rome/strategy.md"
+  },
+  {
+   "id": "falklands",
+   "name": "the British program",
+   "scenario": "Scenario/Falklands/falkland.scn",
+   "civ": 6,
+   "side": "British",
+   "module": "falklands",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 24,
+     "of": 24,
+     "seeds": "10001 to 10024",
+     "build": "81a3d6e",
+     "day": "28 December 2026",
+     "against": "original-units-1",
+     "difficulty": 0,
+     "barbarians": 0,
+     "note": "the original's AI in the same seat won 12",
+     "page": "docs/play/falklands/judged.md"
+    }
+   ],
+   "plan": "docs/play/falklands/strategy.md"
+  },
+  {
+   "id": "hannibal-road",
+   "name": "the Carthaginian program for all five parts",
+   "scenario": "Scenario/Hannibal/Hannibal.scn",
+   "civ": 6,
+   "side": "Carthaginians",
+   "module": "hannibal_road",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 24,
+     "of": 24,
+     "seeds": "3701 to 3724",
+     "build": "81a3d6e",
+     "day": "28 December 2026",
+     "against": "original-units-1",
+     "difficulty": 4,
+     "barbarians": 0,
+     "note": "the program in the tree is not letter for letter the measured one",
+     "page": "docs/play/hannibal/road.md"
+    }
+   ],
+   "plan": "docs/play/hannibal/road-diary.md"
+  },
+  {
+   "id": "hannibal",
+   "name": "the Carthaginian program by points",
+   "scenario": "Scenario/Hannibal/Hannibal.scn",
+   "civ": 6,
+   "side": "Carthaginians",
+   "module": "hannibal",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 23,
+     "of": 24,
+     "seeds": "3401 to 3424",
+     "build": "f572cf8",
+     "day": "28 December 2026",
+     "against": "original-units-1",
+     "difficulty": 4,
+     "barbarians": 0,
+     "note": "",
+     "page": "docs/play/hannibal/judged.md"
+    }
+   ],
+   "plan": "docs/play/hannibal/strategy.md"
+  },
+  {
+   "id": "ae3500",
+   "name": "the Assyrian program",
+   "scenario": "Scenario/Ancient Empires 3500 BC (Assyrians)/AE-3500B.SCN",
+   "civ": 3,
+   "side": "Assyrians",
+   "module": "ae3500",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 0,
+     "of": 24,
+     "seeds": "23501 to 23524",
+     "build": "65afc19c",
+     "day": "December 2026",
+     "against": "original-units-1",
+     "difficulty": 5,
+     "barbarians": 3,
+     "note": "the original's AI in the same seat won none either",
+     "page": "docs/play/ae3500/judged.md"
+    }
+   ],
+   "note": "It has never won.",
+   "plan": "docs/play/ae3500/strategy.md"
+  },
+  {
+   "id": "ae-babylon",
+   "name": "the Babylonian program",
+   "scenario": "Scenario/AE3500 Babylon Prince Roving/AE-3500B.SCN",
+   "civ": 2,
+   "side": "Babylonians",
+   "module": "ae_babylon",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 0,
+     "of": 24,
+     "seeds": "782401 to 782424",
+     "build": "de153e9b",
+     "day": "December 2026",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 1,
+     "note": "the original's AI in the same seat won none either",
+     "page": "docs/play/ae3500-hand/judged.md"
+    }
+   ],
+   "note": "It has never won; the seat was won once by hand.",
+   "plan": "docs/play/ae3500-hand/strategy.md"
+  },
+  {
+   "id": "independence",
+   "name": "the British program of 1776",
+   "scenario": "Scenario/INDEPEND/independ.scn",
+   "civ": 6,
+   "side": "British",
+   "module": "independence",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "read"
+   ],
+   "measured": [],
+   "note": "Only practice games are known, 17 won of 48 on seeds 41 to 88: that is no judgement, for it was made on them.",
+   "plan": "docs/play/independence/strategy.md"
+  },
+  {
+   "id": "alexander",
+   "name": "the Macedonian program",
+   "scenario": "Scenario/ALEXANDR/Alexandr.scn",
+   "civ": 1,
+   "side": "Macedonians",
+   "module": "alexander",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "read"
+   ],
+   "measured": [],
+   "note": "It has never won: 7 to 10 of the 21 points needed, in practice games.",
+   "plan": "docs/play/alexander/strategy.md"
+  }
+ ]
+}

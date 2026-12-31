@@ -1669,6 +1669,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
             rest
         });
     }
+    client.closes();
     Ok(())
 }
 

@@ -440,6 +440,26 @@ fn the_word_goes_to_and_fro() {
     assert_eq!(record(&c)["orders"], kept["orders"]);
     let first = std::fs::read_to_string(&path).unwrap();
     assert!(first.len() > text.len());
+
+    // And its own way it goes on after loading, though the first file has as many orders and more.
+    while c.modal.is_some() {
+        key(&mut c, "Escape");
+    }
+    for _ in 0..3 {
+        let unit = c.ready_units(&c.view().unwrap())[0];
+        c.active = Some(unit);
+        c.order(Command::Fortify { unit }).unwrap();
+        c.heed_the_person();
+    }
+    let (second, mine) = (c.keeper.as_ref().unwrap().path.clone(), record(&c));
+    c.action(Action::Save).unwrap();
+    c.entry = "other".into();
+    c.action(Action::Accept).unwrap();
+    c.action(Action::Load).unwrap();
+    c.entry = "other".into();
+    c.action(Action::Accept).unwrap();
+    assert_eq!(record(&c)["orders"], mine["orders"]);
+    assert_eq!(c.keeper.as_ref().unwrap().path, second);
 }
 
 /// It plays on until something matters, and any key stops it without doing anything else.

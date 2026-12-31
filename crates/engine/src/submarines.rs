@@ -25,7 +25,10 @@ impl WorldState {
         };
         let me = &self.units[unit];
         let (at, bit) = ((me.x, me.y), 1u8 << (civ & 7));
-        if self.corrections & FAR_SIGHT == 0 || me.owner == civ || flags(unit) & SUBMARINE == 0 {
+        if self.corrections & FAR_SIGHT == 0 || me.owner == civ {
+            return false;
+        }
+        if !rules.types_with_flag(SUBMARINE.trailing_zeros())(me.type_id) {
             return false;
         }
         let found = |f: &(u32, (u16, u16), u8)| (f.0, f.1) == (me.id, at) && f.2 & bit != 0;
@@ -53,9 +56,9 @@ impl WorldState {
         let mut found = std::mem::take(&mut self.found_submarines);
         found.retain(there);
         self.found_submarines = found;
+        let submarine = rules.types_with_flag(SUBMARINE.trailing_zeros());
         for unit in 0..self.units.len() {
             let u = &self.units[unit];
-            let submarine = |t: u8| rules.unit_flags(usize::from(t)).unwrap_or(0) & SUBMARINE != 0;
             if u.id != 0
                 && u.owner != civ
                 && submarine(u.type_id)

@@ -37,7 +37,7 @@ pub(super) const PAGES: [(&str, &str, Page); 10] = [
     ("F7", "Wonders", Page::Of(ReportFamily::Wonders)),
     ("F8", "Top five", Page::Of(ReportFamily::RankedCities)),
     ("F9", "Score", Page::Of(ReportFamily::Score)),
-    ("F11", "Demogr.", Page::Of(ReportFamily::Demographics)),
+    ("F11", "Demog.", Page::Of(ReportFamily::Demographics)),
 ];
 
 impl Page {
@@ -93,9 +93,11 @@ impl Page {
     }
 }
 
-/// What the words take at most, in the wider of the clients' faces too.
+/// What the words take at most, in the wider of the clients' faces too: the desktop client rounds each letter up to a whole
+/// pixel, which is half a one on average.
 pub(super) fn width(words: &str, size: u32) -> f64 {
-    style::letters_width(words, size) * 1.06
+    let rounded = 0.5 * words.chars().count() as f64;
+    style::letters_width(words, size) * 1.02 + rounded
 }
 
 /// The words, cut where they do not fit.
@@ -184,7 +186,7 @@ pub(super) fn said(cell: &Cell) -> String {
 
 /// A figure with its picture behind it.
 pub(super) fn figure(s: &str, sprite: &str) -> Cell {
-    let dx = width(s, style::TYPE_SMALL) + 3.;
+    let dx = width(s, style::TYPE_SMALL) + 4.;
     let mut out = cell(s);
     out.push(picture_at(dx, 0., sprite, 13., 13.));
     out

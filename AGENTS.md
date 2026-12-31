@@ -285,6 +285,8 @@ its unit AI sees the whole world and nothing of that may reach an observation, a
 
 ### v0.31.0 release (2026-12-30): scenarios play as they are meant to
 
+**Playing together** (owner, 2026-12-31): `client/together.rs` holds a program's orders as proposals, `seat::voice` is the one voice of the seat for it and `examples/seat.rs`, `seat::record` writes every scenario game as `*.orders`. A new `Command` needs words in `seat::words`. [How it is used](docs/play/together.md), [fragment](docs/tracks/fragments/play-together.md).
+
 **v0.31.0 is RELEASED** by the owner's decision after one review round (Codex (GPT-6) BLOCK on #993 at `95cbbc2e`; all eight findings fixed in PR 1010,
 not reviewed again; the tag is the merge of the release documents). Rules learned: a script's keys that are tables have no order of their own (`prelude.lua`, `keys`);
 whatever a player is told of a foreign city goes through `engine::recall`, never the live city; a test over an installation may be strict only

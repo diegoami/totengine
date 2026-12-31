@@ -20,6 +20,7 @@ mod figures;
 mod ground;
 mod isotrident;
 mod leader;
+mod ledger;
 mod levels;
 mod maps;
 mod marks;
@@ -843,6 +844,8 @@ enum Action {
     Report(ReportFamily),
     ReportFamily(ReportFamily),
     ReportSort(usize),
+    /// The other page of a report that has two.
+    ReportTurn,
     GoalList,
     ClearGoal,
     RateStep(usize, i32),
@@ -959,6 +962,7 @@ struct Loaded {
     scenario_snapshot: Option<Vec<u8>>,
     /// For the pictures of the cities of a game that began from a file.
     city_styles: engine::city_look::CityStyles,
+    civ_titles: leader::StoredTitles,
     /// The second map's look and on, in a game on several.
     others: Vec<maps::Look>,
     /// The events that had led on in the author's files when their names and pictures were taken last, and what they took
@@ -1159,6 +1163,8 @@ pub struct Client {
     rate_locks: [bool; 3],
     /// The report a city workspace was opened from; Esc returns to it.
     report_return: Option<Modal>,
+    /// The open report shows its other page.
+    second_page: bool,
     inspect: Option<(u16, u16)>,
     moving: bool,
     /// Opt-in enhancements (#284), persisted beside the saves; all off by default.
@@ -1294,6 +1300,7 @@ impl Client {
             city_panel_sort: city_panels::CitySort::Listed,
             rate_locks: [false; 3],
             report_return: None,
+            second_page: false,
             inspect: None,
             moving: false,
             enhancements,
@@ -1373,6 +1380,7 @@ impl Client {
             files_shown: None,
             first_files: None,
             city_styles: Default::default(),
+            civ_titles: Default::default(),
             others: Vec::new(),
         });
         self.assets = storage::nonce()?;
@@ -1430,6 +1438,9 @@ impl Client {
         self.entry.clear();
         self.focus_button = if matches!(self.modal, Some(Modal::Name)) {
             1
+        } else if self.page_open().is_some() {
+            // Enter opens the row unless Tab has moved on to something else.
+            self.buttons().len().saturating_sub(2)
         } else {
             0
         };
@@ -2630,9 +2641,13 @@ impl Client {
         let _ = match &self.modal {
             Some(Modal::Report { .. }) => self.report_key(key).unwrap_or(Ok(())),
             Some(Modal::Pedia { .. }) => self.pedia_key(key).unwrap_or(Ok(())),
-            Some(Modal::Messages | Modal::Load | Modal::Scenarios | Modal::OriginalSaves) => {
-                self.action(Action::Page(delta))
-            }
+            Some(
+                Modal::Messages
+                | Modal::Science
+                | Modal::Load
+                | Modal::Scenarios
+                | Modal::OriginalSaves,
+            ) => self.action(Action::Page(delta)),
             Some(_) if !self.current_choices().is_empty() => self.action(Action::Page(delta)),
             Some(_) => Ok(()),
             None if self.city_open && x - self.dx() >= 736. => {
@@ -2702,7 +2717,13 @@ impl Client {
                         Action::Save
                             | Action::Load
                             | Action::ReportSort(_)
+                            | Action::ReportTurn
                             | Action::ReportFamily(_)
+                            | Action::Contacts
+                            | Action::Science
+                            | Action::GoalList
+                            | Action::ClearGoal
+                            | Action::Page(1)
                             | Action::PediaSection(_)
                             | Action::BeginTalks(_)
                             | Action::ReplyToTalks(..)
@@ -3145,8 +3166,9 @@ impl Client {
             Action::Pedia => self.open_pedia()?,
             Action::PediaSection(i) => self.pedia_section(i),
             Action::PediaFor => self.pedia_for_research_choice()?,
-            Action::ReportFamily(family) => self.report_family(family),
+            Action::ReportFamily(family) => self.report_family(family)?,
             Action::ReportSort(column) => self.report_sort(Some(column)),
+            Action::ReportTurn => self.report_turn(),
             Action::Revolution => self.open_revolution()?,
             Action::Retire => self.open_retire()?,
             Action::Science => self.open_science()?,
@@ -3320,6 +3342,8 @@ impl Client {
                 }
                 let last = if matches!(self.modal, Some(Modal::Messages)) {
                     self.notice_log.len().saturating_sub(1) / MESSAGE_ROWS
+                } else if matches!(self.modal, Some(Modal::Science)) {
+                    self.science_pages() - 1
                 } else if matches!(self.modal, Some(Modal::Load)) {
                     storage::list(&self.saves).len().saturating_sub(1) / LOAD_ROWS
                 } else if matches!(self.modal, Some(Modal::Scenarios | Modal::OriginalSaves)) {
@@ -3970,6 +3994,7 @@ impl Client {
                                 files_shown: None,
                                 first_files: None,
                                 city_styles: Default::default(),
+                                civ_titles: Default::default(),
                                 others: Vec::new(),
                             });
                             self.assets = assets;
@@ -5320,6 +5345,16 @@ impl Client {
             return b;
         }
         if let Some(modal) = &self.modal {
+            // The ten reports have a frame of their own; the last two buttons are Enter's and Esc's, as everywhere.
+            if let Some(page) = ledger::Page::of(modal) {
+                let mut buttons = self.ledger_buttons(page);
+                let accept = buttons.pop();
+                buttons.extend(self.route_buttons(modal));
+                buttons.extend(self.report_buttons());
+                buttons.extend(accept);
+                buttons.push(self.ledger_close());
+                return self.asking_buttons(buttons);
+            }
             match modal {
                 Modal::Research
                 | Modal::Goal
@@ -6022,30 +6057,14 @@ impl Client {
                 Modal::ShipView(view) => view.across(),
                 _ => (180., 664.),
             };
-            style::modal(&mut draws, x, 105., w, 550., self.loaded.is_some());
-            // Advisors and reports carry the date, as the original's do.
-            let dated = |t: &str| match self.view().and_then(|v| self.date_label(&v.observation)) {
-                Some(date) => format!("{t} · {date}"),
-                None => t.to_string(),
+            let page = ledger::Page::of(modal);
+            let (x, y, w, h) = match page {
+                Some(_) => ledger::WINDOW,
+                None => (x, 105., w, 550.),
             };
-            // And whose they are: the ruler by title and name with the people, where there is room for both or for one.
-            let whose = self.view().and_then(|v| self.whole_name(&v));
-            let dated = |t: &str| {
-                let date = dated(t);
-                let Some((ruler, people)) = &whose else {
-                    return date;
-                };
-                let whole = [format!("{ruler} of the {people}"), ruler.clone()];
-                let whole = whole.map(|w| format!("{date} · {w}"));
-                // The number of the page stands at the right.
-                let fits = |t: &String| style::letters_width(t, style::TYPE_TITLE) * 1.06 <= 455.;
-                let whole = whole.into_iter().find(fits);
-                whole.unwrap_or_else(|| format!("{date} · {people}"))
-            };
+            style::modal(&mut draws, x, y, w, h, self.loaded.is_some());
             let wizard_title = self.wizard.as_ref().map(|w| w.title()).unwrap_or_default();
             let title: String = match modal {
-                Modal::Science => dated("Science advisor"),
-                Modal::Report { .. } => dated("Reports"),
                 // Game.txt @GOTO: the title names the unit.
                 Modal::GoTo { unit, .. } => {
                     let name = self
@@ -6137,13 +6156,16 @@ impl Client {
                 }
                 .to_string(),
             };
-            draws.push(text(
-                212.,
-                125.,
-                &title,
-                style::TYPE_TITLE,
-                style::TEXT_BRIGHT,
-            ));
+            match page {
+                Some(page) => self.ledger_draws(page, &mut draws),
+                None => draws.push(text(
+                    212.,
+                    125.,
+                    &title,
+                    style::TYPE_TITLE,
+                    style::TEXT_BRIGHT,
+                )),
+            }
             if matches!(modal, Modal::Rename { .. }) {
                 draws.push(text(
                     212.,

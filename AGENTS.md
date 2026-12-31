@@ -135,6 +135,8 @@ an agent of the lab stream (experiments, walkthroughs, #855, #856, #857, #859, #
 
 **Governments, rates and research** (row 6, #117): `engine::native_ai::civ_pass` and `WorldState::add_research` give the policy `original-units-1` the original's choices, 6,000 native contexts of `tools/civ_pass_check.py`. A computer civ has no Anarchy. [Fragment](docs/tracks/fragments/row6.md).
 
+**Report windows** (F1 to F9, F11): `client/ledger.rs` is the window all ten share, `engine::demographics` holds what F8 and F11 show, checked by `tools/report_windows_check.py`; `client/tests/ten_windows.rs` opens all ten in every installed scenario and fails where a text leaves its place. [Fragment](docs/tracks/fragments/report-windows.md).
+
 **Site values** (goal row 3, #117): `engine::fertility` holds the original's fertility pass and every write of the site bits. New maps, foundings, the worker assignment, captures and CHANGETERRAIN call it. Generated maps have room for about 275 cities in the eight measured games under the original's founding rule. [Row 3 fragment](docs/tracks/fragments/row3.md).
 
 **Treaties and talks of computer civs** (row 21, #117): `engine::native_ai::relations` and `treaty_on_step` give the policy `original-units-1` the original's meetings, wars, peace and alliances, 10,500 native contexts of `tools/civ_talks_check.py` and `tools/civ_talks_step_check.py`. What is said to a person is not ported. [Fragment](docs/tracks/fragments/row21.md).

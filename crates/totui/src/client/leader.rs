@@ -28,8 +28,35 @@ pub(super) struct Leader {
     asks: String,
 }
 
-/// A man's and a woman's title of a government in `@GOVERNMENTS`.
-pub(super) fn titles(rules: &tot_kit::Rules, government: u8) -> Option<[String; 2]> {
+/// The titles that a scenario's file has of its own, by civ and government.
+pub(super) type StoredTitles = [[String; 7]; 8];
+
+pub(super) fn stored_titles(file: &[u8]) -> StoredTitles {
+    let names = tot_kit::parse_sav(file).map(|s| s.civ_names);
+    let names = names.unwrap_or_default();
+    std::array::from_fn(|c| {
+        let own = c.checked_sub(1).and_then(|c| names.get(c));
+        own.map(|n| n.titles.clone()).unwrap_or_default()
+    })
+}
+
+/// A man's and a woman's title under a government: the leader's own in the row `leader` of `@LEADERS`, whose tenth field
+/// begins groups of a government and two titles, else that of `@GOVERNMENTS`. The original fills its table so when it reads
+/// the Rules (`0x4148aa..0x4149d0`) and asks it for every civ (`0x479f98`; *static*).
+pub(super) fn titles(
+    rules: &tot_kit::Rules,
+    leader: Option<usize>,
+    government: u8,
+) -> Option<[String; 2]> {
+    let row = leader.and_then(|l| rules.section("LEADERS")?.rows.get(l));
+    let groups = row.and_then(|r| r.get(10..)).unwrap_or_default().chunks(3);
+    // The first group without a government ends the row.
+    let number = |g: &[String]| g[0].trim().parse::<u8>().ok().filter(|&n| n > 0);
+    let own = groups.map_while(|g| Some((number(g)?, g)));
+    let own = own.filter(|(n, g)| *n == government && g.len() == 3).last();
+    if let Some((_, g)) = own {
+        return Some([g[1].trim().into(), g[2].trim().into()]);
+    }
     let row = rules.section("GOVERNMENTS")?;
     let row = row.rows.get(usize::from(government))?;
     let title = |n: usize| row.get(n).map(|t| t.trim().to_string());
@@ -50,7 +77,16 @@ impl Leader {
             Filed {
                 name: name.trim().into(),
                 woman,
-                titles: titles(rules, government).unwrap_or_default(),
+                titles: {
+                    let civ = usize::from(c.civ);
+                    let row = usize::try_from(world.ai_state.leader_ids[civ]).ok();
+                    let stored = civ.checked_sub(1).and_then(|k| sav.civ_names.get(k));
+                    let stored = stored.and_then(|n| n.titles.get(usize::from(government)));
+                    match stored.filter(|t| !t.is_empty()) {
+                        Some(own) => [own.clone(), own.clone()],
+                        None => titles(rules, row, government).unwrap_or_default(),
+                    }
+                },
             }
         });
         let sexes = boxes("GENDER").and_then(|b| b.options.try_into().ok());

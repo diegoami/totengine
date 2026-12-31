@@ -179,7 +179,7 @@ original unit order is not implemented in this client yet."
 | `ADVISORS/Science Advisor` | F6 | done | `Order::SetResearch`, goal | U08, U17; evidence §Original research selection | open | [#196](https://github.com/diegoami/totengine/issues/196) |
 | `ADVISORS/Casualty Timeline` | Ctrl-D | missing | — | U23 | — | [#202](https://github.com/diegoami/totengine/issues/202) |
 
-F2 shows the unit table and, below it, the support lines (units homed or homeless, shields paid by the cities). A line below says the units lost in battle by type, which the engine counts as the original does; the Casualties branch as a tab and the Ctrl-D timeline are missing (`docs/ui/reports-milestone.md`). F3 lists contacts and runs bounded peace
+F2 shows the unit table and, below it, the support lines (units homed or homeless, shields paid by the cities). A line below says the units lost in battle by type, which the engine counts as the original does; the Casualties are its second page (V), and the Ctrl-D timeline is missing (`docs/ui/reports-milestone.md`). F3 lists contacts and runs bounded peace
 talks; the other negotiation branches, intelligence and emissary missions
 remain.
 

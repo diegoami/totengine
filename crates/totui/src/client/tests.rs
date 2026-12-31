@@ -17,6 +17,7 @@ mod ship;
 mod sound;
 mod start;
 mod start_box;
+mod ten_windows;
 mod told;
 mod totpp;
 mod valor;
@@ -1868,7 +1869,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
         fs::write(out, serde_json::to_string_pretty(&measured).unwrap() + "\n").unwrap();
     }
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../docs/evidence/client-atlas-v11.json"
+        "../../../../docs/evidence/client-atlas-v12.json"
     ))
     .unwrap();
     // Different owned installs remain supported; this evidence binds the reference install.
@@ -1877,7 +1878,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
     }
     assert_eq!(
         atlas.sprites.len(),
-        388 + resources.rules.unit_names().len().min(80)
+        452 + resources.rules.unit_names().len().min(80)
     );
 }
 
@@ -4023,14 +4024,14 @@ fn generated_government_route() {
 fn report_sorting_is_stable_numeric_and_text_aware() {
     use super::reports::{sort_table, Table, TableRow};
     let row = |name: &str, n: i64| TableRow {
-        cells: vec![name.into()],
+        cells: vec![ledger::cell(name)],
         keys: vec![(0, name.to_lowercase()), (n, String::new())],
-        city: None,
-        warn: false,
+        ..Default::default()
     };
     let mut t = Table {
-        headers: vec!["City", "Size"],
+        headers: vec!["City".into(), "Size".into()],
         columns: vec![(0., 100.), (100., 40.)],
+        row_h: 26.,
         rows: vec![
             row("beta", 9),
             row("Alpha", 10),
@@ -4038,11 +4039,12 @@ fn report_sorting_is_stable_numeric_and_text_aware() {
             row("delta", 2),
         ],
         footer: vec![],
+        side: vec![],
     };
     let names = |t: &Table| {
         t.rows
             .iter()
-            .map(|r| r.cells[0].clone())
+            .map(|r| ledger::said(&r.cells[0]))
             .collect::<Vec<_>>()
     };
     sort_table(&mut t, 0, false);
@@ -4095,6 +4097,8 @@ fn public_reports_open_from_keys_and_list_the_whole_world() {
             ..
         })
     ));
+    assert!(has(&c, "Total Score: "), "one's own score first");
+    key(&mut c, "v");
     assert!(has(&c, "Standard score = 3"), "native score formula footer");
     key(&mut c, "F11");
     assert!(matches!(
@@ -4104,8 +4108,24 @@ fn public_reports_open_from_keys_and_list_the_whole_world() {
             ..
         })
     ));
-    assert!(has(&c, "Population"));
-    assert!(has(&c, "Treasury"));
+    // The original's thirteen lines, from the first to the last.
+    for line in [
+        "Approval Rating",
+        "Population",
+        "GNP",
+        "Mfg. Goods",
+        "Land Area",
+        "Literacy",
+        "Disease",
+        "Pollution",
+        "Life Expectancy",
+        "Family Size",
+        "Military Service",
+        "Annual Income",
+        "Productivity",
+    ] {
+        assert!(has(&c, line), "{line}");
+    }
     // Opening the public families mutates nothing.
     assert_eq!(c.checkpoint().unwrap(), before);
     assert_eq!(c.view().unwrap().revision, revision);
@@ -4266,7 +4286,7 @@ fn reports_open_switch_sort_drill_down_and_return_without_mutation() {
             _ => None,
         })
     };
-    assert_eq!(title(&c).as_deref(), Some("Reports · 4000 B.C."));
+    assert_eq!(title(&c).as_deref(), Some("City Status · 4000 B.C."));
     let has = |c: &Client, s: &str| {
         c.frame()
             .draws
@@ -4364,8 +4384,7 @@ fn reports_open_switch_sort_drill_down_and_return_without_mutation() {
     // Defense has no city to open.
     key(&mut c, "F2");
     key(&mut c, "Enter");
-    assert!(c.status.contains("no city"), "{}", c.status);
-    key(&mut c, "Escape");
+    assert!(c.modal.is_none() && !c.city_open, "{}", c.status);
     // The toolbar button opens the same report; none of this changed the game.
     button(&mut c, "City Status");
     assert!(matches!(
@@ -13125,9 +13144,11 @@ fn installed_art_shows_no_background_colour() {
         let painted = match folder.trim_end_matches("/SCN") {
             "FallRome" | "Scenario/FallRome" => 1053,
             "Scenario/china" => 1118,
-            "Scenario/Roman Civil Wars" => 67,
+            // Two of them in the frame of an advance's icon.
+            "Scenario/Roman Civil Wars" => 69,
             "Scenario/ToT_AE-1200BC" => 109,
-            "Scifi" => 1,
+            // One in a face, which is cut twice, and two in an advance's icon.
+            "Scifi" => 4,
             // Specks in the support arrows and in a painted portrait.
             "Scenario/Caesar" => 3,
             f if f.ends_with("/Germanicus_on_the_Rhine") => 2,

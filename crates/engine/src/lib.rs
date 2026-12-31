@@ -52,6 +52,7 @@ pub mod connections;
 pub mod conquest_tech;
 pub mod crossing;
 pub mod deadline;
+pub mod demographics;
 pub mod diplomat;
 pub mod effects;
 pub mod events;

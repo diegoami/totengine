@@ -40,6 +40,8 @@ pub struct CityStatusRow {
     pub size: u16,
     pub food_surplus: i32,
     pub shields: i32,
+    /// Before it is divided up and the buildings add to it.
+    pub trade: i32,
     pub science: i32,
     pub taxes: i32,
     pub luxuries: i32,
@@ -63,6 +65,10 @@ pub struct DefenseRow {
     pub firepower: u32,
     /// The rules' movement value for the type, unmodified.
     pub moves: u32,
+    /// The rules' ability bits, hold and domain (0 land, 1 air, 2 sea).
+    pub flags: u32,
+    pub hold: u32,
+    pub domain: u8,
     pub active: u32,
     /// Own cities currently building this unit type.
     pub building: u32,
@@ -78,6 +84,18 @@ pub struct TradeRow {
     pub luxuries: i32,
     pub upkeep: i32,
     pub improvements: u32,
+    pub trade: i32,
+    /// What it supplies and demands, once its owner knows Trade.
+    pub goods: Option<crate::city_info::CityTrade>,
+}
+
+/// What the buildings of one kind cost in all own cities; those that cost nothing are left out, as in the original.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UpkeepRow {
+    pub improvement: u8,
+    pub count: i32,
+    /// Of one, under the present government and wonders.
+    pub each: i32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -126,17 +144,35 @@ pub struct WorldWonderRow {
     pub city: Option<(usize, String, u8)>,
 }
 
-/// One of the world's largest cities (F8). Public in the original (U23):
+/// One of the first five cities (F8, [`crate::demographics`]). Public in the original (U23):
 /// foreign entries appear regardless of this player's exploration.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RankedCityRow {
-    /// 1-based world rank by size.
+    /// 1-based world rank.
     pub rank: u8,
+    pub slot: usize,
     pub name: String,
     pub civ: u8,
+    pub at: (u16, u16),
     pub size: u16,
-    /// Wonders this city hosts.
-    pub wonders: u32,
+    pub happy: i32,
+    pub unhappy: i32,
+    /// Entertainers, tax collectors and scientists.
+    pub specialists: [i32; 3],
+    /// Whose faces its citizens have ([`crate::city_look::age_of_faces`]).
+    pub faces: u8,
+    /// The wonders it hosts.
+    pub wonders: Vec<u8>,
+}
+
+/// The score window of the person (F9, `0x42b78e`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Standing {
+    pub score: crate::victory::Score,
+    /// Where objectives decide.
+    pub objectives: Option<crate::victory::ObjectiveScore>,
+    /// The game is scored and over; the original shows no figures then (`0x42b93e`).
+    pub complete: bool,
 }
 
 /// One civilization's public power score (F9, U24). The score is the engine's
@@ -154,18 +190,6 @@ pub struct ScoreRow {
     pub treasury: i32,
 }
 
-/// One demographics category (F11, U23): your value, the best civilization's
-/// value and your rank among the living civilizations.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DemographicsRow {
-    pub category: &'static str,
-    pub own: i64,
-    pub best: i64,
-    pub best_civ: u8,
-    /// 1-based; civilizations with a strictly greater value rank ahead.
-    pub rank: u8,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Report {
     CityStatus(Vec<CityStatusRow>),
@@ -173,6 +197,8 @@ pub enum Report {
     Trade {
         rows: Vec<TradeRow>,
         totals: TradeTotals,
+        /// By the number of the improvement.
+        upkeep: Vec<UpkeepRow>,
     },
     Attitude(Vec<AttitudeRow>),
     Wonders(Vec<WonderRow>),
@@ -184,7 +210,7 @@ pub enum Report {
         /// objectives/wonders instead of the standard components.
         scenario: bool,
     },
-    Demographics(Vec<DemographicsRow>),
+    Demographics([crate::demographics::Shown; 13]),
 }
 
 fn improvement_count(buildings: &[u8; 5]) -> u32 {
@@ -215,6 +241,7 @@ pub fn city_status(view: &HumanView) -> Vec<CityStatusRow> {
             size: city.size,
             food_surplus: e.food_surplus,
             shields: e.net_shields,
+            trade: city.output.map_or(0, |o| o.trade),
             science: e.finance.science,
             taxes: e.finance.taxes,
             luxuries: e.finance.luxuries,
@@ -312,6 +339,9 @@ pub fn defense(view: &HumanView, rules: &Rules) -> Vec<DefenseRow> {
             hits: rules.unit_hits(t as usize).unwrap_or(0),
             firepower: rules.unit_firepower(t as usize).unwrap_or(0),
             moves: rules.unit_move(t as usize).unwrap_or(0),
+            flags: rules.unit_flags(t as usize).unwrap_or(0),
+            hold: rules.unit_hold(t as usize).unwrap_or(0),
+            domain: rules.unit_domain(t as usize).unwrap_or(0),
             active,
             building,
         })
@@ -353,10 +383,30 @@ pub fn trade(view: &HumanView) -> (Vec<TradeRow>, TradeTotals) {
             luxuries: e.finance.luxuries,
             upkeep: e.upkeep,
             improvements: improvement_count(&e.buildings),
+            trade: city.output.map_or(0, |o| o.trade),
+            goods: view
+                .city_info
+                .iter()
+                .find(|i| i.index == city.index)
+                .and_then(|i| i.trade),
         });
     }
     rows.sort_by_key(|r| r.city.slot);
     (rows, totals)
+}
+
+pub fn upkeep_by_kind(view: &HumanView) -> Vec<UpkeepRow> {
+    let mut kinds: std::collections::BTreeMap<u8, UpkeepRow> = Default::default();
+    let all = view.city_info.iter().flat_map(|c| &c.improvements);
+    for i in all.filter(|i| !i.wonder && i.upkeep != 0) {
+        let row = kinds.entry(i.id).or_insert(UpkeepRow {
+            improvement: i.id,
+            count: 0,
+            each: i.upkeep,
+        });
+        row.count += 1;
+    }
+    kinds.into_values().collect()
 }
 
 /// Citizen moods per own city. Content citizens are the remainder after the
@@ -429,7 +479,12 @@ pub fn build(family: ReportFamily, view: &HumanView, rules: &Rules) -> Report {
         ReportFamily::Defense => Report::Defense(defense(view, rules)),
         ReportFamily::Trade => {
             let (rows, totals) = trade(view);
-            Report::Trade { rows, totals }
+            let upkeep = upkeep_by_kind(view);
+            Report::Trade {
+                rows,
+                totals,
+                upkeep,
+            }
         }
         ReportFamily::Attitude => Report::Attitude(attitude(view)),
         ReportFamily::Wonders => Report::Wonders(wonders(view, rules)),
@@ -441,26 +496,33 @@ pub fn build(family: ReportFamily, view: &HumanView, rules: &Rules) -> Report {
     }
 }
 
-/// The world's five largest surface cities, ties in ascending slot order.
-fn ranked_cities(world: &crate::WorldState) -> Vec<RankedCityRow> {
-    let mut all: Vec<_> = world
-        .cities
-        .iter()
-        .enumerate()
-        .filter(|(_, c)| c.city_id != 0 && c.map_id == 0)
-        .collect();
-    all.sort_by(|a, b| b.1.size.cmp(&a.1.size).then(a.0.cmp(&b.0)));
-    all.truncate(5);
-    all.into_iter()
-        .enumerate()
-        .map(|(i, (slot, c))| RankedCityRow {
+fn ranked_cities(world: &crate::WorldState, rules: &Rules) -> Vec<RankedCityRow> {
+    let row = |(i, slot): (usize, usize)| {
+        let c = &world.cities[slot];
+        let civ = (c.owner & 15) as u8;
+        let luxuries = world.city_finance(rules, slot).luxuries;
+        let mood = world.city_happiness_stages_with_luxuries(rules, slot, luxuries)[4];
+        let wonders = world.wonders.iter().zip(0u8..);
+        RankedCityRow {
             rank: i as u8 + 1,
+            slot,
             name: c.name.clone(),
-            civ: (c.owner & 15) as u8,
+            civ,
+            at: (c.x, c.y),
             size: c.size,
-            wonders: world.wonders.iter().filter(|&&w| w == slot as i16).count() as u32,
-        })
-        .collect()
+            happy: mood.happy,
+            unhappy: mood.unhappy,
+            // Those beyond the sixteenth are shown as entertainers (`0x4c1002`).
+            specialists: crate::citizens::specialist_counts(c.worked, c.specialists, false),
+            faces: crate::city_look::age_of_faces(&world.techs[usize::from(civ & 7)]),
+            wonders: wonders
+                .filter(|(&w, _)| w == slot as i16)
+                .map(|w| w.1)
+                .collect(),
+        }
+    };
+    let five = world.top_five(rules).into_iter().enumerate();
+    five.map(row).collect()
 }
 
 /// Every wonder of the world that somebody has built, in the order of the Rules, as the original's F7 lists them
@@ -497,51 +559,46 @@ fn score(world: &crate::WorldState) -> (Vec<ScoreRow>, bool) {
     (rows, scenario)
 }
 
-/// One row per category: this civilization's value, the best living civ's
-/// value and this civilization's rank among the living.
-fn demographics(world: &crate::WorldState, human: u8) -> Vec<DemographicsRow> {
-    let civs: Vec<u8> = (1u8..8)
-        .filter(|c| world.ai_state.alive_mask & (1 << c) != 0)
-        .collect();
-    let value = |category: &str, c: u8| -> i64 {
-        match category {
-            "Population" => i64::from(world.ai_state.population[usize::from(c)]),
-            "Cities" => world
-                .cities
-                .iter()
-                .filter(|c2| c2.city_id != 0 && c2.map_id == 0 && c2.owner & 15 == u16::from(c))
-                .count() as i64,
-            "Military" => world
-                .units
-                .iter()
-                .filter(|u| u.id != 0 && u.owner == c)
-                .count() as i64,
-            "Advances" => i64::from(world.research[usize::from(c)].acquired),
-            _ => i64::from(world.treasury[usize::from(c)]),
-        }
-    };
-    ["Population", "Cities", "Military", "Advances", "Treasury"]
-        .into_iter()
-        .map(|category| {
-            let own = value(category, human);
-            let (best, best_civ) = civs
-                .iter()
-                .map(|&c| (value(category, c), c))
-                .max_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)))
-                .unwrap_or((0, human));
-            let ahead = civs.iter().filter(|&&c| value(category, c) > own).count() as u8;
-            DemographicsRow {
-                category,
-                own,
-                best,
-                best_civ,
-                rank: ahead + 1,
-            }
-        })
-        .collect()
+/// The losses in battle that the Defense Minister tells: the own first, then those of every civ whose embassy or wonder
+/// tells of them (`0x425654..0x4256e2`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Losses {
+    pub civs: Vec<u8>,
+    /// Each unit type that one of them has lost, and how many each, 255 at most.
+    pub rows: Vec<(u8, Vec<u8>)>,
 }
 
 impl HumanSession {
+    /// The person's own score as it stands now. `rule` says which objectives count.
+    pub fn standing(&self, rule: crate::victory::ObjectiveCountRule) -> Standing {
+        let world = &self.game.world;
+        let result = crate::victory::scenario_result(world, &self.game.rules, self.human, rule);
+        let objectives = result.and_then(|r| r.objectives.map(|o| (o, r.score)));
+        Standing {
+            score: match &objectives {
+                Some((_, score)) => *score,
+                None => self.game.score(self.human),
+            },
+            objectives: objectives.map(|o| o.0),
+            complete: world.research_settings.flags & 0x20 != 0,
+        }
+    }
+
+    pub fn losses(&self) -> Losses {
+        let told = self.foreign_report().civs.into_iter();
+        let told = told.filter(|c| c.known.is_some()).map(|c| c.civ);
+        let civs: Vec<u8> = std::iter::once(self.human).chain(told).collect();
+        let of = |civ: &u8, kind: usize| {
+            let lost = &self.game.world.ai_state.casualties[usize::from(*civ)];
+            lost.get(kind).copied().unwrap_or(0)
+        };
+        let rows = (0..=u8::MAX)
+            .map(|kind| (kind, civs.iter().map(|c| of(c, kind.into())).collect()))
+            .filter(|(_, lost): &(u8, Vec<u8>)| lost.iter().any(|&n| n > 0))
+            .collect();
+        Losses { civs, rows }
+    }
+
     /// Every report family. The own-civilization families (F1/F2/F4/F5/F7)
     /// come from the filtered view like [`HumanSession::report`]; the public
     /// families (F8/F9/F11) are built from the world's public figures, which
@@ -549,14 +606,17 @@ impl HumanSession {
     /// inert: no journal entry, no randomness, no revision bump.
     pub fn any_report(&self, family: ReportFamily) -> Report {
         match family {
-            ReportFamily::RankedCities => Report::RankedCities(ranked_cities(&self.game.world)),
+            ReportFamily::RankedCities => {
+                Report::RankedCities(ranked_cities(&self.game.world, &self.game.rules))
+            }
             ReportFamily::Wonders => Report::WorldWonders(world_wonders(&self.game.world)),
             ReportFamily::Score => {
                 let (rows, scenario) = score(&self.game.world);
                 Report::Score { rows, scenario }
             }
             ReportFamily::Demographics => {
-                Report::Demographics(demographics(&self.game.world, self.human))
+                let (world, rules) = (&self.game.world, &self.game.rules);
+                Report::Demographics(world.demographics(rules, self.human))
             }
             own => build(own, &self.view(), &self.game.rules),
         }

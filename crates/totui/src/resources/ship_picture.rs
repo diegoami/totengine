@@ -132,7 +132,7 @@ const BURNING: [(u32, u32, u32, u32); 8] = [
 ];
 
 /// The numbered pictures of a library: the resource kind `GIFS`.
-fn gifs(library: &[u8]) -> Option<BTreeMap<u32, &[u8]>> {
+pub(super) fn gifs(library: &[u8]) -> Option<BTreeMap<u32, &[u8]>> {
     let u16_at = |at: usize| {
         Some(u16::from_le_bytes(
             library.get(at..at + 2)?.try_into().ok()?,

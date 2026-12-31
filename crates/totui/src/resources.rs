@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use image::{ImageFormat, ImageReader, Limits, RgbaImage};
 
+pub mod backdrops;
 pub mod intro;
 mod maps;
 pub mod meant;
@@ -149,6 +150,8 @@ pub struct Resources {
     /// The pictures of the scenario's folder that its scripts name, by their path as [`engine::scripts::plain`] has it. They
     /// are for the screen alone and no part of the identity.
     pub told_pictures: BTreeMap<String, RgbaImage>,
+    /// The pictures behind the reports, for the screen alone too.
+    pub backdrops: backdrops::Backdrops,
     /// For the ear alone, and no part of the identity either.
     pub sounds: crate::sounds::SoundFiles,
     pub music: crate::sounds::SoundFiles,
@@ -646,6 +649,12 @@ impl Resources {
         rules.city_lists = select_in(&city_dirs, "city", &[".txt"])?
             .and_then(|path| read(&path).ok())
             .map(|bytes| tot_kit::latin1(&bytes).into());
+        let backdrops = select_art("tiles", &[".dll"])
+            .ok()
+            .flatten()
+            .and_then(|path| read(&path).ok())
+            .map(|bytes| backdrops::of(&bytes))
+            .unwrap_or_default();
         Ok(Self {
             rules,
             sources,
@@ -660,6 +669,7 @@ impl Resources {
             labels,
             map_names: Vec::new(),
             told_pictures: BTreeMap::new(),
+            backdrops,
             sounds,
             music,
             music_scripts: None,
@@ -763,6 +773,7 @@ impl Resources {
             labels: None,
             map_names: Vec::new(),
             told_pictures: BTreeMap::new(),
+            backdrops: Default::default(),
             sounds: Default::default(),
             music: Default::default(),
             music_scripts: None,

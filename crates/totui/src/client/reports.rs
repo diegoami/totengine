@@ -890,8 +890,12 @@ impl Client {
         for (i, u) in upkeep.iter().take(2 * DOWN).enumerate() {
             let sprite = format!("improvement-{}", u.improvement);
             let name = self.item_name(-(u.improvement as i8));
-            let words = format!("{} {name} ({})", u.count, u.count * u.each);
-            let mut kind = vec![words_at(34., 0., &words, style::TYPE_SMALL, style::TEXT)];
+            // A long name gives way to the figure, never the other way round.
+            let cost = format!(" ({})", u.count * u.each);
+            let small = style::TYPE_SMALL;
+            let left = room - 6. - 34. - ledger::width(&cost, small);
+            let words = ledger::cut(&format!("{} {name}", u.count), small, left) + &cost;
+            let mut kind = vec![words_at(34., 0., &words, small, style::TEXT)];
             if self.has_picture(&sprite) {
                 kind.push(picture_at(0., 0., &sprite, 29., 16.));
             }

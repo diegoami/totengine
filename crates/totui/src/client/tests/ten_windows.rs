@@ -300,6 +300,16 @@ fn the_faces_and_the_upkeep_add_up() {
     assert!(upkeep.len() > 10 && upkeep.iter().all(|u| u.each > 0));
     let sum: i32 = upkeep.iter().map(|u| u.count * u.each).sum();
     assert_eq!(sum, totals.upkeep);
+    // And each cost stands there whole, however long the building's name is.
+    let trade = c.report_table(ReportFamily::Trade).unwrap();
+    for (u, (_, _, room, cell)) in upkeep.iter().zip(&trade.side[1..]) {
+        let words = ledger::said(cell);
+        assert!(
+            words.ends_with(&format!(" ({})", u.count * u.each)),
+            "{words}"
+        );
+        assert_eq!(ledger::cut(&words, style::TYPE_SMALL, room - 34.), words);
+    }
 }
 
 /// Another civ's losses stand on the page as long as an embassy tells of them, and no longer.

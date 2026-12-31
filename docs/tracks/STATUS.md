@@ -413,6 +413,8 @@ Pull request 1024 merged: the top bar tells of the realm, the unit in hand and i
 
 Pull request 1025 merged: emissaries in scenarios, barbarian aircraft and warships that act (2^39), and the faster sight. Gate at 68f19598: Rust 2149 passed, 0 failed, 31 ignored; desktop 623 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Issue 1014 is closed with it.
 
+Pull request 1026 merged: each opponent of a person's scenario can have its own computer player, characters included. Gate at 4ce7b0de: Rust 2167 passed, 0 failed, 31 ignored; desktop 633 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. With it the start screen's last corrections.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

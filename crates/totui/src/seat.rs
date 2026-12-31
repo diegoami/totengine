@@ -13,6 +13,10 @@ use std::collections::VecDeque;
 use std::io::Read;
 use std::path::Path;
 
+pub mod record;
+pub mod voice;
+pub mod words;
+
 type At = (u16, u16);
 
 /// Begins a person's game of a scenario as both clients do. `opponents` is one policy for all, or who plays whom.
@@ -128,11 +132,11 @@ pub fn answer(s: &HumanSession, d: &Decision, a: &Value) -> Result<Command, Stri
                 .filter(|&n| n < choices.len())
                 .unwrap_or(0),
         },
-        // The place of the option; the boxes stay as they are.
+        // The place of the option; the boxes stay as they are unless the answer has them.
         Decision::Script { id, question } => Command::AnswerScript {
             decision: *id,
             option: given as u16,
-            boxes: question.first_answer().1,
+            boxes: a["boxes"].as_u64().unwrap_or(question.first_answer().1),
         },
         Decision::Talks { id, .. } => Command::ReplyToTalks {
             decision: *id,
@@ -146,6 +150,55 @@ pub fn answer(s: &HumanSession, d: &Decision, a: &Value) -> Result<Command, Stri
     })
 }
 
+/// What waits for the person's word before an order can be given.
+#[derive(Debug, Clone)]
+pub enum Asked {
+    Decision(Decision),
+    /// "Continue moving unit?", in a game that was told to ask it ([`Command::AskLongMoves`]).
+    LongMove(Entity),
+}
+
+impl Asked {
+    pub fn said(&self, voice: &voice::Voice, s: &HumanSession) -> Value {
+        match self {
+            Self::Decision(d) => voice.question(s, d),
+            Self::LongMove(unit) => voice.long_move_question(*unit),
+        }
+    }
+}
+
+/// A unit's long move goes on by itself where nobody said that the game is to ask; whether one did.
+pub fn goes_on(s: &mut HumanSession) -> Result<bool, String> {
+    let Some(unit) = s.long_move_question().filter(|_| !s.asks_long_moves()) else {
+        return Ok(false);
+    };
+    submit(s, Command::LongMove { unit, go_on: true })?;
+    Ok(true)
+}
+
+/// What the game asks now.
+pub fn asked(s: &HumanSession) -> Option<Asked> {
+    let decision = s.view().decision.map(Asked::Decision);
+    decision.or_else(|| s.long_move_question().map(Asked::LongMove))
+}
+
+/// Gives the answer; or, in a recorded game, one of the few orders that a person can give while something is asked
+/// (`during`), after which it is asked again.
+pub fn reply(s: &mut HumanSession, asked: &Asked, a: &Value) -> Result<(), String> {
+    if a["action"].is_string() && a["during"] == true {
+        return order(s, a).map(|_| ());
+    }
+    let command = match asked {
+        Asked::Decision(d) => answer(s, d, a)?,
+        Asked::LongMove(unit) => Command::LongMove {
+            unit: *unit,
+            go_on: a["answer"].as_i64() != Some(0),
+        },
+    };
+    submit(s, command)?;
+    Ok(())
+}
+
 /// ToTPP's number of a key: `code`, or `key`, a letter or digit as it stands on the keyboard.
 fn key_code(a: &Value) -> Result<u16, String> {
     if let Some(code) = a["code"].as_u64() {
@@ -157,7 +210,7 @@ fn key_code(a: &Value) -> Result<u16, String> {
     }
 }
 
-fn command(s: &HumanSession, a: &Value) -> Result<Command, String> {
+pub(crate) fn command(s: &HumanSession, a: &Value) -> Result<Command, String> {
     let v = s.view();
     let unit = || entity(&v.units, number(a, "unit")?);
     let in_hand = || {
@@ -168,12 +221,17 @@ fn command(s: &HumanSession, a: &Value) -> Result<Command, String> {
     let any_city = || entity(&v.known_cities, number(a, "city")?);
     let job = |job: u8| Ok::<_, String>(Command::TerrainJob { unit: unit()?, job });
     let sure = a["sure"].as_bool().unwrap_or(false);
+    let plain = a["plain"].as_bool().unwrap_or(false);
     use engine::terrain_work as work;
     Ok(match a["action"].as_str().unwrap_or("") {
         "move" => {
             let (unit, to) = (unit()?, place(a)?);
             if sure {
                 return Ok(Command::MoveSure { unit, to });
+            }
+            // A person's own step, who has seen the menus.
+            if plain {
+                return Ok(Command::Move { unit, to });
             }
             if let Ok(engine::transport::Landfall::Unit(_)) = s.preview_landfall(unit, to) {
                 return Ok(Command::Landfall { unit, to });
@@ -250,7 +308,7 @@ fn command(s: &HumanSession, a: &Value) -> Result<Command, String> {
         "bribe" => Command::BribeUnit {
             unit: unit()?,
             to: place(a)?,
-            sabotage: false,
+            sabotage: a["sabotage"].as_bool().unwrap_or(false),
         },
         "mission" => {
             let mission = number(a, "mission")? as u8;
@@ -264,7 +322,7 @@ fn command(s: &HumanSession, a: &Value) -> Result<Command, String> {
         "incite" => Command::InciteRevolt {
             unit: unit()?,
             city: any_city()?,
-            choice: 1,
+            choice: a["choice"].as_u64().unwrap_or(1) as u8,
         },
         "build" => {
             let item = match (a["unit_type"].as_i64(), a["improvement"].as_i64()) {
@@ -323,14 +381,76 @@ fn command(s: &HumanSession, a: &Value) -> Result<Command, String> {
             other: number(a, "civ")? as u8,
         },
         // For the scenario's scripts: the unit in hand, and a key that they listen to.
-        "pick" => Command::PickUnit {
-            unit: in_hand()?,
-            chosen: true,
+        "pick" => match a["chosen"].as_bool() {
+            // As a client has said it.
+            Some(chosen) => Command::PickUnit {
+                unit: unit()?,
+                chosen,
+            },
+            None => Command::PickUnit {
+                unit: in_hand()?,
+                chosen: true,
+            },
         },
         "key" => Command::PressKey {
             code: key_code(a)?,
-            unit: a["unit"].as_i64().map(|_| in_hand()).transpose()?,
+            unit: match a["unit"].as_i64() {
+                Some(_) if plain => Some(unit()?),
+                Some(_) => Some(in_hand()?),
+                None => None,
+            },
         },
+        // What only a person in a client orders, for the record of such a game.
+        "occupy" => match sure {
+            true => Command::OccupySure {
+                unit: unit()?,
+                city: any_city()?,
+            },
+            false => Command::Occupy {
+                unit: unit()?,
+                city: any_city()?,
+            },
+        },
+        "landfall" => Command::Landfall {
+            unit: unit()?,
+            to: place(a)?,
+        },
+        "steal" => Command::StealSpecific {
+            unit: unit()?,
+            city: any_city()?,
+            advance: number(a, "advance")? as u8,
+            sure,
+        },
+        "sabotage" => Command::SabotageSpecific {
+            unit: unit()?,
+            city: any_city()?,
+            target: number(a, "target")? as u8,
+            sure,
+        },
+        "city_transport" => Command::CityTransport {
+            unit: unit()?,
+            city: city()?,
+        },
+        "transporter" => Command::BuildTransporter {
+            unit: unit()?,
+            map: number(a, "map")? as usize,
+            kind: number(a, "kind")? as u8,
+        },
+        "job" => job(number(a, "job")? as u8)?,
+        "wait" => Command::Wait { unit: unit()? },
+        "close_production" => Command::CloseProduction { city: city()? },
+        "rename" => Command::RenameCity {
+            city: city()?,
+            name: engine::player::CityName::new(a["text"].as_str().ok_or("text: a name")?)?,
+        },
+        "audience" => Command::Audience {
+            civ: number(a, "civ")? as u8,
+        },
+        "retire" => Command::Retire,
+        "keep_playing" => Command::KeepPlaying,
+        "ask_long_moves" => Command::AskLongMoves,
+        "live_units" => Command::LiveUnits,
+        "wake_barbarians" => Command::WakeBarbarians,
         "end_turn" => Command::EndTurn,
         other => return Err(format!("no action {other:?}")),
     })
@@ -378,6 +498,22 @@ pub fn order(s: &mut HumanSession, a: &Value) -> Result<Option<OrderResult>, Str
     }
 }
 
+/// Why the game would not take the order, as [`order`] would say it, as far as one can tell without giving it.
+pub(crate) fn problem(s: &HumanSession, a: &Value) -> Option<String> {
+    let c = match command(s, a) {
+        Ok(c) => c,
+        Err(why) => return Some(why),
+    };
+    // Before these the game is told a thing or two of its own ([`prepare`]).
+    let prepared = matches!(
+        c,
+        Command::GoTo { .. } | Command::Automate { .. } | Command::SetHomeCity { .. }
+    );
+    let why = s.refusal(c).filter(|_| !prepared)?;
+    // Then the step goes into an empty city.
+    (!why.contains("occupy it instead")).then(|| why.into())
+}
+
 /// The commit this build was made from, if it knows.
 pub fn own_commit() -> Option<&'static str> {
     Some(env!("TOTENGINE_BUILD")).filter(|c| is_commit(c))
@@ -390,6 +526,94 @@ fn is_commit(text: &str) -> bool {
 /// More orders than any game has, and more text.
 const MOST_ORDERS: usize = 1_000_000;
 const MOST_BYTES: u64 = 64 << 20;
+
+/// What a person chose of a scenario as it began, where it is not what the scenario's file and author say: the word
+/// `settings` of a recorded game. The levels stand beside it, as in older files.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Settings {
+    /// Played on all maps of the file.
+    pub all_maps: bool,
+    /// Without the rules that the scenario asks ToTPP for.
+    pub without_totpp: bool,
+    /// Which of the author's levels, from 0.
+    pub level: usize,
+    /// The person's leader: a woman or not, and the name.
+    pub woman: Option<bool>,
+    pub leader: Option<engine::tribes::Name>,
+    /// The scenario has its events by lot: the file chosen by hand, or `None` inside for the lot of the seed.
+    pub lot: Option<Option<usize>>,
+}
+
+impl Settings {
+    pub fn parse(v: &Value) -> Result<Self, String> {
+        let small = |key: &str| match &v[key] {
+            Value::Null => Ok(None),
+            n => match n.as_u64().filter(|n| *n < 1000) {
+                Some(n) => Ok(Some(n as usize)),
+                None => Err(format!("its setting {key} is no small number")),
+            },
+        };
+        let yes = |key: &str| v[key].as_bool();
+        let leader = v["leader"].as_str().map(engine::tribes::Name::new);
+        Ok(Self {
+            all_maps: yes("all_maps").unwrap_or(false),
+            without_totpp: yes("without_totpp").unwrap_or(false),
+            level: small("level")?.unwrap_or(0),
+            woman: yes("woman"),
+            leader: leader.transpose()?,
+            lot: match v["lot"].as_str() {
+                Some("drawn") => Some(None),
+                _ => small("lot")?.map(Some),
+            },
+        })
+    }
+
+    /// Only what is chosen; nothing where nothing is.
+    pub fn words(&self) -> Option<Value> {
+        let mut out = serde_json::Map::new();
+        if self.all_maps {
+            out.insert("all_maps".into(), true.into());
+        }
+        if self.without_totpp {
+            out.insert("without_totpp".into(), true.into());
+        }
+        if self.level > 0 {
+            out.insert("level".into(), self.level.into());
+        }
+        if let Some(woman) = self.woman {
+            out.insert("woman".into(), woman.into());
+        }
+        if let Some(leader) = &self.leader {
+            out.insert("leader".into(), leader.as_str().into());
+        }
+        if let Some(lot) = self.lot {
+            out.insert("lot".into(), lot.map_or("drawn".into(), Value::from));
+        }
+        (!out.is_empty()).then_some(out.into())
+    }
+
+    /// Reads the files of a scenario as the game had them. `civ` is whose seat it was.
+    pub fn take(
+        &self,
+        home: &Path,
+        resources: &mut Resources,
+        files: &mut ScenarioFiles,
+        civ: u8,
+        seed: u64,
+    ) -> Result<(), String> {
+        files.level = self.level;
+        resources.use_events_of(files, civ);
+        if self.all_maps && !files.all_maps {
+            resources.on_all_maps_of(home, files)?;
+        }
+        files.totpp_rules = !self.without_totpp;
+        (files.woman, files.leader) = (self.woman, self.leader);
+        if let Some(lot) = self.lot {
+            resources.draw_events(files, seed, lot);
+        }
+        Ok(())
+    }
+}
 
 /// A finished game by its orders, as `tools/player/seat.py` writes it. Anybody may have written the file.
 #[derive(Debug, Clone, PartialEq)]
@@ -413,6 +637,12 @@ pub struct Recorded {
     pub difficulty: Option<u8>,
     /// The barbarians' level likewise.
     pub barbarians: Option<u8>,
+    /// What a person has chosen of the scenario besides, if anything.
+    pub settings: Settings,
+    /// A person has played it, alone or with a program beside them.
+    pub by_person: bool,
+    /// Where the record stops before the scenario does: the checksum of the board there.
+    pub stops: Option<u64>,
     /// The orders, and apart from them the answers: the file has an answer before the order that brought the question.
     orders: VecDeque<Value>,
     answers: VecDeque<Value>,
@@ -460,17 +690,16 @@ impl Recorded {
         let (mut orders, mut answers) = (VecDeque::new(), VecDeque::new());
         for (i, o) in all.iter().enumerate() {
             match (o["action"].is_string(), o["answer"].is_i64()) {
+                (true, _) if o["during"] == true => answers.push_back(o.clone()),
                 (true, _) => orders.push_back(o.clone()),
                 (_, true) => answers.push_back(o.clone()),
                 _ => return Err(format!("its order {} is neither one nor an answer", i + 1)),
             }
         }
+        let checksum = |v: &Value| v.as_str().and_then(|b| u64::from_str_radix(b, 16).ok());
         let board = match &v["board"] {
             Value::Null => None,
-            board => {
-                let sum = board.as_str().and_then(|b| u64::from_str_radix(b, 16).ok());
-                Some(sum.ok_or("its board is no checksum")?)
-            }
+            board => Some(checksum(board).ok_or("its board is no checksum")?),
         };
         let commit = match &v["commit"] {
             Value::Null => None,
@@ -507,6 +736,13 @@ impl Recorded {
             corrections,
             difficulty,
             barbarians,
+            settings: Settings::parse(&v["settings"])?,
+            by_person: v["together"].is_object(),
+            stops: match &v["position"] {
+                Value::Null => None,
+                _ if board.is_some() => None,
+                position => Some(checksum(position).ok_or("its position is no checksum")?),
+            },
             orders,
             answers,
             given: 0,
@@ -538,18 +774,27 @@ impl Recorded {
             Phase::Human => {}
             _ => return Ok(false),
         }
-        if let Some(unit) = s.long_move_question() {
-            submit(s, Command::LongMove { unit, go_on: true })?;
+        if goes_on(s)? {
             return Ok(true);
         }
-        if let Some(d) = s.view().decision {
+        if let Some(asked) = asked(s) {
             let Some(a) = self.answers.pop_front() else {
+                // A record that is not finished may end with an open question, and a game by giving it up at one.
+                if self.orders.front().is_some_and(|o| o["action"] == "retire") {
+                    return self.next_order(s);
+                }
+                if self.orders.is_empty() && self.stops.is_some() {
+                    return Ok(false);
+                }
                 return Err("the game asks something that nobody asked then".into());
             };
-            let c = answer(s, &d, &a)?;
-            submit(s, c)?;
+            reply(s, &asked, &a)?;
             return Ok(true);
         }
+        self.next_order(s)
+    }
+
+    fn next_order(&mut self, s: &mut HumanSession) -> Result<bool, String> {
         let Some(o) = self.orders.pop_front() else {
             return Ok(false);
         };

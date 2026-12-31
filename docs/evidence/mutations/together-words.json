@@ -1,0 +1,62 @@
+[
+  [
+    "a step may become what a menu offers",
+    "\"to\": [to.0, to.1], \"plain\": true})\n        }\n        Command::MoveSure",
+    "\"to\": [to.0, to.1]})\n        }\n        Command::MoveSure"
+  ],
+  [
+    "a yes is lost",
+    "\"unit\": unit.slot, \"to\": [to.0, to.1], \"sure\": true, \"plain\": true})",
+    "\"unit\": unit.slot, \"to\": [to.0, to.1], \"plain\": true})"
+  ],
+  [
+    "taxes for science",
+    "json!({\"action\": \"rates\", \"science\": science, \"tax\": tax})",
+    "json!({\"action\": \"rates\", \"science\": tax, \"tax\": science})"
+  ],
+  [
+    "an improvement is counted the wrong way",
+    "\"improvement\": item.unsigned_abs()",
+    "\"improvement\": item"
+  ],
+  [
+    "the long move goes on",
+    "Command::LongMove { go_on, .. } => json!({\"answer\": i64::from(go_on)}),",
+    "Command::LongMove { .. } => json!({\"answer\": 1}),"
+  ],
+  [
+    "ticked boxes are lost",
+    "json!({\"answer\": option, \"boxes\": boxes})",
+    "json!({\"answer\": option})"
+  ],
+  [
+    "a goal over a question is one after it",
+    "            words[\"during\"] = json!(true);",
+    "            words[\"during\"] = json!(false);"
+  ],
+  [
+    "a goal before the others moved is over a question",
+    "rest.next().flatten().is_some_and(|c| answers(&c))",
+    "rest.flatten().next().is_some_and(|c| answers(&c))"
+  ],
+  [
+    "the barbarians are woken twice",
+    "        Command::WakeBarbarians if matches!(next, Some(Command::EndTurn)) => return None,\n",
+    ""
+  ],
+  [
+    "the units are told twice",
+    "Some(Command::GoTo { .. } | Command::Automate { .. } | Command::SetHomeCity { .. })",
+    "Some(Command::Automate { .. } | Command::SetHomeCity { .. })"
+  ],
+  [
+    "half the price",
+    "\"city\": city.slot, \"choice\": choice})\n        }\n        Command::PickUnit",
+    "\"city\": city.slot})\n        }\n        Command::PickUnit"
+  ],
+  [
+    "a unit the game has taken is one the person took",
+    "json!({\"action\": \"pick\", \"unit\": unit.slot, \"chosen\": chosen})",
+    "json!({\"action\": \"pick\", \"unit\": unit.slot, \"chosen\": true})"
+  ]
+]

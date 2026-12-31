@@ -1155,6 +1155,19 @@ sign beside the city's name on the map (♦, or ♦3 where it counts for three),
 also says whose it is, and in **City Status** (F1). Wonders count where the scenario
 says so. Only cities you know are marked, as you last saw them.
 
+### Playing with a program that knows the scenario
+
+For a few sides a program has been written that has won the scenario by itself. For now you can play **with** one of them: the West
+Romans of The Fall of Rome. In the scenario's box a click on **Play with: nobody** chooses it; below stands how often it has won and under which
+conditions. It needs Python 3.
+
+The program proposes its orders one by one in the panel at the right of the map, with an arrow on the map and the chance of an attack.
+**Enter** does it, **N** says no, **Esc** lets you play, **J** gives the word back, **Shift+J** has it play on until something matters, and **Y**
+writes a remark. Your ordinary orders work at any time. Enter never ends the turn while a program sits beside you; Ctrl+N does.
+
+Every game of a scenario is recorded, with a program or without. **Game > Save the Record of This Game** shows the file. It has no
+picture and no text of your installation, and you can hand it on. All of it: [playing together](play/together.md).
+
 ### Watching a scenario play itself
 
 New to this? [The short way](watching.md) is one page: the commands, and the few keys you need.

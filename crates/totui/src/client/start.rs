@@ -25,7 +25,7 @@ To watch a scenario play itself:
 To play a scenario yourself:
   --play=FILE    the scenario, in place of --watch; with --seed, --bots, --difficulty, --barbarians and --totpp as above
   --as=CIV       whom you play: a civilization's name or number (the default is that of the start box)
-To watch a recorded game, where one side is played to a plan:
+To watch a recorded game, where one side is played by its orders:
   --replay=FILE  the file with its orders, in place of --watch, --play, --seed, --bots, --difficulty and --barbarians
 CIVTOT_HOME names the Test of Time folder.";
 

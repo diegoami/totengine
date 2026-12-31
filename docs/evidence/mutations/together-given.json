@@ -1,0 +1,32 @@
+[
+  [
+    "a refusal is told as none",
+    "            OrderResult::Rejected(why) => Some(why),",
+    "            OrderResult::Rejected(_) => None,"
+  ],
+  [
+    "nobody is dismissed",
+    "            Command::Disband { unit } => Order::Disband { unit: unit.slot },",
+    "            Command::Disband { .. } => return Some(\"no\"),"
+  ],
+  [
+    "a treaty question is passed over",
+    "            Command::Move { unit, to } => Order::Move {\n                unit: unit.slot,\n                to,\n            },",
+    "            Command::Move { unit, .. } => Order::Move {\n                unit: unit.slot,\n                to: (0, 0),\n            },"
+  ],
+  [
+    "any job is one",
+    "            Command::TerrainJob { unit, job } => Order::TerrainJob {\n                unit: unit.slot,\n                job,\n            },",
+    "            Command::TerrainJob { unit, .. } => Order::TerrainJob {\n                unit: unit.slot,\n                job: 5,\n            },"
+  ],
+  [
+    "any rates will do",
+    "            Command::Rates { science, tax } => Order::SetRates { science, tax },",
+    "            Command::Rates { .. } => return None,"
+  ],
+  [
+    "the others' moves are left out",
+    "            Operation::Advance(_) => None,",
+    "            Operation::Advance(_) => Some(Command::EndTurn),"
+  ]
+]

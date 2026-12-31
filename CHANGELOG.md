@@ -7,6 +7,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **Play together with a program that knows the scenario.** For the West Romans of The Fall of Rome a program proposes its orders, with an arrow on the
+  map and the chance of an attack. You say yes or no, say yes to all of a kind for the turn, play by hand and give control back, or let it play on
+  until something matters. It never ends your turn by itself. [How it is played](docs/play/together.md). Needs Python 3.
+- **Every game of a scenario is recorded**, with a program or without: who gave each order, what you refused, and your remarks. **Game > Save the Record
+  of This Game** says where the file lies; it can be watched again on the map and handed on to make the program better.
 - **Emissaries in scenarios.** Against the original's AI you can send an emissary (F3) in a scenario too, unless its author forbids you to talk to
   that civilization; F3 then says so. It also shows the others' moods.
 - **Barbarian aircraft, missiles and warships** that a scenario brings act as in the original: they hunt, bomb and fly home. Before, they rested.

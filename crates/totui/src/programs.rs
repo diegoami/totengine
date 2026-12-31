@@ -1,0 +1,250 @@
+//! The table of the programs that know a scenario (`docs/play/players.json`) and the programs' own text, which is a part of
+//! ToTEngine: nothing that a scenario or an installation brings is ever run.
+
+use serde::Deserialize;
+use std::sync::OnceLock;
+
+const TABLE: &str = include_str!("../../../docs/play/players.json");
+
+/// The Python files of the programs that a client can run beside itself.
+pub(crate) const SOURCES: [(&str, &str); 7] = [
+    ("seat", include_str!("../../../tools/player/seat.py")),
+    ("skills", include_str!("../../../tools/player/skills.py")),
+    (
+        "settling",
+        include_str!("../../../tools/player/settling.py"),
+    ),
+    ("landwar", include_str!("../../../tools/player/landwar.py")),
+    ("purse", include_str!("../../../tools/player/purse.py")),
+    ("rome", include_str!("../../../tools/player/rome.py")),
+    ("beside", include_str!("../../../tools/player/beside.py")),
+];
+
+/// What a row can be used for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Use {
+    /// To see it play.
+    Watch,
+    /// It holds the seat alone, from the command line.
+    PlaysForMe,
+    /// It proposes its orders to a person in the clients.
+    PlaysWithMe,
+    /// There is a plan or a diary to read.
+    Read,
+}
+
+/// Games that were played to measure it. Never shown without its conditions.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Measured {
+    pub won: u32,
+    pub of: u32,
+    /// Which seeds, as one says it.
+    pub seeds: String,
+    /// The commit of the build, and the day.
+    pub build: String,
+    pub day: String,
+    /// Who played all others.
+    pub against: String,
+    pub difficulty: u8,
+    pub barbarians: u8,
+    /// What must be known besides to read the figure rightly.
+    #[serde(default)]
+    pub note: String,
+    /// The page with all of it.
+    pub page: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Program {
+    pub id: String,
+    /// "the West Roman program".
+    pub name: String,
+    /// As the installation has it: `FallRome/ROMFALL.scn`.
+    pub scenario: String,
+    pub civ: u8,
+    pub side: String,
+    /// The file of `tools/player` without its ending.
+    pub module: String,
+    pub uses: Vec<Use>,
+    /// The newest first.
+    pub measured: Vec<Measured>,
+    /// What it cannot do, in a sentence, if there is such.
+    #[serde(default)]
+    pub note: String,
+    /// Its plan, or the diary of the games.
+    pub plan: String,
+}
+
+impl Program {
+    /// It can sit beside a person here.
+    pub fn plays_with_me(&self) -> bool {
+        self.uses.contains(&Use::PlaysWithMe)
+    }
+
+    /// Its record in two lines, with its conditions. `own` is the commit of this build.
+    pub fn record(&self, own: Option<&str>) -> Vec<String> {
+        let Some(m) = self.measured.first() else {
+            return vec!["Nobody has measured how often it wins.".into()];
+        };
+        let older = match own {
+            Some(own) if own.starts_with(&m.build) || m.build.starts_with(own) => "this build",
+            _ => "an older build",
+        };
+        let mut letters = self.name.chars();
+        let first: String = letters
+            .next()
+            .into_iter()
+            .flat_map(char::to_uppercase)
+            .collect();
+        let capital = first + letters.as_str();
+        let mut lines = vec![format!(
+            "{} won {} of {} games of its own (seeds {}), on {}, against {}, {}.",
+            capital,
+            m.won,
+            m.of,
+            m.seeds,
+            levels(m.difficulty, m.barbarians),
+            opponents(&m.against),
+            m.day
+        )];
+        lines.push(format!(
+            "Measured on {older} of ToTEngine ({}){}. With you beside it nobody has measured it.",
+            m.build,
+            match m.note.is_empty() {
+                true => String::new(),
+                false => format!("; {}", m.note),
+            }
+        ));
+        lines
+    }
+}
+
+fn levels(difficulty: u8, barbarians: u8) -> String {
+    let level = ["Chieftain", "Warlord", "Prince", "King", "Emperor", "Deity"];
+    let wild = [
+        "Villages Only",
+        "Roving Bands",
+        "Restless Tribes",
+        "Raging Hordes",
+    ];
+    let at = |names: &[&'static str], n: u8| names.get(usize::from(n)).copied().unwrap_or("?");
+    format!("{} with {}", at(&level, difficulty), at(&wild, barbarians))
+}
+
+fn opponents(policy: &str) -> &'static str {
+    match policy {
+        "original-units-1" => "the original's AI",
+        "builtin-1" => "ToTEngine's own AI",
+        _ => "other computer players",
+    }
+}
+
+#[derive(Deserialize)]
+struct Table {
+    #[serde(rename = "about")]
+    _about: String,
+    programs: Vec<Program>,
+}
+
+/// All rows. A table that cannot be read has none; a test keeps it readable.
+pub fn all() -> &'static [Program] {
+    static ROWS: OnceLock<Vec<Program>> = OnceLock::new();
+    ROWS.get_or_init(|| {
+        let table = serde_json::from_str::<Table>(TABLE);
+        table.map_or_else(|_| Vec::new(), |t| t.programs)
+    })
+}
+
+/// The program that can sit beside a person in this seat. The scenario is known by its folder and file.
+pub fn beside(path: &str, civ: u8) -> Option<&'static Program> {
+    let tail = |path: &str| {
+        let parts: Vec<String> = path.split('/').map(str::to_ascii_lowercase).collect();
+        parts[parts.len().saturating_sub(2)..].to_vec()
+    };
+    let here = |p: &&Program| p.plays_with_me() && p.civ == civ && tail(&p.scenario) == tail(path);
+    all().iter().find(here)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_table_can_be_read_and_says_nothing_it_cannot_show() {
+        let table: Table = serde_json::from_str(TABLE).expect("players.json");
+        assert!(!table.programs.is_empty());
+        let root = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
+        for p in &table.programs {
+            let there = |file: &str| root.join(file).is_file();
+            assert!(there(&format!("tools/player/{}.py", p.module)), "{}", p.id);
+            assert!(there(&p.plan), "{}: {}", p.id, p.plan);
+            for m in &p.measured {
+                assert!(there(&m.page), "{}: {}", p.id, m.page);
+                assert!(m.won <= m.of && m.of > 0, "{}", p.id);
+            }
+            if p.plays_with_me() {
+                assert!(SOURCES.iter().any(|s| s.0 == p.module), "{}", p.id);
+            }
+        }
+    }
+
+    #[test]
+    fn a_record_is_never_without_its_conditions() {
+        let rome = beside("FallRome/ROMFALL.scn", 1).expect("Rome's program");
+        let said = rome.record(Some("0000000")).join(" ");
+        let m = &rome.measured[0];
+        for part in [
+            &format!("{} of {}", m.won, m.of),
+            &m.seeds,
+            &m.build,
+            &m.day,
+            "the original's AI",
+            "Deity with Raging Hordes",
+            "an older build",
+        ] {
+            assert!(said.contains(part), "{part}: {said}");
+        }
+        let now = rome.record(Some(&m.build)).join(" ");
+        assert!(now.contains("this build") && !now.contains("older"));
+        assert!(rome.record(None).join(" ").contains("an older build"));
+    }
+
+    #[test]
+    fn a_program_sits_only_in_its_own_seat() {
+        assert!(beside("fallrome/romfall.SCN", 1).is_some());
+        assert!(beside("Scenario/FallRome/ROMFALL.scn", 1).is_some());
+        assert!(beside("FallRome/ROMFALL.scn", 2).is_none());
+        assert!(beside("Other/ROMFALL.scn", 1).is_none());
+        assert!(beside("ROMFALL.scn", 1).is_none());
+    }
+
+    /// What the files import is among them or in the standard library.
+    #[test]
+    fn the_programs_need_nothing_else() {
+        let standard = [
+            "copy",
+            "json",
+            "sys",
+            "os",
+            "subprocess",
+            "heapq",
+            "math",
+            "random",
+            "functools",
+        ];
+        for (name, text) in SOURCES {
+            for line in text.lines() {
+                let mut words = line.split_whitespace();
+                if !matches!(words.next(), Some("import" | "from")) || line.starts_with(' ') {
+                    continue;
+                }
+                let from = words.next().unwrap_or_default();
+                let known = standard.contains(&from) || SOURCES.iter().any(|s| s.0 == from);
+                assert!(known, "{name}: {line}");
+            }
+        }
+    }
+}

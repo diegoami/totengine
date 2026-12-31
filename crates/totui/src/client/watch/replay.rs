@@ -11,6 +11,8 @@ use std::path::Path;
 enum End {
     /// On the recorded board, on another, or the file names none.
     Board(Option<bool>),
+    /// Where the record stops, before the scenario does: on the recorded board, or on another.
+    Stopped(bool),
     /// This build does not play it to its end.
     Broken(String),
 }
@@ -81,11 +83,23 @@ impl Played {
             }
             (_, Some(board)) => Some(End::Board(self.recorded.board.map(|b| b == board))),
             (Ok(true), None) => None,
+            (Ok(false), None) if self.recorded.stops.is_some() && !self.recorded.unfinished() => {
+                let same = self.recorded.stops == Some(screen.board());
+                Some(End::Stopped(same))
+            }
             (Ok(false), None) => Some(End::Broken(
                 "its orders end before the scenario does".into(),
             )),
         };
         Some(step)
+    }
+
+    /// A program plays to a plan; in a person's game nobody knows.
+    pub(super) fn how(&self) -> &'static str {
+        match self.recorded.by_person {
+            true => "played by a person",
+            false => "played to a plan",
+        }
     }
 
     /// That this is another game than the recorded one, and where that one is to be seen.
@@ -106,11 +120,13 @@ impl Played {
     pub(super) fn end_lines(&self, verdict: Option<&str>) -> Vec<String> {
         let verdict = verdict.map_or(String::new(), |v| format!("{v}, "));
         let first = format!(
-            "{}: {verdict}played to a plan, by recorded orders.",
-            self.side
+            "{}: {verdict}{}, by recorded orders.",
+            self.side,
+            self.how()
         );
         let last = match &self.end {
             Some(End::Board(Some(true))) => "The board is the recorded one, to the last unit.",
+            Some(End::Stopped(true)) => "The record stops here, and the board is the recorded one.",
             Some(End::Board(None)) => {
                 let mut lines = vec![first];
                 lines.push("The file does not say which board it ended on.".into());
@@ -122,7 +138,7 @@ impl Played {
                 }
                 return lines;
             }
-            Some(End::Board(Some(false))) => {
+            Some(End::Board(Some(false)) | End::Stopped(false)) => {
                 let mut lines = vec![first];
                 lines.extend(self.otherwise());
                 return lines;
@@ -148,8 +164,10 @@ impl Client {
         let wrong = |why: String| format!("--replay={file}: {why}");
         let recorded = Recorded::load(Path::new(file)).map_err(wrong)?;
         let path = self.scenario_named(&recorded.scenario).map_err(wrong)?;
-        // Its orders were given on the first map.
-        self.pick_scenario_on(&path, Some(false)).map_err(wrong)?;
+        // Its orders were given on the first map, unless it says otherwise.
+        let all_maps = recorded.settings.all_maps;
+        self.pick_scenario_on(&path, Some(all_maps))
+            .map_err(wrong)?;
         let Some(Modal::ScenarioStart(mut choice)) = self.modal.take() else {
             return Err(wrong("the client has no start box for its scenario".into()));
         };
@@ -174,21 +192,29 @@ impl Client {
         let seat = choice.preflight.civs.get(choice.civ);
         let civ = seat.ok_or("Choose a civilization")?.civ;
         recorded.civ = civ;
-        let (resources, mut files, identity) = self.checked_scenario(choice)?;
+        let (mut resources, mut files, identity) = self.checked_scenario(choice)?;
         files.only = recorded.corrections;
         (files.difficulty, files.barbarians) = (recorded.difficulty, recorded.barbarians);
+        let mut identity = identity;
+        if recorded.settings != seat::Settings::default() {
+            let home = self.home.clone();
+            let settings = &recorded.settings;
+            settings.take(Path::new(&home), &mut resources, &mut files, civ, seed)?;
+            identity = resources.scenario_identity();
+        }
         seat::refuses(opponents, &resources, &files, civ)?;
         let atlas = Atlas::load(&resources)?;
         let (screen, played) = Played::begin(&resources, &files, &recorded, &identity)?;
         let side = Side::new(&played.side).the();
         let bytes = files.bytes.clone();
-        let origin = jump::Origin::Recorded(Box::new(files), recorded, identity.clone());
+        let origin = jump::Origin::Recorded(Box::new(files), Box::new(recorded), identity.clone());
         self.enter_scenario(resources, atlas, screen, identity, bytes)?;
         let opponents = opponents.against(civ);
         self.begin_watching(opponents, seed, civ, Follow::Civ(civ), origin);
         self.status = format!(
-            "Watching {} · {side} played to a plan, by recorded orders, against {} · seed {seed}",
+            "Watching {} · {side} {}, by recorded orders, against {} · seed {seed}",
             choice.path,
+            played.how(),
             seats::who(&opponents)
         );
         if let Some(w) = self.watch.as_mut() {

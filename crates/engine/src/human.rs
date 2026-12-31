@@ -5101,6 +5101,7 @@ mod finds;
 mod panel;
 pub use panel::{GroundLook, Stance};
 mod foreign;
+mod given;
 mod seen;
 pub use finds::Find;
 pub use foreign::{ForeignCity, ForeignCiv, ForeignReport, Intelligence};

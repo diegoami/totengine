@@ -244,7 +244,8 @@ fn installed_original_snapshot_matches_the_native_reader_projection() {
     );
     let world = engine::boot(&save, 1);
     assert_eq!(
-        view.engine_sight_additions(&world).unwrap(),
+        view.engine_sight_additions(&tot_kit::parse_rules(""), &world)
+            .unwrap(),
         [12 * view.width + 27]
     );
     let rules = tot_kit::parse_rules(&tot_kit::latin1(

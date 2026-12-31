@@ -2332,7 +2332,7 @@ fn resumed_save_keeps_remembered_improvements_out_of_sight() {
         game.world.map.known_improvements[0][i] = 0x10;
         game.world.map.road[i] = false;
     }
-    let sight = game.world.visible_indices(1);
+    let sight = game.world.visible_indices(&game.rules, 1);
     assert!(sight.len() < n, "the fixture has tiles out of sight");
     let origin = Origin::Scenario(ScenarioOrigin {
         path: "test.sav".into(),
@@ -4144,6 +4144,45 @@ fn a_person_sees_no_further_than_the_edge_of_a_flat_world() {
     let mut s = start(seed);
     s.ask_corrections_but(crate::movement::FLAT_EDGES).unwrap();
     assert_eq!(known(&s), (n, n, all));
+}
+
+/// The person's scouts see two tiles far from the first turn, on the map and in their own knowledge, and after a save; Rules
+/// without extended sight do not ask (`crate::player::FAR_SIGHT`).
+#[test]
+fn a_person_with_far_sight_sees_two_tiles() {
+    use crate::player::FAR_SIGHT;
+    let sighted = || {
+        let mut rules = rules();
+        for row in &mut rules.sections.get_mut("UNITS").unwrap().rows {
+            if row.len() > 13 {
+                row[13] = "000000000000001".into();
+            }
+        }
+        rules
+    };
+    let start = |rules| HumanSession::generated(config(), rules, 1).unwrap();
+    let known = |s: &HumanSession| {
+        let own = 1 << s.human;
+        let seen = s.game.world.map.visible.iter().filter(|&v| v & own != 0);
+        (s.known_tiles.iter().flatten().count(), seen.count())
+    };
+    let mut s = start(sighted());
+    let near = known(&s);
+    s.ask_corrections().unwrap();
+    assert_ne!(s.corrections_in_force() & FAR_SIGHT, 0);
+    let far = known(&s);
+    assert!(far.0 > near.0 && far.0 == far.1, "{near:?} {far:?}");
+    let sight = s.game.world.visible_indices(&s.game.rules, 1);
+    assert!(sight.iter().all(|&i| s.known_tiles[i].is_some()));
+    let text = s.checkpoint("x");
+    let loaded = HumanSession::restore_with(sighted(), "x", &text, None).unwrap();
+    assert_eq!((known(&loaded), loaded.checkpoint("x")), (far, text));
+    let mut s = start(sighted());
+    s.ask_corrections_but(FAR_SIGHT).unwrap();
+    assert_eq!(known(&s), near);
+    let mut s = start(rules());
+    s.ask_corrections().unwrap();
+    assert_eq!(s.corrections_in_force() & FAR_SIGHT, 0);
 }
 
 /// The scenario Mafia has a 0 for the road steps to a move, which the original reads as 1. A new game has it so, the units'

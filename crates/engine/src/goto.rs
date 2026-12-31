@@ -602,7 +602,7 @@ impl WorldState {
                 break;
             }
             let out = self.step_unit(rules, unit, x, y);
-            self.reveal(civ);
+            self.reveal(rules, civ);
             if out.exhausted {
                 break;
             }

@@ -698,7 +698,7 @@ impl HumanSession {
     /// Whether the civ looked at would know of it: its own things, and what happens in its sight.
     pub(super) fn watcher_sees(&self, sight: &Sight) -> bool {
         let me = self.human;
-        let near = |at: &(u16, u16)| self.game.world.sees_now(me, at.0, at.1);
+        let near = |at: &(u16, u16)| self.game.world.sees_now(&self.game.rules, me, at.0, at.1);
         match sight {
             Sight::Moved {
                 owner, from, to, ..
@@ -1134,7 +1134,10 @@ mod tests {
             let u = &w.units[foreign];
             (u.x, u.y)
         });
-        assert!(!w.sees_now(2, away.0, away.1), "{away:?} lies out of sight");
+        assert!(
+            !w.sees_now(&tot_kit::parse_rules(""), 2, away.0, away.1),
+            "{away:?} lies out of sight"
+        );
         let beside = (home.0 + 2, home.1);
 
         // Far off: nothing. Coming from out of sight: nothing yet. Beside us: seen.

@@ -216,16 +216,16 @@ impl WorldState {
 
     /// [`WorldState::reveal`] as a game begins, before it may ask for [`FLAT_EDGES`]: what a civ then knows of a flat world
     /// over its edge alone.
-    pub(crate) fn reveal_first(&mut self, civ: u8) -> Vec<usize> {
+    pub(crate) fn reveal_first(&mut self, rules: &tot_kit::Rules, civ: u8) -> Vec<usize> {
         let bit = 1u8 << (civ & 7);
         let knew: Vec<bool> = self.map.visible.iter().map(|v| v & bit != 0).collect();
-        self.reveal(civ);
+        self.reveal(rules, civ);
         if self.wraps() {
             return Vec::new();
         }
-        let all = self.visible_indices(civ);
+        let all = self.visible_indices(rules, civ);
         let asked = std::mem::replace(&mut self.corrections, FLAT_EDGES);
-        let rightly = self.visible_indices(civ);
+        let rightly = self.visible_indices(rules, civ);
         self.corrections = asked;
         let over = |i: &usize| !knew[*i] && rightly.binary_search(i).is_err();
         all.into_iter().filter(over).collect()
@@ -1126,7 +1126,8 @@ mod tests {
                     assert_eq!(result, OrderResult::Rejected(ZONE_REFUSED), "{line}");
                     // The box opens with the tutorial on, the sound always.
                     assert_eq!(told, civ == 1 && f[12].ends_with(",1"), "{line}");
-                    let mut shown: Vec<usize> = w.visible_indices(civ).into_iter().collect();
+                    let mut shown: Vec<usize> =
+                        w.visible_indices(&rules, civ).into_iter().collect();
                     shown.extend(
                         records(f[22])
                             .iter()
@@ -1661,16 +1662,16 @@ mod tests {
             (w.units[u].x, w.units[u].y) = (0, 20);
             let east = |w: &crate::WorldState| {
                 let stride = w.map.stored_w;
-                let seen = w.visible_indices(1);
+                let seen = w.visible_indices(&rules, 1);
                 seen.iter().any(|i| i % stride > stride / 2)
             };
-            let by_unit = (east(&w), w.sees_now(1, 78, 20));
+            let by_unit = (east(&w), w.sees_now(&rules, 1, 78, 20));
             let city = w.found_city(&rules, u).unwrap();
             let k = (0..21)
                 .find(|&k| (crate::yields::RADIUS_DX[k], crate::yields::RADIUS_DY[k]) == (-2, 0))
                 .unwrap();
             let food = w.tile_yield(&rules, city, k)[0];
-            (by_unit, east(&w), w.sees_now(1, 78, 20), food > 0)
+            (by_unit, east(&w), w.sees_now(&rules, 1, 78, 20), food > 0)
         };
         let meet = ((true, true), true, true, true);
         assert_eq!(look(0x10, 0), meet);

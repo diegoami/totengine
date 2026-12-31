@@ -59,8 +59,10 @@ fn autosave_can_be_switched_off() {
     let mut c = f.client();
     start(&mut c);
     founding(&mut c);
-    c.action(Action::ToggleOption(routes::GameOption::Autosave))
-        .unwrap();
+    c.action(Action::ToggleOption(
+        crate::client::options::GameOption::Autosave,
+    ))
+    .unwrap();
     turns(&mut c, 2);
     assert!(storage::list(&c.saves).is_empty());
     let again = f.client();

@@ -26,6 +26,7 @@ mod marks;
 mod minister;
 mod music;
 mod news;
+mod options;
 mod paths;
 mod result;
 mod scenario;
@@ -804,7 +805,7 @@ enum Action {
     /// Opens Game Options.
     Options,
     /// Flips one game option.
-    ToggleOption(routes::GameOption),
+    ToggleOption(options::GameOption),
     CityReports,
     /// A City Report Option by its bit ([`city_reports`]).
     ToggleReport(u8),
@@ -1084,6 +1085,8 @@ pub struct Client {
     /// The installation's `Pedia.txt`, read when the Civilopedia opens.
     pedia_words: facts::Words,
     recruits: valor::Recruits,
+    /// The turn in which a unit of the person's has had an order last ([`options`]).
+    ordered_on: Option<i16>,
     /// The civ that hears the person's emissary.
     audience_with: Option<u8>,
     /// The turn that is saved, or was there when the game was opened.
@@ -1150,7 +1153,7 @@ pub struct Client {
     /// Opt-in enhancements (#284), persisted beside the saves; all off by default.
     enhancements: storage::Enhancements,
     /// The original's Game Options, persisted beside the saves.
-    options: routes::GameOptions,
+    options: options::GameOptions,
     hearing: sound::Hearing,
     musician: music::Musician,
     pan: (f64, f64),
@@ -1189,7 +1192,7 @@ impl Client {
     pub fn with_fallback(home: String, saves: PathBuf, fallback_pack: Option<PathBuf>) -> Self {
         let enhancements = storage::load_enhancements(&saves);
         let memory = storage::load_setup_memory(&saves);
-        let options = routes::GameOptions::load(&saves);
+        let options = options::GameOptions::load(&saves);
         let (seed, status) = match random_seed() {
             Ok(seed) => (
                 seed,
@@ -1222,6 +1225,7 @@ impl Client {
             news: Vec::new(),
             pedia_words: Default::default(),
             recruits: Default::default(),
+            ordered_on: None,
             audience_with: None,
             saved_turn: None,
             foreign: None,
@@ -2262,6 +2266,7 @@ impl Client {
             | Command::Airlift { unit, .. }
             | Command::LongMove { unit, .. }
             | Command::GoTo { unit, .. } => {
+                self.ordered_on = self.view().map(|v| v.observation.turn);
                 if let Some(focus) = self
                     .loaded
                     .as_ref()
@@ -2282,7 +2287,10 @@ impl Client {
             }
             Command::Occupy { unit, .. }
             | Command::OccupySure { unit, .. }
-            | Command::Landfall { unit, .. } => self.schedule_unit(Some(unit), false),
+            | Command::Landfall { unit, .. } => {
+                self.ordered_on = self.view().map(|v| v.observation.turn);
+                self.schedule_unit(Some(unit), false);
+            }
             // The original makes the last woken unit that can move active.
             Command::Unload { unit } => {
                 if let Some(engine::player::OrderResult::Unloaded(Some(slot))) = outcome {
@@ -2296,6 +2304,9 @@ impl Client {
                 self.schedule_unit(Some(unit), false);
             }
             Command::Research { .. } | Command::NameCity { .. } | Command::CancelFound { .. } => {
+                if matches!(command, Command::NameCity { .. }) {
+                    self.ordered_on = self.view().map(|v| v.observation.turn);
+                }
                 self.schedule_unit(None, true);
             }
             Command::EndTurn => self.moving = false,
@@ -2399,6 +2410,7 @@ impl Client {
             self.status = error.clone();
         }
         self.sync_notices();
+        self.end_the_turn_by_itself();
         self.autosave();
         self.sync_watch();
         self.listen();

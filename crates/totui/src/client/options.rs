@@ -1,0 +1,268 @@
+//! "Game Options" (`@GAMEOPTIONS`, `0x4bb535`): the original's rows in its own order and words, each a bit of the word
+//! `0x60763a`. They are the person's, not the game's: kept beside the saves for both clients, and nothing of them reaches the
+//! engine or a checkpoint. What each does here where the client is another than the original's is told below its row.
+
+use super::*;
+
+const FORMAT: &str = "totengine-game-options 1";
+const ROW: f64 = 29.;
+const TOP: f64 = 158.;
+/// Under the rows: the two pages that belong to them, then what the framed row does.
+const PAGES: f64 = 484.;
+const TOLD: f64 = 526.;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum GameOption {
+    Sound,
+    Music,
+    WaitAtEnd,
+    Autosave,
+    MouseMove,
+    EnterClosesCity,
+}
+
+/// Each with its row in the original's box, our words for it and what it does.
+const ROWS: [(GameOption, usize, &str, &str); 6] = [
+    (
+        GameOption::Sound,
+        0,
+        "Sound Effects",
+        "The sounds of your installation and of the scenario (Shift+S).",
+    ),
+    (
+        GameOption::Music,
+        1,
+        "Music",
+        "MP3 files of the scenario's folder Music, or of the installation's (Shift+M).",
+    ),
+    (
+        GameOption::WaitAtEnd,
+        2,
+        "Always wait at end of turn.",
+        "Off: the turn ends by itself after the last unit has moved. If none could move, it waits.",
+    ),
+    (
+        GameOption::Autosave,
+        3,
+        "Autosave each turn.",
+        "This turn and the one before, in two files of their own: \"….auto\" in the list of saves.",
+    ),
+    (
+        GameOption::MouseMove,
+        9,
+        "Move units w/ mouse (cursor arrows).",
+        "A click beside the selected unit, or a drag, moves it. Keys always move.",
+    ),
+    (
+        GameOption::EnterClosesCity,
+        10,
+        "ENTER key closes City Screen.",
+        "Enter on a newly opened city window closes it. Esc always closes it.",
+    ),
+];
+
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct GameOptions {
+    format: String,
+    pub(super) mouse_move: bool,
+    pub(super) enter_closes_city: bool,
+    /// Files written before there was sound have neither.
+    #[serde(default = "on")]
+    pub(super) sound: bool,
+    /// 0 to 10.
+    #[serde(default = "usual_volume")]
+    pub(super) volume: u8,
+    #[serde(default = "on")]
+    pub(super) music: bool,
+    #[serde(default = "usual_music_volume")]
+    pub(super) music_volume: u8,
+    #[serde(default = "on")]
+    pub(super) autosave: bool,
+    /// The City Report Options that are off, bit by bit in the original's order (`0x607642`).
+    #[serde(default)]
+    pub(super) silent: u16,
+    #[serde(default = "on")]
+    pub(super) wait_at_end: bool,
+}
+
+/// Below the sounds, which it is behind.
+fn usual_music_volume() -> u8 {
+    4
+}
+
+fn on() -> bool {
+    true
+}
+
+fn usual_volume() -> u8 {
+    7
+}
+
+impl GameOptions {
+    fn path(saves: &Path) -> Option<PathBuf> {
+        saves.parent().map(|p| p.join("game-options.json"))
+    }
+
+    /// Any failure to read means the defaults, by which the client does as it did before there was a choice.
+    pub(super) fn load(saves: &Path) -> Self {
+        Self::path(saves)
+            .filter(|p| std::fs::metadata(p).is_ok_and(|m| m.len() <= 4096))
+            .and_then(|p| std::fs::read(p).ok())
+            .and_then(|bytes| serde_json::from_slice::<Self>(&bytes).ok())
+            .filter(|o| o.format == FORMAT)
+            .unwrap_or_else(|| Self {
+                format: FORMAT.into(),
+                mouse_move: true,
+                enter_closes_city: true,
+                sound: true,
+                volume: usual_volume(),
+                music: true,
+                music_volume: usual_music_volume(),
+                autosave: true,
+                silent: 0,
+                wait_at_end: true,
+            })
+    }
+
+    /// Write then rename; a failure leaves the previous file in place.
+    pub(super) fn save(&self, saves: &Path) -> Result<(), String> {
+        let path = Self::path(saves).ok_or("no options path")?;
+        let text = serde_json::to_string(self).map_err(|e| e.to_string())?;
+        let temp = path.with_extension("json.new");
+        std::fs::create_dir_all(path.parent().ok_or("no parent")?)
+            .and_then(|_| std::fs::write(&temp, text))
+            .and_then(|_| std::fs::rename(&temp, &path))
+            .map_err(|e| e.to_string())
+    }
+
+    fn flag(&mut self, option: GameOption) -> &mut bool {
+        match option {
+            GameOption::Sound => &mut self.sound,
+            GameOption::Music => &mut self.music,
+            GameOption::WaitAtEnd => &mut self.wait_at_end,
+            GameOption::Autosave => &mut self.autosave,
+            GameOption::MouseMove => &mut self.mouse_move,
+            GameOption::EnterClosesCity => &mut self.enter_closes_city,
+        }
+    }
+}
+
+impl Client {
+    fn is_on(&self, option: GameOption) -> bool {
+        let o = &self.options;
+        match option {
+            GameOption::Sound => o.sound,
+            GameOption::Music => o.music,
+            GameOption::WaitAtEnd => o.wait_at_end,
+            GameOption::Autosave => o.autosave,
+            GameOption::MouseMove => o.mouse_move,
+            GameOption::EnterClosesCity => o.enter_closes_city,
+        }
+    }
+
+    /// The rows by name, in the installation's words where it has them.
+    fn option_names(&self) -> Vec<(GameOption, String)> {
+        let native = self.game_box("GAMEOPTIONS").map(|b| b.options);
+        let native = native.filter(|rows| rows.len() == 11).unwrap_or_default();
+        let named = |&(option, row, ours, _): &(GameOption, usize, &str, &str)| {
+            let words = native.get(row).cloned();
+            let words = words.unwrap_or_else(|| ours.into());
+            (option, words.trim_end_matches('.').to_string())
+        };
+        ROWS.iter().map(named).collect()
+    }
+
+    pub(super) fn option_buttons(&self) -> Vec<Button> {
+        let button = |x, y, w, label: String, action| Button {
+            x,
+            y,
+            w,
+            h: 26.,
+            label,
+            action,
+        };
+        let mut b = Vec::new();
+        let mut volumes = Vec::new();
+        for (i, (option, name)) in self.option_names().into_iter().enumerate() {
+            let y = TOP + i as f64 * ROW;
+            let mark = if self.is_on(option) { "x" } else { " " };
+            let volume: Option<fn(i8) -> Action> = match option {
+                GameOption::Sound => Some(Action::Volume),
+                GameOption::Music => Some(Action::MusicVolume),
+                _ => None,
+            };
+            let wide = if volume.is_some() { 260. } else { 600. };
+            let toggle = Action::ToggleOption(option);
+            b.push(button(212., y, wide, format!("[{mark}] {name}"), toggle));
+            if let Some(volume) = volume {
+                volumes.push(button(482., y, 80., "Quieter".into(), volume(-1)));
+                volumes.push(button(568., y, 80., "Louder".into(), volume(1)));
+            }
+        }
+        volumes.push(button(732., TOP, 80., "Test".into(), Action::TestSound));
+        b.extend(volumes);
+        let reports = "City report options…".into();
+        b.push(button(212., PAGES, 294., reports, Action::CityReports));
+        b
+    }
+
+    pub(super) fn option_draws(&self, draws: &mut Vec<Draw>) {
+        for (row, volume) in [self.options.volume, self.options.music_volume]
+            .into_iter()
+            .enumerate()
+        {
+            let y = TOP + row as f64 * ROW + 6.;
+            let words = format!("{} of 10", volume.min(10));
+            draws.push(text(658., y, &words, style::TYPE_SMALL, style::TEXT));
+        }
+        let buttons = self.buttons();
+        let framed = buttons.get(self.focus_button).map(|b| &b.action);
+        let told = ROWS.iter().find_map(|&(option, _, _, told)| {
+            let this = matches!(framed, Some(Action::ToggleOption(o)) if *o == option);
+            this.then_some(told)
+        });
+        let told = told.unwrap_or("Saved beside your saves for both clients.");
+        draws.push(text(212., TOLD, told, style::TYPE_SMALL, style::TEXT_DIM));
+    }
+
+    pub(super) fn toggle_option(&mut self, option: GameOption) {
+        match option {
+            GameOption::Sound => return self.switch_sound(),
+            GameOption::Music => return self.switch_music(),
+            _ => {}
+        }
+        let flag = self.options.flag(option);
+        *flag = !*flag;
+        let state = if *flag { "on" } else { "off" };
+        let names = self.option_names().into_iter();
+        let name = names.filter(|n| n.0 == option).map(|n| n.1).next();
+        let name = name.unwrap_or_default();
+        self.status = match self.options.save(&self.saves) {
+            Ok(()) => format!("{name}: {state}."),
+            Err(why) => format!("{name}: {state} for this session (not saved: {why})."),
+        };
+    }
+
+    /// Without "Always wait at end of turn" the turn ends by itself, as the original's loop over the person's units does
+    /// (`0x4738bf..0x4738e6`): when one of them has had an order in this turn and none waits for one any more.
+    pub(super) fn end_the_turn_by_itself(&mut self) {
+        let Some(turn) = self.ordered_on.filter(|_| !self.options.wait_at_end) else {
+            return;
+        };
+        let busy = self.modal.is_some() || self.city_open || self.menu.is_some() || self.moving;
+        let picking = self.goto_pick.is_some() || self.paradrop_pick.is_some();
+        if busy || picking || self.watching() || self.long_move().is_some() {
+            return;
+        }
+        let Some(v) = self.whole_view() else { return };
+        let waits = v.phase != Phase::Human || v.decision.is_some() || self.can_still_move(&v);
+        if waits || v.observation.turn != turn {
+            return;
+        }
+        self.ordered_on = None;
+        if let Err(why) = self.order(Command::EndTurn) {
+            self.status = why;
+        }
+    }
+}

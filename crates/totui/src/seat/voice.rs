@@ -634,7 +634,20 @@ impl Ear<'_> {
             } => (
                 "emissary",
                 yes_no("accept", "refuse"),
-                json!({"default": 0, "section": key, "civ": civ, "gold": gold, "about": format!("{about:?}")}),
+                match *key {
+                    // A no is a war here: it takes one who says so.
+                    "VIOLATOR" | "VIOLATORS" => {
+                        let troops = self.s.troops_in_question(*civ);
+                        let troops: Vec<Value> = (troops.into_iter())
+                            .map(|t| json!({"unit": self.unit_name(t.kind), "at": [t.at.0, t.at.1], "goes_to": t.home}))
+                            .collect();
+                        let city = about.city.and_then(|c| self.s.city_named(c.into()));
+                        json!({"default": 1, "section": key, "civ": civ, "gold": gold, "about": format!("{about:?}"), "city": city, "troops": troops})
+                    }
+                    _ => {
+                        json!({"default": 0, "section": key, "civ": civ, "gold": gold, "about": format!("{about:?}")})
+                    }
+                },
             ),
             // An emissary that the person has sent.
             Decision::Audience {

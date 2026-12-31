@@ -1,0 +1,142 @@
+[
+ [
+  "allies are counted",
+  "        if self.towards(civ, person) & ALLIANCE != 0 {\n            return near;\n        }\n",
+  ""
+ ],
+ [
+  "all squares are looked at",
+  "                break;\n",
+  ""
+ ],
+ [
+  "another order of the squares",
+  "    (1, -1),\n    (2, 0),\n    (1, 1),",
+  "    (2, 0),\n    (1, -1),\n    (1, 1),"
+ ],
+ [
+  "envoys count",
+  "                    if role.unwrap_or(0) >= 5 || flags & COUNTED != 0 {",
+  "                    if role.unwrap_or(0) >= 7 || flags & COUNTED != 0 {"
+ ],
+ [
+  "who is counted counts again",
+  "role.unwrap_or(0) >= 5 || flags & COUNTED != 0 {",
+  "role.unwrap_or(0) >= 5 {"
+ ],
+ [
+  "a road weighs nothing",
+  "const WORKS: u8 = 0x04 | 0x08 | 0x10 | 0x20;",
+  "const WORKS: u8 = 0x04 | 0x08 | 0x20;"
+ ],
+ [
+  "a fort weighs one",
+  "if ground & FORTRESS != 0 { 2 } else { 0 };",
+  "if ground & FORTRESS != 0 { 1 } else { 0 };"
+ ],
+ [
+  "three make a crowd",
+  "            near.marked += i32::from(here > 3);",
+  "            near.marked += i32::from(here > 2);"
+ ],
+ [
+  "nobody is marked",
+  "flags | MARKED | COUNTED;",
+  "flags | COUNTED;"
+ ],
+ [
+  "it speaks in a war",
+  "word & (WAR | ALLIANCE) == 0)",
+  "word & ALLIANCE == 0)"
+ ],
+ [
+  "no reminder of the terms",
+  "            self.say(\"TERMS\");\n",
+  ""
+ ],
+ [
+  "quiet for one turn",
+  "        if (1..3).contains(&since) {",
+  "        if (1..2).contains(&since) {"
+ ],
+ [
+  "the city stays unknown",
+  "        self.w.show_city(city, person);\n        let more",
+  "        let more"
+ ],
+ [
+  "a warning sours more",
+  "            return Ok(near.weight - 1);",
+  "            return Ok(near.weight);"
+ ],
+ [
+  "the demand comes at once",
+  "        if near.marked == 0 {",
+  "        if near.marked == 9 {"
+ ],
+ [
+  "units of others go too",
+  "            if u.owner != self.person {\n                continue;\n            }\n",
+  ""
+ ],
+ [
+  "nobody minds the empty hands",
+  "        } else {\n            self.like_less(25);\n        }\n",
+  "        }\n"
+ ],
+ [
+  "the orders stay",
+  "            self.w.units[unit].orders = 0xff;\n",
+  ""
+ ],
+ [
+  "a Republic always falls",
+  "self.rand() & 1 != 0 && government == REPUBLIC;",
+  "{ self.rand(); true } && government == REPUBLIC;"
+ ],
+ [
+  "no Senate falls all the same",
+  "        if scandal && !self.w.no_senate_here() {",
+  "        if scandal {"
+ ],
+ [
+  "a refusal costs less",
+  "        self.like_less(50);\n",
+  "        self.like_less(25);\n"
+ ],
+ [
+  "no war",
+  "            .treaty_break_with_cascade(self.rules, person, civ, -1);",
+  "            .treaty_break(self.rules, civ, civ, -1);"
+ ],
+ [
+  "wrongs raise no doubt",
+  " + i32::from(self.word() & WRONGED != 0);",
+  ";"
+ ],
+ [
+  "it never doubts",
+  "        if doubts > 2 && self.rand() % doubts > 1 {",
+  "        if doubts > 99 && self.rand() % doubts > 1 {"
+ ],
+ [
+  "it speaks each turn",
+  "        if (self.turn() + i32::from(self.civ)) & 3 == 0 && self.received()? {",
+  "        if self.received()? {"
+ ],
+ [
+  "troops without a treaty weigh nothing",
+  "        self.w.forget_the_count();\n        Ok(near.weight)\n",
+  "        self.w.forget_the_count();\n        Ok(0)\n"
+ ],
+ [
+  "it asks its friends, too",
+  "self.word() & (PEACE | ALLIANCE) != 0 {",
+  "self.word() & ALLIANCE != 0 {"
+ ],
+ [
+  "one city or more by their count",
+  "            let key = if city > 1 {",
+  "            let key = if near.cities > 1 {"
+ ]
+]

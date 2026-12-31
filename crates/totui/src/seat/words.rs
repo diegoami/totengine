@@ -99,6 +99,9 @@ fn plain(c: &Command, next: Option<&Command>) -> Option<Value> {
         Command::OccupySure { unit, city } => {
             json!({"action": "occupy", "unit": unit.slot, "city": city.slot, "sure": true})
         }
+        Command::Expel { unit, to } => {
+            json!({"action": "expel", "unit": unit.slot, "to": [to.0, to.1]})
+        }
         Command::Landfall { unit, to } => {
             json!({"action": "landfall", "unit": unit.slot, "to": [to.0, to.1]})
         }
@@ -332,6 +335,7 @@ mod tests {
             Command::LaunchShip,
             Command::Unload { unit },
             Command::Landfall { unit, to },
+            Command::Expel { unit, to },
             Command::HelpWonder { unit, city },
             Command::EstablishRoute { unit, city },
             Command::InciteRevolt {

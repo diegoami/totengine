@@ -10,11 +10,11 @@
     "crates/engine/src/effects.rs": "7528e835b22f0263cc624ecec3d634385964790486bc12ed7302984257230891",
     "crates/engine/src/turn.rs": "eb721c4862ff07dc60c5e9c17fa6e4a42a03ec0f66d7420f534ac9a3058c7db6",
     "crates/engine/src/player.rs": "ecbd463b538d47fb8d02f3d248758b162394c2fed49414545d5691b8ab84f50d",
-    "crates/engine/src/human.rs": "ed0ec08327c007cc73346d80ea2ef7860e2f1ef67386f93b0c5ed3e0a7104c65",
+    "crates/engine/src/human.rs": "b0e6d9d254790d762bfab8850a93a2d7e6718094ce1768f00532704ccfd09d6e",
     "crates/engine/src/human/checkpoint.rs": "6f20ee995827e325bd184cda7c4d00faea9d4112febac7781d6fc50e68653575",
-    "crates/engine/src/lib.rs": "4a1ca4cf9b0d00bda54ac078994ad21e9796da998fc4dd6544349cc46e20db44",
+    "crates/engine/src/lib.rs": "07d0237b3908f53670ce26451642ef60ebbb691ff1cb2608d62d1361156aba0c",
     "crates/tot-kit/src/rules.rs": "0442c8a63237dc07b115bb0a4847b5a40df16cfdbe281da12d540240eac733da",
-    "crates/totui/src/client/mod.rs": "bb83b0969ce016ec0b9614c9b585e5f76b0ba5f9e1d4bf040083fe8ee89689fb",
+    "crates/totui/src/client/mod.rs": "6896a0997b91fbe6fbf5cebee1ddc7c560b90a3ca6ed4ac6db46e46bb6d5153e",
     "crates/totui/src/resources.rs": "354523eeb7d889f0529770ec14cdd3f67d38fd3f481378c3f94fda16cfe755be",
     "crates/lua-host/src/lib.rs": "3d9a956b9ae7e33f39dc05a859250bf1163481915503e7eb0f15ec942da2dd5a",
     "crates/engine/src/human/initializer.rs": "07a5545f5a0e1dd24fed4649cf7defcbcf9820d1c82859d738e24340f9038856",
@@ -793,6 +793,15 @@
         "crates/totui/src/client/play.js"
       ],
       "finding": "The world has a field for notes of the rounds of a battle, empty unless a client asks and outside checksum and checkpoint; the session hands out those that the person fought or sees. The frame carries the pictures and both adapters play them by themselves. No draw of lots, trigger or action coverage, event path, order, rule, checksum, checkpoint field or scenario admission changed."
+    },
+    {
+      "change": "The odds before an attack, and no confirmation of our own before one",
+      "files": [
+        "crates/engine/src/human.rs",
+        "crates/engine/src/lib.rs",
+        "crates/totui/src/client/mod.rs"
+      ],
+      "finding": "A read-only question of the session, computed from the battle's own strengths and rounds; the client opens its box before an attack only where the original asks, and has two more options. No draw of lots, trigger or action coverage, event path, order, rule, checksum, checkpoint field or scenario admission changed."
     }
   ]
 }

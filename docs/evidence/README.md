@@ -11635,6 +11635,7 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 
 [`map-building.json`](map-building.json) and [`map-building-vectors.txt`](map-building-vectors.txt) (`tools/map_building_check.py`): building transporters between maps, 1,500 contexts; replayed by `native_map_building_vectors`. [`client-atlas-v10.json`](client-atlas-v10.json) takes the place of v9: the same sprites and the three pictures of a transporter. [`client-atlas-v11.json`](client-atlas-v11.json) takes the place of v10: the same sprites, two resources for each ground, the shield, the village and the palisade ([map pictures](../map-pictures.md)).
 
+[`join-city.json`](join-city.json) and [`join-city-vectors.txt`](join-city-vectors.txt) (`tools/join_city_check.py`): a person's Settlers join the city they stand in (`0x547631`), 1,500 contexts; replayed by `native_join_city_vectors`.
 [`city-transporter.json`](city-transporter.json) and [`city-transporter-vectors.txt`](city-transporter-vectors.txt) (`tools/city_transporter_check.py`): out of a city by its Transporter, 800 contexts; replayed by `native_city_transporter_vectors`.
 
 [`barbarian-way.json`](barbarian-way.json) and [`barbarian-way-vectors.txt`](barbarian-way-vectors.txt) (`tools/barbarian_way_check.py`): barbarians who go to another map, 1,000 contexts; replayed by `native_ai_map_way_vectors`.

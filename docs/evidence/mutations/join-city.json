@@ -1,0 +1,13 @@
+[
+ ["any role may join", "!= Some(ROLE_SETTLE)", "== None"],
+ ["one row further", "const AQUEDUCT_SIZE: usize = 9;", "const AQUEDUCT_SIZE: usize = 10;"],
+ ["the last size is let in", ".size >= Self::join_limit", ".size > Self::join_limit"],
+ ["one's own cities only", "let city = self.city_at(u.x, u.y).ok_or(\"no city here\")?;", "let city = self.city_at(u.x, u.y).filter(|&c| (self.cities[c].owner & 15) as u8 == civ).ok_or(\"no city here\")?;"],
+ ["at sea too", "== Some(crate::movement::OCEAN_TERRAIN) {", "== Some(99) {"],
+ ["a tired unit too", "if u.moves_left == 0 {", "if u.moves_left == 99 {"],
+ ["two citizens", "self.cities[city].size += 1;", "self.cities[city].size += 2;"],
+ ["the unit stays", "        self.remove_land_unit(unit);\n", ""],
+ ["the citizen has no tile", "            self.refresh_city_totals(rules, city, false);\n", ""],
+ ["the size as it was", "Ok((city, self.cities[city].size))", "Ok((city, self.cities[city].size - 1))"],
+ ["anybody's unit", ".filter(|u| u.id != 0 && u.owner == civ)", ".filter(|u| u.id != 0)"]
+]

@@ -25,6 +25,7 @@ mod great;
 mod ground;
 pub mod hand;
 mod isotrident;
+mod join;
 mod leader;
 mod ledger;
 mod levels;
@@ -58,6 +59,7 @@ mod tips;
 mod tutorial;
 mod units;
 mod valor;
+mod warnings;
 mod watch;
 mod words;
 use crate::resources::Resources;
@@ -941,7 +943,11 @@ enum Action {
     /// Retire (`Ctrl+R`): asks first.
     Retire,
     Science,
-    Pedia,
+    /// The Civilopedia at one of its seven parts.
+    Pedia(usize),
+    /// The page of a thing, by its category and its number in the Rules.
+    PediaLink(usize, usize),
+    PediaOrder,
     PediaSection(usize),
     PediaFor,
     Report(ReportFamily),
@@ -1198,6 +1204,8 @@ pub struct Client {
     news: Vec<String>,
     /// The installation's `Pedia.txt`, read when the Civilopedia opens.
     pedia_words: facts::Words,
+    /// Its lists in the order of the Rules, not of the alphabet.
+    pedia_by_rules: bool,
     recruits: valor::Recruits,
     /// The turn in which a unit of the person's has had an order last ([`options`]).
     ordered_on: Option<i16>,
@@ -1208,6 +1216,8 @@ pub struct Client {
     /// The other civ's move that is on the screen ([`moves`]).
     shown_move: Option<moves::Shown>,
     battles: battles::Battles,
+    /// The turn of which the warnings are told.
+    warned: Option<i16>,
     /// The original's question before the attack that the box asks about.
     incident_asked: Option<(Command, ending::Question)>,
     /// The civ that hears the person's emissary.
@@ -1379,6 +1389,7 @@ impl Client {
             stage_pixels: 1.,
             news: Vec::new(),
             pedia_words: Default::default(),
+            pedia_by_rules: false,
             recruits: Default::default(),
             ordered_on: None,
             tutor: Default::default(),
@@ -1386,6 +1397,7 @@ impl Client {
             pages_due: Default::default(),
             shown_move: None,
             battles: Default::default(),
+            warned: None,
             incident_asked: None,
             audience_with: None,
             saved_turn: None,
@@ -1746,7 +1758,7 @@ impl Client {
         (lines, (24., 112., 400., h))
     }
     fn reset_notices(&mut self) {
-        (self.ordered_on, self.shown_move) = (None, None);
+        (self.ordered_on, self.shown_move, self.warned) = (None, None, None);
         self.end_the_play();
         self.tutor = Default::default();
         self.known_before = None;
@@ -2465,6 +2477,7 @@ impl Client {
             | Command::Fortify { unit }
             | Command::Sentry { unit }
             | Command::Disband { unit }
+            | Command::JoinCity { unit }
             | Command::SetHomeCity { unit }
             | Command::TerrainJob { unit, .. }
             | Command::Automate { unit }
@@ -2642,6 +2655,7 @@ impl Client {
             self.status = error.clone();
         }
         self.sync_notices();
+        self.warn_in_time();
         self.show_new_advances();
         self.teach();
         self.end_the_turn_by_itself();
@@ -2978,6 +2992,8 @@ impl Client {
                             | Action::ClearGoal
                             | Action::Page(1)
                             | Action::PediaSection(_)
+                            | Action::PediaLink(..)
+                            | Action::PediaOrder
                             | Action::BeginTalks(_)
                             | Action::ReplyToTalks(..)
                             | Action::Say(_)
@@ -3425,7 +3441,10 @@ impl Client {
             Action::Watch(key) => self.watch_action(key)?,
             Action::Found => {
                 let unit = self.active.ok_or("Select an own settler first")?;
-                self.order(Command::BeginFound { unit })?;
+                match self.city_of_active() {
+                    Some(city) => self.join(unit, &city)?,
+                    None => self.order(Command::BeginFound { unit })?,
+                }
             }
             // A pending required choice reopens; with none, the toolbar
             // button shows the Science advisor (current topic and goal)
@@ -3442,8 +3461,10 @@ impl Client {
             }
             Action::DismissNotices => self.notice_unread = false,
             Action::Report(family) => self.open_report(family)?,
-            Action::Pedia => self.open_pedia()?,
+            Action::Pedia(section) => self.open_pedia(section)?,
             Action::PediaSection(i) => self.pedia_section(i),
+            Action::PediaLink(section, id) => self.pedia_link(section, id)?,
+            Action::PediaOrder => self.pedia_order(),
             Action::PediaFor if matches!(self.modal, Some(Modal::Production { .. })) => {
                 self.pedia_for_item()?;
             }
@@ -5530,7 +5551,7 @@ impl Client {
     }
     /// A window of a list or a form, before a wide stage's centring.
     fn window_of(&self, modal: &Modal) -> (f64, f64, f64, f64) {
-        if ledger::Page::of(modal).is_some() {
+        if ledger::Page::of(modal).is_some() || matches!(modal, Modal::Pedia { .. }) {
             return ledger::WINDOW;
         }
         let (x, w) = match modal {
@@ -5792,6 +5813,11 @@ impl Client {
                         } if back.modal.is_none() => "Close [Enter]",
                         Modal::Pedia {
                             back: Some(back), ..
+                        } if matches!(back.modal, Some(Modal::Pedia { .. })) => {
+                            "To the page before [Enter]"
+                        }
+                        Modal::Pedia {
+                            back: Some(back), ..
                         } if matches!(back.modal, Some(Modal::Production { .. })) => {
                             "Back to the list [Enter]"
                         }
@@ -5889,12 +5915,26 @@ impl Client {
                         | Modal::CityReports
                         | Modal::Options
                         | Modal::Report { .. }
-                        | Modal::Pedia { .. } => "Close [Esc]",
+                        | Modal::Pedia { reading: false, .. } => "Close [Esc]",
+                        Modal::Pedia { .. } => "Back [Esc]",
                         _ => "Cancel [Esc]",
                     }
                     .into(),
                     Action::Cancel,
                 );
+            }
+            // The Civilopedia has the window of the reports.
+            if matches!(modal, Modal::Pedia { .. }) {
+                for b in &mut b {
+                    match b.action {
+                        Action::Accept => (b.x, b.y, b.h) = (ledger::LEFT, ledger::KEYS_Y, 36.),
+                        Action::Cancel => {
+                            let x = ledger::LEFT + ledger::WIDE - 240.;
+                            (b.x, b.y, b.h) = (x, ledger::KEYS_Y, 36.);
+                        }
+                        _ => (),
+                    }
+                }
             }
             return self.asking_buttons(b);
         }
@@ -6223,6 +6263,7 @@ impl Client {
                     212.,
                     self.wizard.as_ref().map_or(125., |w| w.places().title),
                 ),
+                Modal::Pedia { .. } => (ledger::LEFT, ledger::TITLE_Y),
                 _ => (212., 125.),
             };
             match page {
@@ -6389,6 +6430,13 @@ impl Client {
                 }
                 continue;
             }
+            // The page has drawn its links itself.
+            if matches!(b.action, Action::PediaLink(..)) {
+                if i == self.focus_button {
+                    ledger::outline(&mut draws, (b.x, b.y, b.w, b.h), style::GOLD);
+                }
+                continue;
+            }
             // A specialist's face stands in the strip already ([`city`]).
             if matches!(b.action, Action::Specialist(..)) {
                 if i == self.focus_button {
@@ -6433,6 +6481,7 @@ impl Client {
                 (Some(Modal::Production { .. }), Action::Choose(_)) => (production::NAME, 7.),
                 (Some(Modal::Units { .. }), Action::Choose(_)) => (units::NAME, 2.),
                 (None, Action::InspectSale(..)) if b.h < 24. => (7., 2.),
+                (Some(Modal::Options), _) if b.h < 24. => (7., 2.),
                 _ => (7., 7.),
             };
             draws.push(text(
@@ -6842,6 +6891,17 @@ impl Client {
             "revolution-started" => "The old government has fallen. Anarchy has begun.".into(),
             "ended" => "Your turn has ended; the others move.".into(),
             "skipped" => "The unit stays where it is this turn.".into(),
+            s if s.starts_with("joined-city ") => {
+                let mut f = s
+                    .split_whitespace()
+                    .skip(1)
+                    .filter_map(|n| n.parse::<usize>().ok());
+                let (city, size) = (f.next().unwrap_or(0), f.next().unwrap_or(0));
+                let cities = self.whole_view().map(|v| v.observation.cities);
+                let city = cities.into_iter().flatten().find(|c| c.index == city);
+                let name = city.map_or_else(|| "the city".into(), |c| c.name);
+                format!("Our settlers join {name}, which has size {size} now.")
+            }
             "crossed" => format!("The unit is in the {} now.", self.map_name(self.map_shown)),
             s if s.starts_with("founded ") => "City founded".into(),
             s if s.starts_with("attack won") => "You won the battle".into(),

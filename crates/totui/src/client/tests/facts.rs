@@ -158,7 +158,7 @@ fn the_pages_have_the_figures_of_the_rules() {
     fs::write(f.rules_root().join("Original/PEDIA.TXT"), WORDS).unwrap();
     let mut c = f.client();
     start(&mut c);
-    c.action(Action::Pedia).unwrap();
+    c.action(Action::Pedia(0)).unwrap();
     let l = c.loaded.as_mut().unwrap();
     l.session.edit_rules_for_tests(|r| {
         r.sections.get_mut("UNITS").unwrap().rows[1][12] = "T07".into();

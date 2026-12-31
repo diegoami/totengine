@@ -802,6 +802,55 @@
         "crates/totui/src/client/mod.rs"
       ],
       "finding": "A read-only question of the session, computed from the battle's own strengths and rounds; the client opens its box before an attack only where the original asks, and has two more options. No draw of lots, trigger or action coverage, event path, order, rule, checksum, checkpoint field or scenario admission changed."
+    },
+    {
+      "change": "Settlers join a city: Order::JoinCity, Command::JoinCity, OrderResult::JoinedCity",
+      "files": [
+        "crates/engine/src/player.rs",
+        "crates/engine/src/human.rs",
+        "crates/engine/src/human/checkpoint.rs",
+        "crates/engine/src/lib.rs",
+        "crates/totui/src/client/mod.rs",
+        "crates/totui/src/client/chrome.rs"
+      ],
+      "finding": "A new order and command, last in the text of orders and checkpoints: no older game has them and all read as before. The computers never give it. No trigger or action coverage, event path, existing rule, checksum, checkpoint field or scenario admission changed."
+    },
+    {
+      "change": "The Civilopedia with pictures and links",
+      "files": [
+        "crates/totui/src/client/mod.rs",
+        "crates/totui/src/client/pedia.rs"
+      ],
+      "finding": "Client only: the pages name things as links, the window is that of the reports, and one more picture of Tiles.dll is read outside the resource identity. No engine code, order, rule, checksum, checkpoint field or scenario admission changed."
+    },
+    {
+      "change": "Warnings in time of what the next turn brings the person's cities",
+      "files": [
+        "crates/engine/src/human.rs",
+        "crates/engine/src/lib.rs",
+        "crates/totui/src/client/mod.rs"
+      ],
+      "finding": "A read-only question of the session, answered on a copy of the world; the client lists it at the beginning of a turn and has one more option. No draw of lots, trigger or action coverage, event path, order, rule, checksum, checkpoint field or scenario admission changed."
+    },
+    {
+      "change": "Join a city, Civilopedia and warnings joined with the map moved by the mouse",
+      "files": [
+        "crates/totui/src/client/mod.rs",
+        "crates/totui/src/client/routes.rs",
+        "crates/totui/src/client/chrome.rs",
+        "crates/totui/src/client/desktop.rs",
+        "crates/totui/src/client/play.js"
+      ],
+      "finding": "A merge: the Civilopedia's window is one of the windows of lists that the mouse and the map ask for. No engine code beyond both sides, no order, rule, checksum, checkpoint field or scenario admission changed by the merge."
+    },
+    {
+      "change": "The Civilopedia's menu has its seven parts",
+      "files": [
+        "crates/totui/src/client/mod.rs",
+        "crates/totui/src/client/chrome.rs",
+        "crates/totui/src/client/pedia.rs"
+      ],
+      "finding": "Client only: seven entries in the menu, each opening its part, and larger pictures of units in the list. No engine code, order, rule, checksum, checkpoint field or scenario admission changed."
     }
   ]
 }

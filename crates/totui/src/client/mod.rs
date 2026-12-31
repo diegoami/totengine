@@ -5256,12 +5256,12 @@ impl Client {
                 value: self.entry.clone(),
                 x: 212. + self.dx(),
                 y: match self.modal {
-                    Some(Modal::Load) => 146.,
+                    Some(Modal::Load) => 152.,
                     _ => 230.,
                 },
                 w: 600.,
                 h: match self.modal {
-                    Some(Modal::Load) => 36.,
+                    Some(Modal::Load) => 34.,
                     _ => 42.,
                 },
             }),
@@ -5553,6 +5553,8 @@ impl Client {
                                 | Command::Pillage { .. },
                             ..
                         } => "Proceed [Enter]",
+                        Modal::Save => "Save [Enter]",
+                        Modal::Load => "Load [Enter]",
                         _ => "Accept [Enter]",
                     }
                     .into(),
@@ -5631,6 +5633,7 @@ impl Client {
                         | Modal::Options
                         | Modal::Report { .. }
                         | Modal::Pedia { .. } => "Close [Esc]",
+                        Modal::Save | Modal::Load => "Cancel [Esc]",
                         _ => "Cancel / inspect [Esc]",
                     }
                     .into(),
@@ -6245,7 +6248,9 @@ impl Client {
         }
         // Decision 0009: the original has no bottom status bar. The client's
         // one-line feedback stays, as map text over the stone surround.
-        if !self.filming() {
+        // What helps on the start screen helps in none of its boxes.
+        let hint = self.status == gallery::HINT && self.modal.is_some();
+        if !self.filming() && !hint {
             draws.push(text(
                 30.,
                 744.,

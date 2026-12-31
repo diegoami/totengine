@@ -1,0 +1,609 @@
+//! The start screen, saving and loading: every state of them in its room, and what they do.
+use super::*;
+use crate::client::gallery::{Go, Stage};
+
+const ROME: &str = "FallRome/ROMFALL.scn";
+const WIDTHS: [u32; 3] = [1024, 1365, 1792];
+
+type Place = (f64, f64, f64, f64);
+
+fn home() -> Option<String> {
+    let home = std::env::var("CIVTOT_HOME").ok()?;
+    Path::new(&home).join(ROME).is_file().then_some(home)
+}
+
+fn apart(p: Place, q: Place) -> bool {
+    p.0 + p.2 <= q.0 || q.0 + q.2 <= p.0 || p.1 + p.3 <= q.1 || q.1 + q.3 <= p.1
+}
+
+fn within(p: Place, q: Place) -> bool {
+    p.0 >= q.0 && p.1 >= q.1 && p.0 + p.2 <= q.0 + q.2 && p.1 + p.3 <= q.1 + q.3
+}
+
+/// Everything of the screen has its own place on every stage, with letters as wide as those of DejaVu Serif come out.
+fn laid_out(c: &mut Client, what: &str) {
+    for width in WIDTHS {
+        let id = c.receipts.len() as u64 + 1;
+        let fullscreen = false;
+        c.input(c.revision, id, Input::Display { width, fullscreen })
+            .unwrap();
+        let what = format!("{what}, {width} wide");
+        assert_no_overlaps(c, &what);
+        let frame = c.frame();
+        let stage = (0., 0., f64::from(width), 768.);
+        let mut places: Vec<(Place, String)> = Vec::new();
+        // A box over a game has the map behind it: it begins with its title.
+        let title = |d: &Draw| matches!(d, Draw::Text { text, .. } if text.ends_with(" game"));
+        let begins = match c.loaded {
+            Some(_) => frame.draws.iter().position(title).unwrap(),
+            None => 0,
+        };
+        for d in &frame.draws[begins..] {
+            if let Draw::Text {
+                x, y, text, size, ..
+            } = d
+            {
+                if text.is_empty() {
+                    continue;
+                }
+                let wide = style::letters_width(text, *size) * 1.06;
+                places.push(((*x, *y, wide, f64::from(*size)), text.clone()));
+            }
+        }
+        let mut boxes: Vec<(Place, String)> = c
+            .buttons()
+            .into_iter()
+            .map(|b| ((b.x, b.y, b.w, b.h), b.label))
+            .collect();
+        if let Some(e) = &frame.entry {
+            let place = (e.x, e.y, e.w, e.h);
+            for (b, label) in &boxes {
+                assert!(apart(*b, place), "{what}: {label} on the field");
+            }
+            boxes.push((place, "the field".into()));
+        }
+        for (b, label) in &boxes {
+            assert!(within(*b, stage), "{what}: {label} leaves the stage");
+        }
+        for (i, (p, text)) in places.iter().enumerate() {
+            assert!(within(*p, stage), "{what}: {text} leaves the stage");
+            for (q, other) in &places[i + 1..] {
+                assert!(apart(*p, *q), "{what}: {text} on {other}");
+            }
+            for (b, label) in &boxes {
+                let fits = apart(*p, *b) || within(*p, *b);
+                assert!(fits, "{what}: {text} over the edge of {label}");
+            }
+        }
+        // No button's words are missing, and each picture is there when it is asked for.
+        for d in &frame.draws {
+            if let Draw::Sprite { sprite, w, h, .. } = d {
+                let ours = ["title-card-", "title-hero-", "title-back-"];
+                if width == WIDTHS[0] && ours.iter().any(|o| sprite.starts_with(o)) {
+                    let picture = c.picture(sprite).unwrap_or_else(|| panic!("{sprite}"));
+                    assert!(f64::from(picture.w) <= w * 1.51 && f64::from(picture.h) <= h * 1.51);
+                }
+            }
+        }
+    }
+}
+
+fn labels(c: &Client) -> Vec<String> {
+    c.buttons().into_iter().map(|b| b.label).collect()
+}
+
+fn cards(c: &Client) -> Vec<String> {
+    let all = c.buttons().into_iter();
+    let card = |b: &Button| matches!(b.action, Action::Gallery(Go::Card(_))) && b.y > 380.;
+    all.filter(card).map(|b| b.label).collect()
+}
+
+fn focused(c: &Client) -> String {
+    labels(c).swap_remove(c.focus_button)
+}
+
+fn shows(c: &Client, words: &str) -> bool {
+    let has = |d: &Draw| matches!(d, Draw::Text { text, .. } if text.contains(words));
+    c.frame().draws.iter().any(has)
+}
+
+fn typed(c: &mut Client, words: &str) {
+    for letter in words.chars() {
+        key(c, &letter.to_string());
+    }
+}
+
+fn save_as(c: &mut Client, name: &str) {
+    while matches!(c.modal, Some(Modal::Notice { .. } | Modal::Reading(_))) {
+        key(c, "Enter");
+    }
+    key(c, "Ctrl+s");
+    edit(c, name);
+    key(c, "Enter");
+    assert_eq!(c.status, format!("Game saved: {name}"));
+}
+
+/// An installation of ours with `many` scenarios; every third has a picture, of which one is spoilt.
+fn many(f: &Fixture, many: usize) {
+    let save = engine::tests_support::synthetic_save_bytes();
+    for n in 0..many {
+        let folder = f.rules_root().join(format!("Scenario/S{n:03}"));
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join(format!("Quest{n:03}.scn")), &save).unwrap();
+        // Else they would be copies of one another.
+        fs::write(folder.join("Events.txt"), "@".repeat(n + 1)).unwrap();
+        let picture = folder.join("Title.gif");
+        match n {
+            0 => fs::write(picture, b"GIF89a and no more").unwrap(),
+            n if n % 3 == 0 => {
+                let color = image::Rgba([n as u8, 90, 200, 255]);
+                let whole = image::RgbaImage::from_pixel(300, 200, color);
+                whole.save(picture).unwrap();
+            }
+            _ => {}
+        }
+    }
+    // A saved game is no scenario.
+    fs::write(f.rules_root().join("Scenario/S000/Old.sav"), &save).unwrap();
+}
+
+#[test]
+fn without_an_installation_it_asks_for_the_folder() {
+    let f = Fixture::new();
+    many(&f, 2);
+    let none = f.rules_root().join("empty");
+    fs::create_dir(&none).unwrap();
+    let saves = none.join("saves");
+    let mut c = Client::with_fallback(String::new(), saves.clone(), None);
+    laid_out(&mut c, "no installation");
+    assert_eq!(focused(&c), "Start open demo");
+    assert!(shows(&c, "Type the folder in which it is installed"));
+    let field = c.entry_meta().unwrap();
+    assert_eq!(field.id, "home");
+    // A folder without the game says so and stays to be corrected.
+    edit(&mut c, none.to_str().unwrap());
+    key(&mut c, "Enter");
+    assert!(
+        c.status.starts_with("Test of Time is not in"),
+        "{}",
+        c.status
+    );
+    assert_eq!(c.entry_meta().unwrap().value, none.to_str().unwrap());
+    laid_out(&mut c, "a wrong folder");
+    // The right one, with the quotes that a copied path has.
+    edit(&mut c, &format!(" \"{}\" ", f.rules_root().display()));
+    key(&mut c, "Enter");
+    assert!(c.entry_meta().is_none(), "{}", c.status);
+    assert_eq!(cards(&c), ["Quest000", "Quest001"]);
+    laid_out(&mut c, "the folder is found");
+    // It is remembered.
+    let again = Client::with_fallback(String::new(), saves, None);
+    assert_eq!(cards(&again).len(), 2);
+}
+
+#[test]
+fn an_installation_without_scenarios_offers_a_new_world() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    laid_out(&mut c, "no scenarios");
+    assert_eq!(focused(&c), "Play");
+    assert!(shows(&c, "has no scenarios yet"));
+    key(&mut c, "Enter");
+    assert!(matches!(c.modal, Some(Modal::Wizard)), "{}", c.status);
+    key(&mut c, "Escape");
+    assert!(c.in_gallery());
+}
+
+#[test]
+fn a_long_list_has_pages_and_a_search() {
+    let f = Fixture::new();
+    many(&f, 123);
+    let mut c = f.client();
+    assert_eq!(cards(&c).len(), 10);
+    assert!(shows(&c, "1 to 10 of 123"));
+    laid_out(&mut c, "the first page");
+    // The wheel, the keys and the arrows turn the pages; at the ends they stay.
+    let wheel = |c: &mut Client, delta| {
+        let (x, y) = (300., 500.);
+        input(c, Input::Wheel { x, y, delta });
+    };
+    wheel(&mut c, 1);
+    assert_eq!(cards(&c)[0], "Quest010");
+    key(&mut c, "PageUp");
+    key(&mut c, "PageUp");
+    assert_eq!(cards(&c)[0], "Quest000");
+    for _ in 0..20 {
+        key(&mut c, "PageDown");
+    }
+    assert_eq!(cards(&c), ["Quest120", "Quest121", "Quest122"]);
+    laid_out(&mut c, "the last page");
+    key(&mut c, "Escape");
+    assert_eq!((focused(&c).as_str(), c.card_page), ("Play", 0));
+    // A search by typing, in any case, by digits too; Enter opens what it finds.
+    typed(&mut c, "quest");
+    assert_eq!(cards(&c).len(), 10);
+    for key_name in ["Digit0", "4", "Digit2"] {
+        key(&mut c, key_name);
+    }
+    assert_eq!(cards(&c), ["Quest042"]);
+    assert!(shows(&c, "Search: quest042"));
+    assert_eq!(focused(&c), "Quest042");
+    key(&mut c, "Shift+s");
+    assert!(cards(&c).is_empty() && shows(&c, "No scenario has that"));
+    laid_out(&mut c, "nothing found");
+    key(&mut c, "Backspace");
+    key(&mut c, "Enter");
+    assert!(
+        matches!(&c.modal, Some(Modal::ScenarioStart(s)) if s.title == "Quest042"),
+        "{}",
+        c.status
+    );
+    // Back to the same card, and Esc clears the search.
+    key(&mut c, "Escape");
+    assert_eq!((focused(&c).as_str(), cards(&c).len()), ("Quest042", 1));
+    key(&mut c, "Escape");
+    assert_eq!(cards(&c).len(), 10);
+    // The spoilt picture leaves the card its quiet colours.
+    let spoilt = c.frame().draws.into_iter().find_map(|d| match d {
+        Draw::Sprite { sprite, .. } if sprite.starts_with("title-card-") => Some(sprite),
+        _ => None,
+    });
+    assert_eq!(c.picture(&spoilt.unwrap()).unwrap().rgba, [0; 4]);
+}
+
+#[test]
+fn the_arrows_reach_every_button() {
+    let f = Fixture::new();
+    many(&f, 9);
+    let mut c = f.client();
+    let mut seen = std::collections::BTreeSet::new();
+    let ways = ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"];
+    // From each button that is reached, all four ways.
+    let mut open = vec![c.focus_button];
+    while let Some(at) = open.pop() {
+        if !seen.insert(at) {
+            continue;
+        }
+        for way in ways {
+            c.focus_button = at;
+            key(&mut c, way);
+            open.push(c.focus_button);
+        }
+    }
+    assert_eq!(
+        seen.len(),
+        c.buttons().len(),
+        "{seen:?} of {:?}",
+        labels(&c)
+    );
+    // Along a row it goes card by card.
+    typed(&mut c, "quest");
+    key(&mut c, "ArrowRight");
+    assert_eq!(focused(&c), "Quest001");
+    key(&mut c, "ArrowDown");
+    assert_eq!(focused(&c), "Quest006");
+}
+
+#[test]
+fn the_other_pages_and_boxes_have_room_and_lead_back() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    for (label, stage) in [("Options", Stage::Options), ("Watch", Stage::Watch)] {
+        button(&mut c, label);
+        assert_eq!(c.stage, stage);
+        laid_out(&mut c, label);
+        key(&mut c, "Escape");
+        assert!(c.in_gallery());
+        assert_eq!(focused(&c), "Play");
+    }
+    // A field on the page of options is typed into until Enter.
+    button(&mut c, "Options");
+    button(&mut c, "Generated seed");
+    laid_out(&mut c, "a field is open");
+    edit(&mut c, "12");
+    key(&mut c, "Enter");
+    assert!(c.entry_meta().is_none() && c.seed == "12" && c.loaded.is_none());
+    for label in ["Enhancements…", "Sound and music…"] {
+        button(&mut c, label);
+        assert!(c.modal.is_some(), "{label}: {}", c.status);
+        key(&mut c, "Escape");
+        assert_eq!(c.stage, Stage::Options, "{label} leads back");
+    }
+    key(&mut c, "Escape");
+    // Each box of a new game has a picture behind it.
+    let mut pictures = std::collections::BTreeSet::new();
+    key(&mut c, "Ctrl+n");
+    while c.loaded.is_none() {
+        let back = c.frame().draws.into_iter().find_map(|d| match d {
+            Draw::Sprite { sprite, .. } if sprite.starts_with("title-back-") => Some(sprite),
+            _ => None,
+        });
+        let back = back.expect("a picture behind the box");
+        assert!(c.picture(&back).unwrap().w > 400);
+        pictures.insert(back);
+        key(&mut c, "Enter");
+    }
+    assert!(pictures.len() >= 4, "{pictures:?}");
+}
+
+#[test]
+fn what_the_pointer_is_over_brightens() {
+    let f = Fixture::new();
+    many(&f, 3);
+    let mut c = f.client();
+    let frame = c.frame();
+    assert_eq!(frame.lit.len(), c.buttons().len());
+    for b in c.buttons() {
+        let over = tip_at(&frame.lit, b.x + 5., b.y + 5.).unwrap();
+        assert_eq!((over.x, over.y), (b.x, b.y));
+        assert!(!over.draws.is_empty());
+    }
+    start(&mut c);
+    assert!(c.frame().lit.is_empty());
+    let js = include_str!("../play.js");
+    assert!(js.contains("litUnder()") && js.contains("paintedFrame?.lit"));
+}
+
+#[test]
+fn saving_proposes_a_name_and_loading_shows_the_newest_first() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    key(&mut c, "Ctrl+s");
+    let first = c.entry.clone();
+    assert!(!first.is_empty() && c.entry_meta().unwrap().all);
+    laid_out(&mut c, "the first save");
+    key(&mut c, "Enter");
+    assert_eq!(c.status, format!("Game saved: {first}"));
+    // The name is taken now: another one is proposed, and the first is shown.
+    key(&mut c, "Ctrl+s");
+    assert_eq!(c.entry, format!("{first}-2"));
+    assert!(shows(&c, "Saved already") && shows(&c, "just now"));
+    key(&mut c, "Enter");
+    for n in 0..12 {
+        save_as(
+            &mut c,
+            &format!("one-with-a-rather-long-name-of-its-own-{n:02}"),
+        );
+    }
+    key(&mut c, "Ctrl+s");
+    laid_out(&mut c, "many saved games");
+    key(&mut c, "Escape");
+    let saved = c.checkpoint();
+
+    // One of another version, one that is no saved game, and one of the days before the lists.
+    let folder = f.saves();
+    let text = fs::read_to_string(folder.join(format!("{first}.cth"))).unwrap();
+    let ours = format!("engine {}", env!("CARGO_PKG_VERSION"));
+    let older = text.replace(&ours, "engine 0.7.1");
+    let later = |name: &str, text: &str, seconds: u64| {
+        let path = folder.join(format!("{name}.cth"));
+        fs::write(&path, text).unwrap();
+        let when = std::time::SystemTime::now() + std::time::Duration::from_secs(seconds);
+        let file = fs::File::options().write(true).open(path).unwrap();
+        file.set_modified(when).unwrap();
+    };
+    later("plain", &text, 10);
+    later("old", &older, 20);
+    later("nonsense", "nothing", 30);
+    let mut c = f.client();
+    button(&mut c, "Load");
+    laid_out(&mut c, "the list to load from");
+    let offered = |c: &Client| {
+        let slots = c.buttons().into_iter();
+        let slots = slots.filter(|b| matches!(b.action, Action::Slot(_)));
+        slots.map(|b| b.label).collect::<Vec<_>>()
+    };
+    assert_eq!(offered(&c)[0], "plain", "the newest that can go on");
+    assert_eq!(offered(&c).len(), LOAD_ROWS - 2);
+    assert_eq!(c.entry, "plain");
+    assert!(shows(&c, "of version 0.7.1, cannot go on in this one"));
+    assert!(shows(&c, "not a game of ToTEngine"));
+    assert!(shows(&c, "A world of its own · "));
+    // Its name by hand says the same and opens nothing.
+    edit(&mut c, "old");
+    key(&mut c, "Enter");
+    assert!(c.status.contains("saved by version 0.7.1"), "{}", c.status);
+    assert!(c.loaded.is_none() && matches!(c.modal, Some(Modal::Load)));
+    button(&mut c, "plain");
+    key(&mut c, "Enter");
+    assert_eq!(c.checkpoint(), saved, "{}", c.status);
+}
+
+#[test]
+fn an_ordinary_game_goes_on_and_begins_anew() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    // Not saved yet: it can only be begun anew.
+    let mut d = f.client();
+    assert_eq!(focused(&d), "Begin anew");
+    assert!(shows(&d, "Last game") && shows(&d, "It was not saved"));
+    laid_out(&mut d, "a last game without a save");
+    key(&mut c, "Ctrl+s");
+    key(&mut c, "Enter");
+    let saved = c.checkpoint();
+    let mut d = f.client();
+    assert_eq!(labels(&d)[..2], ["Continue", "Begin anew"]);
+    assert!(shows(&d, "Saved just now"));
+    laid_out(&mut d, "a last game");
+    key(&mut d, "Enter");
+    assert_eq!(d.checkpoint(), saved, "{}", d.status);
+    let mut d = f.client();
+    button(&mut d, "Begin anew");
+    assert!(matches!(d.modal, Some(Modal::Wizard)));
+    // Its save has gone, or is of another version.
+    let name = storage::last_game(&f.saves()).unwrap().save.unwrap();
+    let path = f.saves().join(format!("{name}.cth"));
+    let text = fs::read_to_string(&path).unwrap();
+    let ours = format!("engine {}", env!("CARGO_PKG_VERSION"));
+    fs::write(&path, text.replace(&ours, "engine 0.7.1")).unwrap();
+    let mut d = f.client();
+    assert_eq!(focused(&d), "Begin anew");
+    assert!(shows(&d, "It was saved by version 0.7.1"));
+    laid_out(&mut d, "a last game of another version");
+    fs::remove_file(path).unwrap();
+    assert_eq!(focused(&f.client()), "Begin anew");
+    // What is written there by somebody else is nobody's last game.
+    let file = f.rules_root().join("last-game.json");
+    assert!(file.is_file());
+    fs::write(file, "{").unwrap();
+    assert_eq!(focused(&f.client()), "Play");
+}
+
+/// The game over leads back by one key, from its last screen and from the map behind it.
+#[test]
+fn after_the_end_one_key_leads_back() {
+    let f = Fixture::new();
+    let end = || {
+        let mut c = f.client();
+        start(&mut c);
+        key(&mut c, "Ctrl+r");
+        button(&mut c, "Yes");
+        assert!(matches!(c.modal, Some(Modal::Ending(_))), "{}", c.status);
+        c
+    };
+    let mut c = end();
+    if let Some(Modal::Ending(screen)) = &mut c.modal {
+        screen.keep = None;
+    }
+    key(&mut c, "Escape");
+    assert!(c.in_gallery() && c.loaded.is_none(), "{}", c.status);
+    let mut c = end();
+    if let Some(Modal::Ending(screen)) = &mut c.modal {
+        screen.keep = None;
+    }
+    key(&mut c, "Enter");
+    assert!(c.loaded.is_some() && c.modal.is_none(), "{}", c.status);
+    key(&mut c, "Escape");
+    assert!(c.in_gallery() && c.loaded.is_none(), "{}", c.status);
+}
+
+#[test]
+fn every_installed_scenario_has_a_card_a_page_and_a_place_as_the_last_game() {
+    let Some(home) = home() else { return };
+    let scratch = tempfile::tempdir().unwrap();
+    let saves = scratch.path().join("saves");
+    let mut c = seeded_client(home.clone(), saves.clone());
+    laid_out(&mut c, "the installation");
+    let all = c.catalogue();
+    assert_eq!(cards(&c).len(), all.scenarios.len().min(10));
+    for (n, s) in all.scenarios.iter().enumerate() {
+        c.go(Go::Card(n)).unwrap();
+        let Some(Modal::ScenarioStart(choice)) = &c.modal else {
+            panic!("{}: {}", s.title, c.status);
+        };
+        assert_eq!(choice.files.len() > 1, s.starts.len() > 1);
+        assert!(shows(&c, &s.title) || s.title.len() > 40, "{}", s.title);
+        assert_eq!(focused(&c), "Begin [Enter]");
+        key(&mut c, "Escape");
+        // As the last game, without a save, with one, and with objectives held.
+        let about = storage::About {
+            scenario: Some(s.path().into()),
+            title: s.title.clone(),
+            side: "The Most Serene Republic of Venice".into(),
+            date: "September 1204 A.D.".into(),
+            held: Some((12, 30)),
+            bytes: 0,
+        };
+        c.last = Some(storage::remember_game(&saves, about, None).unwrap());
+        laid_out(&mut c, &format!("{} as the last game", s.title));
+        assert!(shows(&c, "12 of 30 objectives held"));
+        // Played last, its card comes first.
+        assert_eq!(cards(&c)[0], s.title);
+    }
+}
+
+#[test]
+fn a_scenario_begins_from_one_of_its_files_and_goes_on() {
+    let Some(home) = home() else { return };
+    let scratch = tempfile::tempdir().unwrap();
+    let saves = scratch.path().join("saves");
+    let mut c = seeded_client(home.clone(), saves.clone());
+    typed(&mut c, "huns");
+    typed(&mut c, " fall");
+    assert_eq!(cards(&c), ["Fall of the Roman Empire"]);
+    key(&mut c, "Enter");
+    button(&mut c, "Start 1 of 8");
+    laid_out(&mut c, "the starts of a scenario");
+    button(&mut c, "Huns (SCN/ROMFALL_HUN)");
+    let Some(Modal::ScenarioStart(choice)) = &c.modal else {
+        panic!("{}", c.status);
+    };
+    assert_eq!(choice.path, "FallRome/SCN/ROMFALL_HUN.scn");
+    assert!(
+        choice.picture.is_some(),
+        "the picture lies in the folder above"
+    );
+    assert!(shows(&c, "Fall of the Roman Empire"));
+    key(&mut c, "Enter");
+    assert!(c.loaded.is_some(), "{}", c.status);
+    while matches!(c.modal, Some(Modal::Notice { .. } | Modal::Reading(_))) {
+        key(&mut c, "Enter");
+    }
+    key(&mut c, "Ctrl+s");
+    let name = c.entry.clone();
+    assert!(name.contains("429"), "side and date: {name}");
+    key(&mut c, "Enter");
+    let saved = c.checkpoint();
+    let mut d = seeded_client(home, saves);
+    laid_out(&mut d, "Rome goes on");
+    assert_eq!(focused(&d), "Continue");
+    assert!(shows(&d, "Fall of the Roman Empire") && shows(&d, "Dec 429"));
+    assert!(shows(&d, "objectives held"));
+    assert_eq!(cards(&d)[0], "Fall of the Roman Empire");
+    key(&mut d, "Ctrl+l");
+    assert!(shows(&d, "Fall of the Roman Empire · "));
+    laid_out(&mut d, "Rome in the list");
+    key(&mut d, "Escape");
+    button(&mut d, "Continue");
+    assert_eq!(d.checkpoint(), saved, "{}", d.status);
+    // Watched from the page for watching: the button for it is ready.
+    d.to_start_screen().unwrap();
+    button(&mut d, "Watch");
+    key(&mut d, "Enter");
+    assert!(shows(&d, "Choose a scenario to watch"));
+    laid_out(&mut d, "a card to watch");
+    key(&mut d, "Enter");
+    assert!(focused(&d).starts_with("Watch"), "{}", focused(&d));
+    key(&mut d, "Enter");
+    assert!(d.watching(), "{}", d.status);
+    let last = storage::last_game(&d.saves).unwrap();
+    assert_eq!(
+        last.save.as_deref(),
+        Some(name.as_str()),
+        "a watched game is not played"
+    );
+}
+
+/// No programmer's words on these pages.
+#[test]
+fn the_words_are_a_players() {
+    let f = Fixture::new();
+    many(&f, 2);
+    let mut c = f.client();
+    let plain = |c: &Client, options: bool| {
+        for d in c.frame().draws {
+            if let Draw::Text { text, .. } = d {
+                let small = text.to_lowercase();
+                for word in ["checkpoint", "engine", "preflight", "slot"] {
+                    let own = small.replace("totengine", "").replace("tot engine", "");
+                    assert!(!own.contains(word), "{text}");
+                }
+                assert!(options || !small.contains("seed"), "{text}");
+            }
+        }
+    };
+    plain(&c, false);
+    for (label, options) in [("Watch", false), ("Options", true), ("Load", false)] {
+        button(&mut c, label);
+        plain(&c, options);
+        key(&mut c, "Escape");
+    }
+    start(&mut c);
+    key(&mut c, "Ctrl+s");
+    plain(&c, false);
+    key(&mut c, "Enter");
+    key(&mut c, "Ctrl+l");
+    plain(&c, false);
+}

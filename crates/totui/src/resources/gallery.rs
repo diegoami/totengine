@@ -301,15 +301,14 @@ pub fn catalogue(home: &Path) -> Catalogue {
     }
 }
 
-/// The part of a picture that fills `room`, never enlarged. Of what is too high more goes below than above, where faces
-/// and names mostly are.
-pub fn filling(picture: &RgbaImage, room: (u32, u32)) -> RgbaImage {
+/// The part of a picture that fills `room`, never enlarged; of what is too high the part `above` goes at the top.
+pub fn filling(picture: &RgbaImage, room: (u32, u32), above: f64) -> RgbaImage {
     let (w, h) = picture.dimensions();
     let (rw, rh) = (f64::from(room.0.max(1)), f64::from(room.1.max(1)));
     let by = (f64::from(w) / rw).min(f64::from(h) / rh);
     let side = |v: f64, most: u32| ((v * by).round() as u32).clamp(1, most);
     let (cw, ch) = (side(rw, w), side(rh, h));
-    let (x, y) = ((w - cw) / 2, (h - ch) / 3);
+    let (x, y) = ((w - cw) / 2, (f64::from(h - ch) * above) as u32);
     let part = imageops::crop_imm(picture, x, y, cw, ch).to_image();
     if cw <= room.0 {
         return part;
@@ -335,7 +334,7 @@ pub fn fading(picture: &mut RgbaImage, dark: [u8; 3]) {
     for (x, y, p) in picture.enumerate_pixels_mut() {
         let across = f64::from(x) / f64::from(w.max(2) - 1);
         let down = f64::from(y) / f64::from(h.max(2) - 1);
-        let light = smooth(0.02, 0.62, across) * (1. - smooth(0.5, 1., down));
+        let light = smooth(0.02, 0.62, across) * (1. - smooth(0.6, 1., down));
         toward(p, dark, light * (0.55 + 0.45 * smooth(0., 0.35, down)));
     }
 }
@@ -442,9 +441,15 @@ mod tests {
     #[test]
     fn a_picture_fills_its_room_and_is_never_enlarged() {
         let of = |w, h| RgbaImage::from_pixel(w, h, Rgba([200, 100, 50, 255]));
-        assert_eq!(filling(&of(640, 420), (180, 100)).dimensions(), (180, 100));
-        assert_eq!(filling(&of(90, 400), (180, 100)).dimensions(), (90, 50));
-        assert_eq!(filling(&of(1, 1), (180, 100)).dimensions(), (1, 1));
+        assert_eq!(
+            filling(&of(640, 420), (180, 100), 0.5).dimensions(),
+            (180, 100)
+        );
+        assert_eq!(
+            filling(&of(90, 400), (180, 100), 0.5).dimensions(),
+            (90, 50)
+        );
+        assert_eq!(filling(&of(1, 1), (180, 100), 0.5).dimensions(), (1, 1));
         let mut picture = of(100, 60);
         fading(&mut picture, [1, 2, 3]);
         assert_eq!(picture.get_pixel(0, 30).0, [1, 2, 3, 255]);

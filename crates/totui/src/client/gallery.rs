@@ -174,9 +174,11 @@ impl Client {
             let about = &last.about;
             let picture = about.scenario.as_ref().and_then(|p| all.of(p));
             let save = self.last_save(last);
-            let ready =
-                matches!(save, Ok(Some(_))) && (picture.is_some() || about.scenario.is_none());
-            if ready || picture.is_some() {
+            // A saved game of the installation has no card and goes on all the same.
+            let there = |p: &String| Path::new(self.home.trim()).join(p).is_file();
+            let ready = matches!(save, Ok(Some(_))) && about.scenario.as_ref().is_none_or(there);
+            let anew = picture.is_some() || about.scenario.is_none();
+            if ready || anew {
                 let mut lines = vec![[&about.side, &about.date]
                     .into_iter()
                     .filter(|w| !w.is_empty())
@@ -192,9 +194,12 @@ impl Client {
                     Ok(None) => "It was not saved, so it can only be begun anew.".into(),
                     Err(why) => why.clone(),
                 });
-                let mut buttons = vec![("Begin anew", Go::Anew)];
+                let mut buttons = Vec::new();
                 if ready {
-                    buttons.insert(0, ("Continue", Go::Continue));
+                    buttons.push(("Continue", Go::Continue));
+                }
+                if anew {
+                    buttons.push(("Begin anew", Go::Anew));
                 }
                 return Hero {
                     kicker: "Last game",
@@ -670,7 +675,9 @@ impl Client {
         };
         // A little finer than the stage, for windows that enlarge it.
         let room = (w * 3 / 2, h * 3 / 2);
-        let mut out = pictures::filling(&whole, room);
+        // Of a painting the upper part matters, of a scene the ground.
+        let above = if whose.starts_with('s') { 0.9 } else { 1. / 3. };
+        let mut out = pictures::filling(&whole, room, above);
         match what {
             "hero" => pictures::fading(&mut out, DARK),
             "back" => pictures::dim(&mut out, DARK),

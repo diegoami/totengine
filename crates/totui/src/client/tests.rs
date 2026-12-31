@@ -2,6 +2,7 @@ mod asking;
 mod audience;
 mod emissary;
 mod facts;
+mod gallery;
 mod jump;
 mod maps;
 mod marks;
@@ -6017,6 +6018,7 @@ fn wide_stage_widens_the_map_centres_windows_and_toggles_full_screen() {
         .unwrap();
     };
     display(&mut c, 1365, false);
+    button(&mut c, "Options");
     let quick = c
         .buttons()
         .into_iter()
@@ -6330,7 +6332,7 @@ fn experimental_scenario_entry_lists_preflights_starts_and_reloads() {
     key(&mut d, "Enter");
     assert_eq!(d.checkpoint().unwrap(), saved, "{}", d.status);
     assert!(
-        d.status.contains("Experimental scenario checkpoint"),
+        d.status == "Loaded: rome (Fall of the Roman Empire)",
         "{}",
         d.status
     );
@@ -6494,10 +6496,7 @@ fn installed_checked_checkpoint_uses_saved_viewport_and_next_turn_anchor() {
     edit(&mut c, "waiting");
     key(&mut c, "Enter");
     assert_eq!(c.active.map(|actor| actor.slot), Some(26));
-    assert_eq!(
-        c.status,
-        "Experimental scenario checkpoint restored (Original/Ph_Auto2.SAV)."
-    );
+    assert_eq!(c.status, "Loaded: waiting (Ph_Auto2)");
 
     key(&mut c, "Ctrl+l");
     edit(&mut c, "checked-turn");
@@ -7294,7 +7293,7 @@ fn scenario_game_over_shows_every_box_and_blocks_further_play() {
     );
     assert!(!screen.lines.iter().any(|l| l.1.contains("ENDGAME")));
     let labels: Vec<_> = c.buttons().into_iter().map(|b| b.label).collect();
-    assert_eq!(labels, ["Close [Enter]"]);
+    assert_eq!(labels, ["Close [Enter]", "Start screen [Esc]"]);
     key(&mut c, "Enter");
     assert!(c.modal.is_none());
     assert!(c
@@ -12233,7 +12232,8 @@ mod new_game {
     #[test]
     fn the_setup_screen_names_the_barbarian_level_of_a_plain_start() {
         let f = Fixture::new();
-        let c = f.client();
+        let mut c = f.client();
+        button(&mut c, "Options");
         assert!(has_text(&c, "barbarians at Villages Only"));
         assert!(!has_text(&c, "no barbarians"));
     }

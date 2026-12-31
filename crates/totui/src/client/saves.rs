@@ -81,9 +81,8 @@ impl About {
 impl Client {
     /// The scenario's file that is played, within the installation.
     pub(super) fn scenario_path(&self) -> Option<String> {
-        let profile = &self.loaded.as_ref()?.resources.profile;
-        let path = profile.strip_prefix(crate::resources::SCENARIO_PROFILE)?;
-        Some(path.to_string())
+        let origin = self.loaded.as_ref()?.session.scenario_origin()?;
+        Some(origin.path.clone())
     }
 
     /// What the lists will say of the game that is played.
@@ -271,7 +270,10 @@ impl Client {
         self.schedule_unit(None, focus.is_none());
         self.center();
         self.remember_game(Some((name, text.len())));
-        self.status = format!("Loaded: {name}");
+        self.status = match self.scenario_path() {
+            Some(path) => format!("Loaded: {name} ({})", self.scenario_title(&path)),
+            None => format!("Loaded: {name}"),
+        };
         Ok(())
     }
 

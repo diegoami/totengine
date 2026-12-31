@@ -334,6 +334,7 @@ mod tests {
     #[test]
     fn input_retry_is_idempotent_and_changed_or_stale_input_is_rejected() {
         let mut client = Client::new(String::new(), std::env::temp_dir());
+        client.stage = super::super::gallery::Stage::Options;
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let address = listener.local_addr().unwrap();
         let origin = format!("http://{address}");
@@ -343,7 +344,7 @@ mod tests {
             (0, 1, 362, "409"),
             (0, 2, 362, "409"),
         ] {
-            let body=format!("{{\"revision\":{revision},\"id\":{id},\"input\":{{\"type\":\"click\",\"x\":{x},\"y\":392}}}}");
+            let body=format!("{{\"revision\":{revision},\"id\":{id},\"input\":{{\"type\":\"click\",\"x\":{x},\"y\":240}}}}");
             let request=format!("POST /input HTTP/1.1\r\nHost: {address}\r\nOrigin: {origin}\r\nX-Totengine-Token: test-token\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",body.len());
             let sender = std::thread::spawn(move || {
                 let mut s = TcpStream::connect(address).unwrap();

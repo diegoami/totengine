@@ -215,7 +215,10 @@ fn the_title_picture_is_shown_while_the_box_is_open() {
     let shown = |c: &Client| {
         let draws = c.frame().draws.into_iter();
         let mut found = draws.filter_map(|d| match d {
-            Draw::Sprite { w, h, sprite, .. } if sprite.starts_with("title-") => {
+            // What stands behind the box is another matter.
+            Draw::Sprite { w, h, sprite, .. }
+                if sprite.starts_with("title-") && !sprite.starts_with("title-back-") =>
+            {
                 Some((w, h, sprite))
             }
             _ => None,

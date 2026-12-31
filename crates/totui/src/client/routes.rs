@@ -786,6 +786,10 @@ impl Client {
             self.option_draws(draws);
             return;
         }
+        if matches!(modal, Modal::Save | Modal::Load) {
+            self.saves_draws(modal, draws);
+            return;
+        }
         if matches!(
             modal,
             Modal::Scenarios

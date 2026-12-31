@@ -276,6 +276,19 @@ fn face_scale(font: &fontdue::Font) -> f32 {
     (0.5 / letter).clamp(0.75, 1.)
 }
 
+/// Where each letter of a line begins. The layout of the library gives every letter whole pixels, always more than it
+/// needs: a small line came out a seventh too wide and ran over what stands beside it.
+fn letter_places(font: &fontdue::Font, cut: f32, line: impl Iterator<Item = char>) -> Vec<usize> {
+    let mut pen = 0.;
+    line.map(|c| {
+        let m = font.metrics(c, cut);
+        let at = (pen + m.xmin as f32).round().max(0.) as usize;
+        pen += m.advance_width;
+        at
+    })
+    .collect()
+}
+
 type LettersKey = (String, u32, String);
 
 /// Makes the picture of a text, if there is none yet. `scale`: device pixels to one of the size.
@@ -295,21 +308,17 @@ fn letters<'t>(
     let mut glyphs = fontdue::layout::Layout::new(fontdue::layout::CoordinateSystem::PositiveYDown);
     glyphs.reset(&fontdue::layout::LayoutSettings::default());
     glyphs.append(&[font], &layout);
-    let w = glyphs
-        .glyphs()
-        .iter()
-        .map(|g| g.x.ceil() as usize + g.width)
-        .max()
-        .unwrap_or(1)
-        .max(1);
+    let places = letter_places(font, cut, glyphs.glyphs().iter().map(|g| g.parent));
+    let ends = places.iter().zip(glyphs.glyphs());
+    let w = ends.map(|(x, g)| x + g.width).max().unwrap_or(1).max(1);
     let h = glyphs.height().ceil().max(cut) as usize;
     let mut rgba = vec![0; w * h * 4];
     let c = color(s);
-    for g in glyphs.glyphs() {
+    for (x, g) in places.iter().zip(glyphs.glyphs()) {
         let (m, bitmap) = font.rasterize_config(g.key);
         for yy in 0..m.height {
             for xx in 0..m.width {
-                let px = g.x as usize + xx;
+                let px = x + xx;
                 let py = g.y as usize + yy;
                 if px < w && py < h {
                     let at = (py * w + px) * 4;
@@ -871,9 +880,8 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     parts,
                 } => {
                     let wide = |t: &str| {
-                        // Whole pixels for each letter, as the layout of `letters` counts them.
                         let cut = size as f32 * face * sharp;
-                        let advance = |c| font.metrics(c, cut).advance_width.ceil();
+                        let advance = |c| font.metrics(c, cut).advance_width;
                         t.chars().map(advance).sum::<f32>() / sharp
                     };
                     let all: f32 = parts.iter().map(|p| wide(&p.text)).sum();
@@ -975,6 +983,30 @@ pub fn run(mut client: Client) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A line is as wide as its letters are, at the smallest size too.
+    #[test]
+    fn small_lines_keep_to_their_width() {
+        for path in [
+            "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+        ] {
+            let Ok(bytes) = std::fs::read(path) else {
+                continue;
+            };
+            let font = fontdue::Font::from_bytes(bytes, Default::default()).unwrap();
+            let line =
+                "The year is 1200 B.C. The place is the Ancient Middle East. It's a time when";
+            for size in [13, 16, 24] {
+                let cut = size as f32 * face_scale(&font);
+                let places = letter_places(&font, cut, line.chars());
+                assert!(places.is_sorted());
+                let wide = *places.last().unwrap() as f64 + f64::from(size) * 0.5;
+                let laid = super::super::style::letters_width(line, size);
+                assert!(wide <= laid * 1.08, "{path} at {size}: {wide} for {laid}");
+            }
+        }
+    }
 
     #[test]
     fn a_wide_face_is_drawn_smaller() {

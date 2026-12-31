@@ -47,6 +47,9 @@ fn click(c: &mut Client, label: &str) {
             c.start_box_page(page);
         }
     }
+    if c.in_gallery() && label != "Options" {
+        click(c, "Options");
+    }
     let buttons = c.buttons();
     let b = buttons.iter().find(|b| b.label.contains(label));
     let b = b.unwrap_or_else(|| panic!("no {label}: {}", c.status));

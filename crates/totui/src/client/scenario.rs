@@ -959,7 +959,6 @@ impl Client {
                     style::TEXT_DIM,
                 ));
             }
-            Modal::Save | Modal::Load => self.saves_draws(modal, draws),
             Modal::OriginalSaveReport { path, lines } => {
                 draws.push(text(212., 150., path, style::TYPE_BODY, style::TEXT_BRIGHT));
                 let mut y = 198.;

@@ -128,6 +128,13 @@ fn stem_of(path: &str) -> &str {
     file.rsplit_once('.').map_or(file, |(stem, _)| stem)
 }
 
+fn labels_in(home: &Path, folder: &Path) -> Option<tot_kit::Labels> {
+    let root = home.canonicalize().ok()?;
+    let file = child(folder, "Labels.txt").ok()??;
+    let bytes = read(&contained(&root, file).ok()?).ok()?;
+    tot_kit::Labels::parse(&tot_kit::latin1(&bytes))
+}
+
 fn look(home: &Path, path: String, labels: Option<&tot_kit::Labels>) -> Found {
     let mut found = Found {
         name: None,
@@ -144,7 +151,15 @@ fn look(home: &Path, path: String, labels: Option<&tot_kit::Labels>) -> Found {
     let Ok(sav) = tot_kit::parse_sav(&bytes) else {
         return found;
     };
-    let world = engine::boot(&sav, 0);
+    // On all its maps, as it is played.
+    let world = match engine::scenario::has_all_maps(&sav) {
+        true => engine::several_maps::boot_all_maps(&sav, 0),
+        false => engine::boot(&sav, 0),
+    };
+    // Midgard has months of its own.
+    let own = home.join(folder_of(&found.path));
+    let own = labels_in(home, &own);
+    let labels = own.as_ref().or(labels);
     let text = |d: Option<(i32, _)>| d.map(|(n, style)| date_text(n, style, labels));
     let (from, to) = (
         text(world.date()),
@@ -234,10 +249,8 @@ pub fn catalogue(home: &Path) -> Catalogue {
         return Catalogue::default();
     }
     let labels = child(&root, "Original").ok().flatten();
-    let labels = labels.and_then(|dir| child(&dir, "Labels.txt").ok().flatten());
-    let labels = labels.or_else(|| child(&root, "Labels.txt").ok().flatten());
-    let labels = labels.and_then(|p| read(&contained(&root, p).ok()?).ok());
-    let labels = labels.and_then(|b| tot_kit::Labels::parse(&tot_kit::latin1(&b)));
+    let labels = labels.and_then(|dir| labels_in(home, &dir));
+    let labels = labels.or_else(|| labels_in(home, &root));
     let mut files = list_files(home, &[".scn"], MOST_FILES);
     // A scenario's own file stands higher than those in the folders below.
     files.sort_by_key(|p| (p.matches('/').count(), p.to_ascii_lowercase()));

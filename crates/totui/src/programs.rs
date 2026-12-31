@@ -172,12 +172,18 @@ pub fn all() -> &'static [Program] {
 
 /// The program that can sit beside a person in this seat. The scenario is known by its folder and file.
 pub fn beside(path: &str, civ: u8) -> Option<&'static Program> {
+    knows(path).find(|p| p.civ == civ)
+}
+
+/// All programs that can sit beside a person in this scenario, each in its own seat.
+pub fn knows(path: &str) -> impl Iterator<Item = &'static Program> {
     let tail = |path: &str| {
         let parts: Vec<String> = path.split('/').map(str::to_ascii_lowercase).collect();
         parts[parts.len().saturating_sub(2)..].to_vec()
     };
-    let here = |p: &&Program| p.plays_with_me() && p.civ == civ && tail(&p.scenario) == tail(path);
-    all().iter().find(here)
+    let here = tail(path);
+    let knows = move |p: &&Program| p.plays_with_me() && tail(&p.scenario) == here;
+    all().iter().filter(knows)
 }
 
 #[cfg(test)]
@@ -231,6 +237,11 @@ mod tests {
         assert!(beside("FallRome/ROMFALL.scn", 2).is_none());
         assert!(beside("Other/ROMFALL.scn", 1).is_none());
         assert!(beside("ROMFALL.scn", 1).is_none());
+        let sides: Vec<_> = knows("Scenario/Falklands/falkland.scn")
+            .map(|p| p.civ)
+            .collect();
+        assert_eq!(sides, [6]);
+        assert_eq!(knows("Other/ROMFALL.scn").count(), 0);
         // Of two programs for one seat it is the one that says it can.
         let road = beside("Scenario/Hannibal/Hannibal.scn", 6).unwrap();
         assert_eq!(road.id, "hannibal-road");

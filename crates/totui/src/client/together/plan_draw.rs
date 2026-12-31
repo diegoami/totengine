@@ -363,8 +363,11 @@ impl Client {
             draws.push(rect(bx + 2., from, SCROLL - 4., 1., style::BAND_LIGHT));
         }
         let (now, then) = plan.gold;
-        let sum =
-            format!("Gold: {now} now, {then} after the cities. The wheel goes through the list.");
+        let sum = match (plan.typing, plan.search.as_str()) {
+            (true, words) => format!("Search: {words}_   Enter keeps it, Esc ends it."),
+            (false, "") => format!("Gold: {now} now, {then} after the cities. Shift+F searches."),
+            (false, words) => format!("Only with \"{words}\". Esc shows the whole list."),
+        };
         let foot = vec![Part::new(sum, style::TEXT_DIM)];
         line(draws, x + PAD, y + h - FOOT + 6., room, small, foot);
     }

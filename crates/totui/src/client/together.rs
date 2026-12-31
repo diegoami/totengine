@@ -406,6 +406,10 @@ impl Client {
             return None;
         }
         let here = self.together.is_some() || self.program_here().is_some();
+        // Letters of a search come before all that letters mean otherwise.
+        if self.plan_open() && self.plan().is_some_and(|p| p.typing) && self.plan_types(key) {
+            return Some(Ok(()));
+        }
         match key {
             "j" if here => return Some(self.together_does(Do::Switch)),
             "Shift+j" if here => return Some(self.together_does(Do::PlayOn)),
@@ -414,6 +418,9 @@ impl Client {
             _ => {}
         }
         if self.plan_open() {
+            if self.plan_types(key) {
+                return Some(Ok(()));
+            }
             match key {
                 "Enter" if !self.tabbed => return Some(self.together_does(Do::Ticked)),
                 "Escape" if !self.moving => return Some(self.together_does(Do::OneByOne)),
@@ -1078,6 +1085,7 @@ impl Client {
             self.inspect = None;
         } else {
             self.moving = false;
+            self.inspect = None;
         }
         if let Some(at) = to.or(from) {
             self.bring_into_sight(at);

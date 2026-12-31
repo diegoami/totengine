@@ -525,7 +525,21 @@ impl ScenarioChoice {
     /// The lines about the program that knows the side chosen, and how much room they take with their button.
     fn companion_said(&self) -> (Vec<String>, f64) {
         let Some(program) = self.program() else {
-            return (Vec::new(), 0.);
+            // Of another side that has one nobody would hear otherwise.
+            let sides: Vec<&str> = (self.preflight.civs.iter())
+                .filter(|c| self.known_by_a_program(c.civ))
+                .map(|c| c.name.trim())
+                .collect();
+            if sides.is_empty() {
+                return (Vec::new(), 0.);
+            }
+            let said = format!(
+                "♦ A program knows the {} and can play that side with you: choose it above.",
+                sides.join(" and the ")
+            );
+            let lines = plain_wrap(&said, style::TYPE_SMALL, ROOM);
+            let room = lines.len() as f64 * SMALL + 4.;
+            return (lines, room);
         };
         let mut said = program.record(crate::seat::own_commit());
         if self.companion && self.one_for_all() != Some(AiPolicy::OriginalUnits1) {
@@ -534,6 +548,10 @@ impl ScenarioChoice {
         let lines = plain_wrap(&said.join(" "), style::TYPE_SMALL, ROOM);
         let room = 34. + lines.len() as f64 * SMALL + 4.;
         (lines, room)
+    }
+
+    fn known_by_a_program(&self, civ: u8) -> bool {
+        crate::programs::knows(&self.path).any(|p| p.civ == civ)
     }
 
     /// Where the line about the side chosen stands, under the civs.
@@ -701,7 +719,16 @@ impl Client {
                         front.civs + row as f64 * CIV_STEP,
                         144.,
                         30.,
-                        format!("{} {}", if i == choice.civ { "●" } else { "○" }, c.name),
+                        format!(
+                            "{} {}{}",
+                            if i == choice.civ { "●" } else { "○" },
+                            c.name,
+                            if choice.known_by_a_program(c.civ) {
+                                " ♦"
+                            } else {
+                                ""
+                            }
+                        ),
                         Action::ScenarioCiv(i),
                     );
                 }
@@ -1021,7 +1048,8 @@ impl Client {
                 let y = choice.under_the_civs();
                 small(y, &line, style::TEXT, draws);
                 for (i, line) in choice.companion_said().0.iter().enumerate() {
-                    let y = y + 52. + i as f64 * SMALL;
+                    let below = if choice.program().is_some() { 52. } else { 20. };
+                    let y = y + below + i as f64 * SMALL;
                     small(y, line, style::TEXT_DIM, draws);
                 }
             }

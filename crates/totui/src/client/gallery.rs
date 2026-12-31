@@ -770,6 +770,13 @@ impl Client {
                 sprite: picture_name("card", &format!("{mark:x}"), w, PICTURE_H),
             });
         }
+        if crate::programs::knows(&s.path()).next().is_some() {
+            let (words, size) = ("♦ play it with a program", style::TYPE_FINE);
+            let wide = style::letters_width(words, size) * style::WIDEST + 12.;
+            let top = y + PICTURE_H - 18.;
+            draws.push(rect(x, top, wide.min(w), 18., "#000000b0"));
+            draws.push(text(x + 6., top + 2., words, size, style::GOLD));
+        }
         let (mut body, small) = (style::TYPE_BODY, style::TYPE_SMALL);
         if fit(&s.title, body, w - 16.) != s.title {
             body = small;

@@ -1,4 +1,5 @@
 """The Falklands War as the British: the plan of `docs/play/falklands/strategy.md` as orders for the skills."""
+from seat import why
 from skills import AIR, LAND, OCEAN, SEA, CARRIER, Player
 
 STANLEY, DARWIN, GOOSE = (33, 43), (26, 50), (21, 55)
@@ -31,18 +32,23 @@ class British(Player):
         for p in self.order:
             if self.foreign_city_at(p):
                 self.haven = {q for q in hold() if self.city_at(q)["size"] > 2}
-                if not self.take(p):
-                    self.march(p, hold())
-        self.hunt([p for p in self.order])
+                with self.because(f"Everything against {self.named(p)}, one town after the other."):
+                    if not self.take(p):
+                        self.march(p, hold())
+        with self.because("They are near our towns, and the odds are good."):
+            self.hunt([p for p in self.order])
         self.unload(hold())
         self.approach()
-        self.guard(sorted(hold(), key=lambda p: len(self.soldiers(p))))
+        with self.because("Each town needs three soldiers at least."):
+            self.guard(sorted(hold(), key=lambda p: len(self.soldiers(p))))
         if self.wanted():
-            self.takers(self.wanted()[0])
+            with self.because(f"They come within reach of {self.named(self.wanted()[0])}, to take it."):
+                self.takers(self.wanted()[0])
             self.carriers(self.wanted()[0])
         self.rebase(hold())
         self.keep_house(hold())
 
+    @why("Three groups sail to within one move of the islands, each transport under a frigate.")
     def sail_near(self):
         """Turn 0: three groups, each a transport under a missile frigate, one move from the islands."""
         london = self.city_at((96, 4))
@@ -58,6 +64,7 @@ class British(Player):
         for s in ships:
             self.go(s, meet[s["index"]])
 
+    @why("Soldiers go ashore where the fewest stand.")
     def unload(self, held):
         """Loaded transports go into the held port that has the fewest soldiers."""
         for ship in self.transports():
@@ -72,6 +79,7 @@ class British(Player):
     def wanted(self):
         return [p for p in self.order if self.foreign_city_at(p)]
 
+    @why("The transport comes within one move of the next town that is to be taken.")
     def approach(self):
         """Transports with nowhere to dock come within one move of the next city that is to be taken."""
         goals = self.wanted()
@@ -87,6 +95,7 @@ class British(Player):
             if free > 0:
                 self.sail(ship, way[min(free, len(way)) - 1])
 
+    @why("The aircraft go into a town that will stand; at sea nobody needs them any more.")
     def rebase(self, held):
         """Aircraft fly from the carriers into the cities that will stand, a few to each."""
         good = [p for p in held if self.city_at(p)["size"] > 1 and len(self.soldiers(p)) > 1]
@@ -110,6 +119,7 @@ class British(Player):
     def flag_ship(self, p):
         return any(self.flag(s, CARRIER) for s in self.here(p, SEA))
 
+    @why(lambda self, target: f"The carrier brings its aircraft within reach of {self.named(target)}.")
     def carriers(self, target):
         """A carrier too far for its Fighters comes nearer, with those who sail with it."""
         for ship in [u for u in self.units if self.kind(u)["domain"] == SEA and self.flag(u, CARRIER)]:
@@ -122,6 +132,7 @@ class British(Player):
             if self.apart(spot, target) < far:
                 self.sail(ship, spot)
 
+    @why("A town that is held is made strong, and the ships go into port.")
     def keep_house(self, held):
         for p in held:
             city = self.city_at(p)

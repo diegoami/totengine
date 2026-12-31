@@ -65,6 +65,7 @@ impl Client {
                     | Modal::LongMove { .. }
                     | Modal::Ransom { .. }
                     | Modal::Emissary { .. }
+                    | Modal::Envoy { .. }
                     | Modal::Confirm { .. }
                     | Modal::Notice { .. }
                     | Modal::Great(_)
@@ -113,6 +114,7 @@ impl Client {
             Modal::Retire(q)
             | Modal::Switch { question: q, .. }
             | Modal::LongMove { question: q, .. }
+            | Modal::Envoy { question: q, .. }
             | Modal::Emissary { question: q, .. } => (&q.title, q.text.clone()),
             Modal::Confirm { label, command, .. } => {
                 let captures =
@@ -363,7 +365,7 @@ impl Client {
             (all.into_iter()).partition(|b| matches!(b.action, Action::Choose(_) | Action::Say(_)));
         let mut answers: Vec<Button> = (all.into_iter())
             .filter(|b| match b.action {
-                Action::Accept | Action::Page(_) | Action::GreatPlace => true,
+                Action::Accept | Action::AttackEnvoy | Action::Page(_) | Action::GreatPlace => true,
                 // One is enough where nothing is asked; Esc closes it too.
                 Action::Cancel => !told,
                 _ => false,

@@ -17,8 +17,8 @@
 //!
 //! **The rest** is in [`whole`], and only in games that ask for it ([`whole::TALKS`]): advances, the demand to break
 //! with a third civ, alliances, the grovelling of a last city, and every talk of allies. The original gets past
-//! each of them the same way when there is nothing to say, and so do the older games. Never said: troops near its
-//! cities and the person's own menu ("goodbye" at once). **Engine policy:** the draws come from the AI block's own
+//! each of them the same way when there is nothing to say, and so do the older games. Troops near its
+//! cities are in [`troops`], in games that ask for them; the person's own menu is in [`audience`]. **Engine policy:** the draws come from the AI block's own
 //! stream; the local the attitude's change starts from, which nothing writes when no troops stand near, is 0 (it
 //! was in 92 of 100 native turns); the count of attacks between the two (`0x5f68f8`) is not kept.
 
@@ -35,6 +35,7 @@ use crate::WorldState;
 use tot_kit::Rules;
 
 pub(crate) mod audience;
+pub(crate) mod troops;
 pub(crate) mod whole;
 
 pub(crate) use audience::Answer;
@@ -79,6 +80,9 @@ pub struct About {
     pub offered: Option<u8>,
     /// The advances still to choose from.
     pub rows: tot_kit::KnownAdvances,
+    /// The slot of the city that the person's troops are near, and how many units there are.
+    pub city: Option<u16>,
+    pub units: u8,
 }
 
 impl About {
@@ -374,9 +378,9 @@ impl WorldState {
             && self.ai_state.scenario_flags.unwrap_or(0) & NO_SENATE != 0
     }
 
-    /// `0x529fbd(civ, person)` with none of the person's troops near the civ's cities: how its attitude
-    /// towards the person changes in its turn.
-    pub(crate) fn drift_of_attitude(&mut self, rules: &Rules, civ: u8, person: u8) {
+    /// `0x52a90e..0x52b29f`: how the civ's attitude towards the person changes in its turn, beginning from what the
+    /// person's troops near its cities weigh ([`troops`]).
+    pub(crate) fn drift_of_attitude(&mut self, rules: &Rules, civ: u8, person: u8, weight: i32) {
         let (c, p) = (usize::from(civ), usize::from(person));
         let word = self.towards(civ, person);
         let allied = word & ALLIANCE != 0;
@@ -384,7 +388,7 @@ impl WorldState {
         let (aggression, civilized) = self.leader_temper(rules, c);
         let expansion = self.leader_expansion(rules, c);
         let (known, taught) = (self.acquired(civ), self.acquired(person));
-        let mut change = 0;
+        let mut change = weight;
         let (mut foes, mut wiser, mut besieged) = (0, 0, 0);
         for k in 1..8u8 {
             wiser += i32::from(self.acquired(k) > taught);
@@ -537,6 +541,7 @@ impl WorldState {
             Cause::Meeting => self.hold_talk(rules, person, civ, &mut table),
             Cause::Audience => self.hold_audience(rules, person, civ, &mut table),
             Cause::Demand => self.hold_demand(rules, person, civ, &mut table),
+            Cause::Address { signed } => self.hold_address(rules, person, civ, signed, &mut table),
             Cause::Plea(enemy) => self.hold_plea(rules, person, civ, enemy, &mut table),
         }
         .err();
@@ -1440,6 +1445,7 @@ impl Parley<'_, '_, '_> {
             return Ok(left);
         }
         self.greet(offered, paid);
+        self.please_withdraw();
         if whole {
             self.news_of_the_war();
         }

@@ -159,6 +159,13 @@ offer them too ([below](#experimental-scenario-play)).
   unless its author forbids you to talk to a civilization, as in the original: Constantine
   allows no talks at all, and Hannibal hardly any. F3 says so. The built-in opponents have no such talks;
   there F3 offers peace.
+- **Keep your troops off their land.** At peace, land units within two squares of a
+  neighbour's city bring first a warning and then a demand that they leave. The box says
+  which unit would go to which of your cities. If you refuse, it is war, and a Democracy's
+  government falls (a Republic's in one case of two); Esc is no answer there. Without a
+  treaty nobody demands anything, but troops near their cities sour their mood.
+- **Their Diplomats and Spies**: step at one that stands alone near your city while you
+  have a cease-fire or a peace, and you can send it home instead of attacking it.
 - **An emissary may ask to see you** when units of the two of you come to stand side by
   side, yours or theirs. You can send him away. If you receive him he may offer or demand
   advances, ask for gold, offer a cease-fire or a lasting peace, sometimes with gold or an

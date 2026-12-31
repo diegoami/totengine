@@ -1,0 +1,12 @@
+[
+ [
+  "in every game",
+  "        if !self.speaks_of_troops() || !self.is_human",
+  "        if !self.is_human"
+ ],
+ [
+  "the envoy stays",
+  "        self.send_envoy_home(rules, person, envoy);\n",
+  ""
+ ]
+]

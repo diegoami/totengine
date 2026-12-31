@@ -206,7 +206,20 @@ fn has_text(c: &Client, wanted: &str) -> bool {
 }
 
 /// Every box a talk may show, and whether it asks.
-const BOXES: [(&str, bool); 142] = [
+const BOXES: [(&str, bool); 155] = [
+    ("INTRUDER", false),
+    ("INTRUDERS", false),
+    ("VIOLATOR", true),
+    ("VIOLATORS", true),
+    ("WITHDRAWN", false),
+    ("WITHDRAWN1", false),
+    ("SENATESCANDAL", false),
+    ("VIOLATE", false),
+    ("ADMIRECITY", false),
+    ("NEARCITY", false),
+    ("PLEASECITY", false),
+    ("PLEASECITIES", false),
+    ("TERMS", false),
     ("EMISSARY", true),
     ("TRIBUTE0", true),
     ("TRIBUTE1", true),
@@ -366,6 +379,7 @@ fn check_boxes(c: &Client, native: bool) {
         advance: Some(1),
         offered: Some(2),
         rows: About::list(&[1, 2]),
+        ..About::default()
     };
     for (key, asks) in BOXES {
         let w = c.words(civ, key, 150, about);
@@ -407,6 +421,43 @@ fn check_boxes(c: &Client, native: bool) {
         assert!(yes("EXCHANGE0").contains("exchange knowledge"));
         assert_eq!(yes("GROVEL"), "Sign cease fire");
     }
+}
+
+/// The demand that the troops leave: Esc is no answer, for a no is a war; and a lone envoy may be sent home, attacked or left.
+#[test]
+fn a_war_is_not_declared_with_escape() {
+    let f = Fixture::new();
+    let mut c = small(&f, "5");
+    let civ = other(&c);
+    c.open_emissary(7, civ, "VIOLATOR", 0, About::default());
+    let labels = |c: &Client| -> Vec<String> { c.buttons().into_iter().map(|b| b.label).collect() };
+    let shown = labels(&c);
+    let at = |word: &str| shown.iter().position(|l| l.contains(word));
+    assert!(at("Withdraw").unwrap() < at("War").unwrap(), "{shown:?}");
+    assert!(has_text(&c, "If you withdraw them"));
+    key(&mut c, "Escape");
+    assert!(matches!(c.modal, Some(Modal::Emissary { war: true, .. })));
+    assert!(c.status.contains("it is war"), "{}", c.status);
+
+    let unit = c.view().unwrap().units[0];
+    c.modal = Some(Modal::Envoy {
+        unit,
+        to: (1, 1),
+        question: ending::Question {
+            title: "Diplomat".into(),
+            text: Vec::new(),
+            no: "Leave it.".into(),
+            yes: "Send it home.".into(),
+        },
+        attack: "Attack it. (Incident)".into(),
+    });
+    let shown = labels(&c);
+    for wanted in ["Send it home.", "Attack it. (Incident)", "Leave it."] {
+        assert!(shown.iter().any(|l| l == wanted), "{shown:?}");
+    }
+    assert_no_overlaps(&c, "envoy");
+    key(&mut c, "Escape");
+    assert!(c.modal.is_none());
 }
 
 #[test]

@@ -1,0 +1,27 @@
+{
+ "source": "native probe",
+ "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "declaration": "A person's troops near a civ's cities: the count 0x524d40, the civ's turn to speak 0x529fbd with them (three contexts of four), and the request in a talk that the person begins (0x453b85, one of four), in the unpatched ToT 1.1 civ2.bak under Unicorn. The contexts are those of tools/audience_check.py with land units of the person's about the civ's cities, alone and in stacks, on improved ground, in forts and at sea; some are marked (0x20) or counted (4) before. The boxes are answered from the context. The unit flags, the byte for how long a unit works or flies, and what the person knows of the city are compared besides all that an audience changes. Left out is the reckoning of the person's cities (0x4c5268) after its government has fallen. The draws of 0x529fbd come from the answers' own numbers.",
+ "contexts": 4000,
+ "boxes": {
+  "ADMIRECITY": 35,
+  "INTRUDER": 245,
+  "INTRUDERS": 48,
+  "NEARCITY": 68,
+  "PLEASECITIES": 108,
+  "SENATESCANDAL": 73,
+  "TERMS": 120,
+  "VIOLATE": 202,
+  "VIOLATOR: no": 144,
+  "VIOLATOR: yes": 198,
+  "VIOLATORS: no": 58,
+  "VIOLATORS: yes": 72,
+  "WITHDRAWN": 139,
+  "WITHDRAWN1": 93
+ },
+ "instruction_starts_reached_by_a_sample": {
+  "count": 224,
+  "speech": 662
+ },
+ "vectors_sha256": "7f88d1564e35bc1aa9658e031a58a75c1dab2cb63a03fd79188231ad2ded7c87"
+}

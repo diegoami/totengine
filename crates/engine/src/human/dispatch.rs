@@ -387,6 +387,7 @@ impl Game {
             Cause::Meeting => "parley",
             Cause::Audience => "audience",
             Cause::Demand => "demand",
+            Cause::Address { .. } => "address",
             Cause::Plea(_) => "plea",
         };
         self.log_line(&format!(
@@ -395,6 +396,14 @@ impl Game {
         ));
         Heard::Done(meeting.civ, said)
     }
+}
+
+/// A unit near a civ's city, and the person's city it would go to; without one it stays.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Withdrawal {
+    pub kind: u8,
+    pub at: (u16, u16),
+    pub home: Option<String>,
 }
 
 /// Why no emissary can be sent ([`HumanSession::audience`]): the opponents of this game have no moods.
@@ -499,6 +508,24 @@ impl HumanSession {
             return Err(A_QUESTION_IS_OPEN);
         }
         Ok(())
+    }
+
+    /// The person's units that an open demand of `civ` for their withdrawal means (`VIOLATOR`), and where they would go.
+    pub fn troops_in_question(&self, civ: u8) -> Vec<Withdrawal> {
+        let world = &self.game.world;
+        let units = world.troops_to_withdraw(&self.game.rules, civ, self.human);
+        let named = |(unit, home): (usize, Option<usize>)| Withdrawal {
+            kind: world.units[unit].type_id,
+            at: (world.units[unit].x, world.units[unit].y),
+            home: home.map(|city| world.cities[city].name.clone()),
+        };
+        units.into_iter().map(named).collect()
+    }
+
+    /// The name of the city that an emissary speaks of ([`About::city`]).
+    pub fn city_named(&self, slot: usize) -> Option<String> {
+        let city = self.game.world.cities.get(slot)?;
+        (city.city_id != 0).then(|| city.name.clone())
     }
 
     pub(super) fn begin_audience(&mut self, civ: u8) -> Result<(), &'static str> {

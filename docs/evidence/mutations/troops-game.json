@@ -1,0 +1,12 @@
+[
+ [
+  "every game speaks of troops",
+  "        self.corrections & TROOPS != 0 && self.talks_whole()",
+  "        self.talks_whole()"
+ ],
+ [
+  "nobody speaks",
+  "                self.await_talk(person, civ, Cause::Address { signed });\n                return;\n",
+  ""
+ ]
+]

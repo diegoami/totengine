@@ -57,6 +57,7 @@ pub mod demographics;
 pub mod diplomat;
 pub mod effects;
 pub mod events;
+pub mod expel;
 pub mod explore;
 pub mod ferry_helpers;
 pub mod ferry_search;

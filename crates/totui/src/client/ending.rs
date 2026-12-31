@@ -471,6 +471,16 @@ impl Client {
                 button(212., q.no.clone(), Action::Cancel),
                 button(572., q.yes.clone(), Action::Accept),
             ],
+            // As the original has them: home, attack, nothing.
+            Modal::Envoy {
+                question: q,
+                attack,
+                ..
+            } => vec![
+                button(152., q.yes.clone(), Action::Accept),
+                button(396., attack.clone(), Action::AttackEnvoy),
+                button(640., q.no.clone(), Action::Cancel),
+            ],
             // Here Yes comes first.
             Modal::Emissary {
                 question: q,

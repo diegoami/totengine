@@ -724,11 +724,19 @@ enum Modal {
     Learn {
         items: Vec<u8>,
     },
-    /// An emissary's question ([`emissary`], row 9). It has to be answered; Esc says no.
+    /// An emissary's question ([`emissary`], row 9). It has to be answered; Esc says no, but not where a no is a war at once.
     Emissary {
         decision: u64,
         question: ending::Question,
         yes_first: bool,
+        war: bool,
+    },
+    /// A unit steps at a lone envoy ([`engine::expel`]): send it home (yes), attack it, or leave it (no).
+    Envoy {
+        unit: Entity,
+        to: (u16, u16),
+        question: ending::Question,
+        attack: String,
     },
     /// What a script of the scenario asks ([`script_box`]).
     Script(script_box::Asked),
@@ -918,6 +926,8 @@ enum Action {
     Contacts,
     BeginTalks(u8),
     SendEmissary(u8),
+    /// Attack the envoy that could be sent home ([`Modal::Envoy`]).
+    AttackEnvoy,
     /// A line of an audience ([`audience`]).
     Say(usize),
     /// What the embassy with a civ tells ([`minister`]).
@@ -2962,6 +2972,10 @@ impl Client {
                 }
             };
         }
+        if key == "Escape" && matches!(self.modal, Some(Modal::Emissary { war: true, .. })) {
+            self.status = "Choose an answer: if the troops stay, it is war.".into();
+            return Ok(());
+        }
         if key == "Escape" {
             if self.goto_pick.take().is_some() {
                 self.status = "Go To cancelled.".into();
@@ -3249,6 +3263,12 @@ impl Client {
                 self.open_minister();
             }
             Action::SendEmissary(civ) => self.send_emissary(civ)?,
+            Action::AttackEnvoy => {
+                if let Some(Modal::Envoy { unit, to, .. }) = self.modal.take() {
+                    self.active = Some(unit);
+                    self.attack_to(to)?;
+                }
+            }
             Action::Say(choice) => self.say(choice)?,
             Action::Intelligence(civ) => self.read_intelligence(civ)?,
             Action::BeginTalks(other) => self.order(Command::BeginTalks { other })?,
@@ -3637,6 +3657,7 @@ impl Client {
                     | Modal::LongMove { .. }
                     | Modal::Ransom { .. }
                     | Modal::Emissary { .. }
+                    | Modal::Envoy { .. }
                     | Modal::Audience(_)
                     | Modal::Script(_)
                     | Modal::Learn { .. }
@@ -4753,6 +4774,15 @@ impl Client {
         self.move_to((x as u16, y as u16))
     }
     fn move_to(&mut self, to: (u16, u16)) -> Result<(), String> {
+        if let Some(modal) = self.active.and_then(|unit| self.envoy_question(unit, to)) {
+            self.open(modal);
+            return Ok(());
+        }
+        self.attack_to(to)
+    }
+
+    /// The step without the question about an envoy.
+    fn attack_to(&mut self, to: (u16, u16)) -> Result<(), String> {
         let v = self.view().ok_or("Start a game first")?;
         let unit = self.active.ok_or("Select an own unit")?;
         let u = v
@@ -5731,6 +5761,7 @@ impl Client {
                     | Modal::LongMove { .. }
                     | Modal::Ransom { .. }
                     | Modal::Emissary { .. }
+                    | Modal::Envoy { .. }
                     | Modal::Audience(_)
                     | Modal::Script(_)
             ) || matches!(
@@ -5787,6 +5818,7 @@ impl Client {
                         | Modal::LongMove { .. }
                         | Modal::Ransom { .. }
                         | Modal::Emissary { .. }
+                        | Modal::Envoy { .. }
                         | Modal::Audience(_)
                         | Modal::Script(_)
                         | Modal::Ending(_)
@@ -5872,6 +5904,7 @@ impl Client {
                         | Modal::LongMove { .. }
                         | Modal::Ransom { .. }
                         | Modal::Emissary { .. }
+                        | Modal::Envoy { .. }
                         | Modal::Audience(_)
                         | Modal::Script(_)
                         | Modal::Ending(_)
@@ -6415,7 +6448,8 @@ impl Client {
                     | Modal::Switch { question, .. }
                     | Modal::LongMove { question, .. }
                     | Modal::Ransom { question, .. }
-                    | Modal::Emissary { question, .. } => &question.title,
+                    | Modal::Emissary { question, .. }
+                    | Modal::Envoy { question, .. } => &question.title,
                     Modal::Script(asked) => &asked.title,
                     Modal::Audience(asked) => &asked.title,
                     Modal::Ending(screen) => screen.title,

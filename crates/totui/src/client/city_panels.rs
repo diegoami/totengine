@@ -136,7 +136,7 @@ fn short(value: &str, max: usize) -> String {
 }
 
 impl Client {
-    fn unit_name(&self, type_id: u8) -> String {
+    pub(super) fn unit_name(&self, type_id: u8) -> String {
         self.item_name(type_id as i8)
     }
     /// The goods and routes of the Info pane, a line each, with the icon behind a route's.

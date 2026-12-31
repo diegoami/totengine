@@ -307,6 +307,10 @@ pub enum Command {
     Disband {
         unit: Entity,
     },
+    /// Settlers join the city they stand in (`B` there).
+    JoinCity {
+        unit: Entity,
+    },
     /// Set Home City (`H`) in the city the unit stands in.
     SetHomeCity {
         unit: Entity,
@@ -4081,6 +4085,10 @@ impl HumanSession {
             (None, Command::Disband { unit }) => {
                 self.unit(unit)?;
                 Some(Order::Disband { unit: unit.slot })
+            }
+            (None, Command::JoinCity { unit }) => {
+                self.unit(unit)?;
+                Some(Order::JoinCity { unit: unit.slot })
             }
             (None, Command::SetHomeCity { unit }) => {
                 self.unit(unit)?;

@@ -497,6 +497,7 @@ when a later fix added breakages.
 | `journey.json` | `crates/engine/src/journey.rs` | `journey::` | 6 |
 | `journey-list.json` | `crates/engine/src/goto_list.rs` | `journey::` | 1 |
 | `journey-goto.json` | `crates/engine/src/goto.rs` | `journey::` | 1 |
+| `join-city.json` | `crates/engine/src/join_city.rs` | `join_city` | 11 |
 | `city-transporter.json` | `crates/engine/src/city_transporter.rs` | `city_transporter` | 10 |
 | `barbarian-way.json` | `crates/engine/src/barbarian_unit.rs` | `barbarians_go` | 1 |
 | `barbarian-way-turn.json` | `crates/engine/src/barbarian_turn.rs` | `barbarians_go` | 1 |

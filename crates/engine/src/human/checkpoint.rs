@@ -394,6 +394,7 @@ impl Command {
             Self::Sentry { unit } => format!("sentry {} {}", unit.slot, unit.id),
             Self::ClearOrders { unit } => format!("clear-orders {} {}", unit.slot, unit.id),
             Self::Disband { unit } => format!("disband {} {}", unit.slot, unit.id),
+            Self::JoinCity { unit } => format!("join-city {} {}", unit.slot, unit.id),
             Self::SetHomeCity { unit } => format!("home-city {} {}", unit.slot, unit.id),
             Self::TerrainJob { unit, job } => format!("job {} {} {job}", unit.slot, unit.id),
             Self::Automate { unit } => format!("automate {} {}", unit.slot, unit.id),
@@ -631,6 +632,12 @@ impl Command {
                 },
             }),
             ["disband", slot, id] => Some(Self::Disband {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+            }),
+            ["join-city", slot, id] => Some(Self::JoinCity {
                 unit: Entity {
                     slot: slot.parse().ok()?,
                     id: id.parse().ok()?,

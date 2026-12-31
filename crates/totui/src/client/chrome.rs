@@ -465,7 +465,16 @@ impl Client {
             ],
             3 => vec![
                 // Menu.txt @ORDERS order, for the entries the client has.
-                order("&Build New City", "B", Action::Found, true),
+                // The original's two names for it (labels 67 and 68).
+                order(
+                    match self.stands_in_a_city() {
+                        true => "&Join City",
+                        false => "&Build New City",
+                    },
+                    "B",
+                    Action::Found,
+                    true,
+                ),
                 order("Build &Road", "R", Action::Job(5), true),
                 order("Build &Irrigation", "I", Action::Job(6), true),
                 order("Build &Mines", "M", Action::Job(7), true),
@@ -558,6 +567,7 @@ impl Client {
     fn cannot_do(&self, action: &Action) -> Option<&'static str> {
         use engine::order_help::UnitOrder;
         let order = match action {
+            Action::Found if self.stands_in_a_city() => UnitOrder::Join,
             Action::Found => UnitOrder::Found,
             Action::Job(job) => UnitOrder::Job(*job),
             Action::Automate => UnitOrder::Automate,
@@ -573,6 +583,17 @@ impl Client {
         };
         let session = &self.loaded.as_ref()?.session;
         session.order_problem(self.active?, order).err()
+    }
+
+    /// Whether the unit in hand stands in a city, whosesoever.
+    pub(super) fn stands_in_a_city(&self) -> bool {
+        self.city_of_active().is_some()
+    }
+
+    pub(super) fn city_of_active(&self) -> Option<engine::player::CityView> {
+        let (v, at) = self.view().zip(self.active_position())?;
+        let mut cities = v.observation.cities.into_iter();
+        cities.find(|c| (c.x, c.y) == at)
     }
 
     /// Whether the unit in hand stands in a city of its own.

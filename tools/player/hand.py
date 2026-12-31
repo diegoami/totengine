@@ -18,7 +18,7 @@ b [X Y [R]]        the board around a place (terrain letter; own units A.., fore
 u [NAME]           own units            f  foreign units in sight      c  own cities
 C                  known foreign cities  s  the civ and its neighbours  o  objectives
 m U X,Y [X,Y ..]   move step by step, straight between places (into an enemy: an attack)     g U X,Y  go to    x U X,Y  move with the yes to an incident
-fort|sentry|skip|disband|unload|home|wake|found|road|... U
+fort|sentry|skip|disband|unload|home|wake|found|join|road|... U
 build CITY NAME    buy CITY    sell CITY ID    rates TAX SCIENCE    talk CIV
 n                  news        e  end turn    save FILE    load FILE    price U CITY    incite U CITY    py EXPR (p: the seat)    raw {json}    q CITY  all of a city
 """
@@ -301,7 +301,7 @@ class Prompt(Macedon):
         if k == "raw":
             order = json.loads(text.split(None, 1)[1])
             return self.result(self.act(order.pop("action"), **order))
-        names = {"fort": "fortify", "home": "home_city", "found": "found_city", "irrigate": "irrigation"}
+        names = {"fort": "fortify", "home": "home_city", "found": "found_city", "join": "join_city", "irrigate": "irrigation"}
         return self.result(self.act(names.get(k, k), unit=n(1)))
 
     def run(self, text):

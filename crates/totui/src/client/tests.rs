@@ -6,6 +6,7 @@ mod city_window;
 mod emissary;
 mod facts;
 mod great;
+mod join;
 mod jump;
 mod maps;
 mod marks;

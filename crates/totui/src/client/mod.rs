@@ -22,6 +22,7 @@ mod figures;
 mod great;
 mod ground;
 mod isotrident;
+mod join;
 mod leader;
 mod ledger;
 mod levels;
@@ -2339,6 +2340,7 @@ impl Client {
             | Command::Fortify { unit }
             | Command::Sentry { unit }
             | Command::Disband { unit }
+            | Command::JoinCity { unit }
             | Command::SetHomeCity { unit }
             | Command::TerrainJob { unit, .. }
             | Command::Automate { unit }
@@ -3220,7 +3222,10 @@ impl Client {
             Action::Watch(key) => self.watch_action(key)?,
             Action::Found => {
                 let unit = self.active.ok_or("Select an own settler first")?;
-                self.order(Command::BeginFound { unit })?;
+                match self.city_of_active() {
+                    Some(city) => self.join(unit, &city)?,
+                    None => self.order(Command::BeginFound { unit })?,
+                }
             }
             // A pending required choice reopens; with none, the toolbar
             // button shows the Science advisor (current topic and goal)
@@ -6829,6 +6834,17 @@ impl Client {
             "revolution-started" => "The old government has fallen. Anarchy has begun.".into(),
             "ended" => "Your turn has ended; the others move.".into(),
             "skipped" => "The unit stays where it is this turn.".into(),
+            s if s.starts_with("joined-city ") => {
+                let mut f = s
+                    .split_whitespace()
+                    .skip(1)
+                    .filter_map(|n| n.parse::<usize>().ok());
+                let (city, size) = (f.next().unwrap_or(0), f.next().unwrap_or(0));
+                let cities = self.whole_view().map(|v| v.observation.cities);
+                let city = cities.into_iter().flatten().find(|c| c.index == city);
+                let name = city.map_or_else(|| "the city".into(), |c| c.name);
+                format!("Our settlers join {name}, which has size {size} now.")
+            }
             "crossed" => format!("The unit is in the {} now.", self.map_name(self.map_shown)),
             s if s.starts_with("founded ") => "City founded".into(),
             s if s.starts_with("attack won") => "You won the battle".into(),

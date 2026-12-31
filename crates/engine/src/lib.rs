@@ -78,6 +78,7 @@ pub mod human;
 pub mod huts;
 pub mod incident;
 pub mod incite;
+pub mod join_city;
 mod journey;
 pub mod lineup;
 pub mod losses;

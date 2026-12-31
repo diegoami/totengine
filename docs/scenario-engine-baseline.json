@@ -9,12 +9,12 @@
     "crates/engine/src/events.rs": "7a46de32e725452e5917a040f637336aec736a734c3e3608b7935098b64323cb",
     "crates/engine/src/effects.rs": "7528e835b22f0263cc624ecec3d634385964790486bc12ed7302984257230891",
     "crates/engine/src/turn.rs": "eb721c4862ff07dc60c5e9c17fa6e4a42a03ec0f66d7420f534ac9a3058c7db6",
-    "crates/engine/src/player.rs": "b7a08f8ff4bd506586d7dd11c846ab681407b20d055d0631ad95a8a2c96b8646",
-    "crates/engine/src/human.rs": "43d64a385da1a1dfad5b52cdd939061e7523aeb3ee202a006af5e3ff8454eceb",
-    "crates/engine/src/human/checkpoint.rs": "6f20ee995827e325bd184cda7c4d00faea9d4112febac7781d6fc50e68653575",
-    "crates/engine/src/lib.rs": "9f5708836fd087e145c0211537552bcc110a03162126e765680b9f95c739849f",
+    "crates/engine/src/player.rs": "36261921ca48c71ca275a877f185533d6bdfcf2858ee2abd5619554233ee2ecb",
+    "crates/engine/src/human.rs": "6104095e32b0eed34d308f5dd5cc1f7593ce9648ac79411c94791d901eb10bef",
+    "crates/engine/src/human/checkpoint.rs": "f47c52255bd3b5ea7dd186b770481730e46036c6d5ca49f9e094a02690508a71",
+    "crates/engine/src/lib.rs": "30dc95d3339753bfca8b7d85c5be222079b8a5b90cbaa4d10ac1c12a0a0758aa",
     "crates/tot-kit/src/rules.rs": "0442c8a63237dc07b115bb0a4847b5a40df16cfdbe281da12d540240eac733da",
-    "crates/totui/src/client/mod.rs": "1840616ede5bd1ff78a7d2762c177c98c871ca8a6170b9614588ae1324a142ae",
+    "crates/totui/src/client/mod.rs": "67dda5da24af4b7bc3663eff1ff48ccae68ccd6a97f6197992f6fcc9b225ee01",
     "crates/totui/src/resources.rs": "354523eeb7d889f0529770ec14cdd3f67d38fd3f481378c3f94fda16cfe755be",
     "crates/lua-host/src/lib.rs": "3d9a956b9ae7e33f39dc05a859250bf1163481915503e7eb0f15ec942da2dd5a",
     "crates/engine/src/human/initializer.rs": "07a5545f5a0e1dd24fed4649cf7defcbcf9820d1c82859d738e24340f9038856",
@@ -37,7 +37,7 @@
     "crates/totui/src/resources/original/inspection/staged_round.rs": "f212d124feeaaa196b76c1c899146b2c90402f0213ec6352daa2dccfe993e3e7",
     "crates/engine/src/human/diplomacy.rs": "df72f389f3aa3207c8551c2a4b9f27291621426d4bf557951df550557fe98cc5",
     "crates/totui/src/client/routes.rs": "c1c1ad15d6744551c289034600d65c70192c8cf96ad4c2db11f864298df6f3b0",
-    "crates/totui/src/client/chrome.rs": "6495bfded8de5f0443fcb0d5e403987b03d175fc9462c74f08433a3025a51d67",
+    "crates/totui/src/client/chrome.rs": "a8c460e9c16f3a2e65b84fa3810cdd9e8676f93873bf76c34d3c502aebfff414",
     "crates/totui/src/client/desktop.rs": "04012375d0558ac894b869bb8aaae59c2a6b6a48ca9bcc43f34779ec222ddc3d",
     "crates/totui/src/client/play.js": "60428c216a13c245d4bc8846d1e706e7606c57ecb4c16d0fd9290608124f96d4",
     "crates/totui/src/client/pedia.rs": "23b425ac47afbb51db82385b8e0e8111fae568704da1d26703e0ac025b94787a",
@@ -802,6 +802,18 @@
         "crates/totui/src/client/mod.rs"
       ],
       "finding": "A read-only question of the session, computed from the battle's own strengths and rounds; the client opens its box before an attack only where the original asks, and has two more options. No draw of lots, trigger or action coverage, event path, order, rule, checksum, checkpoint field or scenario admission changed."
+    },
+    {
+      "change": "Settlers join a city: Order::JoinCity, Command::JoinCity, OrderResult::JoinedCity",
+      "files": [
+        "crates/engine/src/player.rs",
+        "crates/engine/src/human.rs",
+        "crates/engine/src/human/checkpoint.rs",
+        "crates/engine/src/lib.rs",
+        "crates/totui/src/client/mod.rs",
+        "crates/totui/src/client/chrome.rs"
+      ],
+      "finding": "A new order and command, last in the text of orders and checkpoints: no older game has them and all read as before. The computers never give it. No trigger or action coverage, event path, existing rule, checksum, checkpoint field or scenario admission changed."
     }
   ]
 }

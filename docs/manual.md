@@ -333,6 +333,9 @@ that waits for its order; the city window has them all.
   as fast, and Settlers on the same tile and job pool their work. The game
   refuses with the original's reasons (a needed advance, no water nearby,
   nothing to improve).
+- **Settlers and Engineers can join a city**: **B** in one, or **Orders > Join City**. The unit is gone and the city has one
+  citizen more. As in the original that is done at once, and only while the city is smaller than the size that needs an
+  aqueduct (8 in the usual rules), whether it has one or not. In a city that is not yours the game asks first.
 - When you found a city, its name is proposed: the next one of your tribe's list in
   the installation's `City.txt`, and after its end one of the common names. Type
   another if you like; the list goes on all the same. The computer players name their cities

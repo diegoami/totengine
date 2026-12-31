@@ -7,6 +7,8 @@ use tot_kit::Rules;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UnitOrder {
     Found,
+    /// Settlers become citizens of the city they stand in.
+    Join,
     /// A job on the ground, by its number ([`crate::terrain_work`]).
     Job(u8),
     Automate,
@@ -34,6 +36,7 @@ impl WorldState {
         let kind = usize::from(u.type_id);
         match order {
             UnitOrder::Found => self.found_city_problem(rules, unit).map_or(Ok(()), Err),
+            UnitOrder::Join => self.join_city_problem(rules, civ, unit).map(|_| ()),
             UnitOrder::Job(job) => {
                 (self.job_problem(rules, civ, unit, job)).map_err(|refusal| refusal.message())
             }

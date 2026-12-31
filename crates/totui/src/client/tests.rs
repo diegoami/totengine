@@ -12489,11 +12489,15 @@ fn the_pollution_notices_read_the_installs_words() {
     start(&mut c);
     dirty_scene(&mut c, 11);
     dirty_turn(&mut c);
-    assert_eq!(news_box(&c)[1..], ["Boom in Athena! Oh dear!"]);
-    key(&mut c, "Enter");
-    // What the cities have polluted in this turn is feared as the next one comes.
-    dirty_turn(&mut c);
-    assert_eq!(news_box(&c)[0], "It gets hot.");
+    // The change of the year comes first, then the turn of the cities.
+    assert_eq!(
+        news_box(&c),
+        [
+            "It gets hot.",
+            "Athena is in disorder.",
+            "Boom in Athena! Oh dear!"
+        ]
+    );
     let lines = log_lines(&c);
     assert!(lines.contains(&"Smoke at Athena."), "{lines:?}");
     assert!(!lines.contains(&"It is hot."), "{lines:?}");

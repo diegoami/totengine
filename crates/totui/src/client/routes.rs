@@ -420,6 +420,12 @@ impl Client {
                 self.answer_result(false);
                 true
             }
+            Some(Modal::Ending(screen)) if screen.keep.is_none() => {
+                if let Err(why) = self.to_start_screen() {
+                    self.status = why;
+                }
+                true
+            }
             Some(Modal::Ending(_)) => {
                 self.modal = None;
                 self.status = if self.view().is_some_and(|v| v.game_over.is_none()) {
@@ -470,7 +476,9 @@ impl Client {
                 true
             }
             Some(Modal::ScenarioStart(_)) => {
-                if self.open_scenarios().is_err() {
+                if self.from_gallery && self.loaded.is_none() {
+                    self.modal = None;
+                } else if self.open_scenarios().is_err() {
                     self.modal = None;
                 }
                 true

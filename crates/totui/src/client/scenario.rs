@@ -62,6 +62,8 @@ pub(super) struct ScenarioChoice {
     /// The rows the scenario asks ToTPP for that a game can follow ([`engine::totpp`]), and whether this one is to.
     pub totpp: Vec<&'static str>,
     pub totpp_rules: bool,
+    /// Its start files, where its card has several; one of them is `path`.
+    pub files: Vec<crate::resources::gallery::Start>,
     /// The starting date in the scenario's own labels (#330).
     pub date: Option<String>,
     /// The scenario's name, and what its author tells before it begins.
@@ -388,13 +390,26 @@ impl Client {
             false => leader::Leader::default(),
         };
         let about = brief::introduction(home, &files.path, &sav, resources.labels.as_ref());
+        // A file without a name of its own is called as on its card.
+        let title = match (&sav.scenario_name, asked) {
+            (None, true) => self.scenario_title(&files.path),
+            _ => about.title,
+        };
+        let home = self.scenario_home()?;
+        let all = self.catalogue();
+        let card = all.of(&files.path).map(|n| &all.scenarios[n]);
+        let files_of_it = card.map(|s| s.starts.clone()).filter(|s| s.len() > 1);
+        // The other starts of a scenario lie in a folder below its picture.
+        let picture = brief::Picture::of(home, &files.path)
+            .or_else(|| brief::Picture::of(home, card?.path()));
         self.open(Modal::ScenarioStart(Box::new(ScenarioChoice {
+            files: files_of_it.unwrap_or_default(),
             date,
-            title: about.title,
+            title,
             intro: about.text,
             manual: crate::resources::readme::beside(home, &files.path),
             manual_read: std::cell::OnceCell::new(),
-            picture: brief::Picture::of(home, &files.path),
+            picture,
             meant,
             page: brief::Page::Front,
             events: (0..files.levels.len().max(1))
@@ -479,6 +494,7 @@ impl Client {
         let session = crate::seat::begin(&resources, &files, civ.civ, policy, seed, &identity)?;
         self.enter_scenario(resources, atlas, session, identity, files.bytes)?;
         self.tell_of_the_lot(drawn);
+        self.remember_game(None);
         self.opening = true;
         let several = if choice.all_maps {
             " (experimental)"
@@ -943,6 +959,7 @@ impl Client {
                     style::TEXT_DIM,
                 ));
             }
+            Modal::Save | Modal::Load => self.saves_draws(modal, draws),
             Modal::OriginalSaveReport { path, lines } => {
                 draws.push(text(212., 150., path, style::TYPE_BODY, style::TEXT_BRIGHT));
                 let mut y = 198.;

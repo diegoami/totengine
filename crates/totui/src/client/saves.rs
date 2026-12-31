@@ -92,7 +92,7 @@ impl Client {
         let l = self.loaded.as_ref()?;
         let scenario = self.scenario_path();
         let title = match &scenario {
-            Some(path) => self.title_of(path),
+            Some(path) => self.scenario_title(path),
             None => "A world of its own".into(),
         };
         let date = self.date_label(&v.observation);
@@ -228,8 +228,7 @@ impl Client {
             .as_mut()
             .filter(|l| l.session.scenario_origin().is_none())
         {
-            let restored =
-                HumanSession::restore(l.resources.rules.clone(), &l.identity, &text)?;
+            let restored = HumanSession::restore(l.resources.rules.clone(), &l.identity, &text)?;
             l.session = restored;
             self.hearing.a_save_is_loaded();
         } else {
@@ -349,7 +348,11 @@ impl Client {
                 "" => "not a game of ToTEngine".into(),
                 v => format!("of version {v}, cannot go on in this one"),
             };
-            words = if words.is_empty() { of } else { format!("{of} · {words}") };
+            words = if words.is_empty() {
+                of
+            } else {
+                format!("{of} · {words}")
+            };
         }
         let words = fit(&words, style::TYPE_SMALL, 586.);
         draws.push(text(219., y + 21., &words, style::TYPE_SMALL, color[1]));
@@ -376,7 +379,13 @@ impl Client {
 
     pub(super) fn saves_draws(&self, modal: &Modal, draws: &mut Vec<Draw>) {
         let small = |x, y, words: &str, room, color| {
-            text(x, y, &fit(words, style::TYPE_SMALL, room), style::TYPE_SMALL, color)
+            text(
+                x,
+                y,
+                &fit(words, style::TYPE_SMALL, room),
+                style::TYPE_SMALL,
+                color,
+            )
         };
         if matches!(modal, Modal::Load) {
             if self.save_list.is_empty() {
@@ -409,7 +418,13 @@ impl Client {
         let more = self.save_list.len().saturating_sub(SHOWN);
         if more > 0 {
             let y = SHOWN_Y + SHOWN as f64 * SHOWN_STEP;
-            draws.push(small(212., y, &format!("and {more} more"), 600., style::TEXT));
+            draws.push(small(
+                212.,
+                y,
+                &format!("and {more} more"),
+                600.,
+                style::TEXT,
+            ));
         }
     }
 }

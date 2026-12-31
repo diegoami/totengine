@@ -483,7 +483,7 @@ fn the_difficulty_is_chosen_on_the_first_page() {
     key(&mut c, "Enter");
     let home = std::env::var("CIVTOT_HOME").unwrap();
     let mut again = seeded_client(home, scratch.path().join("saves"));
-    button(&mut again, "Load engine checkpoint");
+    button(&mut again, "Load");
     button(&mut again, "chosen");
     if again.loaded.is_none() {
         key(&mut again, "Enter");
@@ -695,7 +695,7 @@ fn the_leader_is_chosen_on_a_page_of_its_own() {
     key(&mut c, "Enter");
     let home = std::env::var("CIVTOT_HOME").unwrap();
     let mut again = seeded_client(home, scratch.path().join("saves"));
-    button(&mut again, "Load engine checkpoint");
+    button(&mut again, "Load");
     button(&mut again, "queen");
     if again.loaded.is_none() {
         key(&mut again, "Enter");

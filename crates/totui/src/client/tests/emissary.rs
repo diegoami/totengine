@@ -118,7 +118,7 @@ fn an_emissary_asks_and_the_game_goes_on_with_the_answer() {
         c.status
     );
     let mut again = f.client();
-    button(&mut again, "Load engine checkpoint");
+    button(&mut again, "Load");
     button(&mut again, "asked");
     if again.loaded.is_none() {
         key(&mut again, "Enter");

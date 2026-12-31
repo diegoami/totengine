@@ -730,6 +730,12 @@ pub fn run(mut client: Client) -> Result<(), String> {
                 draws.extend(super::tip_draws(&frame.route, tip));
             }
         }
+        if pointer_inside && client.focused {
+            let (x, y) = (f64::from(pointer.0), f64::from(pointer.1));
+            if let Some(lit) = super::tip_at(&frame.lit, x, y) {
+                draws.extend(lit.draws.iter().cloned());
+            }
+        }
         for draw in draws {
             if matches!(&draw, Draw::UnitSprite { blink: true, .. })
                 && !(animation_start.elapsed().as_millis() / 500).is_multiple_of(2)
@@ -927,14 +933,23 @@ pub fn run(mut client: Client) -> Result<(), String> {
         }
         if let Some(entry) = client.frame().entry {
             if entry.id == editor.field && client.focused {
-                let offset = editor.value[..editor.cursor]
-                    .chars()
-                    .map(|c| {
+                let reach = |to: usize| {
+                    let wide = |c| {
                         font.metrics(c, super::style::TYPE_TITLE as f32 * face)
                             .advance_width
-                    })
-                    .sum::<f32>()
-                    .min((entry.w - 16.) as f32);
+                    };
+                    let all: f32 = editor.value[..to].chars().map(wide).sum();
+                    all.min((entry.w - 16.) as f32)
+                };
+                let offset = reach(editor.cursor);
+                let marked = editor.range();
+                if !marked.is_empty() {
+                    let (from, to) = (reach(marked.start), reach(marked.end));
+                    canvas.set_draw_color(color("#e8c85a50"));
+                    let (x, y) = (entry.x as i32 + 7 + from as i32, entry.y as i32 + 5);
+                    let (w, h) = ((to - from).max(1.) as u32, entry.h as u32 - 10);
+                    canvas.fill_rect(Rect::new(x, y, w, h))?;
+                }
                 canvas.set_draw_color(Color::RGB(250, 235, 170));
                 let x = entry.x as i32 + 7 + offset as i32;
                 canvas.draw_line(

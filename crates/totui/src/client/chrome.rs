@@ -171,7 +171,7 @@ impl Client {
 
     /// Whether the current screen is one of the centred 1024-wide ones.
     pub(super) fn centred(&self) -> bool {
-        self.modal.is_some() || self.city_open || self.loaded.is_none()
+        self.modal.is_some() || self.city_open || self.loaded.is_none() && !self.in_gallery()
     }
 
     /// Where centring puts a tile on the map: the same point as at 4:3, moved

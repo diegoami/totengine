@@ -15,6 +15,10 @@ use super::{Draw, Part};
 // Backgrounds and surfaces
 /// App background: the map surround and the setup screen.
 pub const BG: &str = "#20251f";
+/// Behind the start screen and what its pictures fade into.
+pub const NIGHT: &str = "#121510";
+/// A scenario's card and the quiet buttons beside it.
+pub const CARD: &str = "#262b23";
 /// Editable field background (text inputs).
 pub const FIELD: &str = "#121811";
 /// Modal and panel fill.

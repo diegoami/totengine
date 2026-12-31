@@ -107,12 +107,15 @@ impl Client {
     }
 
     /// The name of the scenario of this file.
-    pub(super) fn title_of(&self, path: &str) -> String {
+    pub(super) fn scenario_title(&self, path: &str) -> String {
         let all = self.catalogue();
         if let Some(n) = all.of(path) {
             return all.scenarios[n].title.clone();
         }
-        let own = self.loaded.as_ref().and_then(|l| l.scenario_snapshot.as_ref());
+        let own = self
+            .loaded
+            .as_ref()
+            .and_then(|l| l.scenario_snapshot.as_ref());
         let own = own.and_then(|bytes| tot_kit::parse_sav(bytes).ok()?.scenario_name);
         let file = path.rsplit('/').next().unwrap_or(path);
         own.unwrap_or_else(|| file.rsplit_once('.').map_or(file, |f| f.0).into())
@@ -171,7 +174,8 @@ impl Client {
             let about = &last.about;
             let picture = about.scenario.as_ref().and_then(|p| all.of(p));
             let save = self.last_save(last);
-            let ready = matches!(save, Ok(Some(_))) && (picture.is_some() || about.scenario.is_none());
+            let ready =
+                matches!(save, Ok(Some(_))) && (picture.is_some() || about.scenario.is_none());
             if ready || picture.is_some() {
                 let mut lines = vec![[&about.side, &about.date]
                     .into_iter()
@@ -320,13 +324,27 @@ impl Client {
         let back = Action::Gallery(Go::To(Stage::Gallery));
         if self.stage == Stage::Watch {
             let go = Action::Gallery(Go::WatchCards);
-            add(212., 250., 600., 44., "Choose a scenario to watch".into(), go);
+            add(
+                212.,
+                250.,
+                600.,
+                44.,
+                "Choose a scenario to watch".into(),
+                go,
+            );
             add(212., 350., 600., 40., watch.into(), Action::WatchGame);
             add(212., 398., 600., 36., who.into(), seats);
             add(572., 560., 240., 40., "Back [Esc]".into(), back);
             return out;
         }
-        add(left, 112., 260., 28., "Installation directory".into(), Action::Home);
+        add(
+            left,
+            112.,
+            260.,
+            28.,
+            "Installation directory".into(),
+            Action::Home,
+        );
         let four = |n: f64| 100. + n * 208.;
         let level = levels::DIFFICULTIES[usize::from(self.difficulty.min(5))];
         let size = [(80, 50), (40, 30), (32, 24)][self.size];
@@ -335,12 +353,20 @@ impl Client {
         let human = format!("You play number {}", self.human);
         add(four(1.), 232., 200., 34., human, Action::Human);
         let level = level.split(" (").next().unwrap_or(level);
-        add(four(2.), 232., 200., 34., level.into(), Action::Difficulty);
+        let level = format!("Difficulty: {level}");
+        add(four(2.), 232., 200., 34., level, Action::Difficulty);
         let size = format!("Map size: {} × {}", size.0, size.1);
         add(four(3.), 232., 200., 34., size, Action::Size);
         let opponents = setup::opponents_label(self.opponents);
         add(left, 274., half, 34., opponents, Action::Opponents);
-        add(right, 274., 160., 34., "Generated seed".into(), Action::Seed);
+        add(
+            right,
+            274.,
+            160.,
+            34.,
+            "Generated seed".into(),
+            Action::Seed,
+        );
         let start = match self.home.trim() {
             "" => OPEN_DEMO,
             _ => "Start game (Original rules)",
@@ -357,9 +383,30 @@ impl Client {
         let open = "Open scenario (experimental)".into();
         add(left, 518., half, 36., open, Action::Scenarios);
         let inspect = "Inspect ToT save / scenario".into();
-        add(right, 518., half, 36., inspect, Action::InspectOriginalSaves);
-        add(left, 598., half, 36., "Enhancements…".into(), Action::Settings);
-        add(right, 598., half, 36., "Sound and music…".into(), Action::Options);
+        add(
+            right,
+            518.,
+            half,
+            36.,
+            inspect,
+            Action::InspectOriginalSaves,
+        );
+        add(
+            left,
+            598.,
+            half,
+            36.,
+            "Enhancements…".into(),
+            Action::Settings,
+        );
+        add(
+            right,
+            598.,
+            half,
+            36.,
+            "Sound and music…".into(),
+            Action::Options,
+        );
         add(724., 660., 200., 40., "Back [Esc]".into(), back);
         out
     }
@@ -385,14 +432,17 @@ impl Client {
                 self.stage = stage;
                 self.editing.clear();
                 self.watch_next = false;
-                self.focus_button = match stage {
-                    Stage::Gallery => self.gallery_at,
-                    _ => 0,
+                (self.focus_button, self.status) = match stage {
+                    Stage::Gallery => (self.gallery_at, HINT.into()),
+                    _ => (0, "Arrows or Tab, and Enter. Esc goes back.".into()),
                 };
-                self.status = HINT.into();
             }
             Go::Card(n) => {
-                let path = self.catalogue().scenarios.get(n).map(|s| s.path().to_string());
+                let path = self
+                    .catalogue()
+                    .scenarios
+                    .get(n)
+                    .map(|s| s.path().to_string());
                 self.open_card(&path.ok_or("That scenario is no longer there")?)?;
             }
             Go::Cards(by) => self.turn_cards(by),
@@ -403,7 +453,10 @@ impl Client {
                 if !self.catalogue().installed {
                     let why = match self.home.as_str() {
                         "" => "Type the folder first, as C:\\Games\\Civ2ToT.".into(),
-                        _ => format!("Test of Time is not in {}: there is no Rules.txt.", self.home),
+                        _ => format!(
+                            "Test of Time is not in {}: there is no Rules.txt.",
+                            self.home
+                        ),
                     };
                     self.home = before;
                     return Err(why);
@@ -661,8 +714,11 @@ impl Client {
                 sprite: picture_name("card", &format!("{mark:x}"), w, PICTURE_H),
             });
         }
-        let name = fit(&s.title, style::TYPE_BODY, w - 16.);
-        let (body, small) = (style::TYPE_BODY, style::TYPE_SMALL);
+        let (mut body, small) = (style::TYPE_BODY, style::TYPE_SMALL);
+        if fit(&s.title, body, w - 16.) != s.title {
+            body = small;
+        }
+        let name = fit(&s.title, body, w - 16.);
         draws.push(text(
             x + 8.,
             y + PICTURE_H + 7.,
@@ -700,7 +756,7 @@ impl Client {
         let wide = style::letters_width(&b.label, size) * 1.04;
         draws.push(text(
             b.x + ((b.w - wide) / 2.).max(4.),
-            b.y + (b.h - f64::from(size) * 1.15) / 2.,
+            b.y + ((b.h - f64::from(size) * 1.1) / 2.).round(),
             &b.label,
             size,
             color,
@@ -728,13 +784,7 @@ impl Client {
             sprite: picture_name("hero", &whose, w - left, HERO),
         });
         let room = w * 0.72;
-        draws.push(text(
-            EDGE,
-            96.,
-            hero.kicker,
-            style::TYPE_BODY,
-            style::GOLD,
-        ));
+        draws.push(text(EDGE, 96., hero.kicker, style::TYPE_BODY, style::GOLD));
         let fits = |&s: &u32| style::letters_width(&hero.title, s) * 1.08 <= room;
         let size = NAME_SIZES.into_iter().find(fits).unwrap_or(NAME_SIZES[3]);
         draws.push(text(
@@ -762,14 +812,9 @@ impl Client {
             ));
             let line = "Type the folder in which it is installed and press Enter; your scenarios will stand here.";
             draws.push(text(EDGE, 426., line, style::TYPE_BODY, style::TEXT));
-            let line = "For example C:\\Games\\Civ2ToT, or /home/me/CIVTOT. ToTEngine only reads it.";
-            draws.push(text(
-                EDGE,
-                514.,
-                line,
-                style::TYPE_SMALL,
-                style::TEXT_DIM,
-            ));
+            let line =
+                "For example C:\\Games\\Civ2ToT, or /home/me/CIVTOT. ToTEngine only reads it.";
+            draws.push(text(EDGE, 514., line, style::TYPE_SMALL, style::TEXT_DIM));
         }
         for (n, b) in self.gallery_buttons().iter().enumerate() {
             let focused = n == self.focus_button;
@@ -832,13 +877,7 @@ impl Client {
         self.backdrop(draws);
         let start = draws.len();
         let head = |y: f64, words: &str, draws: &mut Vec<Draw>| {
-            draws.push(text(
-                100.,
-                y,
-                words,
-                style::TYPE_BODY,
-                style::TEXT_BRIGHT,
-            ));
+            draws.push(text(100., y, words, style::TYPE_BODY, style::TEXT_BRIGHT));
         };
         let small = |x: f64, y: f64, words: &str, draws: &mut Vec<Draw>| {
             draws.push(text(x, y, words, style::TYPE_SMALL, style::TEXT));
@@ -876,7 +915,10 @@ impl Client {
             head(448., "Watching, and files", draws);
             head(572., "How it plays", draws);
             for (y, line) in [
-                (660., "Isotrident / Freeciv artwork: GPL-2.0-or-later. Credits and"),
+                (
+                    660.,
+                    "Isotrident / Freeciv artwork: GPL-2.0-or-later. Credits and",
+                ),
                 (678., "editable source in the artwork pack."),
             ] {
                 let (size, color) = (style::TYPE_FINE, style::TEXT_DIM);

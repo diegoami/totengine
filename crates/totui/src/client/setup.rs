@@ -15,6 +15,7 @@ use engine::worldgen::{Shape, WorldConfig};
 use super::ending::{game_box, GameBox};
 use super::style;
 use super::*;
+use crate::resources::gallery::Scene;
 
 /// The original's map sizes (`@SIZEOFMAP`), as this engine's logical width and height.
 const SIZES: [(u16, u16); 3] = [(80, 50), (100, 80), (150, 120)];
@@ -118,6 +119,20 @@ pub(super) struct Wizard {
 impl Wizard {
     pub(super) fn step(&self) -> Step {
         self.steps[self.at]
+    }
+
+    /// What stands behind the box; the choice is ours.
+    pub(super) fn scene(&self) -> Scene {
+        match self.step() {
+            Step::Size | Step::OwnSize | Step::LandMass | Step::LandForm => Scene::Planet,
+            Step::Climate => Scene::Rocks,
+            Step::Temperature => Scene::Fire,
+            Step::Age => Scene::Night,
+            Step::Difficulty | Step::Competition => Scene::Joust,
+            Step::Barbarians => Scene::Riders,
+            Step::Gender | Step::Tribe | Step::LeaderName => Scene::Book,
+            Step::CityStyle => Scene::Palace,
+        }
     }
 
     fn default_name(&self) -> String {
@@ -546,7 +561,7 @@ impl Client {
             name: m.name,
             style,
         }));
-        self.editing = "home".into();
+        self.editing.clear();
         self.open(Modal::Wizard);
         self.enter_step();
         Ok(())
@@ -877,6 +892,7 @@ impl Client {
         self.entry.clear();
         self.begin(session, w.resources, w.atlas)?;
         self.remember_setup(Some(memory));
+        self.remember_game(None);
         Ok(())
     }
 }

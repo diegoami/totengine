@@ -204,8 +204,9 @@ function drawCanvas() {
   ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
   ctx.clearRect(0, 0, stageW, 768);
   ctx.imageSmoothingEnabled = false;
-  const tip = hoverTip();
-  for (const d of tip ? paintedFrame.draws.concat(tipDraws(tip)) : paintedFrame.draws) {
+  const tip = hoverTip(), lit = litUnder();
+  litShown = lit;
+  for (const d of paintedFrame.draws.concat(lit?.draws || [], tip ? tipDraws(tip) : [])) {
     switch (d.kind) {
       case "rect":
         ctx.fillStyle = d.color;
@@ -264,6 +265,13 @@ function hoverTip() {
   }
   return null;
 }
+// What brightens at once under the pointer: a button of the start screen.
+let litShown = null;
+function litUnder() {
+  if (!hover || !document.hasFocus()) return null;
+  return (paintedFrame?.lit || []).find((t) => hover.x >= t.x && hover.x < t.x + 2 * t.hw &&
+    hover.y >= t.y && hover.y < t.y + 2 * t.hh) || null;
+}
 // A shown tip's route markers (path preview) walk back along each step's
 // parent, as the desktop client's tip_draws does, then the tip's own draws.
 function tipDraws(tip) {
@@ -288,6 +296,7 @@ canvas.addEventListener("mousemove", (e) => {
   const x = (e.clientX - r.left) / scale, y = (e.clientY - r.top) / scale;
   if (hover && hover.x === x && hover.y === y) return;
   hover = { x, y, rested: false };
+  if (litUnder() !== litShown) drawCanvas();
   restartHover();
 });
 canvas.addEventListener("mouseleave", () => { hover = null; restartHover(); drawCanvas(); });
@@ -309,7 +318,7 @@ canvas.addEventListener("wheel", restartHover, { passive: true });
 setInterval(() => {
   if (paintedFrame?.draws.some(d => (d.kind === "unit_sprite" || d.kind === "cursor") && d.blink)) drawCanvas();
 }, 100);
-let paintSerial = 0, pixelsSent = 0;
+let paintSerial = 0, pixelsSent = 0, selectAll = false;
 // Sound (#322). Browsers let a page be heard after its first key or click only.
 let audio = null, loudness = null, heard = null, soundsOf = "", playing = 0;
 const soundBuffers = new Map(), SOUNDS_AT_ONCE = 5;
@@ -508,6 +517,7 @@ async function paint(next) {
       entry.value = meta.value;
       entry.dataset.field = meta.id;
       editPending = false;
+      selectAll = !!meta.all;
     } else if (!editPending && !awaitingEdit) entry.value = meta.value;
     Object.assign(entry.style, {
       left: meta.x + "px",
@@ -517,6 +527,9 @@ async function paint(next) {
     });
     entry.hidden = false;
     if (document.activeElement !== entry) entry.focus({ preventScroll: true });
+    // A proposal gives way to the first letter typed.
+    if (selectAll) entry.select();
+    selectAll = false;
   } else {
     editPending = false;
     entry.hidden = true;

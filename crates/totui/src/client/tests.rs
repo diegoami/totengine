@@ -105,7 +105,7 @@ fn demo_research_names_preserve_rules_and_old_checkpoint_identity() {
     assert_eq!(c.checkpoint().unwrap(), before);
     storage::save(&saves, "existing-demo", &before).unwrap();
     let mut restored = Client::with_fallback(String::new(), saves, Some(pack));
-    button(&mut restored, "Load engine checkpoint");
+    button(&mut restored, "Load");
     edit(&mut restored, "existing-demo");
     key(&mut restored, "Enter");
     assert_eq!(restored.checkpoint().unwrap(), before);
@@ -469,6 +469,10 @@ fn button(c: &mut Client, label: &str) {
             c.start_box_page(page);
         }
     }
+    // So have the settings of the start screen.
+    if c.in_gallery() && !c.buttons().iter().any(|b| b.label.contains(label)) {
+        button(c, "Options");
+    }
     let buttons = c.buttons();
     let b = buttons
         .iter()
@@ -774,7 +778,7 @@ fn invalid_load_and_existing_slot_cannot_destroy_the_running_game() {
     assert!(c.status.contains("unsupported"));
     assert!(storage::load(&c.saves, "../keep").is_err());
     let mut fresh = f.client();
-    button(&mut fresh, "Load engine checkpoint");
+    button(&mut fresh, "Load");
     edit(&mut fresh, "keep");
     key(&mut fresh, "Enter");
     assert_eq!(fresh.checkpoint().unwrap(), before);
@@ -2268,7 +2272,7 @@ fn generated_warrior_mouse_fixture() {
     fs::create_dir_all(&out).unwrap();
     let mut c = seeded_client(home, out.clone());
     storage::save(&out, "source", &before).unwrap();
-    button(&mut c, "Load engine checkpoint");
+    button(&mut c, "Load");
     edit(&mut c, "source");
     key(&mut c, "Enter");
     // Warrior #1 is reached through ordinary selection, never a world mutation.
@@ -3047,7 +3051,7 @@ fn generated_city_panels_fixture() {
         let name = format!("source{}", storage::nonce().unwrap());
         fs::copy(source, c.saves.join(format!("{name}.cth"))).unwrap();
         if c.loaded.is_none() {
-            button(c, "Load engine checkpoint");
+            button(c, "Load");
         } else {
             key(c, "Ctrl+l");
         }
@@ -3315,7 +3319,7 @@ fn checkpoint_load_defaults_to_info_only_after_leaving_city_workspace() {
     assert_eq!(c.checkpoint().unwrap(), saved);
 
     let mut fresh = f.client();
-    button(&mut fresh, "Load engine checkpoint");
+    button(&mut fresh, "Load");
     edit(&mut fresh, "budget");
     key(&mut fresh, "Enter");
     assert!(fresh.city_open);
@@ -3922,7 +3926,7 @@ fn generated_government_route() {
     key(&mut c, "Enter");
     // A fresh client loads the start state, exactly as each real client will.
     let mut c = seeded_client(home, out.clone());
-    button(&mut c, "Load engine checkpoint");
+    button(&mut c, "Load");
     edit(&mut c, "govstart");
     key(&mut c, "Enter");
     assert!(c.loaded.is_some(), "{}", c.status);
@@ -4418,7 +4422,7 @@ fn generated_reports_route() {
     edit(&mut c, "repstart");
     key(&mut c, "Enter");
     let mut c = seeded_client(home, out.clone());
-    button(&mut c, "Load engine checkpoint");
+    button(&mut c, "Load");
     edit(&mut c, "repstart");
     key(&mut c, "Enter");
     assert!(c.loaded.is_some(), "{}", c.status);
@@ -4632,7 +4636,7 @@ fn generated_pedia_route() {
     edit(&mut c, "pedstart");
     key(&mut c, "Enter");
     let mut c = seeded_client(home, out.clone());
-    button(&mut c, "Load engine checkpoint");
+    button(&mut c, "Load");
     edit(&mut c, "pedstart");
     key(&mut c, "Enter");
     assert!(matches!(c.modal, Some(Modal::Research)), "{}", c.status);
@@ -4725,7 +4729,7 @@ fn scenario_pedia_route() {
     .unwrap();
     storage::save(&out, "pedstart", &initial.checkpoint(&identity)).unwrap();
     let mut c = seeded_client(home, out.clone());
-    button(&mut c, "Load engine checkpoint");
+    button(&mut c, "Load");
     edit(&mut c, "pedstart");
     key(&mut c, "Enter");
     assert!(matches!(c.modal, Some(Modal::Research)), "{}", c.status);
@@ -11236,7 +11240,7 @@ mod endings {
 
         storage::save(&f.saves(), "retired", &saved).unwrap();
         let mut restored = f.client();
-        button(&mut restored, "Load engine checkpoint");
+        button(&mut restored, "Load");
         edit(&mut restored, "retired");
         key(&mut restored, "Enter");
         assert_eq!(restored.checkpoint().unwrap(), saved);

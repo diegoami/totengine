@@ -1,7 +1,9 @@
 //! What the start screen shows of an installation: its scenarios, each once and by its own name, and pictures of them.
 //! The files belong to the installation: they are read with bounds, and one that cannot be read has a card all the same.
 use super::ship_picture::gifs;
-use super::{child, client_rules_path, contained, decode, fingerprint, intro, list_files, read, readme};
+use super::{
+    child, client_rules_path, contained, decode, fingerprint, intro, list_files, read, readme,
+};
 use engine::calendar::date_text;
 use image::{imageops, Rgba, RgbaImage};
 use std::path::Path;
@@ -146,7 +148,11 @@ fn look(home: &Path, path: String, labels: Option<&tot_kit::Labels>) -> Found {
     let text = |d: Option<(i32, _)>| d.map(|(n, style)| date_text(n, style, labels));
     let (from, to) = (
         text(world.date()),
-        text(world.briefing_end().filter(|_| world.scenario_limit().is_some())),
+        text(
+            world
+                .briefing_end()
+                .filter(|_| world.scenario_limit().is_some()),
+        ),
     );
     found.dates = from.map(|from| (from.clone(), to.unwrap_or(from)));
     let side = |c: u8| {
@@ -160,11 +166,16 @@ fn look(home: &Path, path: String, labels: Option<&tot_kit::Labels>) -> Found {
     found.side = side(sav.player_civ).unwrap_or_default();
     found.name = sav.scenario_name.clone();
     let spans = found.dates.clone().unwrap_or_default();
-    let own = found.name.clone().unwrap_or_else(|| stem_of(&found.path).into());
+    let own = found
+        .name
+        .clone()
+        .unwrap_or_else(|| stem_of(&found.path).into());
     let told = intro::beside(home, &found.path, [&own, &spans.0, &spans.1]);
     // A title of its author's own words is better than the file's name.
     let told = told.map(|t| t.title).filter(|t| !t.trim().is_empty());
-    let told = told.filter(|t| *t != own).or_else(|| in_readme(home, &found.path));
+    let told = told
+        .filter(|t| *t != own)
+        .or_else(|| in_readme(home, &found.path));
     found.name = found.name.or(told);
     found
 }
@@ -398,12 +409,16 @@ pub fn own_planet() -> RgbaImage {
             let bands = (dx / 47. + (dy / 19.).sin() * 1.7).sin() * (dy / 31.).cos();
             let cloud = (bands * 0.5 + 0.5).powi(3) * 0.5;
             let land = [26., 70. + 34. * cloud, 104. + 60. * cloud];
-            ((-from_edge / 34.).exp(), land.map(|c| c * (1. - 0.6 * sea) + 90. * cloud * (1. - sea)))
+            (
+                (-from_edge / 34.).exp(),
+                land.map(|c| c * (1. - 0.6 * sea) + 90. * cloud * (1. - sea)),
+            )
         } else {
             ((from_edge / 26.).exp(), [8., 11., 20.])
         };
         let light = [120., 190., 255.];
-        let mix = |n: usize| (base[n] * (0.35 + 0.65 * sun) + light[n] * glow * sun).min(255.) as u8;
+        let mix =
+            |n: usize| (base[n] * (0.35 + 0.65 * sun) + light[n] * glow * sun).min(255.) as u8;
         Rgba([mix(0), mix(1), mix(2), 255])
     });
     let mut n = 0x2545_f491_u32;
@@ -470,10 +485,16 @@ mod tests {
             assert!(found.of(path).is_some() || starts.any(copy), "{path}");
         }
         for s in &found.scenarios {
-            assert!(s.starts.iter().all(|t| !t.path.to_ascii_lowercase().ends_with(".sav")));
+            assert!(s
+                .starts
+                .iter()
+                .all(|t| !t.path.to_ascii_lowercase().ends_with(".sav")));
             assert!(s.dates.is_some() && !s.sides.is_empty(), "{}", s.title);
             assert!(s.answers(&s.title.to_uppercase()) && !s.answers("no such words"));
-            assert_eq!(s.picture.is_some(), intro::title_image(&home, s.path()).is_some());
+            assert_eq!(
+                s.picture.is_some(),
+                intro::title_image(&home, s.path()).is_some()
+            );
         }
         if let Some(rome) = found.of("FallRome/ROMFALL.scn") {
             let rome = &found.scenarios[rome];

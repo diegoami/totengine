@@ -559,6 +559,9 @@ when a later fix added breakages.
 | `new-game-features-memory.json` | `crates/engine/src/human.rs` | `a_person_sees` | 1 |
 | `new-game-features-world.json` | `crates/engine/src/worldgen.rs` | `worldgen` | 3 |
 | `new-game-features-words.json` | `crates/engine/src/tribes.rs` | `custom_features` | 3 |
+| `far-sight.json` | `crates/engine/src/player.rs` | `sight` | 6 |
+| `far-sight-first-look.json` | `crates/engine/src/player.rs` | `a_person_with_far` | 1 |
+| `submarines.json` | `crates/engine/src/submarines.rs` | `submarine` | 7 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

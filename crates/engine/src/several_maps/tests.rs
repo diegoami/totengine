@@ -183,7 +183,7 @@ fn each_map_is_what_it_is_alone() {
         for civ in 0..8 {
             let sees = |w: &WorldState, rules: &tot_kit::Rules| {
                 let mut w = w.clone();
-                w.reveal(civ);
+                w.reveal(rules, civ);
                 w.observe(rules, civ, None)
             };
             let (one, mine) = (sees(&all, &ours).on_map(map), sees(&alone, &its).on_map(0));

@@ -6477,12 +6477,12 @@ impl Client {
             } else {
                 row_size(b.y)
             };
+            // In the middle of a low key.
+            let middle = (b.h / 2. - 7.).clamp(0., 7.);
             let (behind_picture, down) = match (&self.modal, &b.action) {
-                (Some(Modal::Production { .. }), Action::Choose(_)) => (production::NAME, 7.),
+                (Some(Modal::Production { .. }), Action::Choose(_)) => (production::NAME, middle),
                 (Some(Modal::Units { .. }), Action::Choose(_)) => (units::NAME, 2.),
-                (None, Action::InspectSale(..)) if b.h < 24. => (7., 2.),
-                (Some(Modal::Options), _) if b.h < 24. => (7., 2.),
-                _ => (7., 7.),
+                _ => (7., middle),
             };
             draws.push(text(
                 b.x + behind_picture,

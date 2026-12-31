@@ -471,3 +471,34 @@ fn the_citys_windows_speak_to_a_player() {
         assert_eq!(bad, None, "\"{words}\"");
     }
 }
+
+/// No label reaches over the edge of its key, in the window with the lowest keys.
+#[test]
+fn labels_stay_in_their_keys() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    open_city(&mut c);
+    let draws = c.frame().draws;
+    let mut low = 0;
+    for b in c.buttons().iter().filter(|b| b.h < 36.) {
+        let label = draws.iter().find_map(|d| match d {
+            Draw::Text {
+                x, y, text, size, ..
+            } if *text == b.label && *x == b.x + 7. && (b.y..b.y + b.h).contains(y) => {
+                Some((*y, f64::from(*size)))
+            }
+            _ => None,
+        });
+        let Some((y, size)) = label else { continue };
+        low += 1;
+        assert!(
+            y + size * 0.95 <= b.y + b.h,
+            "{} {y} {size} {}",
+            b.label,
+            b.y + b.h
+        );
+    }
+    assert!(low >= 5, "{low}");
+}

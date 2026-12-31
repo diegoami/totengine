@@ -14,7 +14,7 @@
     "crates/engine/src/human/checkpoint.rs": "419ac07e012c42d14735a42fd91dfaabbc0f1edd7c477cb1d0ccaa9a46ad6785",
     "crates/engine/src/lib.rs": "9876baaf01414216887c28cee1b34594a2aa2fdb4533093a1cb7e750f942c7de",
     "crates/tot-kit/src/rules.rs": "0442c8a63237dc07b115bb0a4847b5a40df16cfdbe281da12d540240eac733da",
-    "crates/totui/src/client/mod.rs": "7c30b89ccf0f61a06bdd4b5c4d4e5bf7d9ac5334f715d99a1af12bef678cdefa",
+    "crates/totui/src/client/mod.rs": "59c802d98b78b5b4bf61bb576cd6ef9f1d1d7242164171a3e72964178c687a5d",
     "crates/totui/src/resources.rs": "ec247c771a2fc3e5c368fcc1b1d70ead9f956fe64321c0ef3b70393981910542",
     "crates/lua-host/src/lib.rs": "3d9a956b9ae7e33f39dc05a859250bf1163481915503e7eb0f15ec942da2dd5a",
     "crates/engine/src/human/initializer.rs": "07a5545f5a0e1dd24fed4649cf7defcbcf9820d1c82859d738e24340f9038856",
@@ -860,6 +860,13 @@
         "crates/totui/src/client/desktop.rs"
       ],
       "finding": "Client only, with one more column in the vectors of join-city: the name of a menu row, where the desktop client puts a line of text, and where the bottom line is cut. No engine code outside a test, order, rule, checksum, checkpoint field or scenario admission changed."
+    },
+    {
+      "change": "Labels in the middle of low keys",
+      "files": [
+        "crates/totui/src/client/mod.rs"
+      ],
+      "finding": "Client only: how far below its upper edge a key has its label. No engine code, order, rule, checksum, checkpoint field or scenario admission changed."
     }
   ]
 }

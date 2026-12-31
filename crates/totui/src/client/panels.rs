@@ -647,9 +647,9 @@ impl Client {
             true => (style::TYPE_BODY, LARGE_LINE, large.0),
             false => match laid(SMALL, LINE) {
                 (rows, true) => (SMALL, LINE, rows),
-                // Finer letters before anything is cut.
-                (rows, false) => match laid(FINE, LINE - 1.) {
-                    (fine, true) => (FINE, LINE - 1., fine),
+                // Finer letters before anything is cut, on the same lines: the city window covers the band from one of them on.
+                (rows, false) => match laid(FINE, LINE) {
+                    (fine, true) => (FINE, LINE, fine),
                     _ => (SMALL, LINE, rows),
                 },
             },

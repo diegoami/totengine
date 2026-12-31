@@ -100,3 +100,11 @@ finally:
     seat.close()
 PY
 ```
+
+## Follow-up with a larger muster
+
+On ebcf3c06 the [wave player](../../../tools/player/ae_babylon_wave.py) kept three defenders and aimed to release six healthy chariots together. It allowed a group of three from T333. On 20030 it first held Nineveh at T336, released six westward and finished with Ur and Nineveh. On 782403 it took Nineveh at T321 and Ecbatana at T322, released three and held 3/7. On 782411 it sent 34 units toward Nineveh, never held it and finished at 1/6. All three reached T352 and lost. All boards matched on replay. The recorded releases count unit identities assigned to leave, not confirmed arrivals. These are development repeats on the same staged Prince / Roving Bands copy. [Orders and measurements](https://github.com/diegoami/totengine-lab/tree/a93ffdeb/results/assisted-walks).
+
+This policy checks fresh loss sites on the western leg only. Move the experiment upstream. Log each unit reaching 119,41 and Nineveh, including health, losses and time there. Compare an escorted first approach with the existing rush while holding the economy fixed. Leave the frozen program and its judgment unchanged.
+
+I also replayed the [previous hand victory](../ae3500-hand/20030-raw.orders) on ebcf3c06 with its recorded corrections. It reproduced board `0c8fcf53b8b6a350`, 5/7 at T352. The staged installation supports the winning recording. This verification does not add another hand attempt.

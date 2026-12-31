@@ -175,5 +175,60 @@ class AncientEmpiresTests(unittest.TestCase):
             self.assertEqual(p.on_question(q), {"answer": expected})
 
 
+class CampaignPlayers(unittest.TestCase):
+    def test_checkpoint_counts(self):
+        from campaign_checkpoints import compare
+        rows = [dict(seed=i, scenario="example", civ=1, difficulty=2, barbarians=2,
+                     checkpoints=points) for i, points in enumerate([
+                         {10: {"cities": {"2,4": {}, "4,20": {}}}},
+                         {"10": {"cities": {"2,4": {}}}}, {}])]
+        self.assertEqual(compare(rows, 10, ["2,4", "4,20"]),
+                         dict(records=3, passed=1, failed=1, missing=1, absent_by_city={"4,20": 1}))
+        with self.assertRaises(ValueError):
+            compare(rows + rows, 10, ["2,4"])
+
+    def test_egyptian_convoy_waypoints(self):
+        from alexander_convoy import Convoy
+        self.assertEqual(Convoy.coast((16, 30)), (26, 36))
+        self.assertEqual(Convoy.coast((26, 40)), (24, 46))
+
+
+    def test_training_schedule(self):
+        from alexander_coast import schedule
+        turns = schedule()
+        self.assertEqual(turns[0][0], ("rates", {"tax": 7, "science": 0}, None))
+        self.assertEqual(turns[0][4][2], [110, 3, 2, 14])
+        self.assertTrue(all(action not in ("answer", "end_turn")
+                            for turn in turns for action, _, _ in turn))
+
+    def test_cast_replacement(self):
+        from alexander_coast import Coast
+        p = Coast.__new__(Coast)
+        p.cast, p.began = {}, {"substitutions": 0}
+        u = dict(index=2, id=12, type=3, x=2, y=14, moves_left=1)
+        p.state = {"units": [dict(u, index=1, id=11, type=4), u]}
+        self.assertIs(p.actor([100, 3, 2, 14], 1), u)
+        self.assertIsNone(p.actor([101, 3, 2, 14], 1))
+        u["x"] = 4
+        self.assertIs(p.actor([100, 3, 2, 14], 1), u)
+        self.assertEqual(p.began["substitutions"], 1)
+
+    def test_western_muster(self):
+        from ae_babylon_wave import Waves, NINEVEH, CHARIOT
+        p = Waves.__new__(Waves)
+        from collections import Counter
+        p.missions, p.keys, p.began, p.sent = {}, {}, {}, Counter()
+        p.west, p.held_back, p.casualties = set(), set(), []
+        p.seen_news, p.messages, p.parts = 0, [], 3
+        base = dict(x=NINEVEH[0], y=NINEVEH[1])
+        troops = [dict(base, index=i, id=i+1, type=CHARIOT, hp=10, moves_left=3) for i in range(9)]
+        p.state = {"cities": [base], "units": troops[:8]}
+        p.assign(300)
+        self.assertFalse(p.west)
+        p.state["units"] = troops
+        p.assign(301)
+        self.assertEqual((len(p.held_back), len(p.west)), (3, 6))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -227,7 +227,7 @@ def exposed(p):
 
 
 COMMANDS = set(tactics.COMMANDS) | set("""
-report victory objectives changes urgent checklist history losses threats enemies exposed fronts blocked idle
+report conditions victory objectives changes urgent checklist history losses threats enemies exposed fronts blocked idle
 economy budget spending production rush sellable support diplomacy diplomats incite-info bribes missions
 """.split())
 
@@ -237,6 +237,21 @@ def query(p, m, command, args=()):
     if command in tactics.COMMANDS:
         return tactics.query(p, command, list(args))
     v = victory(p, m)
+    if command == 'conditions':
+        level = p.hello.get('difficulty')
+        cities = s['cities']
+        return dict(difficulty=level, native=p.hello.get('difficulty_of_file', level),
+                    barbarians=p.hello.get('barbarian_level'),
+                    human_attack_factor=None if level is None else 2 if level == 0 else 1,
+                    incoming_attack_factor=None if level is None else 0.5 if level <= 1 else 1,
+                    scope="Ordinary non-barbarian battles between this human seat and AI. "
+                          "Strength adjustments, not probabilities. Other modifiers still apply.",
+                    target=v['target'], current=v['held'], needed=v['required'],
+                    remaining=v.get('remaining'),
+                    stagnant=[c['name'] for c in cities if c.get('food') is not None and c['food'] <= 0],
+                    funded=[c['name'] for c in cities if c.get('required')
+                            and c.get('shield_box', 0) >= c['required']],
+                    disorder=[c['name'] for c in cities if c.get('disorder')])
     if command == 'objectives':
         return v['objectives']
     del v['objectives']

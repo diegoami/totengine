@@ -12,6 +12,8 @@ const TITLE_H: f64 = 38.;
 const BUTTON_H: f64 = 36.;
 const CHOICE_H: f64 = 32.;
 const EDGE: f64 = 16.;
+/// The size of a picture over the words, in the shape of the installation's (290 x 176).
+const PICTURE: (f64, f64) = (508., 308.);
 /// So far around a unit or a city the box keeps away.
 const CLEAR: f64 = 70.;
 
@@ -23,6 +25,8 @@ struct Asking {
     choices: usize,
     /// Buttons stand below them.
     foot: bool,
+    /// A picture stands over the words.
+    picture: Option<String>,
     /// Narrower before an attack, near the two units, and with what it is likely to come to.
     wide: f64,
     attack: Option<((u16, u16), (u16, u16))>,
@@ -34,9 +38,10 @@ struct Asking {
 impl Asking {
     fn height(&self) -> f64 {
         let words = LINE * self.lines.len() as f64 + CHOICE_H * self.choices as f64;
+        let picture = self.picture.as_ref().map_or(0., |_| PICTURE.1 + 10.);
         let rows = if self.below { 2. } else { 1. };
         let foot = if self.foot { 14. + BUTTON_H * rows } else { 0. };
-        TITLE_H + words + self.odds_height() + foot + EDGE
+        TITLE_H + picture + words + self.odds_height() + foot + EDGE
     }
 }
 
@@ -62,6 +67,7 @@ impl Client {
                     | Modal::Emissary { .. }
                     | Modal::Confirm { .. }
                     | Modal::Notice { .. }
+                    | Modal::Great(_)
                     | Modal::Reading(_)
                     | Modal::Purchase { .. }
                     | Modal::Sale { .. }
@@ -128,6 +134,7 @@ impl Client {
                 (&question, effects.chain(treaty).chain(tired).collect())
             }
             Modal::Notice { title, lines } => (title, lines.clone()),
+            Modal::Great(news) => (&news.title, news.lines.clone()),
             Modal::Reading(r) => {
                 let page = r.page()?;
                 (&page.title, page.lines.clone())
@@ -200,6 +207,10 @@ impl Client {
             forecast: attack.and_then(|(_, to)| self.forecast(to)),
             below: answers.is_some_and(|a| long(&a.0) || long(&a.1)),
             foot: !matches!(&self.modal, Some(Modal::Audience(asked)) if asked.pages() == 1),
+            picture: match &self.modal {
+                Some(Modal::Great(news)) => self.great_picture(news),
+                _ => None,
+            },
         })
     }
 
@@ -287,10 +298,22 @@ impl Client {
             style::TYPE_TITLE,
             style::TEXT_BRIGHT,
         ));
+        let mut top = y + TITLE_H;
+        if let Some(sprite) = asking.picture {
+            let (w, h) = PICTURE;
+            draws.push(Draw::Sprite {
+                x: x + EDGE,
+                y: top,
+                w,
+                h,
+                sprite,
+            });
+            top += h + 10.;
+        }
         // Each narrower where a face is wider than it was measured.
-        let under = y + TITLE_H + LINE * asking.lines.len() as f64;
+        let under = top + LINE * asking.lines.len() as f64;
         for (i, line) in asking.lines.into_iter().enumerate() {
-            let y = y + TITLE_H + LINE * i as f64;
+            let y = top + LINE * i as f64;
             if let ([one], None) = (line.as_slice(), asking.attack) {
                 let words = text(x + EDGE, y, &one.text, style::TYPE_BODY, &one.color);
                 draws.push(words);
@@ -326,6 +349,7 @@ impl Client {
         let (x, y, w, h) = self.asking_rect(&asking);
         let told = match &self.modal {
             Some(Modal::Notice { .. }) => true,
+            Some(Modal::Great(_)) => true,
             Some(Modal::Ship(asked)) => asked.entries.is_empty(),
             Some(Modal::Reading(r)) => r.last(),
             _ => false,
@@ -334,7 +358,7 @@ impl Client {
             (all.into_iter()).partition(|b| matches!(b.action, Action::Choose(_) | Action::Say(_)));
         let mut answers: Vec<Button> = (all.into_iter())
             .filter(|b| match b.action {
-                Action::Accept | Action::Page(_) => true,
+                Action::Accept | Action::Page(_) | Action::GreatPlace => true,
                 // One is enough where nothing is asked; Esc closes it too.
                 Action::Cancel => !told,
                 _ => false,

@@ -1,6 +1,6 @@
 //! The list of events in a person's own game: what their civ saw and heard of while the others moved, then the news of
 //! their own cities, under one heading for each of their turns. It is the list of a watched game ([`super::list`]), and
-//! where it is on the screen nothing opens a box that asks nothing.
+//! where it is on the screen nothing opens a box that asks nothing, but great news ([`super::super::great`]).
 //!
 //! Fights come from [`engine::human::Seen`], for every policy; what the original tells comes from its
 //! [`Dispatch`](engine::human::Dispatch) in the words of [`crate::tidings`].

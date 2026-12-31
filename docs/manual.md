@@ -250,9 +250,10 @@ switches all sounds off.
 clients keep them for you. Without **Always wait at end of turn** a turn ends by itself after your last unit has moved.
 **Show enemy moves** takes the map to each foreign unit that moves in your sight while the others play, and frames its
 square; **No pause after enemy moves** and **Fast piece slide** make that quicker, and the latter your own units and the
-battles too. Three are
+battles too. Four are
 ours: without **Show battles blow by blow** a battle is only told at its square, **Show the odds before an attack** has the
-panel beside an enemy, and **Ask before every attack** asks where the original does not. **Tutorial help** gives a beginner a
+panel beside an enemy, **Ask before every attack** asks where the original does not, and **Pictures for great news** has the
+boxes of the list of events below. **Tutorial help** gives a beginner a
 lesson when it is of use, each once in a game. **Civilopedia for Advances** opens the page of each advance you gain. Not
 there yet: the original's Instant advice.
 
@@ -273,8 +274,11 @@ see is not told. A click on an entry goes to its place, marked in white, and
 opens a long message whole, where the entry ends in "more"; the wheel or
 Page Up and Page Down go back. When a scenario begins with long messages, they
 come once in one box, before your first choice: Enter or the right arrow turns
-the page, the left arrow goes back, Esc closes it. Nothing else opens a box
-unless it asks you something. **View > Hide the list
+the page, the left arrow goes back, Esc closes it. **Great news** has a box with a
+picture from your installation, once in a turn for each kind: cities lost or
+taken, a wonder finished, a civil war, a people destroyed; **Show the place**
+leads there. **Game Options > Pictures for great news** turns these boxes off.
+Nothing else opens a box unless it asks you something. **View > Hide the list
 of events** gives the room to the map; then the messages open as boxes, as in
 the original, and on wide windows the latest ones stand in their own column:
 
@@ -302,10 +306,18 @@ that waits for its order; the city window has them all.
 - With one of your units selected in **Moving**, the info panel shows the
   original's unit block: its icon with a health bar, **Moves:** to its
   right, the order (NONE, Fortifying, Fortified, Sentry or Go To), your unit's
-  nationality, and its name with the terrain it stands on. The **Loc:**
+  nationality, and its name with the terrain it stands on; beside them its home
+  city and whether it is a veteran. The **Loc:**
   line is a **Viewing** detail, so **V** shows it; the end-of-turn prompt
   does not share that line.
-- **A** activates the inspected unit or opens a chooser for a stack.
+- **A** activates the inspected unit or opens a chooser for a stack: all your
+  units on the square, each with its picture, name, home city, order and moves.
+  The panel shows the first of them as keys; where there are more than three, the
+  last key, **All … units here**, opens the same list.
+- The menu **Orders** offers what the unit in hand can do where it stands. The rest
+  is grey, and a click on it says why at the bottom of the screen.
+- In a list of cities (**Find City**, **Go To**, airlift) **type the first letters**
+  of a name to go to it; Backspace takes one back.
   **W** waits (cycles to your other ready units), **Space** skips the
   active unit's remaining moves, **C** centers the map on it.
 - **F** fortifies the active unit: it shows **Fortifying** this turn and
@@ -620,15 +632,37 @@ that waits for its order; the city window has them all.
   Food Storage and the citizen strip — with **Info / Support / Improvements
   / Happy** in the pane at the right. **Kingdom > Cities** opens each city in
   turn from the keyboard.
-- Click a radius tile to move a citizen there or off it; click a
-  specialist to cycle entertainer → tax collector → scientist. Changes
+- **City Resources** shows your figures as rows of icons, as the original
+  does: food, what is eaten and what is left over (or, in dark, the hunger);
+  trade and what corruption takes; tax, luxuries and science with their rates;
+  shields that go to your units, to waste and to production. **Rest the pointer
+  on a row** and a box says what makes the number up: the worked squares, trade
+  routes, the way to the capital, each kind of building and wonder, the units.
+  The same goes for the mood, the upkeep and the citizens' faces.
+- **The faces** along the bottom are your citizens: happy, content, unhappy
+  and angry, then the specialists. Food Storage and the box under **Build**
+  fill with icons.
+- Click a square to send a citizen there or away; click a
+  specialist's face to cycle entertainer → tax collector → scientist. Changes
   apply immediately. **PageUp/PageDown** move between your cities,
   **Escape** returns to the map with your edits kept.
-- **Choose production** opens the item picker; **Buy production** quotes
+- **A city you found opens its window at once**, so that you can choose what it
+  builds first; Esc leads back to the map.
+- The map stays in view behind the window, darkened. **On a wide screen**
+  (1366 x 768, 1920 x 1080 and all others of that shape) the window is wider,
+  too: the improvements have a column of their own beside the units, with their
+  own **Sort** button, and need no key.
+- **Choose production** lists units, improvements and wonders apart, each with its
+  picture, its cost in shields and the turns it takes, units with attack, defence and
+  moves (*ADM*), hit points and firepower. The list begins at what is built now.
+  **H** opens the Civilopedia at the chosen thing. Ships are offered by open water only, not beside a lake of one square,
+  aircraft everywhere. **Buy production** quotes
   the gold cost and asks for confirmation; **Improvements** lists your
   buildings and sells one per city per turn with its refund shown first.
-- **Info / Support / Improvements / Happy** panels show who is supported
-  here, what is built, and the mood. The **Sort** button reorders these
+- **Info / Support / Improvements / Happy** panels show who is here and who is
+  supported, each unit with its picture, its home or place, its order and what
+  it costs; what is built, with pictures; and the mood step by step, in faces.
+  The mouse wheel leafs through long lists. The **Sort** button reorders these
   lists; it changes only the display. **Info** also lists what the city
   supplies and demands (once you know Trade) and its trade routes: the
   first letters of the other city, the goods and the trade arrows the
@@ -1012,6 +1046,12 @@ game. Play goes on afterwards.
 A scenario whose file sets no last turn, as Cradle of Blood's, never comes to
 a result: it goes on until you stop, or until one of its events ends it. The
 box before the start says so.
+
+**Which cities count** is marked in a scenario that objectives decide: with a gold
+sign beside the city's name on the map (♦, or ♦3 where it counts for three), and as
+"Objective" or "Objective x3" in the city's window, in **Find City** (Shift+C), which
+also says whose it is, and in **City Status** (F1). Wonders count where the scenario
+says so. Only cities you know are marked, as you last saw them.
 
 ### Watching a scenario play itself
 

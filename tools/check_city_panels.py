@@ -39,7 +39,7 @@ def run_panels(scene, key, click_at, click_button, save_dialog, load, work, fixt
             else:
                 assert not any(d.get('text') == 'Confirm improvement sale' for d in current), route['name']
                 if step['pages'] > 1:
-                    assert any(d.get('text') == f"List {step['page']} / {step['pages']}" for d in current), route['name']
+                    assert any(d.get('text') == f"Page {step['page']} of {step['pages']}" for d in current), route['name']
         assert any(d.get('kind') == 'text' and d.get('text') == route['panel'] for d in scene()['draws']), route['name']
         assert any(d.get('kind') == 'text' and d.get('text') == route['heading'] for d in scene()['draws']), route['name']
         key('Ctrl+s'); save_dialog(name+'after')

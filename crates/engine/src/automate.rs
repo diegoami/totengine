@@ -41,10 +41,9 @@ impl WorldState {
         true
     }
 
-    /// The person's order Automate Settler ([`crate::player::Order::Automate`]). An automated unit
-    /// that has not worked in this game yet, as in a loaded save, starts with it too.
-    pub(crate) fn automate_order(
-        &mut self,
+    /// Why a person's unit cannot be automated.
+    pub(crate) fn automate_problem(
+        &self,
         rules: &Rules,
         civ: u8,
         unit: usize,
@@ -60,6 +59,18 @@ impl WorldState {
         if !self.counts_as_original(rules) {
             return Err("automation needs Rules with a road multiplier of 3");
         }
+        Ok(())
+    }
+
+    /// The person's order Automate Settler ([`crate::player::Order::Automate`]). An automated unit
+    /// that has not worked in this game yet, as in a loaded save, starts with it too.
+    pub(crate) fn automate_order(
+        &mut self,
+        rules: &Rules,
+        civ: u8,
+        unit: usize,
+    ) -> Result<(), &'static str> {
+        self.automate_problem(rules, civ, unit)?;
         self.let_automation_work(civ);
         self.begin_automation(rules, civ, true);
         self.automate_unit(rules, unit);

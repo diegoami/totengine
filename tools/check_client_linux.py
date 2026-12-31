@@ -33,7 +33,7 @@ def run():
         auth = scratch / "Xauthority"
         auth.write_bytes(struct.pack(">H", 65535) + field(b"") + field(b"") + field(b"MIT-MAGIC-COOKIE-1") + field(cookie))
         with (scratch / "xvfb.log").open("w") as log:
-            server = subprocess.Popen(["Xvfb", "-displayfd", "1", "-screen", "0", "1400x1000x24", "-nolisten", "unix", "-listen", "tcp", "-auth", str(auth)], stdout=subprocess.PIPE, stderr=log, text=True)
+            server = subprocess.Popen(["Xvfb", "-displayfd", "1", "-screen", "0", "1400x1000x24", "-nolisten", "unix", "-listen", "tcp", "-nolisten", "inet6", "-auth", str(auth)], stdout=subprocess.PIPE, stderr=log, text=True)
             app = None
             display = None
             try:
@@ -128,7 +128,18 @@ def run():
                 def has(s,label):return any(d.get("text")==label for d in s["draws"])
                 def turn_of(s):
                     return s.get('turn')
+                def face(role):
+                    # A specialist is a face in the citizens' strip: 1 an entertainer, 2 a tax collector, 3 a scientist.
+                    names={f"face-{age}-{7+role}" for age in range(4)}|{f"citizen-{role}"}
+                    for _ in range(40):
+                        s=scene(); t=next(d for d in s["draws"] if d.get("kind")=="sprite" and d.get("sprite") in names)
+                        # The one in focus has a gold line around it.
+                        if any(d.get("kind")=="rect" and (d["x"],d["y"],d["color"])==(t["x"],t["y"],"#e8c85a") for d in s["draws"]):key("Return");return
+                        key("Tab")
+                    raise AssertionError(f"no focus on specialist {role}")
                 def button(label):
+                    # What the last key brought may still be on its way.
+                    wait(lambda s:has(s,label))
                     for _ in range(30):
                         s=scene(); t=next(d for d in s["draws"] if d.get("text")==label)
                         # Focused chrome (#282, style::button): a gold hairline at the
@@ -166,7 +177,19 @@ def run():
                 def click_button(label):
                     t=next(d for d in scene()["draws"] if d.get("kind")=="text" and d.get("text")==label)
                     click_at(t["x"]+12,t["y"]+8)
+                def choose_item(name):
+                    # The list of production begins at what is built now: up from there first, then down.
+                    for arrow in ("Up","Down"):
+                        last=None
+                        for _ in range(150):
+                            now=next((d["text"] for d in scene()["draws"] if d.get("text","").startswith("●")),None)
+                            if now and name in now:return
+                            if now and now==last:break
+                            last=now;key(arrow)
+                    raise RuntimeError("not in the list: "+name)
                 def open_city():
+                    # A city just founded shows its window by itself.
+                    if has(scene(),"Currently producing:"):return
                     # Decision 0009 / #439: the original's route is a
                     # double-click on the city's map tile.
                     def city_now():
@@ -213,15 +236,13 @@ def run():
                 write("7")
                 button(start_label)
                 wait(lambda s:has(s,"Choose research"));button("Save pending choice");save_dialog("research");research()
-                key("F3");wait(lambda s:has(s,"Foreign Minister") and has(s,"No known contacts."))
+                key("F3");wait(lambda s:any(d.get("text","").startswith("Foreign Minister") for d in s["draws"]) and any(has(s,none) for none in ("No known contacts.","We have not yet made contact with other civilizations.")))
                 key("Escape")
                 key("b");wait(lambda s:has(s,"Name your city"));button("Save pending choice");save_dialog("founding")
                 wait(lambda s:has(s,"Name your city"));write("athenx");key("BackSpace");key("a");key("Return");wait(lambda s:s["status"]=="founded 0")
                 # #439: the map has no city buttons; open the city tile.
                 open_city();button("Choose production")
-                for _ in range(80):
-                    key("Down")
-                    if any(d.get("text","").startswith("●") and unit_choice in d["text"] for d in scene()["draws"]):break
+                choose_item(unit_choice)
                 key("Return");wait(lambda s:s["status"]=="prod-set")
                 # End the captured production budget before saving on the map.
                 key("Escape");key("Ctrl+s");save_dialog("normal")
@@ -236,9 +257,7 @@ def run():
                 load("research");research();key("b");button("Save pending choice");save_dialog("researchnext")
                 key("Escape");load("founding");write("athena");key("Return")
                 open_city();button("Choose production")
-                for _ in range(80):
-                    key("Down")
-                    if any(d.get("text","").startswith("●") and unit_choice in d["text"] for d in scene()["draws"]):break
+                choose_item(unit_choice)
                 key("Return");key("Escape");key("Ctrl+s");save_dialog("foundingnext")
                 load("normal");key("Ctrl+n")
                 if has(scene(),"End your turn with movable units?"):key("Return")
@@ -253,9 +272,13 @@ def run():
                         shutil.copyfile(production/(route["name"]+"-before.cth"),work/"saves"/(name+".cth"))
                         load(name)
                         names={"ArrowDown":"Down","ArrowUp":"Up","Enter":"Return"}
-                        for item in route["inputs"]:
+                        for at,item in enumerate(route["inputs"]):
                             if item["type"]=="key":key(names.get(item["key"],item["key"]))
-                            elif item["type"]=="click":click_at(item["x"],item["y"])
+                            elif item["type"]=="click":
+                                # A double click opens the city; after a load the map may stand elsewhere than it was recorded.
+                                follows=route["inputs"][at+1:at+2]
+                                if not (follows and follows[0]["type"]=="double_click"):click_at(item["x"],item["y"])
+                            elif item["type"]=="double_click":open_city()
                             else:raise RuntimeError("unsupported production input")
                         key("Ctrl+s");save_dialog(name+"after")
                         assert (work/"saves"/(name+"after.cth")).read_bytes()==(production/(route["name"]+"-after.cth")).read_bytes(),name
@@ -273,16 +296,16 @@ def run():
                     assert has(scene(),"Currently producing:")
                     assert any(d.get("text")=="Population 150,000" for d in scene()["draws"])
                     for _ in range(21):
-                        if has(scene(),"Tile "+str(meta["worker_tile"])):break
+                        if has(scene(),meta["worker_at"]):break
                         key("Right")
                     key("space");compare("cityentertainer","after-entertainer")
-                    button("1: Entertainer");compare("citytax","after-tax")
-                    button("1: Tax collector");compare("cityscience","after-science")
-                    button("1: Scientist");compare("citycycle","after-cycle")
+                    face(1);compare("citytax","after-tax")
+                    face(2);compare("cityscience","after-science")
+                    face(3);compare("citycycle","after-cycle")
                     button("Choose production");key("Down");key("Escape")
-                    button("Auto workers (centre tile)");load("citycycle")
+                    button("Arrange the workers");load("citycycle")
                     for _ in range(21):
-                        if has(scene(),"Tile "+str(meta["worker_tile"])):break
+                        if has(scene(),meta["worker_at"]):break
                         key("Right")
                     key("space");compare("cityresume","after-resume")
                     key("Escape");open_city()

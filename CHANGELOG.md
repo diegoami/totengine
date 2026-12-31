@@ -7,6 +7,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- **You can build ships and aircraft.** The list of production left them out, although the game had long known them; only the computer players built any. Ships are offered in cities by open water, as in the original.
 - **Productivity and land in Demographics (F11)**: productivity counts trade before corruption, as in the original, and your land has the tiles that your cities work from the first turn on. In The Fall of Rome the West Romans begin with 52 and 1,004,000, where it said 49 and 933,000.
 - **Reports open while a choice is still to be made**, as that of the next advance. The menus Advisors and World seemed dead then: they said why only in the line at the bottom.
 - The arrows `<` and `>` in the top bar are gone. They scrolled the map a little; in the original they go from map to map, for which there is a key at the overview.
@@ -18,6 +19,17 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **The top five cities (F8) are chosen as in the original**: by size, happy and unhappy citizens, and ten for each wonder. Before, size alone counted. The window shows the citizens and the wonders as pictures.
 - **Civilization Score (F9) is your own score**, with your citizens, your wonders and every part of it. In a scenario that decides by objectives it says how many there are, how many are yours, what each victory and defeat needs and how you stand. The table of all civilizations is the second page (V), and it tells the figures of others only where you have an embassy.
 - In reports without cities, Enter closes the window.
+- **Objectives are marked.** In a scenario that objectives decide, the city's window, Find City and City Status (F1) say "Objective", or "Objective x3" where a city counts for more, with its wonders where they count. Find City says whose the city is, too, and on the map a gold sign stands beside its name. Of cities you do not know nothing is told, and of others what you saw last.
+- **The city's window has the original's rows of icons**: food, trade, tax, luxuries, science and shields, with surplus or hunger, support, waste and corruption, which were not told before. Every citizen has a face that shows the mood, and a specialist's face is clicked to change the work. Food and shields fill boxes with icons. Units supported and present stand there with their pictures, their home or place and their order, improvements with their pictures, seven to a page instead of five; the mouse wheel leafs on. The mood is shown step by step in faces. On a wide screen the improvements stand beside the units, always in view, and the map stays visible around the window, darkened.
+- **Where does this number come from?** Rest the pointer on a figure in the city's window, and a box tells what it is made of: squares, trade routes, distance to the capital, buildings, wonders, units.
+- **Choosing what to build shows what one needs to know**: pictures, the cost in shields and the turns of everything, attack, defence and moves of units, and with H the Civilopedia's page. Units, improvements and wonders stand apart in the original's order, and the list begins at what is built now. The list shows 19 things at once.
+- **A city you found opens its window at once**, as in the original.
+- **Units have names, not numbers.** Lists and tooltips show each unit's picture, name, veteran mark, home city, order and moves; "#62" and "moves 15" are gone. All units of a square can be chosen: the panel shows two and leads to the list of all. The panel tells the home city of the unit in hand.
+- **The Orders menu greys what the unit in hand cannot do** and says why; outside a city it says "Go Home To Nearest City".
+- **Answers are sentences** that say why: "The unit cannot go there: the ground, the coast or another people's units bar the way" for "move refused", and so for every refusal. After retiring, the panel says so and no longer "scenario event".
+- **Type the first letters** in Find City, Go To and the airlift's list to go to a city.
+- **Great news has a box with a picture** from your installation: a city lost or taken, a wonder finished, a civil war, a people destroyed. Several of a kind stand in one box, and it can show the place. Game Options > "Pictures for great news" turns the boxes off; the list of events tells everything as before.
+- The tooltips of the map name the people whose a city or a unit is; before, they said "civ 2".
 - **Leaders have their own titles**, as in the original: the Huns' Rugila is a warlord and West Rome's ruler an emperor under the same monarchy, by the leader's row in the rules or the scenario's file.
 
 ### Clients

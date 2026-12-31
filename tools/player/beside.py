@@ -159,11 +159,12 @@ def beside(player):
                 raise Enough
 
         def through(self):
-            """The whole game, with as many beginnings as it takes."""
+            """The whole game, with as many beginnings as it takes, and how it ended in the program's own words."""
+            end = None
             while not self.over:
                 try:
                     try:
-                        self.play()
+                        end = self.play()
                     except Enough:
                         self.beside_in_vain = {}
                         self.end_turn()
@@ -174,6 +175,7 @@ def beside(player):
                             break
                         except Again:
                             pass
+            return end or self.over
 
     return Beside
 

@@ -89,8 +89,8 @@ def game(job):
     module, seed, how = job
     m = importlib.import_module(module)
     p = meddled(m.PLAYER, how, seed)(m.SCENARIO, m.CIV, seed)
-    p.through()
-    end = {k: p.over.get(k) for k in ("verdict", "won", "own", "turn", "reason")}
+    over = p.through()  # a program may know better than the engine what is a victory: an author's event
+    end = {k: over.get(k) for k in ("verdict", "won", "own", "turn", "reason")}
     p.close()
     return {"seed": seed, "how": how, **end}
 

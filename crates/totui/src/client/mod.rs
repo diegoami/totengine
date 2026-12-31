@@ -2982,7 +2982,11 @@ impl Client {
         if let Some(result) = self.watch_key(key.strip_prefix("Digit").unwrap_or(key)) {
             return result;
         }
-        if self.map_surface() && self.list_shown() && matches!(key, "PageUp" | "PageDown") {
+        if self.map_surface()
+            && self.list_shown()
+            && !self.plan_open()
+            && matches!(key, "PageUp" | "PageDown")
+        {
             self.scroll_list(if key == "PageUp" { 8 } else { -8 });
             return Ok(());
         }

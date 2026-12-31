@@ -90,7 +90,7 @@ mod tests {
             .world
             .clone();
         let saved = crate::boot(&crate::tests_support::synthetic_save(), 1).cities[0].clone();
-        let (mut cases, mut joined, mut foreign) = (0, 0, 0);
+        let (mut cases, mut joined, mut foreign, mut named) = (0, 0, 0, 0);
         for line in text.lines().filter(|l| !l.starts_with('#')) {
             let f: Vec<&str> = line.split(' ').collect();
             let [x, y, role, sea, limit, spent] = numbers(f[0])[..] else {
@@ -125,6 +125,11 @@ mod tests {
                 .collect();
             let here = w.city_at(at.0, at.1);
             let was: Vec<u16> = w.cities.iter().map(|c| c.size).collect();
+            // The name of the menu's row, as the client asks for it.
+            let settlers = w.join_city_problem(&rules, 1, 0) != Err(ONLY_SETTLERS);
+            let joins = settlers && here.is_some();
+            named += usize::from(joins);
+            assert_eq!(f[4].starts_with("join"), joins, "{line}");
             let got = w.join_city(&rules, 1, 0);
             let does = match got {
                 Ok((city, size)) => {
@@ -161,7 +166,7 @@ mod tests {
             }
             cases += 1;
         }
-        assert_eq!(cases, 1500);
+        assert_eq!((cases, named), (1500, 949));
         assert!(joined > 150 && foreign > 60, "{joined} {foreign}");
     }
 

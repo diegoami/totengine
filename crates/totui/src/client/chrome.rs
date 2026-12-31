@@ -487,7 +487,7 @@ impl Client {
                 // Menu.txt @ORDERS order, for the entries the client has.
                 // The original's two names for it (labels 67 and 68).
                 order(
-                    match self.stands_in_a_city() {
+                    match self.settlers_in_a_city() {
                         true => "&Join City",
                         false => "&Build New City",
                     },
@@ -608,6 +608,16 @@ impl Client {
         };
         let session = &self.loaded.as_ref()?.session;
         session.order_problem(self.active?, order).err()
+    }
+
+    /// Whether the menu says "Join City" (`0x4bf9b6`): to nobody but settlers in a city.
+    fn settlers_in_a_city(&self) -> bool {
+        let session = self.loaded.as_ref().map(|l| &l.session);
+        let asked = session.zip(self.active).map(|(s, unit)| {
+            let join = engine::order_help::UnitOrder::Join;
+            s.order_problem(unit, join) != Err(engine::join_city::ONLY_SETTLERS)
+        });
+        asked == Some(true) && self.stands_in_a_city()
     }
 
     /// Whether the unit in hand stands in a city, whosesoever.

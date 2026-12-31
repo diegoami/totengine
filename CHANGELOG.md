@@ -12,6 +12,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- The words of the desktop client stood three to four pixels too low in their buttons, tabs and rows; they stand where the browser puts them now.
+- The line at the bottom no longer runs into the list of events.
+- The Orders menu says "Join City" to settlers in a city only, as in the original; a soldier there reads "Build New City", in grey.
 - **You can build ships and aircraft.** The list of production left them out, although the game had long known them; only the computer players built any. Ships are offered in cities by open water, as in the original.
 - **Productivity and land in Demographics (F11)**: productivity counts trade before corruption, as in the original, and your land has the tiles that your cities work from the first turn on. In The Fall of Rome the West Romans begin with 52 and 1,004,000, where it said 49 and 933,000.
 - **Reports open while a choice is still to be made**, as that of the next advance. The menus Advisors and World seemed dead then: they said why only in the line at the bottom.

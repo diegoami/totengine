@@ -6563,10 +6563,13 @@ impl Client {
         let hint = self.status == gallery::HINT
             && (self.modal.is_some() || self.in_gallery() && !self.catalogue().installed);
         if !self.filming() && !self.alone() && !hint {
+            // Up to the column at the right, which has words of its own at that height.
+            let side = self.side().filter(|_| self.loaded.is_some());
+            let room = side.map_or(self.stage_w - 30., |s| s.0 - 8.) - 30.;
             draws.push(text(
                 30.,
                 744.,
-                &self.feedback().chars().take(145).collect::<String>(),
+                &ledger::cut(&self.feedback(), style::TYPE_SMALL, room),
                 style::TYPE_SMALL,
                 style::GOLD,
             ));

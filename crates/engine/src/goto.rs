@@ -591,6 +591,7 @@ impl WorldState {
                 .iter()
                 .any(|o| o.id != 0 && o.owner != civ && (o.x, o.y) == (x, y))
             {
+                self.runs_into(rules, unit, (x, y));
                 self.units[unit].orders = NONE;
                 break;
             }

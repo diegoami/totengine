@@ -699,10 +699,18 @@ impl HumanSession {
     pub(super) fn watcher_sees(&self, sight: &Sight) -> bool {
         let me = self.human;
         let near = |at: &(u16, u16)| self.game.world.sees_now(&self.game.rules, me, at.0, at.1);
+        let world = &self.game.world;
         match sight {
             Sight::Moved {
-                owner, from, to, ..
-            } => *owner == me || near(from) && near(to),
+                owner,
+                from,
+                to,
+                unit,
+                ..
+            } => {
+                let hidden = world.hides(&self.game.rules, me, *unit);
+                *owner == me || near(from) && near(to) && !hidden
+            }
             Sight::Gone { owner, at, by, .. } => *owner == me || *by == Some(me) || near(at),
             Sight::Battle {
                 attacker,

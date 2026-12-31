@@ -331,6 +331,8 @@ pub enum OrderResult {
     /// original's partial-move roll: it stayed and lost the rest of its
     /// movement ([`crate::movement`]).
     MovementExhausted,
+    /// The unit ran into a submarine it had not seen, and stopped before it ([`crate::submarines`]).
+    SubmarineFound,
     /// Defer a human unit without spending any movement.
     Waited,
     /// The move was an attack; `won` = the attacker won.
@@ -644,6 +646,7 @@ impl fmt::Display for OrderResult {
         match self {
             OrderResult::Moved => write!(f, "moved"),
             OrderResult::MovementExhausted => write!(f, "movement exhausted"),
+            OrderResult::SubmarineFound => write!(f, "submarine found"),
             OrderResult::Attacked { won } => {
                 write!(f, "attack {}", if *won { "won" } else { "lost" })
             }
@@ -1321,6 +1324,7 @@ impl WorldState {
         for i in self.visible_indices(rules, civ) {
             self.map.visible[i] |= bit;
         }
+        self.note_submarines(rules, civ);
         #[cfg(test)]
         if let (Some(k), Some(id)) = (UNSEEING.get(), blind) {
             self.units[k].id = id;
@@ -1460,7 +1464,9 @@ impl WorldState {
             .units
             .iter()
             .enumerate()
-            .filter(|(_, u)| u.id != 0 && (u.owner == civ || sees(u.x, u.y)))
+            .filter(|(i, u)| {
+                u.id != 0 && (u.owner == civ || sees(u.x, u.y) && !self.hides(rules, civ, *i))
+            })
             .collect();
         let units: Vec<UnitView> = visible
             .iter()
@@ -1779,6 +1785,11 @@ impl WorldState {
                 if self.refuse_closed(rules, unit, to) {
                     return OrderResult::Rejected(crate::movement::CLOSED_REFUSED);
                 }
+            }
+        }
+        if let Some((unit, to)) = self.steps_onto(civ, order) {
+            if self.runs_into(rules, unit, to) {
+                return OrderResult::SubmarineFound;
             }
         }
         match order {
@@ -2866,7 +2877,7 @@ impl Game {
             | when(!self.world.wraps(), crate::movement::FLAT_EDGES)
             | when(
                 (0..self.rules.unit_types())
-                    .any(|t| self.rules.unit_flags(t).unwrap_or(0) & EXTENDED_SIGHT != 0),
+                    .any(|t| self.rules.unit_flags(t).unwrap_or(0) & (EXTENDED_SIGHT | 8) != 0),
                 FAR_SIGHT,
             )
             | when(self.is_filed_otherwise(), crate::filed::AS_FILED)

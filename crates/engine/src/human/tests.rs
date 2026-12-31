@@ -4185,6 +4185,131 @@ fn a_person_with_far_sight_sees_two_tiles() {
     assert_eq!(s.corrections_in_force() & FAR_SIGHT, 0);
 }
 
+/// The open sea, civ 1 a person's: a ship at (10, 10) with these type flags, and a foreign submarine with `company` beside it.
+fn at_sea(flags: &str, submarine_at: (u16, u16), company: bool) -> HumanSession {
+    let mut rules = rules();
+    let rows = &mut rules.sections.get_mut("UNITS").unwrap().rows;
+    for (t, flags) in [(2, flags), (3, "000000000001000"), (4, "000000000000000")] {
+        (rows[t][2], rows[t][13]) = ("2".into(), flags.into());
+        (rows[t][5], rows[t][6]) = ("4a".into(), "4d".into());
+    }
+    let mut s = HumanSession::generated(config(), rules, 1).unwrap();
+    s.ask_corrections_but(!crate::player::FAR_SIGHT).unwrap();
+    choose(&mut s);
+    let w = &mut s.game.world;
+    w.map.terrain.fill(10);
+    w.map.improvements.fill(0);
+    let blank = w.units[0].clone();
+    let (x, y) = submarine_at;
+    let mut units = vec![(1, 2, 10, 10), (2, 3, x, y)];
+    if company {
+        units.push((2, 4, x, y));
+    }
+    // The others live on, far away.
+    let far = |u: &crate::Unit| u.id != 0 && u.owner != 1;
+    let others: Vec<_> = (w.units.iter().filter(|u| far(u)).enumerate())
+        .map(|(k, u)| crate::Unit {
+            x: 40 + 2 * k as u16,
+            y: 40,
+            ..u.clone()
+        })
+        .collect();
+    w.units = (units.iter().enumerate())
+        .map(|(k, &(owner, type_id, x, y))| crate::Unit {
+            id: 500 + k as u32,
+            stack_pos: u16::from(k == 2),
+            owner,
+            type_id,
+            x,
+            y,
+            moves_left: 9,
+            ..blank.clone()
+        })
+        .chain(others)
+        .chain([crate::Unit {
+            id: 600,
+            x: 2,
+            y: 40,
+            ..blank.clone()
+        }])
+        .collect();
+    s
+}
+
+/// Whom a submarine is hidden from: a ship beside it that does not find submarines, unless there is company, and everybody two
+/// tiles off. Without the correction it is always in view.
+#[test]
+fn a_submarine_is_seen_by_those_who_can_find_it() {
+    const PLAIN: &str = "000000000000000";
+    const FINDER: &str = "100000000000000";
+    const FAR: &str = "000000000000001";
+    const FAR_FINDER: &str = "100000000000001";
+    let shown = |s: &HumanSession| {
+        let seen = s.game.world.observe(&s.game.rules, 1, None);
+        seen.units.iter().filter(|u| u.owner == 2).count()
+    };
+    let (beside, off) = ((12, 10), (14, 10));
+    for (flags, at, company, count) in [
+        (PLAIN, beside, false, 0),
+        (FINDER, beside, false, 1),
+        (PLAIN, beside, true, 2),
+        (FAR, off, false, 0),
+        (FAR_FINDER, off, false, 0),
+        (FAR_FINDER, off, true, 1),
+        (PLAIN, off, true, 0),
+    ] {
+        let mut s = at_sea(flags, at, company);
+        assert_eq!(shown(&s), count, "{flags} {at:?} {company}");
+        s.game.world.corrections = 0;
+        let all = if at == beside {
+            1 + usize::from(company)
+        } else {
+            0
+        };
+        assert_eq!(shown(&s), all, "{flags} {at:?} {company}");
+    }
+    // Once found it stays in view while it lies still, whoever looks on, and is lost when it moves.
+    let mut s = at_sea(FINDER, beside, false);
+    let rules = s.game.rules.clone();
+    s.game.world.reveal(&rules, 1);
+    s.game.world.units[0].type_id = 4;
+    assert_eq!(shown(&s), 1);
+    s.game.world.units[1].x = 11;
+    s.game.world.units[1].y = 11;
+    assert_eq!(shown(&s), 0);
+}
+
+/// A person's ship runs into a submarine it does not see: it stops with its movement, nobody fights, and the next step is an
+/// attack. A computer's fights at once.
+#[test]
+fn a_ship_runs_into_a_submarine() {
+    let to = (12, 10);
+    let mut s = at_sea("000000000000000", to, false);
+    let unit = s.view().units[0];
+    assert_eq!(s.preview_step(unit, to), Ok(None));
+    send(&mut s, Command::Move { unit, to });
+    assert_eq!(s.last_human, Some(OrderResult::SubmarineFound));
+    let w = &s.game.world;
+    let (ship, submarine) = (&w.units[0], &w.units[1]);
+    assert_eq!((ship.x, ship.y, ship.moves_left), (10, 10, 9));
+    assert_eq!((ship.damage, submarine.damage), (0, 0));
+    let seen = |s: &HumanSession| s.view().observation.units.iter().any(|u| u.owner == 2);
+    assert!(seen(&s));
+    send(&mut s, Command::MoveSure { unit, to });
+    assert!(
+        matches!(s.last_human, Some(OrderResult::Attacked { .. })),
+        "{:?}",
+        s.last_human
+    );
+
+    let mut s = at_sea("000000000000000", to, false);
+    s.game.world.human_mask = 0;
+    let rules = s.game.rules.clone();
+    let order = Order::Move { unit: 0, to };
+    let done = s.game.world.apply_order(&rules, None, 1, order);
+    assert!(matches!(done, OrderResult::Attacked { .. }), "{done:?}");
+}
+
 /// The scenario Mafia has a 0 for the road steps to a move, which the original reads as 1. A new game has it so, the units'
 /// moves with it, after a save too; one that began before goes on in threes.
 #[test]

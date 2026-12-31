@@ -2830,10 +2830,11 @@ impl HumanSession {
         to: (u16, u16),
     ) -> Result<Option<crate::treatymove::StepIncident>, &'static str> {
         self.unit(unit)?;
-        Ok(self
-            .game
-            .world
-            .step_incident(&self.game.rules, unit.slot, to))
+        let world = &self.game.world;
+        if (world.unseen_ahead(&self.game.rules, self.human, to)).is_some() {
+            return Ok(None);
+        }
+        Ok(world.step_incident(&self.game.rules, unit.slot, to))
     }
 
     /// The Caravan Options menu the own caravan `unit` would meet stepping

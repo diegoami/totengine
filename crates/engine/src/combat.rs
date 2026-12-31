@@ -51,6 +51,8 @@
 //! attack of 99 or more on a defended tile, and battles with game flag `0x10`
 //! clear, which the original stops after one round.
 
+use crate::forecast::{Log, Why};
+
 /// The MSVC CRT `rand()` the original uses for combat (VA 0x5b11d0).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CrtRand {
@@ -150,6 +152,11 @@ pub struct AttackContext {
 /// 0x542203, are not modelled). Integer rounding is the
 /// original's (`/2`, `/4` truncate toward zero on non-negative values).
 pub fn attack_in_context(base: i32, ctx: &AttackContext) -> (i32, bool) {
+    context_told(base, ctx, &mut Log(None))
+}
+
+/// [`attack_in_context`], and what each part of it did.
+fn context_told(base: i32, ctx: &AttackContext, log: &mut Log) -> (i32, bool) {
     let mut a = base;
     let mut reroll = false;
     if ctx.move_unit > 0 {
@@ -177,13 +184,19 @@ pub fn attack_in_context(base: i32, ctx: &AttackContext) -> (i32, bool) {
         if ctx.defender_great_wall {
             a /= 2;
         }
+        log.attack(Why::Barbarians, base, a);
     }
+    let was = a;
     if ctx.defender_barbarian && ctx.attacker_great_wall {
         a <<= 1;
     }
+    log.attack(Why::GreatWall, was, a);
+    let was = a;
     if ctx.surprise {
         a <<= 1;
     }
+    log.attack(Why::Surprise, was, a);
+    let was = a;
     if !ctx.attacker_barbarian {
         if ctx.difficulty <= 1 && ctx.defender_human {
             a >>= 1;
@@ -192,6 +205,7 @@ pub fn attack_in_context(base: i32, ctx: &AttackContext) -> (i32, bool) {
             a <<= 1;
         }
     }
+    log.attack(Why::Difficulty, was, a);
     (a, reroll)
 }
 
@@ -206,13 +220,13 @@ const SAM: usize = 0x1b;
 const SDI: usize = 0x11;
 
 /// What a battle is fought with ([`crate::WorldState::attack`], [`crate::WorldState::attack_odds`]).
-struct Strengths {
-    attack: i32,
-    defense: i32,
+pub(crate) struct Strengths {
+    pub(crate) attack: i32,
+    pub(crate) defense: i32,
     /// Firepower of the attacker and of the defender.
-    fire: (i32, i32),
+    pub(crate) fire: (i32, i32),
     /// The attacker must win a second roll too (`[ebp-0xc8]`).
-    second_roll: bool,
+    pub(crate) second_roll: bool,
 }
 
 /// The answer of the battle routine's odds mode ([`crate::WorldState::attack_odds`]).
@@ -336,6 +350,11 @@ pub struct DefenseInput {
 /// D = D·mult >> 1 (if mult != 2);  veteran: D += D >> 1
 /// ```
 pub fn defense_strength(d: &DefenseInput, m: &DefenseMultipliers) -> i32 {
+    defense_told(d, m, &mut Log(None))
+}
+
+/// [`defense_strength`], and what each part of it did.
+fn defense_told(d: &DefenseInput, m: &DefenseMultipliers, log: &mut Log) -> i32 {
     let terrain = match d.domain {
         DOMAIN_LAND => true,
         DOMAIN_AIR => m.air_uses_terrain,
@@ -348,7 +367,13 @@ pub fn defense_strength(d: &DefenseInput, m: &DefenseMultipliers) -> i32 {
         2
     };
     let mut def = d.defense as i32 * factor * 4;
+    if terrain {
+        let (plain, ground) = (d.defense as i32 * 8, d.terrain_defense as i32);
+        log.defense(Why::Terrain, plain, d.defense as i32 * ground * 4);
+        log.defense(Why::River, d.defense as i32 * ground * 4, def);
+    }
     let mut mult = 2;
+    let mut why = Why::Fortified;
     if d.fortified && d.domain == DOMAIN_LAND {
         mult = m.fortified;
     }
@@ -364,7 +389,7 @@ pub fn defense_strength(d: &DefenseInput, m: &DefenseMultipliers) -> i32 {
         }
     };
     if d.fortress && attacker_ok(false) {
-        mult = m.fortress;
+        (mult, why) = (m.fortress, Why::Fortress);
     }
     let intercept = d.in_city
         && d.domain == DOMAIN_AIR
@@ -372,6 +397,7 @@ pub fn defense_strength(d: &DefenseInput, m: &DefenseMultipliers) -> i32 {
         && d.attacker
             .is_some_and(|(domain, flags)| domain == DOMAIN_AIR && flags & FLAG_ONE_SHOT == 0);
     if intercept {
+        why = Why::Interception;
         mult *= if d
             .attacker
             .is_some_and(|(_, flags)| flags & FLAG_CAN_ATTACK_AIR != 0)
@@ -382,17 +408,21 @@ pub fn defense_strength(d: &DefenseInput, m: &DefenseMultipliers) -> i32 {
         };
     } else {
         if d.in_city && d.city_walls_or_great_wall && d.domain == DOMAIN_LAND && attacker_ok(true) {
-            mult = m.walls;
+            (mult, why) = (m.walls, Why::Walls);
         }
         if d.domain != DOMAIN_LAND {
             mult = 2;
         }
     }
     if mult != 2 {
+        let was = def;
         def = (def * mult) >> 1;
+        log.defense(why, was, def);
     }
     if d.veteran {
+        let was = def;
         def += def >> 1;
+        log.defense(Why::Veteran, was, def);
     }
     def
 }
@@ -436,17 +466,18 @@ pub struct Outcome {
 /// the trailing draw. `reroll` is the defender-favouring second roll the
 /// original enables in a few barbarian/difficulty cases.
 pub fn resolve(rng: &mut CrtRand, att: Fighter, def: Fighter, reroll: bool) -> Outcome {
-    fight_rounds(rng, att, def, reroll, false)
+    fight_rounds(rng, att, def, reroll, false, None)
 }
 
 /// The rounds of a battle: to the death, or `one` alone, which the winner of the battle wins (Simplified Combat, game flag
 /// `0x10` clear: `0x543e0f`, `0x543fef`).
-fn fight_rounds(
+pub(crate) fn fight_rounds(
     rng: &mut CrtRand,
     mut att: Fighter,
     mut def: Fighter,
     reroll: bool,
     one: bool,
+    mut blows: Option<&mut Vec<crate::fights::Blow>>,
 ) -> Outcome {
     let mut decided = false;
     let mut rounds = 0;
@@ -469,6 +500,16 @@ fn fight_rounds(
             att.damage += def.firepower;
         }
         rounds += 1;
+        if let Some(blows) = &mut blows {
+            blows.push(crate::fights::Blow {
+                attacker_hits: attacker_wins,
+                damage: if attacker_wins {
+                    att.firepower
+                } else {
+                    def.firepower
+                },
+            });
+        }
         if one {
             decided = attacker_wins;
             break;
@@ -629,6 +670,16 @@ impl crate::WorldState {
     }
 
     fn defense_of(&self, rules: &Rules, d: &crate::Unit, att: Option<&crate::Unit>) -> i32 {
+        self.defense_of_told(rules, d, att, &mut Log(None))
+    }
+
+    fn defense_of_told(
+        &self,
+        rules: &Rules,
+        d: &crate::Unit,
+        att: Option<&crate::Unit>,
+        log: &mut Log,
+    ) -> i32 {
         let t = d.type_id as usize;
         let tile = self.map.stored_index(d.x, d.y);
         let terrain = tile.map_or(0, |i| self.map.ground(i));
@@ -662,7 +713,7 @@ impl crate::WorldState {
                 )
             }),
         };
-        defense_strength(&input, &self.defense_multipliers(rules))
+        defense_told(&input, &self.defense_multipliers(rules), log)
     }
 
     /// `0x568d14`. The original divides by it, and would stop at a unit without hit points, as a scenario's
@@ -682,11 +733,6 @@ impl crate::WorldState {
         x: u16,
         y: u16,
     ) -> Option<usize> {
-        let ocean = self.map.terrain_at(x, y) == Some(crate::movement::OCEAN_TERRAIN);
-        let att_domain = rules.unit_domain(att.type_id as usize).unwrap_or(0);
-        let att_flags = rules.unit_flags(att.type_id as usize).unwrap_or(0);
-        let in_city = self.city_at(x, y).is_some();
-        let mut best = 0;
         let mut tile: Vec<usize> = (0..self.units.len())
             .filter(|&i| {
                 let u = &self.units[i];
@@ -695,11 +741,32 @@ impl crate::WorldState {
             .collect();
         // Stable: index order within a position.
         tile.sort_by_key(|&i| self.units[i].stack_pos);
+        self.best_of(
+            rules,
+            att,
+            tile.into_iter().map(|i| (i, &self.units[i])),
+            (x, y),
+        )
+    }
+
+    /// Whom of `there`, in the order of the square, the routine chooses.
+    pub(crate) fn best_of<'u>(
+        &self,
+        rules: &Rules,
+        att: &crate::Unit,
+        mut there: impl Iterator<Item = (usize, &'u crate::Unit)>,
+        (x, y): (u16, u16),
+    ) -> Option<usize> {
+        let ocean = self.map.terrain_at(x, y) == Some(crate::movement::OCEAN_TERRAIN);
+        let att_domain = rules.unit_domain(att.type_id as usize).unwrap_or(0);
+        let att_flags = rules.unit_flags(att.type_id as usize).unwrap_or(0);
+        let in_city = self.city_at(x, y).is_some();
+        let mut best = 0;
         // Land units alone at sea are all skipped; the routine then answers the head it was asked about
         // (`0x53fa43`).
-        let mut pick = tile.first().copied();
-        for i in tile {
-            let u = &self.units[i];
+        let first = there.next()?;
+        let mut pick = Some(first.0);
+        for (i, u) in std::iter::once(first).chain(there) {
             let t = u.type_id as usize;
             let domain = rules.unit_domain(t).unwrap_or(0);
             if ocean && domain == DOMAIN_LAND {
@@ -810,8 +877,20 @@ impl crate::WorldState {
         rules: &Rules,
         att: &crate::Unit,
         def: &crate::Unit,
+        at: (u16, u16),
+        real: Option<bool>,
+    ) -> Strengths {
+        self.strengths_told(rules, (att, def), at, real, &mut Log(None))
+    }
+
+    /// [`Self::strengths`], and every modifier that took part.
+    pub(crate) fn strengths_told(
+        &self,
+        rules: &Rules,
+        (att, def): (&crate::Unit, &crate::Unit),
         (x, y): (u16, u16),
         real: Option<bool>,
+        log: &mut Log,
     ) -> Strengths {
         let (at, dt) = (usize::from(att.type_id), usize::from(def.type_id));
         let byte = |v: Option<u32>| i32::from(v.unwrap_or(0) as u8 as i8);
@@ -824,12 +903,18 @@ impl crate::WorldState {
 
         let attr = if att.veteran { ATTR_VETERAN } else { 0 } | u16::from(att.paradropped) << 4;
         let mut a = attack_strength(rules.unit_attack(at).unwrap_or(0) as u8, attr);
+        let plain = rules.unit_attack(at).unwrap_or(0) as u8;
+        let trained = attack_strength(plain, attr & ATTR_VETERAN);
+        log.attack(Why::Veteran, attack_strength(plain, 0), trained);
+        log.attack(Why::Paradropped, trained, a);
         if real.is_some() {
             // `0x54159a`: less than one whole move left scales the attack; the odds do not ask.
             let one = self.movement_parts(rules) as i32;
+            let was = a;
             a = a * (att.moves_left as i32).min(one) / one;
+            log.attack(Why::Tired, was, a);
         }
-        let mut d = self.defense_of(rules, def, Some(att));
+        let mut d = self.defense_of_told(rules, def, Some(att), log);
         let mut fire = (
             byte(rules.unit_firepower(at)),
             byte(rules.unit_firepower(dt)),
@@ -840,7 +925,9 @@ impl crate::WorldState {
             && domain(dt) == DOMAIN_AIR
             && byte(rules.unit_range(dt)) == 0;
         if hunted {
+            let was = d;
             d -= d >> 1;
+            log.defense(Why::Helicopter, was, d);
             fire.1 = 1;
         }
         let land = LandDefenseContext {
@@ -859,9 +946,15 @@ impl crate::WorldState {
                 self.is_human(c) && self.techs[usize::from(c)][39 / 8] & (1 << (39 % 8)) != 0
             }),
         };
+        let was = d;
         d = pikemen_bonus(d, &land);
+        log.defense(Why::Pikemen, was, d);
         let m = self.defense_multipliers(rules);
-        let raise = |d: &mut i32, halves: i32| *d = (*d * halves) >> 1;
+        let mut raise = |d: &mut i32, halves: i32, why: Why| {
+            let was = *d;
+            *d = (*d * halves) >> 1;
+            log.defense(why, was, *d);
+        };
         if flags(dt) & FLAG_AEGIS != 0 && by_air {
             raise(
                 &mut d,
@@ -870,21 +963,24 @@ impl crate::WorldState {
                 } else {
                     m.aegis_air
                 },
+                Why::Aegis,
             );
         }
         if domain(at) == DOMAIN_SEA && domain(dt) != DOMAIN_SEA && improved(COASTAL) {
-            raise(&mut d, m.coastal);
+            raise(&mut d, m.coastal, Why::CoastalFortress);
         }
         if by_air && (flags(dt) & FLAG_CAN_ATTACK_AIR == 0 || one_shot) {
             if improved(SDI) && one_shot && byte(rules.unit_attack(at)) < 0x63 {
-                raise(&mut d, m.sdi);
+                raise(&mut d, m.sdi, Why::Sdi);
             }
             if improved(SAM) {
-                raise(&mut d, m.sam);
+                raise(&mut d, m.sam, Why::Sam);
             }
         }
         if att.type_id == crate::pillage::PARTISANS && byte(rules.unit_attack(dt)) == 0 {
+            let was = a;
             a <<= 3;
+            log.attack(Why::Partisans, was, a);
         }
         fire = battle_firepower(
             fire,
@@ -917,8 +1013,10 @@ impl crate::WorldState {
             defender_city_has_palace: city.is_some_and(|c| self.cities[c].has_building(1)),
             defender_in_city: city.is_some(),
         };
-        let (a, second_roll) = attack_in_context(a, &context);
+        let (a, second_roll) = context_told(a, &context, log);
+        let was = d;
         d = barbarian_archers(d, &land);
+        log.defense(Why::Barbarians, was, d);
         Strengths {
             attack: a,
             defense: d,
@@ -991,7 +1089,12 @@ impl crate::WorldState {
             .native_ai
             .as_mut()
             .is_some_and(|ai| std::mem::take(&mut ai.surprise));
-        self.fight(rules, attacker_idx, x, y, surprise)
+        self.note_attacker(rules, attacker_idx);
+        let battle = self.fight(rules, attacker_idx, x, y, surprise);
+        if let Some(battle) = &battle {
+            self.note_battle(rules, attacker_idx, battle);
+        }
+        battle
     }
 
     /// [`Self::attack`], and whether it is a [surprise](Self::surprise_attack).
@@ -1071,7 +1174,8 @@ impl crate::WorldState {
             Some(fought) => fought.outcome,
             None => {
                 let one = self.game_flags & GAME_FLAG_PERSISTENT_DAMAGE == 0;
-                fight_rounds(&mut self.combat_rng, fa, fd, second_roll, one)
+                let blows = self.fight_notes.as_mut().map(|n| &mut n.blows);
+                fight_rounds(&mut self.combat_rng, fa, fd, second_roll, one, blows)
             }
         };
         // Then the defender goes first, and the attacker after it (`0x544648`, `0x544985`).

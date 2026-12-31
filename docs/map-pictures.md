@@ -35,7 +35,8 @@ transporter: in the panel, the line at the foot and the tooltips.
 - Grounds beyond the eleventh have resources of their own in their rows; each map takes its own sheets.
 - The open demo has Freeciv's pictures where the pack has them by these tags, and else small marks of our own. The pack could
   not be fetched where this was built, so its tags are not checked.
-- `docs/evidence/client-atlas-v14.json` lists the cut pictures: nine more than v12, the 14 x 14 icons of the city window's
-  rows; before it, v12 had 64 more than v11, the advances' icons and all faces for the
-  reports; none changed.
+- `docs/evidence/client-atlas-v14.json` lists the cut pictures: nine more than v13, the 14 x 14 icons of the city window's
+  rows; v13 has eight more than v12, the explosion of a battle (`Icons`, 32 x 32 from
+  x 1 + 33 n, y 356); none changed. The cloud of a nuclear strike is the resource 85 of `Tiles.dll`, eleven pictures of
+  91 x 72, read like the pictures behind the reports.
 - Where a scenario's own `Cities` ends before the transporters, a violet mark stands in their place.

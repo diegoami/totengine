@@ -1451,6 +1451,7 @@ mod tests {
             ship_parts_owed: Vec::new(),
             found_submarines: Vec::new(),
             ship_news: Vec::new(),
+            fight_notes: None,
             name_counters: [0; 21],
             city_lists: None,
             elsewhere: None,

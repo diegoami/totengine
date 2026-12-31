@@ -571,6 +571,16 @@ impl Atlas {
                 Mask::default(),
             )?;
         }
+        // The explosion of a battle, one picture after the other.
+        for n in 0..super::battles::BLASTS {
+            let (x, y) = (1 + 33 * n, 356);
+            let rect = Rect { x, y, w: 32, h: 32 };
+            let mask = Mask {
+                keyed: true,
+                ..Default::default()
+            };
+            let _ = add(format!("blast-{n}"), "icons", rect, mask);
+        }
         // The advances' icons by kind and age (`0x43c7f1..0x43c897`), and all faces of `People`, a row for each age
         // (`0x43cc25`). A scenario's own sheets may end before them.
         for (kind, epoch) in (0..5).flat_map(|k| (0..4).map(move |e| (k, e))) {
@@ -772,6 +782,10 @@ pub(super) fn told_picture(picture: &engine::scripts::ScriptPicture) -> String {
 }
 
 impl Atlas {
+    pub(super) fn has_clouds(&self) -> bool {
+        crate::resources::backdrops::has_clouds(&self.backdrops)
+    }
+
     /// `x.y.w.h` of a picture.
     fn part(&self, whole: &str, part: &str) -> Option<Sprite> {
         let whole = self.sprites.get(whole)?;
@@ -807,6 +821,14 @@ impl Atlas {
         if let Some(news) = name.strip_prefix(NEWS) {
             let gif = self.backdrops.get(&news.parse().ok()?)?;
             let picture = crate::resources::backdrops::whole(gif)?;
+            return Some(Cow::Owned(Sprite {
+                w: picture.width(),
+                h: picture.height(),
+                rgba: picture.into_raw(),
+            }));
+        }
+        if let Some(n) = name.strip_prefix("cloud-") {
+            let picture = crate::resources::backdrops::cloud(&self.backdrops, n.parse().ok()?)?;
             return Some(Cow::Owned(Sprite {
                 w: picture.width(),
                 h: picture.height(),

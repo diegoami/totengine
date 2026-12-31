@@ -42,15 +42,17 @@ faces in the *Happy* pane without the pictures of the buildings that cause a ste
 
 - `client/production.rs` has the list: its order, its pages, what stands in a row, and the help. `client/tests/production.rs` opens it in every installed scenario.
 - The list had left out ships and aircraft since the days of the land game (only land units passed a filter in `client/mod.rs`); the engine took such orders
-  all the time. Ships are offered where one of the eight squares around the city is the sea. The original asks for two flags of the city, *coastal* and *open
-  water* (`engine::original_production::eligibility`, native); the client goes by the squares it sees. The engine itself still refuses no ship to an inland
+  all the time. Ships are offered by open water alone, as in the original:
+  `engine::open_water` reads the city's two flags, and where a city founded here lacks the second, the map. In the installed scenarios that is the
+  original's own answer in 2,911 cities of 2,920; the other nine (three each in two copies of Hannibal, three in ae-1200b) lie by lakes with the old number 63, where we offer ships and
+  the original does not. The engine itself still refuses no ship to an inland
   city: that is a rule, and rules did not change here.
 - What the original lets a person do (*static*): the list calls `0x49ed55(civ, city, type)` for every type (`0x4ec239`) and leaves out what it refuses, so a
   person never sees a ship in a city without access to the sea and has no way to order one. For types of the domain 2 it wants two bits of the city's flags
   (`0x5fd156`, a dword): `0x200000` (`0x49effc`) and `0x80` (`0x49f021`). Both are set when the city is founded, in one loop over the city's square and its
   eight neighbours (`0x4331ea..0x43334a`): `0x80` when one is the sea, `0x200000` when that water has more than one square (`0x43328a`), or belongs to the
   bodies numbered 255 and up and `0x80` was set by an earlier neighbour. No other place found that sets them: the test for the computer's cities is the same routine. `0x49ecb6`, often named for this, asks whether
-  an *advance* can be researched. So the client's list differs in one case: beside a lake of a single square it offers ships and the original does not.
+  an *advance* can be researched.
 - The window reaches from under the menu to the stage's foot: 19 things to a page, in place of 12.
 - `Client::show_new_city` opens the window after the name is given.
 

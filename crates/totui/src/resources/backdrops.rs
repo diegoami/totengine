@@ -11,6 +11,9 @@ use std::sync::Arc;
 pub type Backdrops = BTreeMap<u32, Arc<[u8]>>;
 
 const BEFORE_THE_FIRST: u32 = 49;
+/// The cloud of a nuclear missile, eleven pictures in two rows of the resource 85.
+const CLOUD: u32 = 85 - BEFORE_THE_FIRST;
+pub const CLOUDS: u32 = 11;
 const REPORTS: std::ops::RangeInclusive<u32> = 1..=10;
 /// The pictures of the boxes with great news, two of each for the ages before and after Electricity: a city taken 70, disorder
 /// 72, a celebration 74, a new city 76 (`0x4c558f` with its callers; static).
@@ -29,6 +32,7 @@ pub fn of(library: &[u8]) -> Backdrops {
     let one = |n: u32| Some((n, Arc::from(*found.get(&(n + BEFORE_THE_FIRST))?)));
     let news = |n: u32| Some((n, Arc::from(*found.get(&n)?)));
     REPORTS
+        .chain([CLOUD])
         .filter_map(one)
         .chain(NEWS.filter_map(news))
         .collect()
@@ -66,6 +70,26 @@ pub fn draw(gif: &[u8], room: (f64, f64)) -> Option<RgbaImage> {
     Some(out)
 }
 
+pub fn has_clouds(pictures: &Backdrops) -> bool {
+    pictures.contains_key(&CLOUD)
+}
+
+/// One picture of the cloud; the purple around it and the green lines of the sheet are none.
+pub fn cloud(pictures: &Backdrops, n: u32) -> Option<RgbaImage> {
+    let sheet = decode(pictures.get(&CLOUD)?).ok()?;
+    let (x, y) = (1 + n % 6 * 92, 1 + n / 6 * 73);
+    if n >= CLOUDS || sheet.width() < x + 91 || sheet.height() < y + 72 {
+        return None;
+    }
+    let mut out = imageops::crop_imm(&sheet, x, y, 91, 72).to_image();
+    for p in out.pixels_mut() {
+        if matches!(p.0, [255, 0, 255, _] | [0, 255, 0, _]) {
+            p.0 = [0; 4];
+        }
+    }
+    Some(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -79,7 +103,14 @@ mod tests {
             return;
         };
         let whole = std::fs::read(std::path::Path::new(&home).join("Tiles.dll")).unwrap();
-        assert_eq!(of(&whole).len(), 18);
+        assert_eq!(of(&whole).len(), 19);
+        assert!(has_clouds(&of(&whole)));
+        for n in 0..CLOUDS {
+            let cloud = cloud(&of(&whole), n).unwrap();
+            let there = cloud.pixels().filter(|p| p[3] != 0).count();
+            assert!((100..6000).contains(&there), "{n}: {there}");
+        }
+        assert!(cloud(&of(&whole), CLOUDS).is_none());
         // Cut short anywhere, and with every byte of its directories spoilt in turn: an answer, never a panic.
         for end in (0..whole.len()).step_by(whole.len() / 200) {
             let _ = of(&whole[..end]);

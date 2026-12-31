@@ -23,7 +23,6 @@ pub(super) const PAGE: usize = 19;
 const KEYS_Y: f64 = 620.;
 const CHOICE_Y: f64 = 652.;
 pub(super) const ACCEPT_Y: f64 = 690.;
-const OCEAN: u8 = 10;
 
 /// 0 for units, 1 for improvements, 2 for wonders.
 fn kind(item: i8) -> usize {
@@ -42,24 +41,15 @@ fn order(item: i8) -> (usize, i32) {
     }
 }
 
-/// Whether one of the eight squares around the city is the sea.
-fn by_the_sea(detail: &engine::citizens::CityCitizens) -> bool {
-    use engine::yields::{RADIUS_DX, RADIUS_DY};
-    let near = |k: &usize| RADIUS_DX[*k].abs() + RADIUS_DY[*k].abs() == 2;
-    let sea = |k: usize| detail.radius[k].terrain.is_some_and(|t| t.terrain == OCEAN);
-    (0..20).filter(near).any(sea)
-}
-
 impl Client {
-    /// The items in their order. The engine takes an order for a ship from any city; the original offers it by the sea alone
-    /// (`engine::original_production::eligibility`, native).
+    /// The items in their order. The engine takes an order for a ship from any city; the original offers it by open water
+    /// alone (`engine::open_water`).
     pub(super) fn production_rows(&self, v: &HumanView, city: Entity) -> Vec<i8> {
         let Some(l) = &self.loaded else {
             return Vec::new();
         };
         let items = v.production_choices.iter().find(|(c, _)| *c == city);
-        let detail = v.city_citizens.iter().find(|c| c.index == city.slot);
-        let sea = detail.is_some_and(by_the_sea);
+        let sea = l.session.city_offers_ships(city);
         let rules = l.session.rules_in_force();
         let offered = |item: &i8| match engine::scripts::unit_in_item(*item) {
             Some(unit) => rules.unit_domain(unit) != Some(2) || sea,

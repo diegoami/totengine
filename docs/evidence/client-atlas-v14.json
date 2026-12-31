@@ -163,6 +163,62 @@
       "width": 110
     },
     {
+      "height": 32,
+      "name": "blast-0",
+      "nontransparent": 45,
+      "rgba_fnv64": "565b082e937cdda1",
+      "width": 32
+    },
+    {
+      "height": 32,
+      "name": "blast-1",
+      "nontransparent": 97,
+      "rgba_fnv64": "bc3854224e5f96d8",
+      "width": 32
+    },
+    {
+      "height": 32,
+      "name": "blast-2",
+      "nontransparent": 115,
+      "rgba_fnv64": "ec185ecb50116952",
+      "width": 32
+    },
+    {
+      "height": 32,
+      "name": "blast-3",
+      "nontransparent": 178,
+      "rgba_fnv64": "c4be2005fb13cf00",
+      "width": 32
+    },
+    {
+      "height": 32,
+      "name": "blast-4",
+      "nontransparent": 212,
+      "rgba_fnv64": "19b30f552cbc4c18",
+      "width": 32
+    },
+    {
+      "height": 32,
+      "name": "blast-5",
+      "nontransparent": 212,
+      "rgba_fnv64": "d30530338e9eb03f",
+      "width": 32
+    },
+    {
+      "height": 32,
+      "name": "blast-6",
+      "nontransparent": 160,
+      "rgba_fnv64": "62a94bae559c0e39",
+      "width": 32
+    },
+    {
+      "height": 32,
+      "name": "blast-7",
+      "nontransparent": 93,
+      "rgba_fnv64": "e6295291c99ff3cf",
+      "width": 32
+    },
+    {
       "height": 92,
       "name": "chrome",
       "nontransparent": 8464,

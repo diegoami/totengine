@@ -684,6 +684,8 @@ pub struct HumanSession {
     /// News of the computer civs and the talk that waits for an answer.
     foreign: Box<Foreign>,
     sights: Sights,
+    /// Battles that a client has not taken yet; not in a checkpoint.
+    fights: Vec<crate::fights::Fight>,
     /// Entries of the event engine's text log already examined.
     event_cursor: usize,
     /// Nobody plays: every civ has a computer player ([`HumanSession::watch_scenario`]).
@@ -2180,6 +2182,7 @@ impl HumanSession {
             event_pictures: Vec::new(),
             foreign: Box::default(),
             sights: Sights::default(),
+            fights: Vec::new(),
             event_cursor: 0,
             watch: None,
             replaying: false,
@@ -2986,6 +2989,17 @@ impl HumanSession {
         Ok(self.game.world.incite_quote(unit.slot, city.slot))
     }
 
+    /// What an attack of the own `unit` on the units at `to`, a square beside it, is likely to come to; `None` where it
+    /// would not attack there ([`crate::forecast`]).
+    pub fn preview_battle(
+        &self,
+        unit: Entity,
+        to: (u16, u16),
+    ) -> Option<crate::forecast::Forecast> {
+        self.unit(unit).ok()?;
+        self.game.world.forecast(&self.game.rules, unit.slot, to)
+    }
+
     /// The Caravan Options menu the own `unit`'s Go To stopped at
     /// ([`crate::goto`]): the city, the items and the city's tile, or `None`.
     pub fn preview_goto_gate(&self, unit: Entity) -> Result<Option<GotoGate>, &'static str> {
@@ -3390,6 +3404,13 @@ impl HumanSession {
             return None;
         }
         (self.game.world).city_sources(&self.game.rules, self.human, city.slot)
+    }
+
+    /// Whether ships can be built in an own city, as the original's list has them ([`WorldState::reaches_open_water`]).
+    pub fn city_offers_ships(&self, city: Entity) -> bool {
+        let there = self.game.world.cities.get(city.slot);
+        let own = |c: &crate::City| c.city_id == city.id && c.owner & 15 == u16::from(self.human);
+        there.is_some_and(own) && self.game.world.reaches_open_water(city.slot)
     }
 
     fn city_routes(&self, index: usize) -> Vec<CityRoute> {

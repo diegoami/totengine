@@ -5,11 +5,11 @@
 use super::*;
 
 const FORMAT: &str = "totengine-game-options 1";
-const ROW: f64 = 27.;
+const ROW: f64 = 23.;
 const TOP: f64 = 158.;
 /// Under the rows: the two pages that belong to them, then what the framed row does.
-const PAGES: f64 = 484.;
-const TOLD: f64 = 526.;
+const PAGES: f64 = 508.;
+const TOLD: f64 = 546.;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum GameOption {
@@ -20,6 +20,9 @@ pub(super) enum GameOption {
     ShowEnemies,
     NoPause,
     FastSlide,
+    Battles,
+    BattleOdds,
+    AskAttacks,
     Tutorial,
     MouseMove,
     EnterClosesCity,
@@ -30,7 +33,7 @@ pub(super) enum GameOption {
 }
 
 /// Each with its row in the original's box, our words for it and what it does.
-const ROWS: [(GameOption, usize, &str, &str); 12] = [
+const ROWS: [(GameOption, usize, &str, &str); 15] = [
     (
         GameOption::Sound,
         0,
@@ -74,6 +77,24 @@ const ROWS: [(GameOption, usize, &str, &str); 12] = [
         "A unit that is shown is quicker on its way to the next square.",
     ),
     (
+        GameOption::Battles,
+        OURS,
+        "Show battles blow by blow.",
+        "Off: only what came of a battle is said at its square. A key or click skips one.",
+    ),
+    (
+        GameOption::BattleOdds,
+        OURS,
+        "Show the odds before an attack.",
+        "Beside an enemy near your unit, when the pointer rests there: the chance to win, and why.",
+    ),
+    (
+        GameOption::AskAttacks,
+        OURS,
+        "Ask before every attack.",
+        "Also before an undefended city is taken. Off: only where the original asks.",
+    ),
+    (
         GameOption::Tutorial,
         8,
         "Tutorial help.",
@@ -108,7 +129,7 @@ const ROWS: [(GameOption, usize, &str, &str); 12] = [
 /// Rows from here on are those of the Graphic Options. Three have no meaning here: the clients have still pictures of units
 /// and terrain, and talk in small boxes over the map instead of a diplomacy screen.
 const GRAPHIC: usize = 100;
-/// And one from here on stands in no box of the original's.
+/// The original has no such option.
 const OURS: usize = 1000;
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -142,6 +163,12 @@ pub(super) struct GameOptions {
     pub(super) no_pause: bool,
     #[serde(default)]
     pub(super) fast_slide: bool,
+    #[serde(default = "on")]
+    pub(super) battles: bool,
+    #[serde(default = "on")]
+    pub(super) battle_odds: bool,
+    #[serde(default)]
+    pub(super) ask_attacks: bool,
     #[serde(default)]
     pub(super) tutorial: bool,
     #[serde(default)]
@@ -187,6 +214,9 @@ impl GameOptions {
                 show_enemies: false,
                 no_pause: false,
                 fast_slide: false,
+                battles: true,
+                battle_odds: true,
+                ask_attacks: false,
                 tutorial: false,
                 pedia_for_advances: false,
                 great_news: true,
@@ -213,6 +243,9 @@ impl GameOptions {
             GameOption::ShowEnemies => &mut self.show_enemies,
             GameOption::NoPause => &mut self.no_pause,
             GameOption::FastSlide => &mut self.fast_slide,
+            GameOption::Battles => &mut self.battles,
+            GameOption::BattleOdds => &mut self.battle_odds,
+            GameOption::AskAttacks => &mut self.ask_attacks,
             GameOption::Tutorial => &mut self.tutorial,
             GameOption::MouseMove => &mut self.mouse_move,
             GameOption::EnterClosesCity => &mut self.enter_closes_city,
@@ -233,6 +266,9 @@ impl Client {
             GameOption::ShowEnemies => o.show_enemies,
             GameOption::NoPause => o.no_pause,
             GameOption::FastSlide => o.fast_slide,
+            GameOption::Battles => o.battles,
+            GameOption::BattleOdds => o.battle_odds,
+            GameOption::AskAttacks => o.ask_attacks,
             GameOption::Tutorial => o.tutorial,
             GameOption::MouseMove => o.mouse_move,
             GameOption::EnterClosesCity => o.enter_closes_city,
@@ -264,7 +300,7 @@ impl Client {
             x,
             y,
             w,
-            h: 25.,
+            h: ROW - 2.,
             label,
             action,
         };

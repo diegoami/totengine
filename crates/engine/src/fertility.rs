@@ -206,15 +206,34 @@ impl WorldState {
 
     /// The claims of a city on the tiles its citizens have just been given (`0x4c236f`, `0x4c23a5`).
     pub(crate) fn claim_worked_tiles(&mut self, city: usize) {
+        let owner = (self.cities[city].owner & 0xf) as u8;
+        for i in self.worked_tiles(city) {
+            let held = self.tile_is_held(i);
+            self.map.claim_worked_tile(i, owner, held);
+        }
+    }
+
+    fn worked_tiles(&self, city: usize) -> Vec<usize> {
         let c = &self.cities[city];
-        let (at, worked, owner) = ((c.x, c.y), c.worked, (c.owner & 0xf) as u8);
-        for k in (0..=CENTRE).filter(|k| worked >> k & 1 != 0) {
-            let offset = std::iter::once((RADIUS_DX[k], RADIUS_DY[k]));
-            for i in self.map.around(self.flat_map(), at, offset) {
-                let held = self.tile_is_held(i);
-                self.map.claim_worked_tile(i, owner, held);
+        let offsets = (0..=CENTRE)
+            .filter(|k| c.worked >> k & 1 != 0)
+            .map(|k| (RADIUS_DX[k], RADIUS_DY[k]));
+        self.map.around(self.flat_map(), (c.x, c.y), offsets)
+    }
+
+    /// Whose the tiles are once `civ`'s cities have been worked, as the original does at the start of its turn
+    /// (`0x4725c8`, `0x4709d1`). Here the first round of a scenario begins without that.
+    pub(crate) fn owners_after_the_pass_of(&self, civ: u8) -> Vec<u8> {
+        let mut owners = self.map.owner.clone();
+        for (k, city) in self.cities.iter().enumerate() {
+            if city.city_id != 0 && city.map_id == 0 && (city.owner & 0xf) as u8 == civ {
+                let free = self.worked_tiles(k).into_iter();
+                for i in free.filter(|&i| !self.tile_is_held(i)) {
+                    owners[i] = civ;
+                }
             }
         }
+        owners
     }
 
     /// `0x570599` answers a civ: a city or a unit stands on the tile. The engine asks the live units, for

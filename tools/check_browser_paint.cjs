@@ -805,6 +805,94 @@ const cases = {
     assert.deepEqual(host.errors, []);
   },
 
+  // A battle goes on by itself: a click, Enter, Esc and the space bar only skip it, any other key is sent.
+  async "a battle plays by itself and what skips it is no order"(browser) {
+    const word = (text) => ({ kind: "text", x: 300, y: 300, text, size: 18, color: "#fff" });
+    const battle = (serial, extra = {}) => ({
+      serial, clip: [20, 170, 700, 560], holds: true, boxed: false, stops: [4000],
+      scenes: [{ draws: [word("under")], pictures: [{ ms: 2000, draws: [word("one")] }, { ms: 2000, draws: [word("two")] }] }],
+      after: [{ ms: 600, draws: [word("won")] }], ...extra,
+    });
+    const { page, host } = await same(browser);
+    const show = async (play, more = {}) => {
+      host.state = { ...host.state, revision: host.state.revision + 1, play, ...more };
+      host.posts.length = 0;
+      await page.evaluate(() => refresh());
+      await painted(page, host.state.revision);
+      await page.waitForTimeout(350);
+    };
+    const now = () => page.evaluate(() => { const s = playShows(); return s && [s.under?.[0].text, s.over[0].text]; });
+    for (const act of [() => page.mouse.click(300, 400), () => page.keyboard.press("Enter"),
+      () => page.keyboard.press("Escape"), () => page.keyboard.press(" ")]) {
+      await show(battle(host.state.revision));
+      assert.deepEqual(await now(), ["under", "one"]);
+      await act();
+      assert.deepEqual(await now(), [undefined, "won"], "to what happened");
+      // Pressed twice in a hurry: still the battle.
+      await act();
+      await settle(page);
+      assert.equal(gameplay(host).length, 0);
+      await page.waitForFunction(() => !play);
+      await act();
+      await settle(page);
+      assert.equal(gameplay(host).length, 1, "afterwards it is an order again");
+    }
+    await show(battle(host.state.revision));
+    await page.keyboard.press("b");
+    await settle(page);
+    assert.deepEqual(gameplay(host).map((p) => p.input.key), ["b"]);
+    assert.equal(await now(), null, "the same frame does not begin it anew");
+    // A box waits behind it: no key is an answer to that.
+    await show(battle(host.state.revision, { boxed: true, after: [] }));
+    await page.keyboard.press("b");
+    await settle(page);
+    assert.equal(gameplay(host).length, 0);
+    // A step is no battle: a click is what it always is.
+    await show(battle(host.state.revision, { holds: false, stops: [], after: [] }));
+    await page.mouse.click(300, 400);
+    await settle(page);
+    assert.equal(gameplay(host).length, 1);
+    // A press during a battle whose release comes after it is no order either.
+    const short = battle(host.state.revision, { stops: [700], after: [] });
+    short.scenes[0].pictures = [{ ms: 700, draws: [word("one")] }];
+    await show(short);
+    await page.mouse.move(300, 400);
+    await page.mouse.down();
+    await page.waitForFunction(() => !play);
+    await page.mouse.up();
+    await settle(page);
+    assert.equal(gameplay(host).length, 0);
+    assert.deepEqual(host.errors, []);
+  },
+
+  async "the others wait for a battle, and go on when it is over or skipped"(browser) {
+    const { page, host } = await same(browser);
+    const pictures = [{ ms: 1500, draws: [] }];
+    const begin = async () => {
+      const revision = host.state.revision + 1;
+      host.state = { ...host.state, revision, phase: "Opponents", advancing: true,
+        play: { serial: revision, clip: [0, 0, 9, 9], holds: true, boxed: true, stops: [1500], scenes: [{ draws: [], pictures }], after: [] } };
+      host.post = () => {
+        host.state = { ...host.state, revision: host.state.revision + 1, phase: "Human", advancing: false, play: undefined };
+        return [200, host.state];
+      };
+      host.posts.length = 0;
+      await page.evaluate(() => refresh());
+      await painted(page, revision);
+    };
+    const ticks = () => host.posts.filter((p) => p.input.type === "tick").length;
+    await begin();
+    await page.waitForTimeout(700);
+    assert.equal(ticks(), 0);
+    await page.waitForTimeout(1300);
+    assert.equal(ticks(), 1);
+    await begin();
+    await page.keyboard.press("b");
+    await page.waitForTimeout(500);
+    assert.deepEqual(host.posts.map((p) => p.input.type), ["tick"]);
+    assert.deepEqual(host.errors, []);
+  },
+
   async "a press is refused when only the text field changed"(browser) {
     const { page, host } = await same(browser);
     await press(page, async () => {

@@ -366,6 +366,17 @@ impl ScenarioChoice {
         plain(gap)
     }
 
+    /// Why ToTEngine's own AI plays although the original's is wanted.
+    fn fell_back(&self) -> Option<String> {
+        let why = self.refused.get(self.civ)?.as_ref()?;
+        let wanted = self.wants == AiPolicy::OriginalUnits1;
+        wanted.then(|| {
+            format!(
+                "ToTEngine's own AI plays the others: the original's cannot play here, for {why}."
+            )
+        })
+    }
+
     /// What a player must know before beginning, in lines of the width `room`.
     fn notes(&self, replaces: bool, room: f64) -> Vec<String> {
         let mut notes = Vec::new();
@@ -383,6 +394,7 @@ impl ScenarioChoice {
                 false => "No objectives: nobody can win.".into(),
             });
         }
+        notes.extend(self.fell_back());
         let known = self.preflight.gaps.iter().filter(|g| known_first(g));
         notes.extend(known.filter_map(|g| self.said(g)));
         let lines = |n: &String| plain_wrap(n, style::TYPE_SMALL, room);
@@ -413,10 +425,11 @@ impl ScenarioChoice {
                 out.extend(self.said(gap));
             }
         }
+        out.extend(self.fell_back());
         out.extend(self.difficulty.meant_said());
         if self.offers_original() && self.all_maps {
             out.push(
-                "The original's AI is experimental on several maps, for you and for watching"
+                "Nobody has compared yet how the original's AI plays on several maps with the original itself"
                     .into(),
             );
         }
@@ -864,14 +877,9 @@ impl Client {
             out.push((label, why.into(), Action::AllMaps));
         }
         if choice.offers_original() {
-            // On the first map it plays as the original does; on several nobody has compared it.
-            let label = match (choice.policy, choice.all_maps) {
-                (AiPolicy::OriginalUnits1, true) => "Opponents: the original's AI (experimental)",
-                (AiPolicy::OriginalUnits1, false) => "Opponents: the original's AI",
-                _ => "Opponents: built-in",
-            };
-            let why = "Who plays the other civilizations against you: ToTEngine's own AI or the original's.";
-            out.push((label.into(), why.into(), Action::Opponents));
+            let label = setup::opponents_label(choice.policy);
+            let why = "The original's AI negotiates, sends emissaries and may see the whole map, as in the original. ToTEngine's own sends nobody.";
+            out.push((label, why.into(), Action::Opponents));
             let open = Action::Seats(seats::Choice::Open);
             let why = "For watching only: a computer player for each civilization.";
             out.push(("Who plays whom…".into(), why.into(), open));

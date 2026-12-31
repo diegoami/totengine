@@ -106,6 +106,7 @@ impl Client {
             date: date.unwrap_or_else(|| format!("turn {}", v.observation.turn)),
             held: held.map(|o| (o.own, o.total)),
             scenario,
+            opponents: l.session.policy().id().into(),
             bytes: 0,
         })
     }

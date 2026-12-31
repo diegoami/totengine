@@ -455,8 +455,7 @@ fn the_originals_ai_plays_on_all_maps() {
             panic!("no start box");
         };
         assert!(choice.all_maps && choice.offers_original());
-        assert_eq!(choice.policy, AiPolicy::BuiltIn1, "never by itself");
-        choice.policy = AiPolicy::OriginalUnits1;
+        assert_eq!(choice.policy, AiPolicy::OriginalUnits1, "by itself");
         c.action(Action::Accept).unwrap();
         quiet(&mut c);
         assert_eq!(c.maps(), maps, "{}", c.status);

@@ -11,7 +11,7 @@ fn fingerprint(bytes: &[u8]) -> u64 {
 /// Why a game against `original-units-1` that another build saved is refused: a checkpoint holds the
 /// person's inputs, and the opponent now answers them differently.
 pub const EXPERIMENTAL_CHANGED: &str =
-    "This game was saved by a build of ToTEngine in which the original's AI (experimental) played \
+    "This game was saved by a build of ToTEngine in which the original's AI played \
      differently, or the file was changed since. It cannot be continued.";
 
 impl HumanSession {

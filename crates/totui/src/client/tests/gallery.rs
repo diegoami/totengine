@@ -506,6 +506,7 @@ fn every_installed_scenario_has_a_card_a_page_and_a_place_as_the_last_game() {
             side: "The Most Serene Republic of Venice".into(),
             date: "September 1204 A.D.".into(),
             held: Some((12, 30)),
+            opponents: String::new(),
             bytes: 0,
         };
         c.last = Some(storage::remember_game(&saves, about, None).unwrap());
@@ -577,6 +578,99 @@ fn a_scenario_begins_from_one_of_its_files_and_goes_on() {
         Some(name.as_str()),
         "a watched game is not played"
     );
+}
+
+/// A scenario begins against the original's AI; another choice is offered again next time, and Begin anew takes the
+/// opponents of the game it repeats.
+#[test]
+fn a_scenario_begins_against_the_originals_ai_unless_chosen_otherwise() {
+    use AiPolicy::{BuiltIn1, OriginalUnits1};
+    let Some(home) = home() else { return };
+    let scratch = tempfile::tempdir().unwrap();
+    let saves = scratch.path().join("saves");
+    let client = || seeded_client(home.clone(), saves.clone());
+    let shown = |c: &Client| match &c.modal {
+        Some(Modal::ScenarioStart(choice)) => choice.policy,
+        _ => panic!("{}", c.status),
+    };
+    let played = |c: &Client| c.loaded.as_ref().unwrap().session.policy();
+    let rome = |c: &mut Client| {
+        typed(c, "fall");
+        key(c, "Enter");
+    };
+    let mut c = client();
+    rome(&mut c);
+    assert_eq!(shown(&c), OriginalUnits1);
+    assert!(shows_label(&c, "opponents the original's AI"));
+    key(&mut c, "Enter");
+    assert_eq!(played(&c), OriginalUnits1, "{}", c.status);
+    // Nothing was chosen, so nothing is remembered; a new world keeps the built-in ones.
+    assert_eq!(client().scenario_opponents, None);
+    assert_eq!(c.opponents, BuiltIn1);
+    // The other choice, on another side too, holds for this game and the next.
+    let mut c = client();
+    rome(&mut c);
+    button(&mut c, "Opponents: the original's AI");
+    c.action(Action::ScenarioCiv(3)).unwrap();
+    assert_eq!(shown(&c), BuiltIn1);
+    // Looked at only: nothing is remembered yet.
+    assert_eq!(client().scenario_opponents, None);
+    c.start_box_page(brief::Page::Front);
+    key(&mut c, "Enter");
+    assert_eq!(played(&c), BuiltIn1, "{}", c.status);
+    let mut c = client();
+    assert_eq!(c.scenario_opponents, Some(BuiltIn1));
+    typed(&mut c, "hannibal");
+    key(&mut c, "Enter");
+    assert_eq!(shown(&c), BuiltIn1);
+    // Back to the original's for this one, by hand.
+    button(&mut c, "Opponents: built-in");
+    c.start_box_page(brief::Page::Front);
+    key(&mut c, "Enter");
+    assert_eq!(played(&c), OriginalUnits1, "{}", c.status);
+    // Begin anew goes by the game, not by what was chosen last.
+    let mut c = client();
+    c.scenario_opponents = Some(BuiltIn1);
+    button(&mut c, "Begin anew");
+    assert_eq!(shown(&c), OriginalUnits1);
+    // A name in the file that nobody could have chosen is none.
+    assert_eq!(storage::opponents("builtin-2"), None);
+    // Watching is as it was: the original's AI for all, unless chosen here.
+    let mut c = client();
+    c.scenario_opponents = Some(BuiltIn1);
+    rome(&mut c);
+    assert!(labels(&c)
+        .iter()
+        .any(|l| l == "Watch: the original's AI plays every civ"));
+}
+
+/// Where the original's AI cannot play, the page says so by itself, and only while it is wanted.
+#[test]
+fn a_page_says_why_the_originals_ai_does_not_play() {
+    let Some(home) = home() else { return };
+    let path = "Midgard/Midgard.SCN";
+    if !Path::new(&home).join(path).is_file() {
+        return;
+    }
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = seeded_client(home, scratch.path().join("saves"));
+    c.pick_scenario(path).unwrap();
+    let says = |c: &Client| shows(c, "ToTEngine's own AI plays the others");
+    assert!(!says(&c));
+    // On the first of its maps alone.
+    c.action(Action::AllMaps).unwrap();
+    assert!(says(&c));
+    laid_out(&mut c, "the original's AI cannot play");
+    // On all of them it is back.
+    c.action(Action::AllMaps).unwrap();
+    assert!(!says(&c));
+    assert!(
+        matches!(&c.modal, Some(Modal::ScenarioStart(s)) if s.policy == AiPolicy::OriginalUnits1)
+    );
+}
+
+fn shows_label(c: &Client, words: &str) -> bool {
+    labels(c).iter().any(|l| l.contains(words))
 }
 
 /// During a game the list has the scenarios of the start screen, by their names and those played last first.

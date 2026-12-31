@@ -397,8 +397,8 @@ impl Wizard {
             Step::LeaderName => &["Up to 23 characters; leave it empty for the tribe's own."],
             Step::Competition => &[
                 "The original's AI plays the computer civilizations by the original's own rules,",
-                "treaties and wars included. It is an experiment and is never chosen for you.",
-                "It still changes: a later version may not continue a game saved against it.",
+                "sends emissaries and may see the whole map, as there. It still changes: a later",
+                "version may not continue a game saved against it.",
             ],
             _ if self.tribes.is_empty() && self.step() == Step::Barbarians => {
                 &["These rules have no full leader table: no tribe to choose."]
@@ -521,7 +521,7 @@ fn row_rect(step: Step, row: usize, top: f64) -> (f64, f64, f64, f64) {
 /// scenario's preflight.
 pub(super) fn opponents_label(policy: AiPolicy) -> String {
     match policy {
-        AiPolicy::OriginalUnits1 => "Opponents: the original's AI (experimental)",
+        AiPolicy::OriginalUnits1 => "Opponents: the original's AI",
         _ => "Opponents: built-in",
     }
     .into()

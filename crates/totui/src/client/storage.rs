@@ -126,6 +126,9 @@ pub struct About {
     pub date: String,
     /// Objectives held, and how many there are, where the scenario goes by them.
     pub held: Option<(i32, i32)>,
+    /// Who plays the others, by the policy's name; empty in files from before.
+    #[serde(default)]
+    pub opponents: String,
     /// Bytes of the saved game that this belongs to.
     pub bytes: u64,
 }
@@ -392,9 +395,20 @@ pub struct SetupMemory {
     pub difficulty: u8,
     /// Map-size index: 0 standard, 1 medium, 2 small.
     pub size: usize,
+    /// The opponents chosen last for a scenario, by their policy's name; absent until somebody chooses.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scenario_opponents: Option<String>,
     /// The last choices of the new-game boxes (#567); absent in older files.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub new_game: Option<NewGameMemory>,
+}
+
+/// The opponents that a person can choose, by the policy's name.
+pub fn opponents(id: &str) -> Option<engine::campaign::AiPolicy> {
+    use engine::campaign::AiPolicy;
+    [AiPolicy::BuiltIn1, AiPolicy::OriginalUnits1]
+        .into_iter()
+        .find(|p| p.id() == id)
 }
 
 /// Rows of the new-game boxes, as chosen last (size 0 small to 2 large; the world settings 0, 1,

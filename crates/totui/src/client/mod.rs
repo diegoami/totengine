@@ -805,7 +805,7 @@ enum Action {
     /// The button Custom of the size box.
     OwnSize,
     WizardRandom,
-    /// Built-in opponents, or the original's AI (experimental).
+    /// Built-in opponents, or the original's AI.
     Opponents,
     QuickStart,
     Start,
@@ -1171,6 +1171,8 @@ pub struct Client {
     /// Who plays the other civs of the next generated game. Never remembered: every new game begins with the
     /// built-in opponents again.
     opponents: AiPolicy,
+    /// Whom the person has chosen last to play a scenario against; the original's AI while nobody has chosen.
+    scenario_opponents: Option<AiPolicy>,
     /// For watching a new world, a bot for each seat instead of `opponents` for all.
     world_seats: Option<engine::lineup::LineUp>,
     revision: u64,
@@ -1336,6 +1338,9 @@ impl Client {
             difficulty: memory.as_ref().map_or(2, |m| m.difficulty),
             size: memory.as_ref().map_or(0, |m| m.size),
             opponents: AiPolicy::BuiltIn1,
+            scenario_opponents: memory
+                .as_ref()
+                .and_then(|m| storage::opponents(m.scenario_opponents.as_deref()?)),
             world_seats: None,
             revision: 0,
             receipts: BTreeMap::new(),
@@ -1472,8 +1477,7 @@ impl Client {
             self.seed
         );
         if opponents == AiPolicy::OriginalUnits1 {
-            self.status
-                .push_str(" Opponents: the original's AI (experimental).");
+            self.status.push_str(" Opponents: the original's AI.");
         }
         Ok(())
     }
@@ -1491,6 +1495,7 @@ impl Client {
                 human: self.human,
                 difficulty: self.difficulty,
                 size: self.size,
+                scenario_opponents: self.scenario_opponents.map(|p| p.id().into()),
                 new_game,
             },
         );
@@ -3099,21 +3104,19 @@ impl Client {
             }
             Action::Difficulty => self.difficulty = (self.difficulty + 1) % 6,
             Action::Size => self.size = (self.size + 1) % 3,
-            Action::Opponents => {
-                // In a scenario's preflight the choice is that scenario's.
-                let policy = match &mut self.modal {
-                    Some(Modal::ScenarioStart(choice)) if choice.offers_original() => {
-                        choice.picked = true;
-                        choice.seats = None;
-                        &mut choice.policy
-                    }
-                    _ => {
-                        self.world_seats = None;
-                        &mut self.opponents
-                    }
-                };
-                *policy = setup::other_opponents(*policy);
-            }
+            // In a scenario's preflight the choice is that scenario's.
+            Action::Opponents => match &mut self.modal {
+                Some(Modal::ScenarioStart(choice)) if choice.offers_original() => {
+                    choice.picked = true;
+                    choice.seats = None;
+                    choice.wants = setup::other_opponents(choice.policy);
+                    choice.settle();
+                }
+                _ => {
+                    self.world_seats = None;
+                    self.opponents = setup::other_opponents(self.opponents);
+                }
+            },
             Action::QuickStart => {
                 self.seed = random_seed()?;
                 self.action(Action::Start)?;
@@ -3197,10 +3200,7 @@ impl Client {
                         }
                         choice.civ = i;
                         choice.seats = choice.seats.filter(|_| choice.offers_original());
-                        if choice.policy == AiPolicy::OriginalUnits1 && !choice.offers_original() {
-                            choice.policy = AiPolicy::BuiltIn1;
-                            choice.picked = false;
-                        }
+                        choice.settle();
                     }
                 }
             }
@@ -3211,6 +3211,7 @@ impl Client {
                     let page = choice.page;
                     let levels = (choice.difficulty.chosen, choice.barbarians.chosen);
                     let leader = choice.leader.clone();
+                    let opponents = (choice.wants, choice.picked);
                     let focus = self.focus_button;
                     self.pick_scenario_on(&path, Some(all))?;
                     self.start_box_page(page);
@@ -3221,6 +3222,8 @@ impl Client {
                         choice.civ = same.unwrap_or(choice.civ);
                         // Choices of their own, which the maps do not touch.
                         (choice.difficulty.chosen, choice.barbarians.chosen) = levels;
+                        (choice.wants, choice.picked) = opponents;
+                        choice.settle();
                         if same.is_some() {
                             choice.leader.take_from(&leader);
                         }

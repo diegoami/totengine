@@ -333,8 +333,7 @@ fn a_picture_shows_one_figure_a_tile_and_no_garrison() {
     );
 }
 
-/// The original's AI is proposed for watching, and a person who plays gets it only by a choice of
-/// their own, which then holds for both.
+/// The original's AI is proposed for watching and for playing, and another choice holds for both.
 #[test]
 fn one_choice_of_bot_serves_play_and_watch() {
     let Ok(home) = std::env::var("CIVTOT_HOME") else {
@@ -356,12 +355,11 @@ fn one_choice_of_bot_serves_play_and_watch() {
         (choice.policy, choice.bot())
     };
     let (own, original) = (AiPolicy::BuiltIn1, AiPolicy::OriginalUnits1);
-    assert_eq!(both(&c), (own, original));
-    click(&mut c, "Opponents: ");
     assert_eq!(both(&c), (original, original));
     click(&mut c, "Opponents: ");
     assert_eq!(both(&c), (own, own));
     click(&mut c, "Opponents: ");
+    assert_eq!(both(&c), (original, original));
     click(&mut c, "Watch: the original's AI plays every civ");
     assert!(
         c.watching() && c.status.contains("the original's AI"),

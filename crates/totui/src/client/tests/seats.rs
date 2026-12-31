@@ -64,6 +64,8 @@ fn each_civ_gets_its_own_bot_in_the_start_box() {
     key(&mut c, "Escape");
     assert!(shows(&c, "Watch: each civ with its own bot"));
     assert!(shows(&c, "Begin"));
+    button(&mut c, "Opponents: the original's AI");
+    assert_eq!(lineup(&c), BuiltIn1.into());
     button(&mut c, "Opponents: built-in");
     assert_eq!(lineup(&c), OriginalUnits1.into());
     button(&mut c, "Who plays whom");

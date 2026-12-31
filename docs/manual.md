@@ -153,7 +153,7 @@ Two programs are shipped:
 - Setup remembers your last successful settings (in a `setup.json` next
   to your saves) and prefills them next time. Delete that file to reset.
 - **Opponents** says who plays the other civilizations: the built-in players, or
-  the original's AI (experimental), described next. It stands under Options
+  the original's AI, described next. It stands under Options
   and in the box that asks for the number of civilizations.
 - **Enhancements…** under Options opens the optional settings described
   below; everything there is off by default.
@@ -161,13 +161,15 @@ Two programs are shipped:
 Both clients scale the 1024×768 picture to any window size. Full screen
 is **Alt+Enter** or **View > Full screen**.
 
-### Playing against the original's AI (experimental)
+### Playing against the original's AI
 
-**Opponents: the original's AI (experimental)** lets the computer civilizations play by
+**Opponents: the original's AI** lets the computer civilizations play by
 the original's own rules: where they settle, what they build and study, how their
-units move, and with whom they make war and peace. Every new game starts with the
-built-in opponents; you choose the other ones for one game at a time. Some scenarios
-offer them too ([below](#experimental-scenario-play)).
+units move, and with whom they make war and peace. It negotiates and sends emissaries,
+and like the original it may see the whole map. ToTEngine's own, the built-in opponents,
+send nobody. **A scenario begins against the original's AI**
+([below](#experimental-scenario-play)). A new world starts with the built-in opponents;
+there you choose the other ones for one game at a time.
 
 - **You can send an emissary yourself**: press F3 and choose **Send Emissary** beside a
   civilization you have met. Ask for peace, an alliance, tribute or that its troops
@@ -890,11 +892,12 @@ Texts, web pages, `.rtf` and old Word's `.doc` are shown; of a PDF or `.docx` yo
 you to copy, install or run is not needed in ToTEngine. At **You play** the box chooses a side that the author means a
 person to play and says which those are; you may take any other.
 
-**Opponents: built-in** among the options changes to **the original's AI** (on several maps still experimental) on a
-click, for scenarios it can play: of the installed ones the Fall of Rome, Hannibal, Roman Civil Wars, AE 1200 BC,
+**Opponents: the original's AI** plays the others when you begin a scenario. A click on it among the options changes
+to **built-in**, ToTEngine's own; the next scenario then begins with your last choice, and **Begin anew** on the start
+screen takes the opponents of the game it repeats. The button of the options names them. Of the installed scenarios the original's AI can play the Fall of Rome, Hannibal, Roman Civil Wars, AE 1200 BC,
 Constantine, Warring States and Midgard on all its maps. The computer civilizations then begin with the plans that are stored in the
 scenario's file. They keep off terrain its rules close to units, and do not speak to those its events forbid them to.
-Other scenarios say at **What is different here** why it is not offered: Midgard on its first map alone, for example. A save the original made of such a scenario (`.sav`) can go on against it too, from the seat of the player who made it.
+Where it cannot play, as in Midgard on its first map alone, ToTEngine's own takes its place and the page says why. Nobody has compared its play on several maps with the original. A save the original made of such a scenario (`.sav`) can go on against it too, from the seat of the player who made it.
 
 ![ToTEngine today — the experimental scenario listing over setup: the installation's .scn and .sav files, paged, with the gaps-disclosed-before-starting note](manual/screenshots/scenario-preflight.png)
 
@@ -1084,7 +1087,7 @@ New to this? [The short way](watching.md) is one page: the commands, and the few
 In the preflight box, **Watch: … plays every civ** starts the scenario with a
 computer player in every seat, yours too. Nobody is asked anything, and the
 game goes on by itself to the scenario's end and beyond. The button names who
-plays: the original's AI (experimental) where it can play the scenario, else
+plays: the original's AI where it can play the scenario, else
 ToTEngine's own. **Opponents** in the same box chooses, for watching and for
 playing alike. **Watch** on the start screen has a button for a new world, played by
 the opponents chosen there.

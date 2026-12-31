@@ -445,7 +445,18 @@ impl Client {
                 let last = self.last.as_ref().and_then(|l| l.about.scenario.clone());
                 let all = self.catalogue();
                 match last.and_then(|p| Some((all.of(&p)?, p))) {
-                    Some((_, path)) => self.open_card(&path)?,
+                    Some((_, path)) => {
+                        self.open_card(&path)?;
+                        // Against the same opponents as the game that is repeated.
+                        let same = (self.last.as_ref())
+                            .and_then(|l| storage::opponents(&l.about.opponents));
+                        if let (Some(Modal::ScenarioStart(choice)), Some(same)) =
+                            (&mut self.modal, same)
+                        {
+                            choice.wants = same;
+                            choice.settle();
+                        }
+                    }
                     None if !all.installed => self.act(Action::Start)?,
                     None => self.act(Action::NewGameBoxes(false))?,
                 }

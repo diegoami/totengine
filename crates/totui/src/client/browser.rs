@@ -39,6 +39,7 @@ pub fn serve(client: Client, open: bool, port: u16) -> Result<(), String> {
         let _ = open_browser(&origin);
     }
     let mut client = client;
+    client.draw_beyond();
     for stream in listener.incoming() {
         match stream {
             Ok(mut stream) => {

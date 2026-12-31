@@ -288,7 +288,7 @@ impl Client {
     }
 
     /// Where the list is: in the column beside the map, or over a film's right edge.
-    pub(super) fn list_rect(&self) -> Option<(f64, f64, f64, f64)> {
+    pub(in crate::client) fn list_rect(&self) -> Option<(f64, f64, f64, f64)> {
         if !self.list_shown() {
             return None;
         }

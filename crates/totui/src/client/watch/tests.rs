@@ -1518,3 +1518,67 @@ fn the_result_stays_until_it_is_answered() {
         }
     }
 }
+
+/// The hand has the camera while it holds the map, and where it lets go the camera stays for that scene.
+#[test]
+fn a_watched_map_is_dragged_and_zoomed() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    let mut glides = 0;
+    for film in [false, true] {
+        if film {
+            key(&mut c, "h");
+        }
+        for _ in 0..400 {
+            pass(&mut c, 0.3);
+            if c.glides_for_tests() {
+                break;
+            }
+        }
+        glides += usize::from(c.glides_for_tests());
+        let pan = |dx, held| Input::Pan { dx, dy: 0., held };
+        send(&mut c, pan(-20., true));
+        let there = c.pan;
+        for _ in 0..40 {
+            pass(&mut c, 0.3);
+            assert_eq!(c.pan, there, "the hand holds it");
+        }
+        send(&mut c, pan(0., false));
+        // The camera goes on with its own way later.
+        let mut moved = false;
+        for _ in 0..4000 {
+            pass(&mut c, 0.3);
+            moved |= c.pan != there;
+            if moved {
+                break;
+            }
+        }
+        assert!(
+            moved,
+            "film {film} held {} paused {}: {}",
+            c.held(),
+            !c.watch_running(),
+            c.status
+        );
+        // Paused, it stays.
+        key(&mut c, " ");
+        let hand = c.frame().hand.unwrap();
+        let (x, y) = (hand.map.0 + 300., hand.map.1 + 300.);
+        let zoom = c.zoom;
+        let tile = |c: &Client| ((x - c.pan.0) / c.zoom, (y - c.pan.1) / c.zoom);
+        let before = tile(&c);
+        send(&mut c, Input::Zoom { x, y, by: 1 });
+        assert!(c.zoom > zoom);
+        let after = tile(&c);
+        assert!((before.0 - after.0).abs() < 2. && (before.1 - after.1).abs() < 2.);
+        send(&mut c, Input::Zoom { x, y, by: -1 });
+        assert_eq!(c.zoom, zoom);
+        if let Some((x, y, ..)) = c.list_rect() {
+            assert_eq!(hand.at(x + 9., y + 9.), None, "the list's own");
+        }
+        key(&mut c, " ");
+    }
+    assert!(glides > 0);
+}

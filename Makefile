@@ -65,6 +65,7 @@ test: rust
 check-browser:
 	node tools/check_browser_paint.cjs
 	node tools/check_browser_order.cjs
+	node tools/check_play_input.js
 
 evidence-regen:
 	bash tools/golden.sh regen

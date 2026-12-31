@@ -1,4 +1,5 @@
 //! Native SDL presentation: direct calls to the shared controller; no HTTP.
+use super::hand::{Drag, Grip, WHEEL_PAN};
 use super::{map_drag_press, stage_width, Client, Draw, Input, HEIGHT, WIDTH};
 use sdl2::{
     event::{Event, WindowEvent},
@@ -92,6 +93,32 @@ fn wheel_input(pointer: (i32, i32), y: i32, direction: sdl2::mouse::MouseWheelDi
         y: f64::from(pointer.1),
         delta: -y.signum(),
     }
+}
+/// What the wheel does over the map: `(zoom steps, the map moved by)`; nothing where it belongs to a list or lies beside.
+/// `turned`: right and away from the player, with the parts of a notch that a touchpad gives.
+fn wheel_on_map(
+    client: &Client,
+    pointer: (i32, i32),
+    turned: (f32, f32),
+    shift: bool,
+) -> Option<(f64, (f64, f64))> {
+    let hand = client.hand()?;
+    let grip = hand.at(f64::from(pointer.0), f64::from(pointer.1));
+    if !hand.wheel || !matches!(grip, Some(Grip::Map | Grip::Unit)) {
+        return None;
+    }
+    let (x, y) = (f64::from(turned.0), f64::from(turned.1));
+    if !shift && x.abs() <= y.abs() {
+        return Some((y, (0., 0.)));
+    }
+    // A wheel has one way to turn, and with Shift it goes across, as everywhere.
+    let (x, y) = if shift && x == 0. { (-y, 0.) } else { (x, y) };
+    Some((0., (-x * WHEEL_PAN, y * WHEEL_PAN)))
+}
+/// How wide [`letters`] draws a text, in its pixels: it gives each letter whole ones.
+fn letters_wide(font: &fontdue::Font, text: &str, cut: f32) -> f32 {
+    let advance = |c| font.metrics(c, cut).advance_width.ceil();
+    text.chars().map(advance).sum()
 }
 fn color(s: &str) -> Color {
     let digits = s.trim_start_matches('#');
@@ -402,6 +429,15 @@ pub fn run(mut client: Client) -> Result<(), String> {
     // map drag (#623, `map_drag_press`). The press: when, Shift, clicks.
     let mut shift_held = false;
     let mut press: Option<(Instant, bool, u8)> = None;
+    // The map or the overview in the hand, and the button that holds it.
+    let mut drag: Option<(Drag, sdl2::mouse::MouseButton)> = None;
+    // Parts of a wheel's notch that a touchpad gives.
+    let mut turned = 0f64;
+    let mouse = sdl.mouse();
+    // Where the system has no such pointer the usual one stays.
+    let arrow = sdl2::mouse::Cursor::from_system(sdl2::mouse::SystemCursor::Arrow).ok();
+    let grabbing = sdl2::mouse::Cursor::from_system(sdl2::mouse::SystemCursor::Hand).ok();
+    let mut shows_hand = false;
     // Map tooltips (#284) show once the pointer has rested this long; any
     // click or key restarts the wait, so a tip never hides what was clicked.
     let mut rested_since = Instant::now();
@@ -412,6 +448,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
     // Device pixels to a pixel of the stage: letters are cut at that size, or they blur.
     let mut sharp = 1f32;
     'running: loop {
+        let begun = Instant::now();
         {
             let (w, h) = canvas.window().size();
             let fullscreen = canvas.window().fullscreen_state() != sdl2::video::FullscreenType::Off;
@@ -423,7 +460,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     .map_err(|e| e.to_string())?;
                 id += 1;
                 let _ = client.input(
-                    client.frame().revision,
+                    client.revision,
                     id,
                     Input::Display {
                         width: now.0,
@@ -440,22 +477,26 @@ pub fn run(mut client: Client) -> Result<(), String> {
                 text_cache.clear();
                 id += 1;
                 let height = (now * HEIGHT as f32).round() as u32;
-                let revision = client.frame().revision;
+                let revision = client.revision;
                 let _ = client.input(revision, id, Input::Pixels { height });
             }
         }
-        let before = client.frame();
-        if let Some(entry) = &before.entry {
+        // A whole picture is made once for each pass, further down: it takes longer than all else here.
+        let before = client.entry_meta();
+        if let Some(entry) = &before {
             editor.sync(entry);
         }
         let batch = InputBatch::new(&client);
         let batch_revision = batch.revision;
-        let original_field = before.entry.as_ref().map(|e| e.id.clone());
-        if before.entry.is_some() {
+        let original_field = before.as_ref().map(|e| e.id.clone());
+        if before.is_some() {
             video.text_input().start()
         } else {
             video.text_input().stop()
         }
+        // What only moves the picture is sent once for all events that wait, after them: it makes no input stale then.
+        let mut looks = Vec::new();
+        let (mut steps, mut by) = (0f64, (0f64, 0f64));
         for event in pump.poll_iter() {
             if matches!(
                 event,
@@ -516,18 +557,56 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     ..
                 } => Some(Input::Focus { focused: true }),
                 Event::MouseButtonDown {
+                    x, y, mouse_btn, ..
+                } if drag.is_none()
+                    && matches!(
+                        mouse_btn,
+                        sdl2::mouse::MouseButton::Right | sdl2::mouse::MouseButton::Middle
+                    ) =>
+                {
+                    pointer = (x, y);
+                    let hand = client.hand();
+                    let taken =
+                        hand.and_then(|h| Drag::begin(&h, false, f64::from(x), f64::from(y)));
+                    drag = taken.map(|d| (d, mouse_btn));
+                    // The press of the left button, if there was one, is no click any more.
+                    if drag.is_some() {
+                        press = None;
+                    }
+                    None
+                }
+                Event::MouseButtonUp {
+                    x, y, mouse_btn, ..
+                } if drag.as_ref().is_some_and(|d| d.1 == mouse_btn)
+                    && (mouse_btn != sdl2::mouse::MouseButton::Left
+                        || drag
+                            .as_mut()
+                            .is_some_and(|d| d.0.going_to(f64::from(x), f64::from(y)))) =>
+                {
+                    pointer = (x, y);
+                    press = None;
+                    if let (Some((mut d, _)), Some(hand)) = (drag.take(), client.hand()) {
+                        looks.extend(d.to(&hand, f64::from(x), f64::from(y), false));
+                    }
+                    None
+                }
+                Event::MouseButtonDown {
                     x,
                     y,
                     mouse_btn: sdl2::mouse::MouseButton::Left,
                     clicks,
                     ..
-                } => {
+                } if drag.is_none() => {
                     // With set_logical_size, SDL's renderer event watch has
                     // already mapped these onto the logical 1024x768 stage
                     // (scale, letterbox and high-DPI). Mapping them again
                     // double-scaled every click at non-1x sizes (#292).
                     pointer = (x, y);
                     press = Some((Instant::now(), shift_held, clicks));
+                    let hand = client.hand();
+                    let taken =
+                        hand.and_then(|h| Drag::begin(&h, true, f64::from(x), f64::from(y)));
+                    drag = taken.map(|d| (d, sdl2::mouse::MouseButton::Left));
                     None
                 }
                 Event::MouseButtonUp {
@@ -537,6 +616,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     ..
                 } => press.take().map(|(at, shift, clicks)| {
                     pointer = (x, y);
+                    drag = None;
                     let held = u64::try_from(at.elapsed().as_millis()).unwrap_or(u64::MAX);
                     if map_drag_press(shift, held, clicks) {
                         Input::Drag {
@@ -555,19 +635,40 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     pointer_inside = true;
                     None
                 }
+                Event::MouseWheel {
+                    direction,
+                    precise_x,
+                    precise_y,
+                    ..
+                } if wheel_on_map(&client, pointer, (precise_x, precise_y), shift_held)
+                    .is_some() =>
+                {
+                    let way = if direction == sdl2::mouse::MouseWheelDirection::Flipped {
+                        -1.
+                    } else {
+                        1.
+                    };
+                    let turned = (precise_x * way, precise_y * way);
+                    if let Some((zoom, (dx, dy))) =
+                        wheel_on_map(&client, pointer, turned, shift_held)
+                    {
+                        steps += zoom;
+                        by = (by.0 + dx, by.1 + dy);
+                    }
+                    None
+                }
                 Event::MouseWheel { y, direction, .. } if y != 0 => {
                     Some(wheel_input(pointer, y, direction))
                 }
                 Event::TextInput { text, .. } => {
                     let entry = client
-                        .frame()
-                        .entry
+                        .entry_meta()
                         .filter(|e| Some(&e.id) == original_field.as_ref());
                     match entry {
                         Some(mut e) => {
                             editor.insert(&text);
                             e.value = editor.value.clone();
-                            revision = client.frame().revision;
+                            revision = client.revision;
                             Some(Input::Edit {
                                 field: e.id,
                                 value: e.value,
@@ -583,8 +684,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     ..
                 } => {
                     let entry = client
-                        .frame()
-                        .entry
+                        .entry_meta()
                         .filter(|e| Some(&e.id) == original_field.as_ref());
                     if let Some(mut entry) = entry {
                         let ctrl = keymod.intersects(
@@ -623,7 +723,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
                         };
                         if changed {
                             entry.value = editor.value.clone();
-                            revision = client.frame().revision;
+                            revision = client.revision;
                             Some(Input::Edit {
                                 field: entry.id,
                                 value: entry.value,
@@ -665,9 +765,56 @@ pub fn run(mut client: Client) -> Result<(), String> {
                 let _ = batch.submit(&mut client, id, revision, input);
             }
         }
-        if client.frame().phase == "Opponents" && client.frame().advancing {
+        if let Some((d, button)) = &mut drag {
+            match client.hand() {
+                // Without the focus no button is known to be held.
+                Some(hand) if client.focused => {
+                    let (x, y) = (f64::from(pointer.0), f64::from(pointer.1));
+                    looks.extend(d.to(&hand, x, y, true));
+                    if d.going && *button == sdl2::mouse::MouseButton::Left {
+                        press = None;
+                    }
+                }
+                _ => {
+                    let (dx, dy, held) = (0., 0., false);
+                    looks.extend(d.going.then_some(Input::Pan { dx, dy, held }));
+                    drag = None;
+                }
+            }
+        }
+        if by != (0., 0.) {
+            let held = drag.is_some();
+            looks.push(Input::Pan {
+                dx: by.0,
+                dy: by.1,
+                held,
+            });
+        }
+        turned += steps;
+        if turned.abs() >= 1. {
+            looks.push(Input::Zoom {
+                x: f64::from(pointer.0),
+                y: f64::from(pointer.1),
+                by: turned.trunc() as i32,
+            });
+            turned = turned.fract();
+        }
+        for look in looks {
             id += 1;
-            let _ = client.input(client.frame().revision, id, Input::Tick);
+            let _ = client.input(client.revision, id, look);
+        }
+        let going = drag.as_ref().is_some_and(|d| d.0.going);
+        if going != shows_hand {
+            shows_hand = going;
+            // Beyond the window's edge the hand still holds the map.
+            mouse.capture(going);
+            if let Some(cursor) = if going { &grabbing } else { &arrow } {
+                cursor.set();
+            }
+        }
+        if client.ticks() {
+            id += 1;
+            let _ = client.input(client.revision, id, Input::Tick);
         }
         if client.closed {
             break;
@@ -772,6 +919,10 @@ pub fn run(mut client: Client) -> Result<(), String> {
                         }
                     }
                 }
+                Draw::Map { x, y, w, h } => {
+                    canvas.set_clip_rect(Rect::new(x as i32, y as i32, w as u32, h as u32));
+                }
+                Draw::MapEnd => canvas.set_clip_rect(None),
                 Draw::Line {
                     x,
                     y,
@@ -864,12 +1015,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     edge,
                     parts,
                 } => {
-                    let wide = |t: &str| {
-                        // Whole pixels for each letter, as the layout of `letters` counts them.
-                        let cut = size as f32 * face * sharp;
-                        let advance = |c| font.metrics(c, cut).advance_width.ceil();
-                        t.chars().map(advance).sum::<f32>() / sharp
-                    };
+                    let wide = |t: &str| letters_wide(&font, t, size as f32 * face * sharp) / sharp;
                     let all: f32 = parts.iter().map(|p| wide(&p.text)).sum();
                     // Narrower where the face is wider than its room.
                     let narrow = (w as f32 / all.max(1.)).min(1.);
@@ -925,16 +1071,11 @@ pub fn run(mut client: Client) -> Result<(), String> {
                 }
             }
         }
-        if let Some(entry) = client.frame().entry {
+        if let Some(entry) = client.entry_meta() {
             if entry.id == editor.field && client.focused {
-                let offset = editor.value[..editor.cursor]
-                    .chars()
-                    .map(|c| {
-                        font.metrics(c, super::style::TYPE_TITLE as f32 * face)
-                            .advance_width
-                    })
-                    .sum::<f32>()
-                    .min((entry.w - 16.) as f32);
+                let cut = super::style::TYPE_TITLE as f32 * face * sharp;
+                let before = letters_wide(&font, &editor.value[..editor.cursor], cut) / sharp;
+                let offset = before.min((entry.w - 16.) as f32);
                 canvas.set_draw_color(Color::RGB(250, 235, 170));
                 let x = entry.x as i32 + 7 + offset as i32;
                 canvas.draw_line(
@@ -952,7 +1093,13 @@ pub fn run(mut client: Client) -> Result<(), String> {
             let _ = std::fs::write(path, data);
         }
         painted_revision = Some(revision);
-        std::thread::sleep(Duration::from_millis(16));
+        // While the map is dragged the time that the drawing took counts: it has to keep up with the hand.
+        let rest = Duration::from_millis(16);
+        std::thread::sleep(if shows_hand {
+            rest.saturating_sub(begun.elapsed())
+        } else {
+            rest
+        });
     }
     Ok(())
 }
@@ -960,6 +1107,64 @@ pub fn run(mut client: Client) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The cursor stands behind the letters as they are drawn, whatever the face and the window.
+    #[test]
+    fn a_text_is_as_wide_as_its_picture() {
+        for file in [
+            "liberation/LiberationSerif-Regular",
+            "dejavu/DejaVuSerif",
+            "dejavu/DejaVuSans",
+        ] {
+            let path = format!("/usr/share/fonts/truetype/{file}.ttf");
+            let Ok(bytes) = std::fs::read(&path) else {
+                eprintln!("skipping: {path} is not installed");
+                continue;
+            };
+            let font = fontdue::Font::from_bytes(bytes, Default::default()).unwrap();
+            let face = face_scale(&font);
+            for sharp in [0.8, 1., 1.37, 2.] {
+                let cut = super::super::style::TYPE_TITLE as f32 * face * sharp;
+                let text = "/home/owner/CIVTOT";
+                for end in 1..=text.len() {
+                    // Where the layout puts the letter that would come next.
+                    let more = format!("{}|", &text[..end]);
+                    let style = fontdue::layout::TextStyle::new(&more, cut, 0);
+                    let mut layout = fontdue::layout::Layout::new(
+                        fontdue::layout::CoordinateSystem::PositiveYDown,
+                    );
+                    layout.append(&[&font], &style);
+                    let next = layout.glyphs()[end].x - font.metrics('|', cut).xmin as f32;
+                    let wide = letters_wide(&font, &text[..end], cut);
+                    assert!(
+                        (wide - next).abs() <= 1.,
+                        "{file} {sharp} {more}: {wide} {next}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_wheel_over_the_map_zooms_and_with_shift_it_moves() {
+        use super::super::tests;
+        let f = tests::Fixture::new();
+        let mut c = f.client();
+        tests::start(&mut c);
+        let wheel = |c: &Client, turned, shift| wheel_on_map(c, (100, 600), turned, shift);
+        assert_eq!(wheel(&c, (0., 1.), false), Some((1., (0., 0.))));
+        assert!(wheel(&c, (0.1, -0.4), false).is_some_and(|w| w.0 < 0.));
+        // Across with one wheel, both ways with two fingers.
+        assert_eq!(wheel(&c, (0., -1.), true), Some((0., (-WHEEL_PAN, 0.))));
+        assert_eq!(
+            wheel(&c, (0.5, 0.25), true),
+            Some((0., (-WHEEL_PAN / 2., WHEEL_PAN / 4.)))
+        );
+        assert_eq!(wheel(&c, (1., 0.), false), Some((0., (-WHEEL_PAN, 0.))));
+        assert_eq!(wheel_on_map(&c, (100, 5), (0., 1.), false), None);
+        c.action(super::super::Action::Load).unwrap();
+        assert_eq!(wheel(&c, (0., 1.), false), None, "the list's");
+    }
 
     #[test]
     fn a_wide_face_is_drawn_smaller() {

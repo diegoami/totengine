@@ -1,0 +1,427 @@
+// The map under the pointer in the browser client: dragged, moved and zoomed with the wheel, turned over on the
+// overview. Real Chromium against a fake host that moves its map as the real one does (client/hand.rs), no game files.
+// Every case looks at the pixels too: the map has to be under the hand before the host has answered.
+// Run: node tools/check_play_input.js
+// TOTENGINE_CLIENT_SOURCE=<dir> takes play.js and play.html from elsewhere.
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const source = process.env.TOTENGINE_CLIENT_SOURCE ||
+  path.join(__dirname, "..", "crates", "totui", "src", "client");
+const html = fs.readFileSync(path.join(source, "play.html"), "utf8")
+  .replace("__TOKEN__", "test-token").replace("__BUILD__", "test");
+const script = fs.readFileSync(path.join(source, "play.js"), "utf8");
+const MAP = [20, 170, 800, 500], DISC = [950, 90, 50], UNIT = [300, 400], DOT = [500, 300], BOX = [600, 500, 200, 150];
+const LOOKS = ["pan", "zoom", "overview"];
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+class Host {
+  constructor(setup) {
+    Object.assign(this, {
+      revision: 1, looks: 0, moved: [0, 0], zoom: 1, posts: [], late: 0, across: null, down: [-1e4, 1e4],
+      whole: null, wheel: true, box: false, watching: false, picture: "Map", overview: true, map: true, ...setup,
+    });
+  }
+  frame() {
+    const [dx, dy] = this.moved;
+    const rect = (x, y, w, h, color) => ({ kind: "rect", x, y, w, h, color });
+    const at = [DOT[0] + dx, DOT[1] + dy];
+    const copies = this.whole ? [-1, 0, 1].map((n) => at[0] + n * this.whole[1]) : [at[0]];
+    const shown = copies.filter((x) => !this.whole || (x >= this.whole[0] && x < this.whole[0] + this.whole[1]));
+    const draws = [
+      rect(0, 0, 1024, 768, "#202020"),
+      { kind: "text", x: 30, y: 30, text: this.picture, size: 18, color: "#ffffff" },
+      { kind: "map", x: MAP[0], y: MAP[1], w: MAP[2], h: MAP[3] },
+      ...shown.map((x) => rect(x - 10, at[1] - 10, 20, 20, "#ff0000")),
+      { kind: "map_end" },
+      // Over the map, and not moved with it.
+      rect(30, 180, 10, 10, "#00ff00"),
+    ];
+    if (this.box) draws.push(rect(...BOX, "#0000ff"));
+    const room = ([low, high], v) => [Math.min(0, low - v), Math.max(0, high - v)];
+    return {
+      revision: this.revision, phase: this.watching ? "Opponents" : "Human", advancing: this.watching, watching: this.watching,
+      wait: 5, city_click: null, turn: 1, entry: null, status: "", assets: "test", width: 1024, fullscreen: false, draws,
+      hand: this.map ? {
+        map: MAP, over: this.box ? [BOX] : [], unit: [[UNIT[0] - 20, UNIT[1] - 40, 40, 40]], tile: [[...UNIT, 32, 16]],
+        overview: this.overview ? DISC : null, across: this.across && room(this.across, dx), down: room(this.down, dy),
+        whole: this.whole, moved: [...this.moved], wheel: this.wheel, scene: this.revision - this.looks,
+      } : undefined,
+    };
+  }
+  async post({ input }) {
+    if (this.late) await pause(this.late);
+    if (LOOKS.includes(input.type)) this.looks++;
+    if (input.type === "pan") {
+      const { across, down } = this.frame().hand;
+      const keep = (v, r) => (r ? Math.min(r[1], Math.max(r[0], v)) : v);
+      // Whole pixels, as the real one.
+      this.moved = [Math.round(this.moved[0] + keep(input.dx, across)), Math.round(this.moved[1] + keep(input.dy, down))];
+    }
+    if (input.type === "zoom") this.zoom += input.by;
+    this.revision++;
+    return this.frame();
+  }
+  sent(...types) {
+    return this.posts.filter((p) => types.includes(p.input.type)).map((p) => p.input);
+  }
+  // What a player's hand has sent, but not what the page sends by itself.
+  orders() {
+    return this.posts.map((p) => p.input).filter((i) => !["display", "focus", "tick", "pixels", ...LOOKS].includes(i.type));
+  }
+}
+
+async function open(browser, setup = {}, viewport = { width: 1024, height: 768 }) {
+  const host = new Host(setup), page = await browser.newPage({ viewport });
+  host.errors = [];
+  page.on("pageerror", (e) => host.errors.push(e.message));
+  await page.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    const reply = (contentType, body) => route.fulfill({ status: 200, contentType, body });
+    if (url.pathname === "/") return reply("text/html", html);
+    if (url.pathname === "/play.js") return reply("text/javascript", script);
+    if (url.pathname === "/state") return reply("application/json", JSON.stringify(host.frame()));
+    const body = route.request().postDataJSON();
+    host.posts.push({ ...body, at: Date.now() });
+    return reply("application/json", JSON.stringify(await host.post(body)));
+  });
+  await page.goto("http://input.test");
+  await page.waitForFunction(() => displaySent && paintedFrame?.revision > 1);
+  await pause(100);
+  host.posts.length = 0;
+  // Stage pixels to those of the page.
+  const at = (x, y) => page.evaluate(([x, y]) => {
+    const r = canvas.getBoundingClientRect();
+    return [r.left + x * scale, r.top + y * scale];
+  }, [x, y]);
+  return {
+    page, host,
+    move: async (x, y) => page.mouse.move(...await at(x, y)),
+    down: (button = "left") => page.mouse.down({ button }),
+    up: (button = "left") => page.mouse.up({ button }),
+    rest: async () => {
+      await pause(Math.max(250, 5 * host.late));
+      assert.deepEqual(host.errors, []);
+    },
+    // The middle of the red square on the screen, on the stage; nothing where none is seen.
+    dot: () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      let n = 0, sx = 0, sy = 0;
+      for (let i = 0; i < data.length; i += 4)
+        if (data[i] > 200 && data[i + 1] < 60 && data[i + 2] < 60) {
+          n++;
+          sx += (i / 4) % width;
+          sy += Math.floor(i / 4 / width);
+        }
+      done(n ? [((sx / n + 0.5) * stageW) / width, ((sy / n + 0.5) * 768) / height] : null);
+    })))),
+    says: () => page.evaluate(() => error.textContent),
+    cursor: () => page.evaluate(() => getComputedStyle(canvas).cursor),
+    close: () => page.close(),
+  };
+}
+function near(a, b, what) {
+  assert.ok(a && Math.hypot(a[0] - b[0], a[1] - b[1]) <= 1.5, `${what}: ${a} instead of ${b}`);
+}
+
+const cases = {
+  async "every button drags the map, at once and with the hand's pointer"(browser) {
+    for (const viewport of [{ width: 1024, height: 768 }, { width: 1500, height: 900 }]) {
+      for (const button of ["left", "middle", "right"]) {
+        // The host takes its time: the picture may not wait for it.
+        const p = await open(browser, { late: 300 }, viewport);
+        await p.move(100, 600);
+        await p.down(button);
+        await p.move(140, 590);
+        await p.move(220, 560);
+        near(await p.dot(), [620, 260], button + " under the hand");
+        assert.equal(await p.cursor(), "grabbing");
+        assert.deepEqual(p.host.moved, [0, 0], "not answered yet");
+        await p.move(250, 550);
+        await p.up(button);
+        near(await p.dot(), [650, 250], button + " let go");
+        assert.notEqual(await p.cursor(), "grabbing");
+        await p.rest();
+        near(p.host.moved, [150, -50], "the host has it");
+        near(await p.dot(), [650, 250], button + " at rest");
+        assert.deepEqual(p.host.orders(), [], button);
+        const pans = p.host.sent("pan");
+        assert.ok(pans.slice(0, -1).every((i) => i.held) && !pans.at(-1).held, JSON.stringify(pans));
+        assert.equal(await p.page.evaluate(() => look), null);
+        await p.close();
+      }
+    }
+  },
+  async "a trembling hand still clicks"(browser) {
+    const p = await open(browser);
+    await p.move(100, 600);
+    await p.down();
+    await p.move(103, 602);
+    await p.move(98, 599);
+    await p.up();
+    await p.rest();
+    assert.deepEqual(p.host.orders().map((i) => i.type), ["click"]);
+    assert.deepEqual(p.host.sent("pan"), []);
+    // The other buttons do nothing then.
+    for (const button of ["middle", "right"]) {
+      await p.down(button);
+      await p.up(button);
+    }
+    await p.rest();
+    assert.equal(p.host.orders().length, 1);
+    await p.close();
+  },
+  async "a drag from the selected unit stays the Go To"(browser) {
+    const p = await open(browser);
+    const drag = async (from, held, shift, button = "left") => {
+      p.host.posts.length = 0;
+      await p.move(...from);
+      if (shift) await p.page.keyboard.down("Shift");
+      await p.down(button);
+      if (shift) await p.page.keyboard.up("Shift");
+      await p.move(from[0] + 100, from[1] + 50);
+      await pause(held);
+      await p.up(button);
+      await p.rest();
+      return [p.host.orders().map((i) => i.type).join(), p.host.sent("pan").length > 0];
+    };
+    assert.deepEqual(await drag(UNIT, 450), ["drag", false]);
+    assert.deepEqual(await drag(UNIT, 0, true), ["drag", false]);
+    assert.deepEqual(await drag([UNIT[0], UNIT[1] - 30], 0), ["click", false], "quick, as ever");
+    assert.deepEqual(await drag(UNIT, 450, false, "right"), ["", true], "the right button moves the map");
+    assert.deepEqual(await drag([UNIT[0] + 40, UNIT[1]], 450), ["", true], "beside the unit");
+    // Held still elsewhere it is what it was.
+    p.host.posts.length = 0;
+    await p.move(100, 600);
+    await p.down();
+    await pause(450);
+    await p.up();
+    await p.rest();
+    assert.deepEqual(p.host.orders().map((i) => i.type), ["drag"]);
+    await p.close();
+  },
+  async "it tells the host at a sensible rate"(browser) {
+    const p = await open(browser);
+    await p.move(100, 600);
+    await p.down("right");
+    const begun = Date.now();
+    for (let i = 1; Date.now() - begun < 1200; i++) {
+      await p.move(100 + (i % 300), 600);
+      await pause(4);
+    }
+    const took = Date.now() - begun, pans = p.host.sent("pan").length;
+    assert.ok(pans >= 5 && pans <= took / 60 + 2, `${pans} in ${took} ms`);
+    await p.up("right");
+    await p.close();
+  },
+  async "a flat world stops at its edge and a round one goes round"(browser) {
+    let p = await open(browser, { across: [-50, 80], down: [0, 40], late: 150 });
+    await p.move(100, 400);
+    await p.down("right");
+    await p.move(400, 500);
+    near(await p.dot(), [580, 340], "at the edge before the host says so");
+    // The hand comes back: the map waits for it at the edge.
+    await p.move(170, 420);
+    near(await p.dot(), [570, 320], "back");
+    await p.up("right");
+    await p.rest();
+    near(p.host.moved, [70, 20], "the host");
+    await p.close();
+    // A world that fits whole, 400 wide in the middle.
+    p = await open(browser, { whole: [220, 400], late: 300 });
+    await p.move(100, 400);
+    await p.down("right");
+    await p.move(300, 400);
+    near(await p.dot(), [300, 300], "comes in at the other side");
+    await p.up("right");
+    await p.rest();
+    near(await p.dot(), [300, 300], "and the host says the same");
+    await p.close();
+  },
+  async "nothing over the map is moved or takes hold of it"(browser) {
+    const p = await open(browser, { box: true, overview: false });
+    await p.move(BOX[0] + 20, BOX[1] + 20);
+    await p.down();
+    await p.move(300, 600);
+    await p.up();
+    await p.rest();
+    assert.deepEqual(p.host.sent("pan"), []);
+    assert.equal(p.host.orders().length, 1, "a click, as ever");
+    // Beside the box, while it waits for its answer.
+    await p.move(100, 600);
+    await p.down();
+    await p.move(200, 600);
+    const pixels = await p.page.evaluate(([x, y]) => {
+      const dots = scale * devicePixelRatio, at = (x, y) => [...ctx.getImageData(x * dots, y * dots, 1, 1).data];
+      return [at(x, y), at(35, 185)];
+    }, [BOX[0] + 5, BOX[1] + 5]);
+    assert.deepEqual(pixels, [[0, 0, 255, 255], [0, 255, 0, 255]]);
+    await p.up();
+    await p.rest();
+    near(p.host.moved, [100, 0], "beside the box");
+    await p.close();
+  },
+  async "the wheel zooms at the pointer and with Shift it moves the map"(browser) {
+    const p = await open(browser, { late: 60 });
+    await p.move(200, 400);
+    // Faster than the host answers: none is lost.
+    for (let i = 0; i < 5; i++) await p.page.mouse.wheel(0, -120);
+    await p.rest();
+    assert.equal(p.host.zoom, 6);
+    assert.ok(p.host.sent("zoom").every((i) => Math.abs(i.x - 200) < 1 && Math.abs(i.y - 400) < 1));
+    await p.page.mouse.wheel(0, 120);
+    await p.rest();
+    assert.equal(p.host.zoom, 5);
+    await p.page.keyboard.down("Shift");
+    await p.page.mouse.wheel(0, 100);
+    await p.page.mouse.wheel(0, 100);
+    near(await p.dot(), [300, 300], "at once");
+    await p.page.keyboard.up("Shift");
+    await p.rest();
+    near(p.host.moved, [-200, 0], "across");
+    assert.equal(p.host.sent("pan").at(-1).held, false);
+    // A touchpad's two fingers, to the side.
+    await p.page.mouse.wheel(-30, 5);
+    await p.rest();
+    near(p.host.moved, [-170, -5], "both ways");
+    assert.equal(p.host.zoom, 5);
+    assert.deepEqual(p.host.orders(), []);
+    // Beside the map, and where a list has it.
+    await p.move(900, 400);
+    await p.page.mouse.wheel(0, 120);
+    await p.rest();
+    p.host.wheel = false;
+    p.host.revision++;
+    await p.page.evaluate(() => refresh());
+    await p.move(200, 400);
+    await p.page.mouse.wheel(0, 120);
+    await p.rest();
+    assert.deepEqual(p.host.orders().map((i) => [i.type, i.delta]), [["wheel", 1], ["wheel", 1]]);
+    await p.close();
+  },
+  async "a drag on the overview takes the view along"(browser) {
+    const p = await open(browser, { late: 20 });
+    await p.move(DISC[0] - 20, DISC[1]);
+    await p.down();
+    for (let i = 0; i <= 20; i++) {
+      await p.move(DISC[0] - 20 + 2 * i, DISC[1] + i);
+      await pause(15);
+    }
+    await p.up();
+    await p.rest();
+    const seen = p.host.sent("overview");
+    assert.ok(seen.length >= 3 && seen.length <= 12, String(seen.length));
+    near([seen.at(-1).x, seen.at(-1).y], [DISC[0] + 20, DISC[1] + 20], "the last place");
+    assert.deepEqual(p.host.orders(), []);
+    // A click there is a click.
+    await p.down();
+    await p.up();
+    await p.rest();
+    assert.deepEqual(p.host.orders().map((i) => i.type), ["click"]);
+    await p.close();
+  },
+  async "a click and a key right after a drag are not lost"(browser) {
+    const p = await open(browser, { late: 120 });
+    const drag = async () => {
+      await p.move(100, 600);
+      await p.down();
+      await p.move(200, 600);
+      await p.up();
+    };
+    await drag();
+    await p.down();
+    await p.up();
+    await p.rest();
+    assert.deepEqual(p.host.orders(), [{ type: "click", ...point(p.host.orders()[0], 200, 600) }]);
+    assert.equal(await p.says(), "");
+    await drag();
+    await p.page.keyboard.press("g");
+    await p.rest();
+    assert.deepEqual(p.host.orders().map((i) => i.type), ["click", "key"]);
+    // But not on another screen than the one it was meant for.
+    await drag();
+    await p.down();
+    p.host.picture = "Another";
+    p.host.revision++;
+    await p.up();
+    await p.rest();
+    assert.equal(p.host.orders().length, 2);
+    assert.match(await p.says(), /screen changed/);
+    await p.close();
+  },
+  async "a watched game goes on under the hand"(browser) {
+    const p = await open(browser, { watching: true });
+    await p.move(100, 600);
+    await p.down();
+    for (let i = 1; i <= 50; i++) {
+      await p.move(100 + 4 * i, 600 - i);
+      await pause(8);
+    }
+    near(await p.dot(), [700, 250], "under the hand");
+    await p.up();
+    await p.rest();
+    near(p.host.moved, [200, -50], "the host");
+    assert.ok(p.host.sent("tick").length > 10, "it goes on");
+    assert.deepEqual(p.host.orders(), []);
+    await p.close();
+  },
+  async "a drag ends beyond the window, with the focus, and when a city opens"(browser) {
+    const p = await open(browser);
+    await p.move(100, 300);
+    await p.down("right");
+    await p.move(150, 300);
+    await p.page.evaluate(() => dispatchEvent(new MouseEvent("mousemove", { clientX: -80, clientY: 300, buttons: 2 })));
+    near(await p.dot(), [320, 300], "outside");
+    await p.page.evaluate(() => dispatchEvent(new MouseEvent("mouseup", { button: 2, clientX: -80, clientY: 300 })));
+    await p.up("right");
+    await p.rest();
+    near(p.host.moved, [-180, 0], "let go outside");
+    await p.move(100, 300);
+    await p.down();
+    await p.move(150, 300);
+    await p.page.evaluate(() => dispatchEvent(new Event("blur")));
+    await p.move(300, 300);
+    await p.up();
+    await p.rest();
+    near(p.host.moved, [-130, 0], "without the focus");
+    assert.equal(p.host.sent("pan").at(-1).held, false);
+    await p.move(100, 300);
+    await p.down();
+    await p.move(150, 300);
+    await p.rest();
+    p.host.map = false;
+    p.host.revision++;
+    await p.page.evaluate(() => refresh());
+    p.host.posts.length = 0;
+    await p.move(300, 300);
+    await p.up();
+    await p.rest();
+    assert.deepEqual(p.host.posts.map((i) => i.input.type), []);
+    assert.equal(await p.page.evaluate(() => look), null);
+    await p.close();
+  },
+};
+// The place as sent, if it is the wanted one.
+function point(input, x, y) {
+  near([input.x, input.y], [x, y], "the click");
+  return { x: input.x, y: input.y };
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const wanted = process.argv[2] || "";
+  let failed = 0;
+  for (const [name, run] of Object.entries(cases).filter(([name]) => name.includes(wanted))) {
+    try {
+      await run(browser);
+      console.log("PASS " + name);
+    } catch (e) {
+      failed++;
+      console.log("FAIL " + name + "\n" + e.stack);
+    }
+  }
+  await browser.close();
+  process.exit(failed ? 1 : 0);
+})();

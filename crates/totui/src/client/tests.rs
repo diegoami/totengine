@@ -2,6 +2,7 @@ mod asking;
 mod audience;
 mod emissary;
 mod facts;
+mod hand;
 mod jump;
 mod maps;
 mod marks;
@@ -607,6 +608,8 @@ fn ready(c: &mut Client) {
         if c.view().unwrap().phase != Phase::Opponents {
             return;
         }
+        let f = c.frame();
+        assert_eq!(c.ticks(), f.phase == "Opponents" && f.advancing);
         input(c, Input::Tick);
     }
     panic!("no human turn")

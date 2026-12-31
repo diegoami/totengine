@@ -18,6 +18,7 @@ mod ending;
 mod facts;
 mod figures;
 mod ground;
+pub mod hand;
 mod isotrident;
 mod leader;
 mod ledger;
@@ -151,6 +152,24 @@ pub enum Input {
         y: f64,
         delta: i32,
     },
+    /// The map dragged by this much, or moved with the wheel; `held` until the last of a drag, which has it false. Never an
+    /// order. Accepted at any revision, like the two below, since it asks nothing of what is on the map ([`hand`]).
+    Pan {
+        dx: f64,
+        dy: f64,
+        held: bool,
+    },
+    /// The map nearer (positive) or further by so many steps; what is at this place stays there.
+    Zoom {
+        x: f64,
+        y: f64,
+        by: i32,
+    },
+    /// The map over the place of the overview to which a drag there has come.
+    Overview {
+        x: f64,
+        y: f64,
+    },
     Edit {
         field: String,
         value: String,
@@ -240,6 +259,14 @@ pub enum Draw {
         color: String,
         blink: bool,
     },
+    /// From here to [`Draw::MapEnd`] stands what moves with the map, in its window: nothing of it is seen beyond.
+    Map {
+        x: f64,
+        y: f64,
+        w: f64,
+        h: f64,
+    },
+    MapEnd,
     Line {
         x: f64,
         y: f64,
@@ -326,6 +353,9 @@ pub struct Frame {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub music: Option<music::Piece>,
     pub music_volume: u8,
+    /// Where the map can be dragged, while it is there.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hand: Option<hand::Hand>,
 }
 fn is_zero(wait: &u32) -> bool {
     *wait == 0
@@ -1175,6 +1205,7 @@ pub struct Client {
     musician: music::Musician,
     pan: (f64, f64),
     zoom: f64,
+    holding: hand::Holding,
     /// View > Show Map Grid (Ctrl+G); presentation only, not in checkpoints.
     grid: bool,
     /// The open menu of the menu bar (#310) and its highlighted row;
@@ -1306,6 +1337,7 @@ impl Client {
             enhancements,
             pan: (0., 0.),
             zoom: 1.,
+            holding: Default::default(),
             grid: false,
             menu: None,
             menu_row: None,
@@ -2411,6 +2443,10 @@ impl Client {
             self.receipts.insert(id, (revision, input));
             return Ok(());
         }
+        // Without a receipt: a hand gives sixty of them in a second.
+        if self.look_elsewhere(id, &input)? {
+            return Ok(());
+        }
         if revision != self.revision {
             return Err("Stale input: inspect the refreshed selection before acting".into());
         }
@@ -2618,7 +2654,12 @@ impl Client {
                 }
             }
             Input::Key { key } => self.key(&key),
-            Input::Display { .. } | Input::Pixels { .. } | Input::MusicOver { .. } => Ok(()),
+            Input::Display { .. }
+            | Input::Pixels { .. }
+            | Input::MusicOver { .. }
+            | Input::Pan { .. }
+            | Input::Zoom { .. }
+            | Input::Overview { .. } => Ok(()),
             Input::Wheel { x, y, delta } => {
                 if !x.is_finite() || !y.is_finite() {
                     return Err("Invalid pointer position".into());
@@ -2630,9 +2671,26 @@ impl Client {
             }
         }
     }
+    /// The open box has a list for the wheel, wherever the pointer is.
+    fn wheel_pages(&self) -> bool {
+        match &self.modal {
+            Some(
+                Modal::Report { .. }
+                | Modal::Pedia { .. }
+                | Modal::Messages
+                | Modal::Science
+                | Modal::Load
+                | Modal::Scenarios
+                | Modal::OriginalSaves,
+            ) => true,
+            Some(_) => !self.current_choices().is_empty(),
+            None => false,
+        }
+    }
     /// Scroll the list under the pointer one page per notch. Only lists
-    /// scroll: over the map or a dialog without a list the wheel does
-    /// nothing, so it can never move a unit or change a game choice.
+    /// scroll: over a dialog without a list the wheel does nothing, so it
+    /// can never move a unit or change a game choice. Over the map an adapter
+    /// sends [`Input::Zoom`] instead.
     fn wheel(&mut self, x: f64, delta: i32) {
         if delta == 0 {
             return;
@@ -4357,6 +4415,7 @@ impl Client {
             Action::Pan(x, y) => {
                 self.pan.0 += x;
                 self.pan.1 += y;
+                self.keep_near();
             }
             Action::Save if self.watching() => {
                 return Err("A watched game is not saved; the same seed plays it again.".into());
@@ -5323,6 +5382,31 @@ impl Client {
         let ((mx, my, mw, mh), (w, h)) = (self.map_rect(), (250., 104.));
         (mx + mw - w - 4. - self.dx(), my + mh - h - 4., w, h)
     }
+    /// A window of a list or a form, before a wide stage's centring.
+    fn window_of(modal: &Modal) -> (f64, f64, f64, f64) {
+        if ledger::Page::of(modal).is_some() {
+            return ledger::WINDOW;
+        }
+        let (x, w) = match modal {
+            Modal::ScenarioStart(choice) if !choice.seats_open => choice.across(),
+            Modal::ShipView(view) => view.across(),
+            _ => (180., 664.),
+        };
+        (x, 105., w, 550.)
+    }
+    /// The open box or window, where it is on the stage.
+    fn box_rect(&self) -> Option<(f64, f64, f64, f64)> {
+        let modal = self.modal.as_ref()?;
+        if let Some(rect) = self.asked_rect() {
+            return Some(rect);
+        }
+        let (x, y, w, h) = if self.hidden_terrain() {
+            self.hidden_terrain_rect()
+        } else {
+            Self::window_of(modal)
+        };
+        Some((x + self.dx(), y, w, h))
+    }
     fn screen_buttons(&self) -> Vec<Button> {
         let mut b = Vec::new();
         let mut add = |x, y, w, h, label: String, action| {
@@ -5853,6 +5937,14 @@ impl Client {
         }
         b
     }
+    /// The others move, or a watched game goes on: an adapter sends ticks. A frame says it as well, for much more work.
+    #[cfg(any(test, feature = "desktop"))]
+    fn ticks(&self) -> bool {
+        if self.watching() {
+            return self.watch_running();
+        }
+        self.opponent_work_running() && self.view().is_some_and(|v| v.phase == Phase::Opponents)
+    }
     pub fn frame(&self) -> Frame {
         if self.closed {
             return Frame {
@@ -5886,6 +5978,7 @@ impl Client {
                 volume: 0,
                 music: None,
                 music_volume: 0,
+                hand: None,
             };
         }
         let mut draws = vec![rect(0., 0., self.stage_w, 768., style::BG)];
@@ -5961,6 +6054,7 @@ impl Client {
                 let (mx, my, mw, mh) = self.map_rect();
                 draws.push(rect(mx, my, mw, mh, style::INSET));
                 self.map_draw(&mut draws, v);
+                draws.push(Draw::MapEnd);
                 let start = draws.len();
                 self.city_draw(&mut draws, v);
                 shift(&mut draws[start..], self.dx());
@@ -5968,6 +6062,9 @@ impl Client {
             } else if self.filming() {
                 draws.push(rect(0., 0., self.stage_w, 768., style::INSET));
                 self.map_draw(&mut draws, v);
+                if !self.watching() {
+                    draws.push(Draw::MapEnd);
+                }
                 self.watch_draw(&mut draws, v);
             } else {
                 // Decision 0009 / #439: the original's top band over a
@@ -5989,6 +6086,9 @@ impl Client {
                 draws.push(rect(mx + mw - 1., my, 1., mh, style::INSET));
                 draws.push(rect(mx + 1., my + 1., mw - 2., 1., "#2b3028"));
                 self.map_draw(&mut draws, v);
+                if !self.watching() {
+                    draws.push(Draw::MapEnd);
+                }
                 self.watch_draw(&mut draws, v);
                 if self.watching_map() {
                     self.frame_draw(&mut draws);
@@ -6052,16 +6152,8 @@ impl Client {
             }
         } else if self.asking_draw(&mut draws) {
         } else if let Some(modal) = &self.modal {
-            let (x, w) = match modal {
-                Modal::ScenarioStart(choice) if !choice.seats_open => choice.across(),
-                Modal::ShipView(view) => view.across(),
-                _ => (180., 664.),
-            };
             let page = ledger::Page::of(modal);
-            let (x, y, w, h) = match page {
-                Some(_) => ledger::WINDOW,
-                None => (x, 105., w, 550.),
-            };
+            let (x, y, w, h) = Self::window_of(modal);
             style::modal(&mut draws, x, y, w, h, self.loaded.is_some());
             let wizard_title = self.wizard.as_ref().map(|w| w.title()).unwrap_or_default();
             let title: String = match modal {
@@ -6491,6 +6583,7 @@ impl Client {
             volume: self.loudness(),
             music: self.piece(),
             music_volume: self.music_loudness(),
+            hand: self.hand(),
         }
     }
     /// "West Romans: May 430, turn 1 of 111". A watched game is a round ahead of what is told, and says what is told.
@@ -6776,6 +6869,12 @@ impl Client {
             self.grid,
         );
         let bare = ground.bare;
+        draws.push(Draw::Map {
+            x: mx,
+            y: my,
+            w: mw,
+            h: mh,
+        });
         for (i, tile) in o.seen.iter().enumerate() {
             if tile.is_none() {
                 continue;
@@ -6785,10 +6884,17 @@ impl Client {
             let (px0, py) = point(x, y);
             for px in self.copies(o, px0) {
                 // A film's map fills the window to its edges, which cut the outer tiles.
+                // So does the window's edge in a person's own game: whatever reaches into it is there, a
+                // mountain from below by its height as well.
                 let whole = self.filming() || self.watching_map();
-                let over = if whole { 160. * self.zoom } else { 0. };
-                let across = mx + 32. * self.zoom - over..mx + mw - 32. * self.zoom + over;
-                let down = my + 48. * self.zoom - over..my + mh - 16. * self.zoom + over;
+                let out = if whole {
+                    (128., 112., 144.)
+                } else {
+                    (32., 16., 48.)
+                };
+                let [side, top, foot] = [out.0, out.1, out.2].map(|o| o * self.zoom + self.reach());
+                let across = mx - side..mx + mw + side;
+                let down = my - top..my + mh + foot;
                 if !across.contains(&px) || !down.contains(&py) {
                     continue;
                 }
@@ -7141,6 +7247,7 @@ fn shift(draws: &mut [Draw], dx: f64) {
                 *x += dx;
                 *x2 += dx;
             }
+            Draw::Map { .. } | Draw::MapEnd => {}
         }
     }
 }

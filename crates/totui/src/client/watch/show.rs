@@ -710,9 +710,24 @@ impl Client {
         self.snap_pan();
     }
 
+    #[cfg(test)]
+    pub(super) fn glides_for_tests(&self) -> bool {
+        let now = self.watch.as_ref().and_then(|w| w.show.now.as_ref());
+        matches!(now, Some((Beat::Pan(..), ..)))
+    }
+
+    /// The camera was put here: a glide on its way ends, and the next scene may take it elsewhere.
+    pub(in crate::client) fn stay_here(&mut self) {
+        let pan = self.pan;
+        if let Some(w) = self.watch.as_mut() {
+            w.show.pan = (pan, pan);
+        }
+    }
+
     /// Aims the camera at a tile; the seconds it takes, or nothing when it is well in sight.
     fn aim(&mut self, at: (u16, u16), loose: bool) -> Option<f64> {
-        if self.comfortably_in_view(at, loose) {
+        // While the map is dragged, the hand has it.
+        if self.held() || self.comfortably_in_view(at, loose) {
             return None;
         }
         let from = self.pan;
@@ -911,7 +926,7 @@ impl Client {
             let own = taken().rfind(|e| self.concerns(e, follow));
             // Nothing glides at this speed: the camera is there.
             if let Some(at) = own.map(|e| e.at) {
-                if !self.comfortably_in_view(at, true) {
+                if !self.held() && !self.comfortably_in_view(at, true) {
                     self.look_at(at);
                 }
             }

@@ -302,12 +302,19 @@ impl Client {
         (mx..mx + mw).contains(&x) && (my..my + mh).contains(&y)
     }
 
-    /// Whether a tile centre `(px, py)` is far enough inside the viewport for
+    /// Whether a tile centre `(px, py)` is near enough to the viewport for
     /// its unit or city sprite to be drawn and hit-tested.
     pub(super) fn in_view(&self, px: f64, py: f64) -> bool {
         let (mx, my, mw, mh) = self.map_rect();
+        // The map's window cuts what lies on its edges.
+        let over = 60. * self.zoom + self.reach();
+        (mx - over..mx + mw + over).contains(&px) && (my - over..my + mh + over).contains(&py)
+    }
+
+    /// Whether what stands at `(px, py)` is well to be seen.
+    pub(super) fn in_sight(&self, px: f64, py: f64) -> bool {
+        let (mx, my, mw, mh) = self.map_rect();
         if self.filming() || self.watching_map() {
-            // The window's edges cut what lies on them, or the frame does ([`Self::frame_draw`]).
             let over = 60. * self.zoom;
             return (mx - over..mx + mw + over).contains(&px)
                 && (my - over..my + mh + over).contains(&py);
@@ -893,7 +900,7 @@ impl Client {
     }
 
     /// Centre and radius of the circular overview.
-    fn overview_circle(&self) -> (f64, f64, f64) {
+    pub(super) fn overview_circle(&self) -> (f64, f64, f64) {
         let (x, y, w, h) = self.overview_rect();
         (x + w / 2., y + h / 2., (w.min(h) / 2. - 12.).max(8.))
     }
@@ -1714,19 +1721,28 @@ impl Client {
     /// A click on the minimap centres the map there; it never selects or
     /// orders anything. `false` when the point is not on the minimap.
     pub(super) fn minimap_click(&mut self, x: f64, y: f64) -> bool {
-        let Some(v) = self.view() else { return false };
         let (cx, cy, r) = self.overview_circle();
-        if !self.map_surface() || (x - cx).powi(2) + (y - cy).powi(2) > r * r {
+        if self.view().is_none()
+            || !self.map_surface()
+            || (x - cx).powi(2) + (y - cy).powi(2) > r * r
+        {
             return false;
         }
-        let m = (cx - r, cy - r, 2. * r, 2. * r);
-        let (cw, ch) = Self::minimap_cell(&v.observation, m);
-        let lx = (x - m.0) / (cw / 2.);
-        let ly = (y - m.1) / ch;
-        let (ax, ay) = self.anchor();
-        self.pan = (ax - lx * 32. * self.zoom, ay - ly * 16. * self.zoom);
+        self.overview_to(x, y);
         self.status = "Map centred from the overview.".into();
         true
+    }
+
+    /// Centres the map on what the overview shows at a place, or at the nearest it has.
+    pub(super) fn overview_to(&mut self, x: f64, y: f64) {
+        let Some(v) = self.view() else { return };
+        let (cx, cy, r) = self.overview_circle();
+        let m = (cx - r, cy - r, 2. * r, 2. * r);
+        let (cw, ch) = Self::minimap_cell(&v.observation, m);
+        let lx = (x.clamp(m.0, m.0 + m.2) - m.0) / (cw / 2.);
+        let ly = (y.clamp(m.1, m.1 + m.3) - m.1) / ch;
+        let (ax, ay) = self.anchor();
+        self.pan = (ax - lx * 32. * self.zoom, ay - ly * 16. * self.zoom);
     }
 }
 

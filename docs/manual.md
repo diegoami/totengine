@@ -355,11 +355,12 @@ that waits for its order; the city window has them all.
   for ..."): your cities the unit can reach, or the cities you know when it
   has none; **All Players** shows every known city. Choose one and the unit
   goes there over as many turns as it takes. (**Pick on map** in the list lets
-  you click a tile instead; **Esc** cancels.) With a unit selected, **drag**
-  on the map: press anywhere and either hold Shift or keep the button down
+  you click a tile instead; **Esc** cancels.) With a unit selected, **drag
+  it**: press on the unit and either hold Shift or keep the button down
   for 0.4 seconds, then release over the destination tile, and the unit goes
   there, taking its first step at once. A slow click on the unit's own tile
-  stays a click. Like the original, a map click takes effect when you release
+  stays a click; one that stands still on another tile, or a click with Shift,
+  sends the unit there. A drag that begins beside the unit moves the map. Like the original, a map click takes effect when you release
   the button. The unit walks at once and then at the start of your turns, leaves
   the unit rotation, never attacks on the way, and stops when it arrives, meets
   an enemy or finds no route.
@@ -753,13 +754,27 @@ question must be answered before you go on, as a ransom or an emissary's demand,
 the **Game** menu opens over it (a click, or **F10**) to save or load; a saved
 game asks it again.
 
+### Moving the map with the mouse
+
+- **Drag the map** with the right or the middle button, or with the left one from
+  any place but the selected unit. The pointer is a hand meanwhile. A round world
+  goes round, a flat one stops at its edges. Nothing is ordered or selected.
+- The **wheel** over the map zooms where the pointer is. With **Shift** it moves the
+  map to the side, and a touchpad's two fingers with Shift move it wherever they go,
+  if the browser passes both ways on.
+- **Drag on the round overview** to take the view along.
+
+This works while a unit moves, in Viewing Pieces, beside an open box and in watched
+games. In those the camera waits while you hold the map and goes on with the next
+scene; pause (Space) or follow nobody (F) to stay.
+
 ### Messages and help
 
 - **?** (or **Game > Keys**) shows the keyboard help with every
   supported original key and the ToTEngine additions.
 - **Messages** (World menu) lists every notice of the session, newest
   first. Messages are display-only; they are not part of saved games.
-- The **mouse wheel** scrolls any list under the pointer.
+- The **mouse wheel** scrolls any list under the pointer, and the list of an open box.
 
 ## Saving and loading
 

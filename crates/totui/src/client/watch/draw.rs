@@ -181,6 +181,7 @@ impl Client {
         };
         let (mx, my, mw, mh) = self.map_rect();
         self.stage_draw(draws, v, w);
+        draws.push(Draw::MapEnd);
         if self.filming() {
             self.film_draw(draws, w);
             return;

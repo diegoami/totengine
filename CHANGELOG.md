@@ -16,6 +16,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **The mouse moves the map**: drag it with the right or the middle button, or with the left one from anywhere but the selected unit; the wheel zooms where the pointer is, with Shift it moves the map, and a drag on the round overview takes the view along. In play, in Viewing Pieces, beside an open box and in watched games. The original's Go To by dragging now begins on the selected unit; before, it began anywhere.
+- The map is drawn up to the edges of its window, with parts of tiles.
+- In the desktop client's text fields the cursor stands behind the last letter with every font.
 - **More Game Options**: let a turn end by itself after the last unit, watch the others' moves in your sight on the map (with or without a pause, slow or fast), lessons for beginners, and the Civilopedia's page for each new advance.
 - **More choices for a new game**: Simplified Combat, Flat World and Don't Restart Eliminated Players, and a world of your own size (Custom: 20 to 250 each way, 1,000 to 10,000 squares).
 

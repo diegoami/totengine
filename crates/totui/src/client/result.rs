@@ -197,6 +197,7 @@ impl Client {
             title: "The end of the scenario",
             words,
             lines: below,
+            foot: self.played_at(),
             keep: None,
         }));
         self.status = self.game_over_line().into();
@@ -297,6 +298,7 @@ impl Client {
             title: "Scenario complete",
             words: Vec::new(),
             lines,
+            foot: self.played_at(),
             // "Stop here" is the box's No.
             keep: goes_on.then(|| ("Stop here [Esc]".into(), "Play on [Enter]".into())),
         }));
@@ -347,6 +349,42 @@ impl Client {
         }
         let total = self.label(407, "Total Score");
         lines.push((false, format!("{total}: {}", result.score.final_score())));
+    }
+
+    /// The score window's lines where objectives decide (`0x42b98f..0x42bc93`), each with its kind: the objectives, what each
+    /// outcome needs, and which it would be now.
+    pub(super) fn score_by_objectives(&self, o: &ObjectiveScore) -> Vec<(u8, String)> {
+        let adjective = |civ: i16| {
+            let session = self.loaded.as_ref().map(|l| &l.session);
+            let names = session.zip(u8::try_from(civ).ok());
+            let names = names.map(|(s, civ)| s.names_of(civ));
+            names.map_or(String::new(), |n| adjective_of(&n.plural, &n.adjective))
+        };
+        let whose = adjective(o.deciding_civ());
+        let objectives = self.label(434, "Objectives");
+        let total = self.label(433, "Total Objectives");
+        let mut lines = vec![
+            (0, format!("{total}: {}", o.total)),
+            (0, format!("{whose} {objectives}: {}", o.deciding)),
+        ];
+        if o.deciding_civ() != i16::from(o.seat) {
+            let own = adjective(i16::from(o.seat));
+            lines.push((0, format!("{own} {objectives}: {}", o.own)));
+        }
+        let t = &o.thresholds;
+        for (label, ours, threshold) in [
+            (435, "Decisive Victory", t.decisive_victory),
+            (436, "Marginal Victory", t.marginal_victory),
+            (438, "Marginal Defeat", t.marginal_defeat),
+            (439, "Decisive Defeat", t.decisive_defeat),
+        ] {
+            let label = self.label(label, ours);
+            lines.push((1, format!("{whose} {label}: {threshold}")));
+        }
+        let verdict = o.deciding_verdict();
+        let label = self.label(435 + verdict.rank(), verdict.name());
+        lines.push((2, format!("{whose} {label}")));
+        lines
     }
 
     /// The objectives and the points without what they would mean.
@@ -547,6 +585,8 @@ mod tests {
                 panic!("no result");
             };
             assert!(screen.lines.len() <= 21, "{} lines", screen.lines.len());
+            let foot = screen.foot.unwrap();
+            assert!(foot.ends_with(", as its author made it."), "{foot}");
             let text: Vec<&str> = screen.lines.iter().map(|l| l.1.as_str()).collect();
             let text = text.join("\n");
             // The others in short; the one followed has the window's own lines.

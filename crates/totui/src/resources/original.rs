@@ -311,6 +311,7 @@ impl OriginalCapture {
             labels: Some(labels),
             map_names: Vec::new(),
             told_pictures: BTreeMap::new(),
+            backdrops: Default::default(),
         };
         let mut identity = format!(
             "{}dependency-set {}\npresentation {}\n",
@@ -344,6 +345,10 @@ impl OriginalCapture {
                 not_done_yet: Vec::new(),
                 scripts: None,
                 totpp_rules: true,
+                difficulty: None,
+                barbarians: None,
+                woman: None,
+                leader: None,
                 only: None,
             },
             bytes: buffers,

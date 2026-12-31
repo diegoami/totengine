@@ -73,6 +73,8 @@ pub(super) struct Screen {
     pub(super) title: &'static str,
     /// Heading flag and text, top to bottom.
     pub(super) lines: Vec<(bool, String)>,
+    /// At which settings it was played, under the rest.
+    pub(super) foot: Option<String>,
     /// The "keep playing" choices `(no, yes)`, when play can go on.
     pub(super) keep: Option<(String, String)>,
 }
@@ -370,6 +372,7 @@ impl Client {
                 _ => Vec::new(),
             },
             lines,
+            foot: self.played_at(),
             keep,
         }));
         self.status = format!("Game over: {outcome}");
@@ -384,7 +387,21 @@ impl Client {
         score: &Score,
     ) {
         lines.push((true, self.label(343, "CIVILIZATION SCORE")));
-        // Zero lines are left out, except citizens, achievements and barbarians.
+        for (name, value) in self.score_parts(score) {
+            lines.push((false, format!("{name}  {value}")));
+        }
+        let last = if score.is_bonus() {
+            self.label(408, "Bonus Score")
+        } else {
+            self.label(407, "Total Score")
+        };
+        lines.push((false, format!("{last}  {}", score.final_score())));
+        self.rating_lines(lines, difficulty, leader, score);
+    }
+
+    /// The parts of a score that the window names. Zero lines are left out, except citizens, achievements and barbarians.
+    pub(super) fn score_parts(&self, score: &Score) -> Vec<(String, i32)> {
+        let mut parts = Vec::new();
         for (value, always, index, ours) in [
             (score.citizens, true, Some(403), "Citizens"),
             (score.achievements, true, Some(404), "Achievements"),
@@ -398,16 +415,11 @@ impl Client {
         ] {
             if always || value != 0 {
                 let name = index.map_or_else(|| ours.into(), |i| self.label(i, ours));
-                lines.push((false, format!("{name}  {value}")));
+                let name = name.trim().trim_end_matches(':');
+                parts.push((name.to_string(), value));
             }
         }
-        let last = if score.is_bonus() {
-            self.label(408, "Bonus Score")
-        } else {
-            self.label(407, "Total Score")
-        };
-        lines.push((false, format!("{last}  {}", score.final_score())));
-        self.rating_lines(lines, difficulty, leader, score);
+        parts
     }
 
     /// The rating window's lines (`0x42c848`).
@@ -493,7 +505,10 @@ impl Client {
             0 => 156.,
             n => 168. + n as f64 * WORDS_LINE,
         };
-        // Up to 21 lines fit between the title and the buttons.
+        if let Some(foot) = &s.foot {
+            draws.push(text(212., 576., foot, style::TYPE_SMALL, style::TEXT_DIM));
+        }
+        // Up to 21 lines fit between the title and the foot.
         for (i, (heading, line)) in s.lines.iter().enumerate() {
             let color = if *heading {
                 style::TEXT_BRIGHT

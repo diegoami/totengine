@@ -14,6 +14,7 @@ when a later fix added breakages.
 
 | List | File | Test filter | Breakages |
 | --- | --- | --- | --- |
+| `demographics.json` | `crates/engine/src/demographics.rs` | `demographics` | 34 |
 | `battle-city-loss.json` | `crates/engine/src/combat.rs` | `native_battle_city_loss` | 12 |
 | `battle-missile-move.json` | `crates/engine/src/movement.rs` | `battle_missile` | 7 |
 | `battle-missile-strike.json` | `crates/engine/src/air.rs` | `battle_missile` | 6 |
@@ -539,6 +540,29 @@ when a later fix added breakages.
 | `audience-words.json` | `crates/totui/src/client/emissary.rs` | `audience` (`-p totui --lib`) | 3 |
 | `more-advances.json` | `crates/engine/src/research.rs` | `advance_tests` | 7 |
 | `more-advances-save.json` | `crates/tot-kit/src/sav.rs` | `further` (`-p tot-kit --lib`) | 3 |
+| `odd-rules.json` | `crates/engine/src/odd_rules.rs` | `odd_rules` | 14 |
+| `odd-rules-porter.json` | `crates/engine/src/native_ai/run.rs` | `native_porter` | 3 |
+| `odd-rules-kinds.json` | `crates/engine/src/native_ai/production/inputs.rs` | `kinds_past` | 5 |
+| `odd-rules-session.json` | `crates/engine/src/player.rs` | `a_road_multiplier` | 2 |
+| `odd-rules-movement.json` | `crates/engine/src/movement.rs` | `a_road_multiplier` and `kinds_past` | 2 |
+| `odd-rules-parts.json` | `crates/engine/src/file_sets.rs` | `odd_rules_of` | 1 |
+| `scenario-difficulty.json` | `crates/engine/src/human.rs` | `difficulty_tests` | 8 |
+| `scenario-leader.json` | `crates/engine/src/human.rs` | `difficulty_tests` | 6 |
+| `new-game-as-original.json` | `crates/engine/src/newgame.rs` | `original` | 5 |
+| `new-game-as-original-asked.json` | `crates/engine/src/player.rs` | `a_generated_game_begins` | 2 |
+| `review-v0.31.0.json` | `crates/engine/src/recall.rs` | `recall` | 6 |
+| `game-options.json` | `crates/totui/src/client/options.rs` (`-p totui --lib`) | `options` | 5 |
+| `enemy-moves.json` | `crates/totui/src/client/moves.rs` (`-p totui --lib`) | `client` | 5 |
+| `tutorial.json` | `crates/totui/src/client/tutorial.rs` (`-p totui --lib`) | `options` | 4 |
+| `new-game-features-combat.json` | `crates/engine/src/combat.rs` | `combat` | 4 |
+| `new-game-features-edges.json` | `crates/engine/src/movement.rs` | `the_edges_of_a_flat` | 3 |
+| `new-game-features-first-look.json` | `crates/engine/src/player.rs` | `a_person_sees` | 1 |
+| `new-game-features-memory.json` | `crates/engine/src/human.rs` | `a_person_sees` | 1 |
+| `new-game-features-world.json` | `crates/engine/src/worldgen.rs` | `worldgen` | 3 |
+| `new-game-features-words.json` | `crates/engine/src/tribes.rs` | `custom_features` | 3 |
+| `far-sight.json` | `crates/engine/src/player.rs` | `sight` | 6 |
+| `far-sight-first-look.json` | `crates/engine/src/player.rs` | `a_person_with_far` | 1 |
+| `submarines.json` | `crates/engine/src/submarines.rs` | `submarine` | 7 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

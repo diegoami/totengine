@@ -79,10 +79,10 @@ in the browser and desktop clients together.
 
 The city screen floats stone panels over the map, as the original:
 
-- **City Resources** top left: Net Food, Net Taxes, Net Luxury, Net Science
-  and Net Production with the measured `Icons.bmp` markers, plus the
-  trade/happy/upkeep
-  detail the Layout B window showed.
+- **City Resources** top left: since 2026-12-31 rows of icons for food, trade,
+  tax, luxury and science, and shields, as in the original's row code
+  ([fragment](../tracks/fragments/city-window.md)); before, the five net
+  figures of the capture. The happy/upkeep detail stays below them.
 - **Build** at the left: the current item, progress bar, the unit picture,
   shields and turns, and `Choose production` / `Buy production` with its
   price / `Improvements / sell`.
@@ -94,8 +94,8 @@ The city screen floats stone panels over the map, as the original:
   pane at the right, with the same lists, sorting, paging and sale
   confirmations.
 - **Food Storage** bottom right: the bar, the store and `Next Citizen`.
-- **Citizen strip** along the bottom: portrait, worker/specialist counts and
-  the specialist role keys.
+- **Citizen strip** along the bottom: a face for each citizen, worker and
+  specialist counts; the specialists' faces are the keys that change their work.
 
 Every Layout B panel, command and immediate-edit rule is kept; the footer
 Save/Load/Research and Previous/Next city buttons are gone, as the original's
@@ -221,9 +221,9 @@ where a command exists (for example `Build &Road|r`, `&Fortify|f`,
 - **Fonts**: a Times-style system face with matching widths, not the
   original's bitmap rasterisation (above).
 - **Map planes**: the original's `Loc:` line carries the plane number and the
-  arrows switch planes; the client has one surface plane, so `Loc:` omits the
-  number. The arrows scroll the map horizontally; that behavior is inferred,
-  not measured from the reference.
+  arrows switch planes. The client omits the number, and in place of the arrows
+  a key at the overview names the map shown and goes to the next one, in games
+  with more than one map.
 - **Selected-unit details**: the branch follows the capture's stack (icon,
   health bar, `Moves:`, order, nationality, then `Unit` / `(Terrain)`), but
   the panel is our stone texture rather than the original's, and the stack's

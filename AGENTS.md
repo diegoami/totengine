@@ -105,7 +105,8 @@ ToTPP-patched one the oracle runs (details: `docs/environment.md`).
   reference-only (no code copying). MIT vendors keep their notices.
 - The checkout dir may be named `civtotre` while the remote is `totengine`;
   pass explicit working directories.
-- **Walkthroughs and scenario history have two saved homes:** canonical judged walkthroughs (`strategy.md`, `diary.md`, `judged.md`, `.orders`, and the row in `docs/play/README.md`) live in this repository under `docs/play/`; the walkthrough index/working records and scenario management/survey history live in the private `diegoami/totengine-walkthroughs` repository (`WORKFLOW.md` is the workflow and `scenarios/README.md` the scenario rules). Never leave a walkthrough or report only in `/tmp` or a local session folder; game files, saves and secrets stay out of both.
+- **Walkthroughs, scenario history and specialized players have saved homes:** canonical judged walkthroughs (`diary.md`, `strategy.md`, `judged.md`, `.orders`, row in `docs/play/README.md`) live in this repository under `docs/play/` on a `play/*` branch merged by PR; the walkthrough index, hand/working records (`records/`) and scenario management/survey history (`scenarios/surveys/<commit>/`) live in the private `diegoami/totengine-walkthroughs` repository (`WORKFLOW.md` is the workflow and `scenarios/README.md` the scenario rules); every specialized `character-1` sheet or player program, winning or failed, is catalogued in `totengine-lab/SPECIALISTS.md` (raw lab games in `totengine-lab`); every walkthrough/result names the scenario file's native difficulty and barbarian levels (`hello.difficulty`/`hello.barbarian_level`). A scenario is learned by hand first through the unmodified seat (no scripts, characters, bots, `w`/`d`/`py` macros or modified seat as the hand player); only a proven hand win is replicated by a program, except that an already-proven winning program may be verified/renewed as the existing solution and never reported as a new hand win. Never leave a walkthrough, report or specialized player only in `/tmp` or a local session folder; game files, saves and secrets stay out of all repositories.
+- **Old saved games do not matter** (owner, 2026-12-30): the project is not even alpha. A new version may refuse them, a setup line may change, and nobody is asked about it. A save must load in the build that wrote it, and recorded games (`.orders`) must go on replaying, for they prove the wins in `docs/play`.
 - **Durable state lives in the repo, never in an agent's private memory.**
   Sessions here run different agents (Claude, Codex and others), so
   anything a later session needs — decisions, direction, current work,
@@ -133,6 +134,8 @@ files and issues are yours. The queue in [`docs/codex-goal.md`](docs/codex-goal.
 an agent of the lab stream (experiments, walkthroughs, #855, #856, #857, #859, #860) must not take rows from it.
 
 **Governments, rates and research** (row 6, #117): `engine::native_ai::civ_pass` and `WorldState::add_research` give the policy `original-units-1` the original's choices, 6,000 native contexts of `tools/civ_pass_check.py`. A computer civ has no Anarchy. [Fragment](docs/tracks/fragments/row6.md).
+
+**Report windows** (F1 to F9, F11): `client/ledger.rs` is the window all ten share, `engine::demographics` holds what F8 and F11 show, checked by `tools/report_windows_check.py`; `client/tests/ten_windows.rs` opens all ten in every installed scenario and fails where a text leaves its place. [Fragment](docs/tracks/fragments/report-windows.md).
 
 **Site values** (goal row 3, #117): `engine::fertility` holds the original's fertility pass and every write of the site bits. New maps, foundings, the worker assignment, captures and CHANGETERRAIN call it. Generated maps have room for about 275 cities in the eight measured games under the original's founding rule. [Row 3 fragment](docs/tracks/fragments/row3.md).
 
@@ -279,6 +282,13 @@ disbands old units that nothing replaces until #119;
 its unit AI sees the whole world and nothing of that may reach an observation, an order result or a log line; and the tile's unit bit is not kept by ordinary moves, so the block answers it from the live units
 (`asking_live_units`).
 
+
+### v0.31.0 release (2026-12-30): scenarios play as they are meant to
+
+**v0.31.0 is RELEASED** by the owner's decision after one review round (Codex (GPT-6) BLOCK on #993 at `95cbbc2e`; all eight findings fixed in PR 1010,
+not reviewed again; the tag is the merge of the release documents). Rules learned: a script's keys that are tables have no order of their own (`prelude.lua`, `keys`);
+whatever a player is told of a foreign city goes through `engine::recall`, never the live city; a test over an installation may be strict only
+about files that were looked at here. Readiness: `docs/v0.31.0-readiness.md`; notes: `CHANGELOG.md` `[0.31.0]`.
 
 ### v0.29.0 release (2026-12-23): ending a game
 

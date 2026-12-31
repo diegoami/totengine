@@ -1,0 +1,3 @@
+[
+ ["no second look at the start", "                self.world.reveal(&self.rules, c);\n            }\n        }\n        for player in", "                let _ = c;\n            }\n        }\n        for player in"]
+]

@@ -27,6 +27,10 @@ pub(super) struct ScenarioChoice {
     /// The levels the author made files for, and the one chosen.
     pub levels: Vec<&'static str>,
     pub level: usize,
+    /// What a person may take otherwise than the author ([`levels`]).
+    pub difficulty: levels::Level,
+    pub barbarians: levels::Level,
+    pub leader: leader::Leader,
     /// How many files a new game may begin from and how many files of events it may have, by lot; and which the person has
     /// chosen instead.
     pub starts: usize,
@@ -110,8 +114,10 @@ fn restore_loaded(
     let atlas = Atlas::load(&resources)?;
     let others = maps::others(&resources)?;
     let city_styles = CityStyles::of(&resources.rules, &files.bytes);
+    let civ_titles = leader::stored_titles(&files.bytes);
     Ok(Loaded {
         city_styles,
+        civ_titles,
         resources,
         atlas,
         others,
@@ -368,6 +374,19 @@ impl Client {
             Some(end) => format!("{} to {}", text(start), text(end)),
             None => text(start),
         });
+        let asked = engine::scenario::is_scenario_file(&sav);
+        let boxes = levels::boxes_beside(home, &files.path);
+        let [hard, wild] = levels::names_in(&boxes);
+        let filed = |level| asked.then_some(level);
+        let own = files.lent_by.is_none();
+        let meant_at = engine::totpp::meant_difficulties(&resources.rules).filter(|_| own);
+        let difficulty =
+            levels::Level::of("Difficulty", hard, filed(sav.difficulty)).meant_for(meant_at);
+        let barbarians = levels::Level::of("Barbarians", wild, filed(sav.barbarian_level));
+        let leader = match asked {
+            true => leader::Leader::of(&sav, &resources.rules, &preflight.civs, &boxes),
+            false => leader::Leader::default(),
+        };
         let about = brief::introduction(home, &files.path, &sav, resources.labels.as_ref());
         self.open(Modal::ScenarioStart(Box::new(ScenarioChoice {
             date,
@@ -386,6 +405,9 @@ impl Client {
                 })
                 .collect(),
             levels: files.levels,
+            difficulty,
+            barbarians,
+            leader,
             starts,
             start: None,
             lots,
@@ -435,6 +457,8 @@ impl Client {
             resources.on_all_maps_of(home, &mut files)?;
         }
         files.totpp_rules = choice.totpp_rules;
+        files.difficulty = choice.difficulty.chosen;
+        files.barbarians = choice.barbarians.chosen;
         let identity = resources.scenario_identity();
         Ok((resources, files, identity))
     }
@@ -442,7 +466,8 @@ impl Client {
     /// Starts the game the preflight showed.
     pub(super) fn start_scenario(&mut self, choice: &ScenarioChoice) -> Result<(), String> {
         let seed: u64 = random_seed()?.parse().map_err(|_| "seed")?;
-        let (resources, files, drawn) = self.drawn_scenario(choice, seed)?;
+        let (resources, mut files, drawn) = self.drawn_scenario(choice, seed)?;
+        (files.woman, files.leader) = choice.leader.chosen();
         let identity = resources.scenario_identity();
         let atlas = Atlas::load(&resources)?;
         let civ = choice
@@ -468,7 +493,7 @@ impl Client {
                 format!(", against the original's AI{several}")
             } else {
                 String::new()
-            },
+            } + &choice.chosen_levels(),
             match choice.manual.is_empty() {
                 true => "About this scenario",
                 false => "About this scenario and Read Me",
@@ -518,6 +543,8 @@ impl Client {
                     own.on_all_maps_of(home, &mut start)?;
                 }
                 start.totpp_rules = choice.totpp_rules;
+                start.difficulty = choice.difficulty.chosen;
+                start.barbarians = choice.barbarians.chosen;
                 (resources, files) = (own, start);
             }
             let name = path.rsplit('/').next().unwrap_or(&path);
@@ -544,10 +571,12 @@ impl Client {
         self.report_return = None;
         self.reset_notices();
         let city_styles = CityStyles::of(&resources.rules, &snapshot);
+        let civ_titles = leader::stored_titles(&snapshot);
         let others = maps::others(&resources)?;
         self.map_shown = 0;
         self.loaded = Some(Loaded {
             city_styles,
+            civ_titles,
             others,
             resources,
             atlas,
@@ -560,7 +589,7 @@ impl Client {
         self.assets = assets;
         self.advancing = self.view().is_some_and(|v| v.phase == Phase::Opponents);
         self.city_panel = CityPanel::Info;
-        self.city_panel_page = 0;
+        self.first_city_pages();
         self.editing.clear();
         self.active = None;
         self.city = None;

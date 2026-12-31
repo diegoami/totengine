@@ -183,7 +183,7 @@ fn each_map_is_what_it_is_alone() {
         for civ in 0..8 {
             let sees = |w: &WorldState, rules: &tot_kit::Rules| {
                 let mut w = w.clone();
-                w.reveal(civ);
+                w.reveal(rules, civ);
                 w.observe(rules, civ, None)
             };
             let (one, mine) = (sees(&all, &ours).on_map(map), sees(&alone, &its).on_map(0));
@@ -1156,6 +1156,12 @@ fn a_preflight_on_all_maps() {
         all.gaps
     );
     assert!(all.gaps[0].starts_with("Played on all 4 maps. "));
+    // Both ways to another map are there (#1000).
+    let told = &all.gaps[0];
+    assert!(
+        !told.contains("Not there") && told.contains("passages") && told.contains("Transporter"),
+        "{told}"
+    );
     if let Some((yes, found)) = load("Scenario/china/Warring States.scn", true, true) {
         let meant = |gaps: &[String]| !gaps.iter().any(|g| g.contains("as it was meant"));
         assert!(yes && meant(&found.unwrap().gaps));

@@ -129,6 +129,12 @@ pub fn meant_for_people(rules: &Rules) -> Option<u8> {
     (civs != 0 && civs != 0xfe).then_some(civs)
 }
 
+/// The levels of difficulty its author means it for (`PlayableDifficulties`, a bit each), by the same rule.
+pub fn meant_difficulties(rules: &Rules) -> Option<u8> {
+    let levels = rules.cosmic2("PlayableDifficulties")? as u8 & 0x3f;
+    (levels != 0 && levels != 0x3f).then_some(levels)
+}
+
 /// What a city of `size` keeps when it would lose a citizen, by the value of its row.
 fn keeps(row: Option<i64>, size: u16) -> u16 {
     match row {

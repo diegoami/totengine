@@ -375,6 +375,34 @@ Pull request 978 merged: more than 100 advances, as ToTPP has them. Gate at 5fe4
 
 Pull request 979 merged: Lua scripts know more than 100 advances. Gate at ff5babb7: Rust 1936 passed, 0 failed, 30 ignored; desktop 463 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Only a try with Colonialism is open.
 
+Pull request 981 merged: city names with the letters of Windows are read. Gate at 13177f71: Rust 1937 passed, 0 failed, 30 ignored; desktop 463 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Issue 973, to be tried with the file.
+
+Pull request 985 merged: rules outside of the original's bounds; four scenarios mended. Gate at 07c3e5c9: Rust 1944 passed, 0 failed, 31 ignored; desktop 463 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Correction 2^35.
+
+Pull request 986 merged: a refused answer leaves the hand prompt in step. Gate at f60bbc03: Rust 1944 passed, 0 failed, 31 ignored; desktop 463 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Issue 983.
+
+Pull request 987 merged: a scenario's difficulty and barbarians can be chosen. Gate at 07aad58a: Rust 1959 passed, 0 failed, 31 ignored; desktop 470 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. docs/settings-audit.md has what is missing still.
+
+Pull request 991 merged: a scenario under one's own name; the levels stay when the maps are switched. Gate at 0456d6ea: Rust 1966 passed, 0 failed, 31 ignored; desktop 474 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Last client piece before v0.31.0.
+
+Pull request 995 merged: the candidate for v0.31.0. Gate at 7e3d4a2a: Rust 1968 passed, 0 failed, 31 ignored; desktop 474 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. main is frozen but for the review's fixes.
+
+Pull request 1010 merged: the findings of the review of v0.31.0. Gate at bd3a294f: Rust 1973 passed, 0 failed, 31 ignored; desktop 475 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Issues 997 to 1004.
+
+Pull request 1011 merged: the release documents of v0.31.0. Gate at d09cc6fd: Rust 1973 passed, 0 failed, 31 ignored; desktop 475 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. The tag stands on its merge.
+
+Pull request 1015 merged: more of the original's Game Options. Gate at 68a2e8e7: Rust 1982 passed, 0 failed, 31 ignored; desktop 484 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Instant advice stays open.
+
+Pull request 1016 merged: the choices of a new game and the edges of a flat world. Gate at b3ab8b2f: Rust 1988 passed, 0 failed, 31 ignored; desktop 485 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Recorded games of Alexander, Hannibal and the Falklands end as on v0.31.0.
+
+Pull request 1017 merged: the ten report windows as in the original. Gate at 85ab86f8: Rust 2002 passed, 0 failed, 31 ignored; desktop 497 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Open: who was first to discover an advance, the size of others' armies, the Casualty Timeline.
+
+Pull request 1018 merged: reports open while a choice waits. Gate at 8e5ec455: Rust 2003 passed, 0 failed, 31 ignored; desktop 498 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. The arrows of the top bar are gone.
+
+Pull request 1019 merged: two-square sight and hidden submarines. Gate at bfac8b06: Rust 2007 passed, 0 failed, 31 ignored; desktop 498 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Open in issue 1014: barbarian aircraft and submarines.
+
+Pull request 1020 merged: battles you can see, and their odds. Gate at 3ab66cc9: Rust 2029 passed, 0 failed, 31 ignored; desktop 514 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Small things follow on claude/battles-2.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

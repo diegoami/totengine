@@ -234,7 +234,7 @@ pub(super) fn records(w: &WorldState, rules: &Rules) -> (Image, Image) {
                     u.type_id,
                     u.owner,
                     w.movement_spent(rules, slot).1,
-                    w.noticed_by(slot),
+                    w.noticed_by(rules, slot),
                     u.damage,
                     mem.step,
                     mem.mission,

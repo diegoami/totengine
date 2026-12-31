@@ -43,6 +43,7 @@ pub mod city_look;
 pub mod city_names;
 pub mod city_phase;
 pub mod city_production;
+pub mod city_sources;
 pub mod city_told;
 pub mod city_transporter;
 pub mod civil_war;
@@ -52,6 +53,7 @@ pub mod connections;
 pub mod conquest_tech;
 pub mod crossing;
 pub mod deadline;
+pub mod demographics;
 pub mod diplomat;
 pub mod effects;
 pub mod events;
@@ -59,10 +61,12 @@ pub mod explore;
 pub mod ferry_helpers;
 pub mod ferry_search;
 pub mod fertility;
+pub mod fights;
 pub mod file_sets;
 mod filed;
 pub mod finance;
 mod first_round;
+pub mod forecast;
 pub mod founding;
 pub mod go_home;
 pub mod goto;
@@ -92,6 +96,8 @@ pub mod no_schism;
 pub mod nuclear;
 pub mod observer;
 mod odd_rules;
+pub mod open_water;
+pub mod order_help;
 pub mod original_production;
 pub mod palette;
 pub mod pathfinder;
@@ -103,6 +109,7 @@ pub mod pollution;
 pub mod power;
 pub mod production;
 pub mod rates;
+mod recall;
 pub mod refresh;
 pub mod region;
 pub mod reinforce;
@@ -127,6 +134,7 @@ pub mod step_finder;
 pub mod stored_values;
 pub mod strategy_missions;
 pub mod strategy_tables;
+mod submarines;
 pub mod supply_demand;
 pub mod support;
 pub mod terrain_work;
@@ -464,8 +472,13 @@ pub struct WorldState {
     pub(crate) sent: Vec<(usize, u32)>,
     /// Parts of the person's spaceship that wait to become a kind ([`spaceship`]), by their group, the oldest first.
     pub(crate) ship_parts_owed: Vec<u8>,
+    /// Submarines that a civ has come upon, by their own number, with the tile and the civs' bits: seen until they move
+    /// ([`submarines`]). Not part of the checksum: it follows from what was played.
+    pub(crate) found_submarines: Vec<(u32, (u16, u16), u8)>,
     /// What has happened to spaceships and has not been told; not part of the checksum.
     pub(crate) ship_news: Vec<spaceship::News>,
+    /// What a client shows of the battles, if one asked; not part of the checksum.
+    pub(crate) fight_notes: Option<fights::Notes>,
     /// How many cities each leader has named, from the save; only a game with `city_lists` goes on counting.
     pub(crate) name_counters: [u8; 21],
     /// The lists new cities are named from ([`human::Command::CityNames`]); not part of the checksum, as names are not.
@@ -588,7 +601,9 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         barbarians_ashore: None,
         sent: Vec::new(),
         ship_parts_owed: Vec::new(),
+        found_submarines: Vec::new(),
         ship_news: Vec::new(),
+        fight_notes: None,
         name_counters: sav.name_counters,
         city_lists: None,
         elsewhere: several_maps::Elsewhere::of(sav),

@@ -5,8 +5,55 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+### Fixed
+
+- **You can build ships and aircraft.** The list of production left them out, although the game had long known them; only the computer players built any. Ships are offered in cities by open water, as in the original.
+- **Productivity and land in Demographics (F11)**: productivity counts trade before corruption, as in the original, and your land has the tiles that your cities work from the first turn on. In The Fall of Rome the West Romans begin with 52 and 1,004,000, where it said 49 and 933,000.
+- **Reports open while a choice is still to be made**, as that of the next advance. The menus Advisors and World seemed dead then: they said why only in the line at the bottom.
+- The arrows `<` and `>` in the top bar are gone. They scrolled the map a little; in the original they go from map to map, for which there is a key at the overview.
+
+### Changed
+
+- **The report windows look as in the original.** F1 to F9 and F11 share one wide window with a tab for each report, and behind the rows stands the dark picture that Test of Time has for that report, from your installation. City Status has the cities, their food, shields and trade and what they build as pictures. Wonders of the World is grouped by age, each wonder with its picture and in the colour of its owner, lost ones dim and struck through. The Science Advisor shows all advances you know, page by page with the icon of their kind, the flasks gathered so far and how often a discovery comes. A click on a city opens it. The Defense Minister has the units' pictures with their special abilities, and the casualties on a page of their own, with those of the civs you have an embassy with. The Attitude Advisor shows every citizen's face, the Trade Advisor what each kind of building costs you, and on a second page what your cities supply and demand. The Foreign Minister names the leaders with their titles, each in the colour of their people. Without an installation the windows stand on plain stone.
+- **Demographics (F11) are the original's**: approval, population, GNP, goods, land, literacy, disease, pollution, life expectancy, family size, military service, income and productivity, each with your rank, and whose the best is where an embassy tells. Before, there were five lines of our own.
+- **The top five cities (F8) are chosen as in the original**: by size, happy and unhappy citizens, and ten for each wonder. Before, size alone counted. The window shows the citizens and the wonders as pictures.
+- **Civilization Score (F9) is your own score**, with your citizens, your wonders and every part of it. In a scenario that decides by objectives it says how many there are, how many are yours, what each victory and defeat needs and how you stand. The table of all civilizations is the second page (V), and it tells the figures of others only where you have an embassy.
+- In reports without cities, Enter closes the window.
+- **Objectives are marked.** In a scenario that objectives decide, the city's window, Find City and City Status (F1) say "Objective", or "Objective x3" where a city counts for more, with its wonders where they count. Find City says whose the city is, too, and on the map a gold sign stands beside its name. Of cities you do not know nothing is told, and of others what you saw last.
+- **The city's window has the original's rows of icons**: food, trade, tax, luxuries, science and shields, with surplus or hunger, support, waste and corruption, which were not told before. Every citizen has a face that shows the mood, and a specialist's face is clicked to change the work. Food and shields fill boxes with icons. Units supported and present stand there with their pictures, their home or place and their order, improvements with their pictures, seven to a page instead of five; the mouse wheel leafs on. The mood is shown step by step in faces. On a wide screen the improvements stand beside the units, always in view, and the map stays visible around the window, darkened.
+- **Where does this number come from?** Rest the pointer on a figure in the city's window, and a box tells what it is made of: squares, trade routes, distance to the capital, buildings, wonders, units.
+- **Choosing what to build shows what one needs to know**: pictures, the cost in shields and the turns of everything, attack, defence and moves of units, and with H the Civilopedia's page. Units, improvements and wonders stand apart in the original's order, and the list begins at what is built now. The list shows 19 things at once.
+- **A city you found opens its window at once**, as in the original.
+- **Units have names, not numbers.** Lists and tooltips show each unit's picture, name, veteran mark, home city, order and moves; "#62" and "moves 15" are gone. All units of a square can be chosen: the panel shows two and leads to the list of all. The panel tells the home city of the unit in hand.
+- **The Orders menu greys what the unit in hand cannot do** and says why; outside a city it says "Go Home To Nearest City".
+- **Answers are sentences** that say why: "The unit cannot go there: the ground, the coast or another people's units bar the way" for "move refused", and so for every refusal. After retiring, the panel says so and no longer "scenario event".
+- **Type the first letters** in Find City, Go To and the airlift's list to go to a city.
+- **Great news has a box with a picture** from your installation: a city lost or taken, a wonder finished, a civil war, a people destroyed. Several of a kind stand in one box, and it can show the place. Game Options > "Pictures for great news" turns the boxes off; the list of events tells everything as before.
+- The tooltips of the map name the people whose a city or a unit is; before, they said "civ 2".
+- **Leaders have their own titles**, as in the original: the Huns' Rugila is a warlord and West Rome's ruler an emperor under the same monarchy, by the leader's row in the rules or the scenario's file.
+
+### Clients
+
+- **You see your battles.** When you attack, are attacked, or a battle happens in your sight, the attacker moves toward the enemy, and round by round the bar of whoever is hit grows shorter under an explosion, until one falls. Then for some seconds it stands at the square who won, how much is left of the winner, what fell with the loser and whether the winner is a veteran now; the same stands in the messages. Aircraft, missiles, ships and bombardment too, and a nuclear strike has its cloud. A click, Esc, Enter or the space bar skips a battle and gives no order. "Show battles blow by blow" in Game Options leaves only the words.
+- **An attack goes ahead at once.** Our own question before every attack, and before an undefended city is taken, is gone. Only what the original asks is asked, in its words and in a small box beside the unit: whether a tired unit shall fight, and whether a treaty shall be broken. "Ask before every attack" in Game Options brings the old way back.
+- **The odds before an attack**, an addition of ours: rest the pointer on an enemy beside your selected unit, or go there with the keys, and a small panel tells the chance to win, both strengths, every modifier by name with its per cent, and what the winner is likely to keep. It stands in the boxes that ask too. What you cannot see it does not tell: who defends a city, and whether a unit is fortified. "Show the odds before an attack" in Game Options turns it off.
+- **Your own units slide to the next square**; "Fast piece slide" makes that and the battles quicker.
+- **More Game Options**: let a turn end by itself after the last unit, watch the others' moves in your sight on the map (with or without a pause, slow or fast), lessons for beginners, and the Civilopedia's page for each new advance.
+- **More choices for a new game**: Simplified Combat, Flat World and Don't Restart Eliminated Players, and a world of your own size (Custom: 20 to 250 each way, 1,000 to 10,000 squares).
+
+### Rules
+
+- **Units with extended sight see two squares far**, as aircraft, most warships, forts and scouts do in the original: from the air everything, on land and at sea what is of their own kind. In new games, for you and for the computer players; recorded games replay as they went (#1014).
+- **Submarines are hidden** from those who cannot find them. A ship that runs into one stops, and has found it.
+- **The edges of a flat world do not meet.** In new games on flat worlds, as most scenarios are, cities and units at one edge no longer see or work the opposite edge. Recorded games replay as they went.
+- With Simplified Combat one round decides a battle, as in the original; it was fought to the death. No scenario known here uses it.
+
+## [0.31.0] — Scenarios play as they are meant to — 2026-12-30
+
 ### Added
 
+- **Lead a scenario under your own name**: before a scenario begins you choose your leader's name and whether a man or a woman, as in the original; the ruler's title goes with it, and the reports name both.
+- **Choose a scenario's difficulty and barbarians**: the box before a scenario begins offers both, with the author's levels chosen beforehand, for playing and for watching; the barbarians' is an addition of ours. The game, its last screen and every recorded game say at which levels it was played. A save of a game at other levels cannot be read by an older ToTEngine; all others are as before.
 - **More than 100 advances.** Scenarios made for ToTPP with up to 253 advances can be played, by you and by the computer players, and their Lua scripts know all of them. An advance that a scenario's rules misspell no longer keeps the computers from playing it.
 - **Send an emissary.** Against the original's AI you can begin a talk yourself from the Foreign Minister (F3): ask for peace, an alliance, tribute or that troops withdraw, end an alliance, give an advance, gold or a unit, exchange knowledge, or pay for a war against another.
 - **A new game without spaceships.** Under the barbarians' activity in New game… you can turn on the original's "Bloodlust (No spaceships allowed)". In scenarios whose authors left the space race out, as The Fall of Rome, the parts of a spaceship are no longer on offer in new games.
@@ -19,7 +66,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **Passages between the maps**: in games on all maps Settlers who may build transporters (Midgard's G Miner and Dwarf) do so with **Q**, and the original's AI does too. Passages are drawn; before, they were on no map. Pillaging one, or founding a city there, removes it at both ends.
 - `tools/stored_values.py` holds what scenario files store of their cities against the engine and against the original's own routines: 82,548 of 82,845 values are equal.
 - **Hannibal's road, judged**: a program won 24 of 24 fresh games by the author's own ending, counted by replay, and 22 of 24 in a second run by the letter of its criterion (`docs/play/hannibal/road.md`).
-- **Midgard on all four maps**, by you and by the computer players, who cross between the worlds. The start box offers all maps or the first alone, and as opponents our own or, as an experiment, the original's AI; Warring States offers it too. Watched games of both play with the original's AI by default. Not yet: building a passage, and leaving a city by its own Transporter.
+- **Midgard on all four maps**, by you and by the computer players, who cross between the worlds. The start box offers all maps or the first alone, and as opponents our own or, as an experiment, the original's AI; Warring States offers it too. Watched games of both play with the original's AI by default. Settlers build passages, and a city with a Transporter sends its units to another map.
 - No city builds a unit that the rules bar from its map.
 - **Napoléon's seasons:** the rules change by themselves in November and April, where the author has you save, run a program and load. New games only.
 - **Pictures in the boxes of scripts** (BMP and GIF files of the scenario's own folder), in both clients; and scripts hear at once of the unit you take in hand.
@@ -42,6 +89,10 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- **A scenario's Lua script goes through a table in one order also where tables or functions are its keys** (review of v0.31.0, #997); before, such a script could make another game of the same moves. Two keys that cannot be told apart are refused, with the reason.
+- **Computer players see a city in the fog as it was when they last saw it** (#998): its size, its walls and its owner. `builtin-1`, `builtin-2` and the characters knew all three at once. The original's AI may see the whole map, as before. The characters' judged games, played again on the same seeds: West Rome wins 58 of 60 (54 before), Hannibal 58 of 60 by the author's ending (60 before), and the 60 of the Falklands are the same games. The other figures of watched games in this section are from before this change.
+- The box before a scenario said that passages and a city's Transporter were missing in games on all maps. They are there (#1000).
+- The original's AI plays Mafia, Warring States, Napoleon I and Frederick the Great as it should: its cities stood still or units lost their turn. Numbers in a scenario's Rules that the original does not accept are read as the original reads them, for roads, food and the like, in new games. *Constantine* plays differently by it: its cities grow faster.
 - A scenario opens although a city's name has a typographic apostrophe, an Œ or another such letter of Windows.
 - A scenario opens although its folder holds a text of more than 16 MiB, such as the log in *Sobieski*'s.
 - **Lost with their town**: units that vanish with their home town or by a scenario's script are no longer reported as attacked.
@@ -94,6 +145,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Rules
 
+- **New games on a small or a large world have the original's pace**: years, price of advances, caravans and score go by the size of the world. Barbarians who land later bring Pikemen, Musketeers and their successors. Communism's palace distance is the original's.
 - **Units lost in battle count in the score**, as in the original, and the Defense Minister tells them by type. An older game that is loaded again shows the new score.
 - In games on all maps the original's AI (experimental) no longer airlifts units to another map; its cities fetch them by their Transporters, as in the original.
 - **Kyokujitsu goes through its fourteen parts by itself**, on all four maps, and has its own pictures; it was shown with those of the science-fiction game. The start box says what its first part asks for.

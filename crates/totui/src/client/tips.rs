@@ -80,11 +80,9 @@ impl Client {
             lines.push(features.join(" · "));
         }
         if let Some(c) = o.cities.iter().find(|c| (c.x, c.y) == (x, y)) {
-            lines.push(if c.owner == o.civ {
-                format!("{} · size {} · yours", c.name, c.size)
-            } else {
-                format!("{} · size {} · civ {}", c.name, c.size, c.owner)
-            });
+            let whose = self.people(v, c.owner);
+            lines.push(format!("{} · size {} · {whose}", c.name, c.size));
+            lines.extend(self.objective_words(v, c.index));
         }
         let names = rules.unit_names();
         let units: Vec<_> = o.units.iter().filter(|u| (u.x, u.y) == (x, y)).collect();
@@ -93,15 +91,9 @@ impl Client {
                 .get(u.type_id as usize)
                 .map_or_else(|| format!("Unit {}", u.type_id), ToString::to_string);
             let vet = if u.veteran { " (veteran)" } else { "" };
-            lines.push(if u.owner == o.civ {
-                format!(
-                    "{}{name}{vet} #{} · moves {}",
-                    chrome::auto(v, u.index),
-                    u.index,
-                    moves_text(u.moves_left, o.movement_parts)
-                )
-            } else {
-                format!("{name}{vet} · civ {}", u.owner)
+            lines.push(match self.unit_words(v, u.index) {
+                Some(w) => format!("{} · {} · {} · {}", w.title(), w.from(), w.order, w.moves),
+                None => format!("{name}{vet} · {}", self.people(v, u.owner)),
             });
         }
         if units.len() > STACK_LINES {
@@ -145,13 +137,15 @@ impl Client {
     /// on and the map is the active surface (no dialog, no city window), with
     /// the route steps the path-preview tips point into.
     pub(super) fn map_tips(&self, v: &HumanView) -> (Vec<Tip>, Vec<RouteStep>) {
+        // The nearest of kin: what an attack would come to stands before what lies on the square.
+        let odds = self.forecast_tips(v);
         let e = &self.enhancements;
         if !(e.map_tooltips || e.path_preview)
             || self.modal.is_some()
             || self.city_open
             || self.menu.is_some()
         {
-            return Default::default();
+            return (odds, Vec::new());
         }
         let o = &v.observation;
         let plan = self.path_plan(v);
@@ -206,7 +200,7 @@ impl Client {
                 route,
             })
         };
-        let mut sprites = Vec::new();
+        let mut sprites = odds;
         let mut tiles = Vec::new();
         // Unit and city sprites stand above their tile; their rectangles win
         // over the diamonds of the tiles they overlap.

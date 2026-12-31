@@ -449,10 +449,9 @@ impl WorldState {
             .is_some_and(|bits| bits[usize::from(advance / 8)] & (1 << (advance % 8)) != 0)
     }
 
-    /// The human job command (`0x548073`): check, then the first turn of
-    /// work.
-    pub fn start_terrain_job(
-        &mut self,
+    /// The checks of the human job command (`0x548073`).
+    pub(crate) fn job_problem(
+        &self,
         rules: &Rules,
         civ: u8,
         unit: usize,
@@ -480,6 +479,19 @@ impl WorldState {
         }) {
             return Err(refusal);
         }
+        Ok(())
+    }
+
+    /// The human job command (`0x548073`): check, then the first turn of
+    /// work.
+    pub fn start_terrain_job(
+        &mut self,
+        rules: &Rules,
+        civ: u8,
+        unit: usize,
+        job: u8,
+    ) -> Result<(), Refusal> {
+        self.job_problem(rules, civ, unit, job)?;
         self.work_terrain_job(rules, unit, job);
         Ok(())
     }

@@ -159,16 +159,29 @@ impl Client {
         (what, gold)
     }
 
-    /// The ruler's title under the government, from the Rules' `@GOVERNMENTS`: a man's or a woman's.
+    /// The ruler's title under the government, a man's or a woman's.
     pub(super) fn ruler_title(&self, v: &HumanView) -> String {
-        let title = || {
-            let l = self.loaded.as_ref()?;
-            let rows = &l.session.rules_in_force().section("GOVERNMENTS")?.rows;
-            let row = rows.get(usize::from(v.observation.government))?;
-            let title = row.get(if l.session.female_leader() { 2 } else { 1 })?;
-            Some(title.trim().to_string()).filter(|t| !t.is_empty())
-        };
-        title().unwrap_or_else(|| "ruler".into())
+        let female = |l: &Loaded| l.session.female_leader();
+        self.title_of(v.observation.civ, v.observation.government, female)
+            .unwrap_or_else(|| "ruler".into())
+    }
+
+    /// The title of a civ's leader, a man or a woman, who rules like this: the file's own, else by the Rules in force.
+    pub(super) fn title_of(
+        &self,
+        civ: u8,
+        government: u8,
+        female: impl Fn(&Loaded) -> bool,
+    ) -> Option<String> {
+        let l = self.loaded.as_ref()?;
+        let stored = l.civ_titles[usize::from(civ & 7)].get(usize::from(government));
+        if let Some(own) = stored.filter(|t| !t.is_empty()) {
+            return Some(own.clone());
+        }
+        let row = l.session.leader_row(civ);
+        let [man, woman] = leader::titles(l.session.rules_in_force(), row, government)?;
+        let title = if female(l) { woman } else { man };
+        Some(title).filter(|t| !t.is_empty())
     }
 
     /// One log line for each notice of this module, in order; queues the turn's box.

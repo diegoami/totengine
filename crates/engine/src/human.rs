@@ -573,6 +573,9 @@ pub struct HumanView {
     pub cities: Vec<Entity>,
     /// Identities only for cities present in the filtered observation.
     pub known_cities: Vec<Entity>,
+    /// Those of them that count as objectives, by slot, each as last seen: nothing where the scenario does not decide by
+    /// objectives.
+    pub objectives: Vec<crate::victory::CityObjective>,
     pub production_choices: Vec<(Entity, Vec<i8>)>,
     /// (visible unit slot, current HP, maximum HP), filtered before transport.
     pub unit_health: Vec<(usize, u32, u32)>,
@@ -640,6 +643,9 @@ pub struct HumanSession {
     view_cache: std::cell::RefCell<Option<(u64, HumanView)>>,
     known_tiles: Vec<Option<crate::player::TileView>>,
     known_cities: BTreeMap<usize, (u32, crate::player::CityView)>,
+    /// What each city was worth as an objective when it was last seen, by slot with the city's id. No checkpoint has it: it
+    /// follows from the journal as the cities do.
+    seen_worth: BTreeMap<usize, (u32, i32)>,
     origin: Origin,
     initializer: Option<ScenarioInitializer>,
     // Shared execution rules. A version-specific continuation reads the
@@ -678,6 +684,8 @@ pub struct HumanSession {
     /// News of the computer civs and the talk that waits for an answer.
     foreign: Box<Foreign>,
     sights: Sights,
+    /// Battles that a client has not taken yet; not in a checkpoint.
+    fights: Vec<crate::fights::Fight>,
     /// Entries of the event engine's text log already examined.
     event_cursor: usize,
     /// Nobody plays: every civ has a computer player ([`HumanSession::watch_scenario`]).
@@ -708,7 +716,7 @@ impl Origin {
                     s.len,
                     s.fingerprint,
                     s.seed
-                ) + if s.all_maps { " all-maps" } else { "" }
+                ) + &s.start().words()
             }
         }
     }
@@ -724,9 +732,141 @@ pub struct ScenarioOrigin {
     pub seed: u64,
     /// The game is played on all maps of the file ([`crate::several_maps`]); the word `all-maps` ends its setup.
     pub all_maps: bool,
+    /// The level chosen instead of the file's ([`ScenarioStart::difficulty`]); its setup has `difficulty=N` then.
+    pub difficulty: Option<u8>,
+    /// The same of the barbarians ([`ScenarioStart::barbarians`]): `barbarians=N`.
+    pub barbarians: Option<u8>,
+    /// Whether the person's leader is a woman, where the file says otherwise ([`ScenarioStart::woman`]): `woman=1` or `0`.
+    pub woman: Option<bool>,
+    /// The name the person's leader has instead of the file's: `leader=NAME`.
+    pub leader: Option<crate::tribes::Name>,
+}
+
+/// What a person chooses of a scenario before anything of it is computed. Each choice is a word at the end of the setup
+/// line, and one that is not made leaves no trace there.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ScenarioStart {
+    /// See [`ScenarioOrigin::all_maps`].
+    pub all_maps: bool,
+    /// 0 Chieftain to 5 Deity, as the original asks for it when a scenario is opened (`0x4186d4..0x41876f`, with the
+    /// file's level chosen beforehand); `None` is the file's.
+    pub difficulty: Option<u8>,
+    /// 0 villages only to 3 raging hordes; `None` is the file's. The original asks it for a new world alone (`0x415d71`)
+    /// and leaves a scenario at its file's: this choice is ours, by the owner's wish.
+    pub barbarians: Option<u8>,
+    /// Whether the person's leader is a woman (`GENDER`, `0x418771`: the bit `0x200` of the civ's word `0x5f68a0`); `None`
+    /// is as in the file. The ruler's title goes by it.
+    pub woman: Option<bool>,
+    /// The leader's name (`NAME`, `0x418993`), up to 23 characters; `None` is the file's.
+    pub leader: Option<crate::tribes::Name>,
+}
+
+impl From<bool> for ScenarioStart {
+    fn from(all_maps: bool) -> Self {
+        Self {
+            all_maps,
+            ..Self::default()
+        }
+    }
+}
+
+/// A setting as a word of the setup line, `name=N`: as it is written, and no other way.
+fn setting(word: &str, name: &str, most: u8) -> Option<u8> {
+    let digit = word.strip_prefix(name)?.strip_prefix('=')?;
+    let level = digit.parse().ok()?;
+    (digit.len() == 1 && level <= most).then_some(level)
+}
+
+/// The name of a civ's leader in a file, and whether she is a woman: what the original has chosen beforehand.
+pub fn filed_leader(sav: &tot_kit::SaveFile, civ: u8) -> (String, bool) {
+    let civ = usize::from(civ & 7);
+    let names = sav.civ_names.get(civ.wrapping_sub(1));
+    let name = names.and_then(|n| n.strings.first().cloned());
+    let woman = sav.ai_state.civ_flags[civ] & 0x200 != 0;
+    (name.unwrap_or_default(), woman)
+}
+
+impl ScenarioStart {
+    /// Whether anything but the maps is other than in the file.
+    fn chooses(&self) -> bool {
+        let levels = self.difficulty.is_some() || self.barbarians.is_some();
+        levels || self.woman.is_some() || self.leader.is_some()
+    }
+
+    /// The choices at the end of a setup line.
+    pub(crate) fn words(self) -> String {
+        let maps = if self.all_maps { " all-maps" } else { "" };
+        let word = |name: &str, level: Option<u8>| {
+            level.map_or_else(String::new, |n| format!(" {name}={n}"))
+        };
+        let level = word("difficulty", self.difficulty);
+        let barbarians = word("barbarians", self.barbarians);
+        let woman = word("woman", self.woman.map(u8::from));
+        let leader = self.leader.map_or_else(String::new, |name| {
+            format!(" leader={}", crate::tribes::encode(name.as_str()))
+        });
+        format!("{maps}{level}{barbarians}{woman}{leader}")
+    }
+
+    /// The same without what the file says itself. Only a scenario's own file can be begun otherwise.
+    /// `human`: the person, whose leader it is.
+    pub(crate) fn for_file(self, sav: &tot_kit::SaveFile, human: u8) -> Result<Self, String> {
+        let (name, woman) = filed_leader(sav, human);
+        let start = Self {
+            difficulty: self.difficulty.filter(|&d| d != sav.difficulty),
+            barbarians: self.barbarians.filter(|&b| b != sav.barbarian_level),
+            woman: self.woman.filter(|&w| w != woman),
+            leader: self.leader.filter(|n| n.as_str() != name),
+            ..self
+        };
+        if start.difficulty.is_some_and(|d| d > 5) {
+            return Err("a difficulty is a number from 0 to 5".into());
+        }
+        if start.barbarians.is_some_and(|b| b > 3) {
+            return Err("the barbarians' level is a number from 0 to 3".into());
+        }
+        if start.chooses() && !crate::scenario::is_scenario_file(sav) {
+            return Err(
+                "only a scenario's own file can be begun at another difficulty, with other barbarians or another leader"
+                    .into(),
+            );
+        }
+        Ok(start)
+    }
+
+    /// Puts what is chosen into a world that has just been read, before anything goes by it.
+    pub(crate) fn set_in(self, world: &mut crate::WorldState, human: u8) {
+        if let Some(woman) = self.woman {
+            let word = &mut world.ai_state.civ_flags[usize::from(human & 7)];
+            *word = *word & !0x200 | if woman { 0x200 } else { 0 };
+        }
+        let entry = world.civs.iter_mut().find(|c| c.id == human);
+        if let (Some(name), Some(entry)) = (self.leader, entry) {
+            match entry.names.first_mut() {
+                Some(first) => *first = name.as_str().into(),
+                None => entry.names.push(name.as_str().into()),
+            }
+        }
+        if let Some(level) = self.difficulty {
+            world.difficulty = level;
+        }
+        if let Some(level) = self.barbarians {
+            world.seed_word = world.seed_word & 0xff00 | u16::from(level);
+        }
+    }
 }
 
 impl ScenarioOrigin {
+    fn start(&self) -> ScenarioStart {
+        ScenarioStart {
+            all_maps: self.all_maps,
+            difficulty: self.difficulty,
+            barbarians: self.barbarians,
+            woman: self.woman,
+            leader: self.leader,
+        }
+    }
+
     /// Parses a checkpoint `setup` value written for a scenario session.
     pub fn parse(setup: &str) -> Option<Self> {
         let mut f = setup.strip_prefix("scenario ")?.split(' ');
@@ -734,17 +874,41 @@ impl ScenarioOrigin {
         let len = f.next()?.parse().ok()?;
         let fingerprint = u64::from_str_radix(f.next()?, 16).ok()?;
         let seed = f.next()?.parse().ok()?;
-        let all_maps = match f.next() {
-            None => false,
-            Some("all-maps") => true,
-            Some(_) => return None,
-        };
-        f.next().is_none().then_some(Self {
+        let mut word = f.next();
+        let all_maps = word == Some("all-maps");
+        if all_maps {
+            word = f.next();
+        }
+        let difficulty = word.and_then(|w| setting(w, "difficulty", 5));
+        if difficulty.is_some() {
+            word = f.next();
+        }
+        let barbarians = word.and_then(|w| setting(w, "barbarians", 3));
+        if barbarians.is_some() {
+            word = f.next();
+        }
+        let woman = word.and_then(|w| setting(w, "woman", 1));
+        if woman.is_some() {
+            word = f.next();
+        }
+        let leader = word.and_then(|w| {
+            let written = w.strip_prefix("leader=")?;
+            let name = crate::tribes::Name::new(&crate::tribes::decode(written).ok()?).ok()?;
+            (crate::tribes::encode(name.as_str()) == written).then_some(name)
+        });
+        if leader.is_some() {
+            word = f.next();
+        }
+        word.is_none().then_some(Self {
             path,
             len,
             fingerprint,
             seed,
             all_maps,
+            difficulty,
+            barbarians,
+            woman: woman.map(|w| w == 1),
+            leader,
         })
     }
 }
@@ -859,8 +1023,13 @@ impl HumanSession {
         projection: Option<crate::saved_knowledge::SavedMapKnowledge>,
         recipe: ScenarioKnowledgeRecipe,
         mode: Option<ScenarioStartMode>,
-        all_maps: bool,
+        start: impl Into<ScenarioStart>,
     ) -> Result<Self, String> {
+        let mut start = start.into();
+        if start.chooses() {
+            let saved = tot_kit::parse_sav(input.snapshot).map_err(|e| e.to_string())?;
+            start = start.for_file(&saved, human)?;
+        }
         let ScenarioInput {
             path,
             snapshot: save,
@@ -890,7 +1059,7 @@ impl HumanSession {
             human,
             projection.is_none(),
             mode,
-            all_maps,
+            start,
         )?;
         if policy == crate::campaign::AiPolicy::OriginalUnits1 {
             game.take_over_plans(save, resumed)?;
@@ -906,7 +1075,11 @@ impl HumanSession {
             len: save.len(),
             fingerprint: crate::player::fnv64(save),
             seed,
-            all_maps,
+            all_maps: start.all_maps,
+            difficulty: start.difficulty,
+            barbarians: start.barbarians,
+            woman: start.woman,
+            leader: start.leader,
         });
         let initial = match projection {
             Some(p) => InitialKnowledge::Saved(p, recipe),
@@ -946,23 +1119,8 @@ impl HumanSession {
         seed: u64,
         dependencies: &str,
     ) -> Result<Self, String> {
-        if input.snapshot.len() > 16 * 1024 * 1024 {
-            return Err("scenario snapshot exceeds 16 MiB".into());
-        }
-        let saved = tot_kit::parse_sav(input.snapshot).map_err(|e| e.to_string())?;
-        let recipe = if crate::scenario::saved_view_blocker(
-            &saved,
-            &input.rules,
-            input.events.as_ref().map(|e| &e.file),
-            human,
-        )
-        .is_none()
-        {
-            ScenarioKnowledgeRecipe::SavedInitialThenEngineV1
-        } else {
-            ScenarioKnowledgeRecipe::EngineSightV1
-        };
-        Self::scenario_initialized_recipe(input, human, policy, seed, dependencies, recipe)
+        let start = ScenarioStart::default();
+        Self::scenario_begun(input, human, policy, seed, dependencies, start)
     }
 
     /// [`Self::scenario_initialized_current`] on all maps of the file ([`crate::several_maps`]); it knows what the engine
@@ -974,7 +1132,31 @@ impl HumanSession {
         seed: u64,
         dependencies: &str,
     ) -> Result<Self, String> {
-        let recipe = ScenarioKnowledgeRecipe::EngineSightV1;
+        Self::scenario_begun(input, human, policy, seed, dependencies, true.into())
+    }
+
+    /// Either of them, with what the person has chosen before it begins.
+    pub fn scenario_begun(
+        input: ScenarioInput<'_>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+        seed: u64,
+        dependencies: &str,
+        start: ScenarioStart,
+    ) -> Result<Self, String> {
+        if input.snapshot.len() > 16 * 1024 * 1024 {
+            return Err("scenario snapshot exceeds 16 MiB".into());
+        }
+        let blocked = || -> Result<bool, String> {
+            let saved = tot_kit::parse_sav(input.snapshot).map_err(|e| e.to_string())?;
+            let events = input.events.as_ref().map(|e| &e.file);
+            Ok(crate::scenario::saved_view_blocker(&saved, &input.rules, events, human).is_some())
+        };
+        let recipe = if start.all_maps || blocked()? {
+            ScenarioKnowledgeRecipe::EngineSightV1
+        } else {
+            ScenarioKnowledgeRecipe::SavedInitialThenEngineV1
+        };
         Self::scenario_initialized_as(
             input,
             human,
@@ -983,7 +1165,7 @@ impl HumanSession {
             dependencies,
             recipe,
             false,
-            true,
+            start,
         )
     }
 
@@ -1710,9 +1892,10 @@ impl HumanSession {
         dependencies: &str,
         recipe: ScenarioKnowledgeRecipe,
         fresh: bool,
-        all_maps: bool,
+        start: impl Into<ScenarioStart>,
     ) -> Result<Self, String> {
-        if all_maps && recipe != ScenarioKnowledgeRecipe::EngineSightV1 {
+        let start = start.into();
+        if start.all_maps && recipe != ScenarioKnowledgeRecipe::EngineSightV1 {
             return Err("a saved view knows the first map alone".into());
         }
         if !dependencies.starts_with("totengine-scenario-dependencies 1\n")
@@ -1803,7 +1986,7 @@ impl HumanSession {
             projection,
             base_recipe,
             Some(mode),
-            all_maps,
+            start,
         )?;
         if matches!(
             base_recipe,
@@ -1876,6 +2059,10 @@ impl HumanSession {
             fingerprint: 0,
             seed: 7,
             all_maps: false,
+            difficulty: None,
+            barbarians: None,
+            woman: None,
+            leader: None,
         });
         let initial = InitialKnowledge::Engine { resumed: false };
         let policy = crate::campaign::AiPolicy::OriginalUnits1;
@@ -1946,6 +2133,7 @@ impl HumanSession {
             initial_living,
             known_tiles,
             known_cities: BTreeMap::new(),
+            seen_worth: BTreeMap::new(),
             view_cache: std::cell::RefCell::new(None),
             origin,
             initializer: None,
@@ -1994,6 +2182,7 @@ impl HumanSession {
             event_pictures: Vec::new(),
             foreign: Box::default(),
             sights: Sights::default(),
+            fights: Vec::new(),
             event_cursor: 0,
             watch: None,
             replaying: false,
@@ -2013,6 +2202,16 @@ impl HumanSession {
         }
         session.require_choices();
         Ok(session)
+    }
+
+    /// The level the game is played at, 0 Chieftain to 5 Deity.
+    pub fn difficulty(&self) -> u8 {
+        self.game.world.difficulty
+    }
+
+    /// The barbarians' level: 0 villages only to 3 raging hordes.
+    pub fn barbarian_level(&self) -> u8 {
+        self.game.world.seed_word as u8
     }
 
     /// The policy of the computer civs.
@@ -2040,6 +2239,14 @@ impl HumanSession {
     /// The name of the person's city that starved away in the turn of the notices.
     pub fn lost_city_name(&self, slot: usize) -> Option<&str> {
         self.lost_names.get(&slot).map(String::as_str)
+    }
+
+    /// The row of a civ's leader in `@LEADERS`, in a game whose civs have leaders.
+    pub fn leader_row(&self, civ: u8) -> Option<usize> {
+        let world = &self.game.world;
+        let named = world.civs.iter().find(|c| c.id == civ)?;
+        named.names.first().filter(|n| !n.is_empty())?;
+        usize::try_from(*world.ai_state.leader_ids.get(usize::from(civ))?).ok()
     }
 
     /// What a civ is called: its leader, its plural and its adjective. In a game without tribes they are its
@@ -2541,7 +2748,7 @@ impl HumanSession {
     #[doc(hidden)]
     pub fn edit_world_for_tests(&mut self, edit: impl FnOnce(&mut crate::WorldState, &Rules)) {
         edit(&mut self.game.world, &self.game.rules);
-        self.game.world.reveal(self.human);
+        self.game.world.reveal(&self.game.rules, self.human);
         self.remember();
         self.revision += 1;
     }
@@ -2641,10 +2848,11 @@ impl HumanSession {
         to: (u16, u16),
     ) -> Result<Option<crate::treatymove::StepIncident>, &'static str> {
         self.unit(unit)?;
-        Ok(self
-            .game
-            .world
-            .step_incident(&self.game.rules, unit.slot, to))
+        let world = &self.game.world;
+        if (world.unseen_ahead(&self.game.rules, self.human, to)).is_some() {
+            return Ok(None);
+        }
+        Ok(world.step_incident(&self.game.rules, unit.slot, to))
     }
 
     /// The Caravan Options menu the own caravan `unit` would meet stepping
@@ -2781,6 +2989,17 @@ impl HumanSession {
         Ok(self.game.world.incite_quote(unit.slot, city.slot))
     }
 
+    /// What an attack of the own `unit` on the units at `to`, a square beside it, is likely to come to; `None` where it
+    /// would not attack there ([`crate::forecast`]).
+    pub fn preview_battle(
+        &self,
+        unit: Entity,
+        to: (u16, u16),
+    ) -> Option<crate::forecast::Forecast> {
+        self.unit(unit).ok()?;
+        self.game.world.forecast(&self.game.rules, unit.slot, to)
+    }
+
     /// The Caravan Options menu the own `unit`'s Go To stopped at
     /// ([`crate::goto`]): the city, the items and the city's tile, or `None`.
     pub fn preview_goto_gate(&self, unit: Entity) -> Result<Option<GotoGate>, &'static str> {
@@ -2791,6 +3010,16 @@ impl HumanSession {
                 let id = w.cities[city].city_id;
                 (Entity { slot: city, id }, items, to)
             }))
+    }
+
+    /// Why the own unit cannot be given the order as it stands, for a menu that greys it.
+    pub fn order_problem(
+        &self,
+        unit: Entity,
+        order: crate::order_help::UnitOrder,
+    ) -> Result<(), &'static str> {
+        self.unit(unit)?;
+        (self.game.world).order_problem(&self.game.rules, self.human, unit.slot, order)
     }
 
     /// What the Pillage command (`Shift+P`) offers the own unit `unit`
@@ -3100,6 +3329,7 @@ impl HumanSession {
                     },
                 })
                 .collect(),
+            objectives: self.objectives_seen(&observation.cities),
             production_choices: observation
                 .cities
                 .iter()
@@ -3131,6 +3361,56 @@ impl HumanSession {
                 .collect(),
             observation,
         }
+    }
+
+    /// The known cities that count, by what was last seen of them; which wonders stand where is known to all (F7).
+    fn objectives_seen(
+        &self,
+        cities: &[crate::player::CityView],
+    ) -> Vec<crate::victory::CityObjective> {
+        let w = &self.game.world;
+        if !crate::victory::by_objectives(w) {
+            return Vec::new();
+        }
+        let seen = |c: &crate::player::CityView| {
+            let there = &w.cities[c.index];
+            let id = self.known_cities.get(&c.index).map(|k| k.0);
+            let same = c.owner == self.human || id.is_none_or(|id| id == there.city_id);
+            let old = self.seen_worth.get(&c.index).filter(|s| Some(s.0) == id);
+            let worth = match old {
+                Some(&(_, worth)) if c.owner != self.human => worth,
+                _ if same => crate::victory::worth(there),
+                _ => 0,
+            };
+            let wonders = if same {
+                crate::victory::counted_wonders(w, c.index)
+            } else {
+                0
+            };
+            let one = crate::victory::CityObjective {
+                city: c.index,
+                worth,
+                wonders,
+            };
+            (worth + wonders > 0).then_some(one)
+        };
+        cities.iter().filter_map(seen).collect()
+    }
+
+    /// What each figure of an own city is made of; nothing of the cities of others.
+    pub fn city_sources(&self, city: Entity) -> Option<crate::city_sources::CitySources> {
+        let there = self.game.world.cities.get(city.slot)?;
+        if there.city_id != city.id {
+            return None;
+        }
+        (self.game.world).city_sources(&self.game.rules, self.human, city.slot)
+    }
+
+    /// Whether ships can be built in an own city, as the original's list has them ([`WorldState::reaches_open_water`]).
+    pub fn city_offers_ships(&self, city: Entity) -> bool {
+        let there = self.game.world.cities.get(city.slot);
+        let own = |c: &crate::City| c.city_id == city.id && c.owner & 15 == u16::from(self.human);
+        there.is_some_and(own) && self.game.world.reaches_open_water(city.slot)
     }
 
     fn city_routes(&self, index: usize) -> Vec<CityRoute> {
@@ -3251,7 +3531,7 @@ impl HumanSession {
         let w = &self.game.world;
         let bit = 1u8 << self.human;
         let mut visible = vec![false; w.map.terrain.len()];
-        for i in w.visible_indices(self.human) {
+        for i in w.visible_indices(&self.game.rules, self.human) {
             visible[i] = true;
         }
         let mut newly_known = vec![false; visible.len()];
@@ -3300,6 +3580,8 @@ impl HumanSession {
                         .get(&index)
                         .is_none_or(|(id, _)| *id != c.city_id))
             {
+                let worth = crate::victory::worth(c);
+                self.seen_worth.insert(index, (c.city_id, worth));
                 self.known_cities.insert(
                     index,
                     (
@@ -3319,6 +3601,21 @@ impl HumanSession {
                 );
             }
         }
+    }
+
+    /// The person's own knowledge follows the edges of a flat world too ([`crate::movement::FLAT_EDGES`]).
+    fn forget_over_the_edge(&mut self) {
+        let tiles = &self.game.over_the_edge[usize::from(self.human)];
+        for &i in tiles {
+            if let Some(known) = self.known_tiles.get_mut(i) {
+                *known = None;
+            }
+        }
+        let map = &self.game.world.map;
+        self.known_cities.retain(|_, (_, city)| {
+            let at = map.stored_index(city.x, city.y);
+            city.owner == self.human || at.is_none_or(|i| !tiles.contains(&i))
+        });
     }
 
     fn knowledge_fingerprint(&self) -> u64 {
@@ -4174,6 +4471,9 @@ impl HumanSession {
                 }
                 self.game.correct(self.human, which)?;
                 self.seat_players_anew()?;
+                if which & crate::movement::FLAT_EDGES != 0 {
+                    self.forget_over_the_edge();
+                }
                 // The first question was put before; now there are more advances to choose from.
                 let more = which & crate::research::MORE_ADVANCES != 0;
                 if more && matches!(self.decision, Some(Decision::Research { .. })) {
@@ -4403,8 +4703,9 @@ impl HumanSession {
                             let world = &self.game.world;
                             let rules = &self.game.rules;
                             let events = self.game.events.as_ref();
-                            let seen =
+                            let mut seen =
                                 world.observe_for(rules, self.cursor, last, &*player, events);
+                            self.game.recall.tell(rules, world, tribe.into(), &mut seen);
                             player.act(&seen)
                         }
                     };
@@ -4686,6 +4987,8 @@ use seen::Sights;
 
 #[cfg(test)]
 mod advance_tests;
+#[cfg(test)]
+mod difficulty_tests;
 mod dispatch;
 #[cfg(test)]
 mod ship_tests;

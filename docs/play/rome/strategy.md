@@ -1,5 +1,7 @@
 # The Fall of Rome as the West Romans: the plan
 
+How to start the scenario and win it in the browser or desktop client: [how-to-start-and-win.md](how-to-start-and-win.md).
+
 We begin with 35 of 100 points, 43 cities and 10,000 gold on turn 0. The count is taken when turn 111 begins: 37 points are a marginal
 victory, 42 a decisive one. Who only ends his turns has 6 to 12 points left at the end against `original-units-1`.
 
@@ -58,3 +60,16 @@ Both are switches at the top of `rome.py`, for scenarios where it is otherwise.
 
 **Not used yet:** at the *double* price there is no incident: no war, and nobody goes home. For a cheap ally's city, or while
 many Diplomats stand in his land, that may be worth more than a war a day early.
+
+## Current-engine check and a timing experiment
+
+On `fbab9f1d`, use the ten steps above unchanged for the
+[registered judgement](https://github.com/diegoami/totengine-lab/commit/122f6f75bc1e560401852918793d2a9c75081b94).
+Keep the same three controls on seeds 20001–20024, including the general player from experiment 03.
+
+For practice on seeds 1–4, compare step 9 with waiting until turn 110.
+Set only `player.rule["early_war"] = False` immediately after constructing the Rome player.
+This skips the turn 109 Byzantine opening when other ships are coming. The last turn still opens
+with an attempt to buy from Byzantium. Waiting might save a town overnight, but could also send
+the other buyers home with no time to return. Compare final points in pairs and check whether
+the opening actually changed. These four pairs cannot establish a better win rate.

@@ -294,7 +294,14 @@ impl HumanSession {
         seed: u64,
         unwanted: u64,
     ) -> Result<Self, String> {
-        Self::watch_scenario_on(input, viewer, lineup.into(), sheet, seed, (unwanted, true))
+        Self::watch_scenario_on(
+            input,
+            viewer,
+            lineup.into(),
+            sheet,
+            seed,
+            (unwanted, true.into()),
+        )
     }
 
     /// The same with this sheet of characters for the seats of `character-1`, not our own one for the
@@ -306,7 +313,7 @@ impl HumanSession {
         sheet: Option<Sheet>,
         seed: u64,
     ) -> Result<Self, String> {
-        Self::watch_scenario_on(input, viewer, lineup.into(), sheet, seed, (0, false))
+        Self::watch_scenario_on(input, viewer, lineup.into(), sheet, seed, (0, false.into()))
     }
 
     /// The same without the corrections in `unwanted` ([`HumanSession::ask_corrections_but`]).
@@ -318,7 +325,19 @@ impl HumanSession {
         seed: u64,
         unwanted: u64,
     ) -> Result<Self, String> {
-        Self::watch_scenario_on(input, viewer, lineup.into(), sheet, seed, (unwanted, false))
+        Self::watch_scenario_begun(input, viewer, lineup, sheet, seed, (unwanted, false.into()))
+    }
+
+    /// The same with what is chosen before a scenario begins ([`super::ScenarioStart`]).
+    pub fn watch_scenario_begun(
+        input: ScenarioInput<'_>,
+        viewer: u8,
+        lineup: impl Into<LineUp>,
+        sheet: Option<Sheet>,
+        seed: u64,
+        (unwanted, start): (u64, super::ScenarioStart),
+    ) -> Result<Self, String> {
+        Self::watch_scenario_on(input, viewer, lineup.into(), sheet, seed, (unwanted, start))
     }
 
     fn watch_scenario_on(
@@ -327,9 +346,12 @@ impl HumanSession {
         lineup: LineUp,
         sheet: Option<Sheet>,
         seed: u64,
-        (unwanted, all_maps): (u64, bool),
+        (unwanted, mut start): (u64, super::ScenarioStart),
     ) -> Result<Self, String> {
         let saved = tot_kit::parse_sav(input.snapshot).map_err(|e| e.to_string())?;
+        // Nobody is there to lead.
+        (start.woman, start.leader) = (None, None);
+        start = start.for_file(&saved, viewer)?;
         let scenario = scenario_key(&saved);
         if sheet.is_some_and(|s| s.scenario != scenario) {
             return Err(format!(
@@ -349,7 +371,11 @@ impl HumanSession {
             len: input.snapshot.len(),
             fingerprint: crate::player::fnv64(input.snapshot),
             seed,
-            all_maps,
+            all_maps: start.all_maps,
+            difficulty: start.difficulty,
+            barbarians: start.barbarians,
+            woman: None,
+            leader: None,
         });
         let (mut game, resumed) = Game::scenario_human_on(
             input.path,
@@ -360,7 +386,7 @@ impl HumanSession {
             viewer,
             true,
             mode,
-            all_maps,
+            start,
         )?;
         // Every seat's plans are taken over, so nobody may be a person by now.
         game.world.human_mask = 0;
@@ -672,11 +698,19 @@ impl HumanSession {
     /// Whether the civ looked at would know of it: its own things, and what happens in its sight.
     pub(super) fn watcher_sees(&self, sight: &Sight) -> bool {
         let me = self.human;
-        let near = |at: &(u16, u16)| self.game.world.sees_now(me, at.0, at.1);
+        let near = |at: &(u16, u16)| self.game.world.sees_now(&self.game.rules, me, at.0, at.1);
+        let world = &self.game.world;
         match sight {
             Sight::Moved {
-                owner, from, to, ..
-            } => *owner == me || near(from) && near(to),
+                owner,
+                from,
+                to,
+                unit,
+                ..
+            } => {
+                let hidden = world.hides(&self.game.rules, me, *unit);
+                *owner == me || near(from) && near(to) && !hidden
+            }
             Sight::Gone { owner, at, by, .. } => *owner == me || *by == Some(me) || near(at),
             Sight::Battle {
                 attacker,
@@ -1108,7 +1142,10 @@ mod tests {
             let u = &w.units[foreign];
             (u.x, u.y)
         });
-        assert!(!w.sees_now(2, away.0, away.1), "{away:?} lies out of sight");
+        assert!(
+            !w.sees_now(&tot_kit::parse_rules(""), 2, away.0, away.1),
+            "{away:?} lies out of sight"
+        );
         let beside = (home.0 + 2, home.1);
 
         // Far off: nothing. Coming from out of sight: nothing yet. Beside us: seen.

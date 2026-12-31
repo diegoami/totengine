@@ -129,7 +129,7 @@ fn diamond(draws: &mut Vec<Draw>, x: f64, y: f64, hw: f64, hh: f64, color: &str,
 type Plate = (f64, f64, f64, f64);
 
 /// The plate for words with their middle at `x`.
-pub(super) fn plate_of(x: f64, y: f64, words: &str, size: u32) -> Plate {
+pub(in crate::client) fn plate_of(x: f64, y: f64, words: &str, size: u32) -> Plate {
     // With a little for a wider face.
     let long = style::letters_width(words, size) * 1.08;
     let (w, h) = (long + 12., f64::from(size) + 5.);
@@ -837,7 +837,7 @@ impl Client {
     }
 
     /// Well inside the map's window, clear of the head line.
-    pub(super) fn comfortably_in_view(&self, at: (u16, u16), loose: bool) -> bool {
+    pub(in crate::client) fn comfortably_in_view(&self, at: (u16, u16), loose: bool) -> bool {
         let (map, (x, y)) = engine::several_maps::split(at);
         if map != self.map_shown {
             return false;

@@ -25,7 +25,7 @@ fn native_battles_under_the_rows() {
             let rows: Vec<String> = (FOLLOWED[3..].iter().zip(values))
                 .map(|((name, _), v)| format!("{name}, {v}"))
                 .collect();
-            crate::combat::tests::replay_modifiers(case, Some(&rows.join("\n")), 0).unwrap();
+            crate::combat::tests::replay_modifiers(case, Some(&rows.join("\n")), 0, "10").unwrap();
             *parts.entry(part.to_string()).or_default() += 1;
             continue;
         }
@@ -223,6 +223,15 @@ fn limits_and_closed_air() {
 }
 
 /// Whom the author lets a person play: told, not enforced.
+#[test]
+fn levels_are_meant_when_the_rules_name_some() {
+    let meant = |row: &str| meant_difficulties(&rules(&format!("PlayableDifficulties, {row}")));
+    assert_eq!(meant("0b111000"), Some(0b11_1000));
+    assert_eq!(meant("0b111111"), None);
+    assert_eq!(meant("0"), None);
+    assert_eq!(meant_difficulties(&rules("Named")), None);
+}
+
 #[test]
 fn the_civs_an_author_means() {
     let meant = |row: &str| meant_for_people(&rules(&format!("PlayableTribes, {row}")));

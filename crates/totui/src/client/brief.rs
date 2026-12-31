@@ -17,6 +17,8 @@ pub(super) enum Page {
     /// The ReadMe files, one after the other.
     Manual(usize),
     Options,
+    /// The leader's sex and name ([`super::leader`]).
+    Leader,
     Different(usize),
     /// The title picture as large as the box.
     Picture,
@@ -28,6 +30,8 @@ const TOP: f64 = 176.;
 const WORDS: f64 = 20.;
 const SMALL: f64 = 18.;
 const CIV_STEP: f64 = 34.;
+/// From the difficulty to the barbarians under it.
+const LEVEL_STEP: f64 = 28.;
 const FOOT: f64 = 600.;
 const FOOT_H: f64 = 42.;
 /// The most lines on the first page that a player must know; the author's words keep a few.
@@ -253,7 +257,7 @@ impl ScenarioChoice {
     fn options_said(&self, room: f64) -> String {
         let mut parts = Vec::new();
         if let Some(level) = self.levels.get(self.level) {
-            parts.push(format!("level {level}"));
+            parts.push(format!("author's: {level}"));
         }
         for (what, chosen) in [("start", self.start), ("events", self.lot)] {
             parts.extend(chosen.map(|n| format!("{what} {}", n + 1)));
@@ -273,6 +277,26 @@ impl ScenarioChoice {
             parts.insert(place, format!("ToTPP rules {mode}"));
         }
         that_fit("Options", &parts, style::TYPE_SMALL, room)
+    }
+
+    /// The levels in the words of the status line, where they are not the author's.
+    pub(super) fn chosen_levels(&self) -> String {
+        self.difficulty.chosen_said() + &self.barbarians.chosen_said()
+    }
+
+    /// The lines beside "You play", one under the other.
+    fn level_buttons(&self) -> Vec<(String, Action)> {
+        let lines = [
+            (self.difficulty.button(), Action::NextDifficulty),
+            (self.barbarians.button(), Action::NextBarbarians),
+        ];
+        let lines = lines.into_iter();
+        lines.filter_map(|(l, a)| Some((l?, a))).collect()
+    }
+
+    /// Where the lines above the civs begin.
+    fn above_the_civs(&self, civs: f64) -> f64 {
+        civs - 30. - LEVEL_STEP * self.level_buttons().len().saturating_sub(1) as f64
     }
 
     /// Left and width of the box.
@@ -364,6 +388,7 @@ impl ScenarioChoice {
                 out.extend(self.said(gap));
             }
         }
+        out.extend(self.difficulty.meant_said());
         if self.offers_original() && self.all_maps {
             out.push(
                 "The original's AI is experimental on several maps, for you and for watching"
@@ -426,7 +451,7 @@ impl ScenarioChoice {
             Page::Words(n) => (n, self.words_pages().len()),
             Page::Manual(n) => (n, self.manual_pages().len()),
             Page::Different(n) => (n, self.different_pages().len()),
-            Page::Front | Page::Options | Page::Picture => (0, 1),
+            Page::Front | Page::Options | Page::Leader | Page::Picture => (0, 1),
         }
     }
 
@@ -450,13 +475,11 @@ impl ScenarioChoice {
             notes.truncate(MOST_NOTES - 1);
             notes.push("More: What is different here.".into());
         }
-        let above = civs - 30. - notes.len() as f64 * SMALL;
+        let top = self.above_the_civs(civs);
+        let above = top - notes.len() as f64 * SMALL;
         // Under the picture where there is one, and then the author's words have their room.
         let (notes_at, end) = match &self.picture {
-            Some(picture) => (
-                (self.picture_x(), 118. + picture.height() + 40.),
-                civs - 30.,
-            ),
+            Some(picture) => ((self.picture_x(), 118. + picture.height() + 40.), top),
             None => ((self.left(), above), above),
         };
         let lines = author_lines(&self.intro, ROOM).len();
@@ -574,6 +597,14 @@ impl Client {
                     let label = "… more".into();
                     add(left + ROOM - 90., y, 90., 24., label, page(Page::Words(0)));
                 }
+                let top = choice.above_the_civs(front.civs) - 1.;
+                if let Some(label) = choice.leader.button(choice.civ, 198.) {
+                    add(left, front.civs - 31., 214., 26., label, Action::OpenLeader);
+                }
+                for (i, (label, action)) in choice.level_buttons().into_iter().enumerate() {
+                    let (wide, y) = (376., top + i as f64 * LEVEL_STEP);
+                    add(left + ROOM - wide, y, wide, 26., label, action);
+                }
                 for (i, c) in choice.preflight.civs.iter().enumerate() {
                     let (col, row) = (i % 4, i / 4);
                     add(
@@ -644,6 +675,27 @@ impl Client {
                     Action::Accept,
                 );
             }
+            Page::Leader => {
+                for (i, (label, woman)) in choice
+                    .leader
+                    .sex_buttons(choice.civ)
+                    .into_iter()
+                    .enumerate()
+                {
+                    let x = left + 154. * i as f64;
+                    add(x, 300., 144., 30., label, Action::LeaderSex(woman));
+                }
+                add(
+                    left,
+                    FOOT,
+                    200.,
+                    FOOT_H,
+                    "Done [Enter]".into(),
+                    Action::Accept,
+                );
+                let back = "Back [Esc]".into();
+                add(left + 480., FOOT, 120., FOOT_H, back, Action::Cancel);
+            }
             Page::Options => {
                 for (i, (label, _, action)) in self.start_options(choice).into_iter().enumerate() {
                     add(left, 176. + i as f64 * 64., 270., 34., label, action);
@@ -699,10 +751,17 @@ impl Client {
         let mut out = Vec::new();
         if let Some(level) = choice.levels.get(choice.level) {
             out.push((
-                format!("Level: {level} ▸"),
-                "How hard its author made it. A click takes the next level.".into(),
+                format!("Its author's level: {level} ▸"),
+                "How hard its author made it: which of the author's own files it uses. It leaves the difficulty below as it is.".into(),
                 Action::AuthorLevel,
             ));
+            if let Some(d) = choice.difficulty.now() {
+                out.push((
+                    format!("Difficulty: {d} ▸"),
+                    "The game's own level, as on the first page: content citizens, food, barbarians. It changes no file of the author's.".into(),
+                    Action::NextDifficulty,
+                ));
+            }
         }
         let lots = [
             (
@@ -811,7 +870,8 @@ impl Client {
                     let y = y + i as f64 * SMALL;
                     draws.push(text(x, y, note, style::TYPE_SMALL, style::WARN));
                 }
-                let y = front.civs - 24.;
+                // Above whom one is, where a leader is chosen.
+                let y = choice.above_the_civs(front.civs) + 6.;
                 draws.push(text(
                     left,
                     y,
@@ -853,6 +913,25 @@ impl Client {
                     head(&paged(name.clone()), draws);
                     draw_lines(lines, left, 156., draws);
                 }
+            }
+            Page::Leader => {
+                let (asks, called) = choice.leader.words(choice.civ, &self.entry);
+                head(&asks, draws);
+                small(150., &choice.title, style::TEXT_DIM, draws);
+                let y = 196.;
+                small(
+                    y,
+                    "Leave it empty for the author's.",
+                    style::TEXT_DIM,
+                    draws,
+                );
+                draws.push(text(
+                    left,
+                    356.,
+                    &called,
+                    style::TYPE_TITLE,
+                    style::TEXT_BRIGHT,
+                ));
             }
             Page::Options => {
                 head("Options", draws);
@@ -925,6 +1004,10 @@ impl Client {
             .collect();
         if lines.is_empty() {
             lines.push("Its author wrote no introduction.".into());
+        }
+        if let Some(at) = self.played_at() {
+            let at = plain_wrap(&at, style::TYPE_BODY, 500.);
+            lines.splice(0..0, at.into_iter().chain([String::new()]));
         }
         self.open(Modal::Reading(reading::Reading::of_lines(
             &about.title,

@@ -11571,6 +11571,8 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 
 **Every installed scenario by age**: [`scenarios-by-age.txt`](scenarios-by-age.txt), engine runs by `crates/totui/examples/scenario_table.rs`: each scenario of both editions played to its end with each AI in every seat, seed 1.
 
+**The report windows**: [`report-windows.json`](report-windows.json), by `tools/report_windows_check.py`: which of the dark pictures of `Tiles.dll` (50 to 59) each of the ten windows is opened with, and its drawing routine; the ten openers executed. Replayed by `native_report_pictures`. [`top-five-vectors.txt`](top-five-vectors.txt): which five cities F8 lists, 600 worlds; [`demographics-vectors.txt`](demographics-vectors.txt): the thirteen lines of F11 with rank and best, 400 whole windows. Replayed by `native_top_five_vectors` and `native_demographics_vectors` of `engine::demographics`. The client's atlas manifest is [`client-atlas-v12.json`](client-atlas-v12.json), with the advances' icons and all faces. Fragment: [report-windows.md](../tracks/fragments/report-windows.md).
+
 **An event sends units** (the action MOVEUNIT): [`move-unit.json`](move-unit.json), [`move-unit-vectors.txt`](move-unit-vectors.txt), by `tools/move_unit_check.py`: 3,000 event files through the original's own parser and handler, replayed by `native_move_unit_vectors`. The original compares a named unit type with a unit's slot; ToTPP mends it, and so does the engine.
 
 **Scenarios of Multiplayer Gold's last version** (0x2c): [`old-saves-league.json`](old-saves-league.json), by `tools/old_save_check.py --folder`: the original's loader reads our conversion of 27 downloaded files (15 of 0x2c, 12 of 0x28) to the last byte, and its memory agrees with the old files. The files are not installed, so the run needs the reader's own copies.
@@ -11652,3 +11654,22 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 [`audience.json`](audience.json) and [`audience-vectors.txt`](audience-vectors.txt) (`tools/audience_check.py`): a person's audience, 4,000 whole talks; replayed by `native_audience_vectors`.
 
 [`totpp-techs.json`](totpp-techs.json) (`tools/totpp_techs_check.py`): ToTPP's further advances, and the original's answer to an unknown one. `crates/engine/tests/fixtures/totpp-research-value.txt` (`tools/totpp_research_check.py`): the worth of an advance with up to 253 of them.
+
+[`odd-rules.json`](odd-rules.json) and [`odd-rules-vectors.txt`](odd-rules-vectors.txt) (`tools/odd_rules_check.py`): the reader of `@COSMIC` with its bounds, and a unit's moves in the price of the production chooser, with and without ToTPP's patches; replayed by the tests of `odd_rules`.
+
+[`ai-porter-whole.json`](ai-porter-whole.json) and [`ai-porter-whole-vectors.txt`](ai-porter-whole-vectors.txt) (`tools/ai_porter_whole_check.py`): 258 whole turns of land units with the role of a transport; replayed by `native_porter_whole`.
+
+[`new-game-size.json`](new-game-size.json) and [`new-game-size-vectors.txt`](new-game-size-vectors.txt) (`tools/new_game_size_check.py`): what the size of a new world sets, and the options of the standard and the customized rules; replayed by `native_size_flags`.
+
+## Simplified Combat
+
+[`simple-combat.json`](simple-combat.json) and [`simple-combat-vectors.txt`](simple-combat-vectors.txt) (`tools/simple_combat_check.py`): 550 whole battles with game flag `0x10` clear (Simplified Combat), native; replayed by `native_battles_of_simplified_combat`.
+
+## What a unit sees
+
+[`sight.json`](sight.json) and [`sight-vectors.txt`](sight-vectors.txt) (`tools/sight_check.py`): the tiles that 600 units see, native; replayed by `native_sight_vectors`.
+
+## The city's window: icons, citizens and the box of food
+
+[`client-atlas-v14.json`](client-atlas-v14.json) adds nine 14 x 14 crops of `Icons` to v13, whose sprites are byte-identical in it: hunger, shortage and corruption at (1, 290), (16, 290) and (31, 290), food, shield and trade below them at y = 305, luxury, tax and science at y = 320. The tests read v14.
+What was read in `civ2.bak` of that window (*static*, nothing executed): the rows of icons `0x4df300..0x4e0d20`, the citizens' faces `0x4dd28b..0x4dd573`, the box of food `0x4e281d..0x4e2a2b`, and "OBJECTIVE" in its title `0x4ea91e..0x4ea98e` counted by `0x42fe1c`. The boxes with a picture: `0x4c558f` with its eleven callers, pictures 70 to 77 of `Tiles.dll`. The list of production `0x4ec213..0x4ec639` and the new city's window `0x547be4..0x547c04`. Tables: [`city-window.md`](../tracks/fragments/city-window.md).

@@ -309,7 +309,7 @@ impl Watch {
 /// Byte `+0x0b`, or 255 in a world in which this policy plays no civ: there the engine does not keep it.
 fn told_noticed(w: &WorldState, slot: usize) -> u8 {
     if w.keeps_noticed() {
-        w.noticed_by(slot)
+        w.noticed_by(&tot_kit::parse_rules(""), slot)
     } else {
         255
     }

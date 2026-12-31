@@ -18,6 +18,30 @@ use super::*;
 
 /// The original's map sizes (`@SIZEOFMAP`), as this engine's logical width and height.
 const SIZES: [(u16, u16); 3] = [(80, 50), (100, 80), (150, 120)];
+/// What one's own size may be (`0x4178f8..0x417988`): squares each way, and all of them.
+const OWN_SIDE: std::ops::RangeInclusive<u16> = 20..=250;
+const OWN_AREA: std::ops::RangeInclusive<u32> = 1000..=10_000;
+const OWN_RULE: &str =
+    "Two numbers from 20 to 250, as 60x90: 1,000 squares at least and 10,000 at most.";
+
+/// The lines of the original's "Select Custom Features" (`@ADVANCED`) that are here, by their place among its six. They are
+/// asked anew for each game.
+const FEATURES: [(usize, &str); 4] = [
+    (0, "Simplified Combat"),
+    (1, "Flat World"),
+    (4, "Bloodlust (No spaceships allowed)"),
+    (5, "Don't Restart Eliminated Players"),
+];
+
+/// The columns and rows of one's own size: two numbers with anything but digits between them.
+fn own_size(typed: &str) -> Option<(u16, u16)> {
+    let mut numbers = (typed.split(|c: char| !c.is_ascii_digit())).filter(|n| !n.is_empty());
+    let (x, y) = (numbers.next()?.parse().ok()?, numbers.next()?.parse().ok()?);
+    let fits = [x, y].iter().all(|n| OWN_SIDE.contains(n))
+        && OWN_AREA.contains(&(u32::from(x) * u32::from(y)));
+    (numbers.next().is_none() && fits).then_some((x, y))
+}
+
 /// The land percentages of the land-mass box; the middle one is today's default.
 const LAND: [u8; 3] = [30, 47, 65];
 
@@ -41,6 +65,7 @@ const PRESELECTED: storage::NewGameMemory = storage::NewGameMemory {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Step {
     Size,
+    OwnSize,
     LandMass,
     LandForm,
     Climate,
@@ -55,6 +80,13 @@ pub(super) enum Step {
     CityStyle,
 }
 
+impl Step {
+    /// Whether the box has a field instead of rows.
+    pub(super) fn is_typed(self) -> bool {
+        matches!(self, Step::OwnSize | Step::LeaderName)
+    }
+}
+
 /// Everything the boxes choose.
 pub(super) struct Wizard {
     steps: Vec<Step>,
@@ -64,6 +96,8 @@ pub(super) struct Wizard {
     words: Option<String>,
     tribes: Vec<Tribe>,
     pub(super) size: usize,
+    /// Columns and rows of one's own, in place of `size`.
+    pub(super) own_size: Option<(u16, u16)>,
     pub(super) mass: usize,
     pub(super) form: usize,
     pub(super) climate: usize,
@@ -72,8 +106,8 @@ pub(super) struct Wizard {
     pub(super) difficulty: u8,
     pub(super) civs: u8,
     pub(super) barbarians: u8,
-    /// The one line of the original's "Select Custom Features" that is here; asked anew for each game.
-    pub(super) bloodlust: bool,
+    /// Which of [`FEATURES`] are on.
+    pub(super) features: [bool; 4],
     pub(super) female: bool,
     pub(super) tribe: usize,
     /// `None`: the tribe's own name for the gender.
@@ -120,12 +154,15 @@ impl Wizard {
         (title, choices)
     }
 
-    /// The original's fifth custom feature, with whether it is on.
-    fn bloodlust_label(&self) -> String {
+    /// A custom feature in the original's words, with whether it is on.
+    fn feature_label(&self, which: usize) -> String {
+        let (line, ours) = FEATURES[which];
         let native = self.box_of("ADVANCED").filter(|b| b.options.len() == 6);
-        let native = native.map(|b| b.options[4].clone());
-        let words = native.unwrap_or_else(|| "Bloodlust (No spaceships allowed)".into());
-        format!("{words}: {}", if self.bloodlust { "on" } else { "off" })
+        let words = native.map_or_else(|| ours.into(), |b| b.options[line].clone());
+        format!(
+            "{words}: {}",
+            if self.features[which] { "on" } else { "off" }
+        )
     }
 
     /// Title and rows of the current step; empty rows for the name box.
@@ -135,6 +172,12 @@ impl Wizard {
                 "SIZEOFMAP",
                 "Select Size of World",
                 &["Small (40x50)", "Normal (50x80)", "Large (75x120)"],
+            ),
+            Step::OwnSize => (
+                self.box_of("CUSTOMSIZE")
+                    .and_then(|b| b.title)
+                    .unwrap_or_else(|| "Select Custom World Size".into()),
+                Vec::new(),
             ),
             Step::LandMass => self.wording(
                 "CUSTOMLAND",
@@ -164,14 +207,7 @@ impl Wizard {
             Step::Difficulty => self.wording(
                 "DIFFICULTY",
                 "Select Difficulty Level",
-                &[
-                    "Chieftain (easiest)",
-                    "Warlord",
-                    "Prince",
-                    "King",
-                    "Emperor",
-                    "Deity (toughest)",
-                ],
+                &levels::DIFFICULTIES,
             ),
             Step::Competition => {
                 let (title, mut rows) = self.wording(
@@ -192,12 +228,7 @@ impl Wizard {
             Step::Barbarians => self.wording(
                 "BARBARITY",
                 "Select Level Of Barbarian Activity",
-                &[
-                    "Villages Only",
-                    "Roving Bands",
-                    "Restless Tribes",
-                    "Raging Hordes",
-                ],
+                &levels::BARBARIANS,
             ),
             Step::Gender => self.wording("GENDER", "Select Gender", &["Male", "Female"]),
             Step::Tribe => (
@@ -248,7 +279,8 @@ impl Wizard {
     /// The row of the current step's choice.
     fn selected(&self) -> usize {
         match self.step() {
-            Step::Size => self.size,
+            // No row is marked beside a size of one's own.
+            Step::Size => self.own_size.map_or(self.size, |_| usize::MAX),
             Step::LandMass => self.mass,
             Step::LandForm => self.form,
             Step::Climate => self.climate,
@@ -259,7 +291,7 @@ impl Wizard {
             Step::Barbarians => usize::from(self.barbarians),
             Step::Gender => usize::from(self.female),
             Step::Tribe => self.tribe,
-            Step::LeaderName => 0,
+            Step::OwnSize | Step::LeaderName => 0,
             Step::CityStyle => usize::from(self.style),
         }
     }
@@ -269,7 +301,11 @@ impl Wizard {
             return;
         }
         match self.step() {
-            Step::Size => self.size = row,
+            Step::Size => {
+                self.size = row;
+                self.own_size = None;
+                self.steps.retain(|&s| s != Step::OwnSize);
+            }
             Step::LandMass => self.mass = row,
             Step::LandForm => self.form = row,
             Step::Climate => self.climate = row,
@@ -287,7 +323,7 @@ impl Wizard {
                     self.style = self.tribes[row].style;
                 }
             }
-            Step::LeaderName => {}
+            Step::OwnSize | Step::LeaderName => {}
             Step::CityStyle => self.style = row as u8,
         }
     }
@@ -337,6 +373,7 @@ impl Wizard {
                 "Not supported: the Extended, Fantasy and Science Fiction games, custom",
                 "rules and ready-made maps.",
             ],
+            Step::OwnSize => &[OWN_RULE],
             Step::LandMass | Step::LandForm | Step::Climate | Step::Temperature | Step::Age => &[
                 "ToTEngine's world generator is its own, not the original's: what each",
                 "setting does here is our design. The middle one is the usual world.",
@@ -361,6 +398,7 @@ impl Wizard {
             climate: self.climate as i8 - 1,
             temperature: self.temperature as i8 - 1,
             age: self.age as i8 - 1,
+            flat: self.features[1],
         };
         let tribes = match self.tribes.get(self.tribe) {
             None => Tribes::None,
@@ -378,7 +416,9 @@ impl Wizard {
             barbarians: self.barbarians,
             tribes,
             shape,
-            bloodlust: self.bloodlust,
+            simple_combat: self.features[0],
+            bloodlust: self.features[2],
+            no_restart: self.features[3],
         })
     }
 }
@@ -491,6 +531,7 @@ impl Client {
             words,
             tribes,
             size: usize::from(m.size),
+            own_size: None,
             mass: shaped(m.mass),
             form: shaped(m.form),
             climate: shaped(m.climate),
@@ -499,7 +540,7 @@ impl Client {
             difficulty: self.difficulty,
             civs: self.civs,
             barbarians: m.barbarians,
-            bloodlust: false,
+            features: [false; 4],
             female: m.female,
             tribe,
             name: m.name,
@@ -518,6 +559,13 @@ impl Client {
             return;
         };
         self.entry = match w.step() {
+            Step::OwnSize => {
+                let (x, y) = (w.own_size).unwrap_or_else(|| {
+                    let (width, height) = SIZES[w.size.min(2)];
+                    (width / 2, height)
+                });
+                format!("{x}x{y}")
+            }
             Step::LeaderName => w.name.clone().unwrap_or_else(|| w.default_name()),
             _ => String::new(),
         };
@@ -540,8 +588,20 @@ impl Client {
                 self.opponents = other_opponents(self.opponents);
                 Ok(())
             }
-            Action::Bloodlust => {
-                w.bloodlust = !w.bloodlust;
+            Action::Feature(which) => {
+                if let Some(on) = w.features.get_mut(which) {
+                    *on = !*on;
+                }
+                Ok(())
+            }
+            Action::OwnSize => {
+                if w.step() == Step::Size {
+                    if !w.steps.contains(&Step::OwnSize) {
+                        w.steps.insert(w.at + 1, Step::OwnSize);
+                    }
+                    w.at += 1;
+                    self.enter_step();
+                }
                 Ok(())
             }
             Action::WizardRandom => {
@@ -553,6 +613,10 @@ impl Client {
             Action::Cancel => {
                 if w.step() == Step::LeaderName {
                     keep_name(w, &self.entry);
+                }
+                if w.step() == Step::OwnSize && w.own_size.is_none() {
+                    // Left without a size: the rows hold.
+                    w.steps.remove(w.at);
                 }
                 if w.at == 0 {
                     self.wizard = None;
@@ -573,6 +637,9 @@ impl Client {
                         ));
                     }
                     keep_name(w, &self.entry);
+                }
+                if w.step() == Step::OwnSize {
+                    w.own_size = Some(own_size(&self.entry).ok_or(OWN_RULE)?);
                 }
                 if w.at + 1 < w.steps.len() {
                     w.at += 1;
@@ -602,7 +669,8 @@ impl Client {
                         a @ (Action::Cancel
                         | Action::WizardRandom
                         | Action::Opponents
-                        | Action::Bloodlust),
+                        | Action::OwnSize
+                        | Action::Feature(_)),
                     ) => self.wizard_action(a),
                     _ => self.wizard_action(Action::Accept),
                 }
@@ -616,7 +684,8 @@ impl Client {
                 if count == 0 {
                     return Ok(());
                 }
-                let at = w.selected() as isize;
+                // From a size of one's own the arrows go back to the rows.
+                let at = w.selected().min(count - 1) as isize;
                 let step: isize = match key {
                     "ArrowUp" => -1,
                     "ArrowDown" => 1,
@@ -680,6 +749,13 @@ impl Client {
         if w.random() {
             add(462., 100., "Random", Action::WizardRandom);
         }
+        if step == Step::Size {
+            let label = match w.own_size {
+                Some((x, y)) => format!("Custom {x}x{y}"),
+                None => "Custom".into(),
+            };
+            add(462., 100., &label, Action::OwnSize);
+        }
         add(
             572.,
             240.,
@@ -701,14 +777,14 @@ impl Client {
             });
         }
         if step == Step::Barbarians {
-            out.push(Button {
+            out.extend((0..FEATURES.len()).map(|which| Button {
                 x: 212.,
-                y: 455.,
+                y: 370. + which as f64 * 36.,
                 w: 600.,
                 h: 32.,
-                label: w.bloodlust_label(),
-                action: Action::Bloodlust,
-            });
+                label: w.feature_label(which),
+                action: Action::Feature(which),
+            }));
         }
         out
     }
@@ -726,8 +802,12 @@ impl Client {
                 style::TEXT,
             ));
         }
-        if w.step() == Step::LeaderName {
-            draws.push(text(212., 200., "Name:", style::TYPE_BODY, style::TEXT));
+        if w.step().is_typed() {
+            let what = match w.step() {
+                Step::OwnSize => "Columns x rows:",
+                _ => "Name:",
+            };
+            draws.push(text(212., 200., what, style::TYPE_BODY, style::TEXT));
         }
     }
 
@@ -739,7 +819,10 @@ impl Client {
         let Some(w) = self.wizard.as_deref() else {
             return Ok(());
         };
-        let (width, height) = SIZES[w.size.min(2)];
+        let (width, height) = match w.own_size {
+            Some((x, y)) => (2 * x, y),
+            None => SIZES[w.size.min(2)],
+        };
         let config = NewGameConfig {
             world: WorldConfig {
                 width,

@@ -88,6 +88,10 @@ pub struct Options {
     pub shape: Shape,
     /// The original's "Bloodlust (No spaceships allowed)": a game without the space race.
     pub bloodlust: bool,
+    /// The original's "Simplified Combat": one round decides a battle, and nobody stays wounded.
+    pub simple_combat: bool,
+    /// The original's "Don't Restart Eliminated Players".
+    pub no_restart: bool,
 }
 
 impl Options {
@@ -105,6 +109,17 @@ impl Options {
             }
         }
         Ok(())
+    }
+
+    /// The options word `0x607638` of a new game.
+    pub(crate) fn game_flags(&self) -> u16 {
+        let bit = |on: bool, bit: u16| if on { bit } else { 0 };
+        bit(
+            !self.simple_combat,
+            crate::combat::GAME_FLAG_PERSISTENT_DAMAGE,
+        ) | bit(self.shape.flat, crate::movement::GAME_FLAG_FLAT)
+            | bit(self.bloodlust, crate::spaceship::NO_RACE)
+            | bit(self.no_restart, crate::new_civ::NO_RESTART)
     }
 
     /// The descriptor words for the options that differ from neutral, in canonical order.
@@ -143,6 +158,15 @@ impl Options {
         if self.bloodlust {
             words.push("race=0".into());
         }
+        for (on, word) in [
+            (self.simple_combat, "combat=simple"),
+            (self.shape.flat, "world=flat"),
+            (self.no_restart, "restart=0"),
+        ] {
+            if on {
+                words.push(word.into());
+            }
+        }
         words
     }
 
@@ -165,6 +189,9 @@ impl Options {
             "age" => self.shape.age = setting()?,
             "barbarians" => self.barbarians = number()?,
             "race" if value == "0" => self.bloodlust = true,
+            "combat" if value == "simple" => self.simple_combat = true,
+            "world" if value == "flat" => self.shape.flat = true,
+            "restart" if value == "0" => self.no_restart = true,
             "tribes" if value == "1" => self.tribes = Tribes::Rivals,
             "tribe" => {
                 self.tribes = Tribes::Player(Player {
@@ -195,7 +222,7 @@ fn plain(b: u8) -> bool {
     b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-')
 }
 
-fn encode(text: &str) -> String {
+pub(crate) fn encode(text: &str) -> String {
     let mut out = String::new();
     for &b in text.as_bytes() {
         if plain(b) {
@@ -207,7 +234,7 @@ fn encode(text: &str) -> String {
     out
 }
 
-fn decode(text: &str) -> Result<String, String> {
+pub(crate) fn decode(text: &str) -> Result<String, String> {
     let bad = || "invalid generated-game setup".to_string();
     let mut out = Vec::new();
     let mut rest = text.as_bytes();

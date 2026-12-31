@@ -1,0 +1,56 @@
+{
+ "tool": "tools/report_windows_check.py",
+ "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "windows": {
+  "city status": {
+   "opener": "0x423f06",
+   "picture": 50,
+   "draws": "0x42363d"
+  },
+  "defense": {
+   "opener": "0x425994",
+   "picture": 51,
+   "draws": "0x424aa1"
+  },
+  "intelligence": {
+   "opener": "0x426f3e",
+   "picture": 52,
+   "draws": "0x425bae"
+  },
+  "attitude": {
+   "opener": "0x424a06",
+   "picture": 53,
+   "draws": "0x42421d"
+  },
+  "trade": {
+   "opener": "0x423496",
+   "picture": 54,
+   "draws": "0x4224e1"
+  },
+  "science": {
+   "opener": "0x421db7",
+   "picture": 55,
+   "draws": "0x4214c2"
+  },
+  "wonders": {
+   "opener": "0x4285d2",
+   "picture": 56,
+   "draws": "0x427ecb"
+  },
+  "top five": {
+   "opener": "0x429a66",
+   "picture": 57,
+   "draws": "0x42954b"
+  },
+  "demographics": {
+   "opener": "0x42b6df",
+   "picture": 58,
+   "draws": "0x429d77"
+  },
+  "score": {
+   "opener": "0x42c741",
+   "picture": 59,
+   "draws": "0x42b78e"
+  }
+ }
+}

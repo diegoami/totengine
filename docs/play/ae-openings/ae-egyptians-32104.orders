@@ -1,0 +1,255 @@
+{
+ "scenario": "Scenario/AE3500 Egyptians Prince Roving/AE-3500B.SCN",
+ "civ": 4,
+ "seed": 32104,
+ "policy": "original-units-1",
+ "commit": "ebcf3c06",
+ "corrections": 6194331862,
+ "difficulty": 2,
+ "barbarian_level": 1,
+ "orders": [
+  {
+   "action": "rates",
+   "tax": 4,
+   "science": 6
+  },
+  {
+   "action": "goto",
+   "unit": 10,
+   "to": [
+    54,
+    90
+   ]
+  },
+  {
+   "action": "goto",
+   "unit": 11,
+   "to": [
+    54,
+    90
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "found_city",
+   "unit": 10
+  },
+  {
+   "action": "fortify",
+   "unit": 11
+  },
+  {
+   "action": "buy",
+   "city": 3
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "build",
+   "city": 3,
+   "unit_type": 0
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "buy",
+   "city": 9
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 2
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "goto",
+   "unit": 97,
+   "to": [
+    55,
+    83
+   ]
+  },
+  {
+   "action": "goto",
+   "unit": 98,
+   "to": [
+    55,
+    83
+   ]
+  },
+  {
+   "action": "goto",
+   "unit": 92,
+   "to": [
+    58,
+    88
+   ]
+  },
+  {
+   "action": "build",
+   "city": 9,
+   "unit_type": 5
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 24
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "found_city",
+   "unit": 97
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "found_city",
+   "unit": 92
+  },
+  {
+   "action": "fortify",
+   "unit": 98
+  },
+  {
+   "action": "build",
+   "city": 13,
+   "unit_type": 5
+  },
+  {
+   "action": "build",
+   "city": 12,
+   "unit_type": 5
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 65
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "build",
+   "city": 9,
+   "unit_type": 0
+  },
+  {
+   "action": "build",
+   "city": 12,
+   "unit_type": 0
+  },
+  {
+   "action": "build",
+   "city": 13,
+   "unit_type": 0
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  }
+ ]
+}

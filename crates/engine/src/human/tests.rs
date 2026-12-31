@@ -1474,6 +1474,7 @@ fn reports_are_inert_own_civ_views_that_agree_with_the_quote() {
     let Report::Trade {
         rows: trade,
         totals,
+        ..
     } = s.report(ReportFamily::Trade)
     else {
         panic!()
@@ -1661,7 +1662,10 @@ fn public_reports_list_every_civilization_and_stay_inert() {
         (rows[0].rank, rows[0].name.as_str(), rows[0].civ),
         (1, "Metropolis", 1)
     );
-    assert!(rows.windows(2).all(|w| w[0].size >= w[1].size));
+    // Size, happy and unhappy citizens and ten for each wonder: the original's order (`crate::demographics`).
+    let points =
+        |r: &RankedCityRow| i32::from(r.size) + r.happy - r.unhappy + 10 * r.wonders.len() as i32;
+    assert!(rows.windows(2).all(|w| points(&w[0]) >= points(&w[1])));
     assert!(rows
         .iter()
         .enumerate()
@@ -1686,22 +1690,21 @@ fn public_reports_list_every_civilization_and_stay_inert() {
     let own = rows.iter().find(|r| r.civ == 1).unwrap();
     assert_eq!(own.advances, i32::from(s.game.world.research[1].acquired));
 
-    // F11: five categories with this civilization's value, the best civ and rank.
+    // F11: the original's thirteen lines. Another's figure needs an embassy, of which there is none.
     let Report::Demographics(rows) = s.any_report(ReportFamily::Demographics) else {
         panic!()
     };
-    assert_eq!(
-        rows.iter().map(|r| r.category).collect::<Vec<_>>(),
-        ["Population", "Cities", "Military", "Advances", "Treasury"]
-    );
-    let cities = rows.iter().find(|r| r.category == "Cities").unwrap();
-    assert_eq!(cities.own, 1);
-    let military = rows.iter().find(|r| r.category == "Military").unwrap();
-    assert_eq!(military.own, 0, "the founder was consumed");
+    use crate::demographics::{Line, LINES};
+    assert_eq!(rows.map(|r| r.line), LINES);
+    let figure = |line| rows.iter().find(|r| r.line == line).unwrap().own;
+    let city = &s.game.world.cities[s.view().cities[0].slot];
+    let size = i32::from(city.size);
+    assert_eq!(figure(Line::Population), size * (size + 1) / 2);
+    assert_eq!(figure(Line::MilitaryService), 0, "the founder was consumed");
+    let living = (1u8..8).filter(|c| s.game.world.ai_state.alive_mask & (1 << c) != 0);
+    let living = living.count() as u8;
     for r in &rows {
-        assert!(r.rank >= 1);
-        assert!(r.best_civ >= 1 && r.best_civ <= 7);
-        assert!(r.own <= r.best || r.best_civ == 1);
+        assert!((1..=living).contains(&r.rank) && r.best.is_none(), "{r:?}");
     }
 
     // Public reports are as inert as the own-civilization ones.
@@ -2332,7 +2335,7 @@ fn resumed_save_keeps_remembered_improvements_out_of_sight() {
         game.world.map.known_improvements[0][i] = 0x10;
         game.world.map.road[i] = false;
     }
-    let sight = game.world.visible_indices(1);
+    let sight = game.world.visible_indices(&game.rules, 1);
     assert!(sight.len() < n, "the fixture has tiles out of sight");
     let origin = Origin::Scenario(ScenarioOrigin {
         path: "test.sav".into(),
@@ -2340,6 +2343,10 @@ fn resumed_save_keeps_remembered_improvements_out_of_sight() {
         fingerprint: crate::player::fnv64(&save),
         seed: 9,
         all_maps: false,
+        difficulty: None,
+        barbarians: None,
+        woman: None,
+        leader: None,
     });
     let s = HumanSession::with_game(
         game,
@@ -4054,6 +4061,274 @@ fn a_new_game_reads_the_resources_of_sixteen_grounds() {
     }
 }
 
+/// The size of the world sets the pace of a generated game, barbarians land later with gunpowder, and communism counts a
+/// palace distance of 1 where the Rules say 0 (`crate::newgame::AS_ORIGINAL`); a save has it again, a scenario does not ask.
+#[test]
+fn a_generated_game_begins_as_the_originals_do() {
+    use crate::newgame::AS_ORIGINAL;
+    let policy = crate::campaign::AiPolicy::AiV1;
+    let nought = || {
+        let mut rules = rules();
+        crate::odd_rules::keep_bounds(&mut rules);
+        rules.set_cosmic_row(16, 0);
+        rules
+    };
+    let start = |width, height| {
+        let mut config = config();
+        (config.world.width, config.world.height) = (width, height);
+        HumanSession::generated_with_policy(config, nought(), 1, policy).unwrap()
+    };
+    let state = |s: &HumanSession| {
+        let world = &s.game.world;
+        (
+            world.research_settings.flags,
+            world.game_flags,
+            s.game.rules.cosmic_row(16),
+        )
+    };
+    for (width, height, flags) in [(80, 50, 8), (100, 80, 0), (150, 120, 4)] {
+        let mut s = start(width, height);
+        assert_eq!(state(&s), (0, 0x10, Some(0)));
+        s.ask_corrections().unwrap();
+        assert_eq!(state(&s), (flags, 0x11, Some(1)));
+        assert_ne!(s.corrections_in_force() & AS_ORIGINAL, 0);
+        let text = s.checkpoint("x");
+        let loaded = HumanSession::restore_with(nought(), "x", &text, None).unwrap();
+        assert_eq!(state(&loaded), state(&s));
+        assert_eq!(loaded.checkpoint("x"), text);
+    }
+    let mut s = start(80, 50);
+    s.ask_corrections_but(AS_ORIGINAL).unwrap();
+    assert_eq!(state(&s), (0, 0x10, Some(0)));
+    let save = crate::tests_support::rail_loop_save((23, 7), (40, 32), false);
+    let mut s = HumanSession::scenario("test.sav", &save, nought(), None, 1, policy, 9).unwrap();
+    let before = state(&s);
+    s.ask_corrections().unwrap();
+    assert_eq!(state(&s), before);
+    assert_eq!(s.corrections_in_force() & AS_ORIGINAL, 0);
+}
+
+/// A person at the west edge of a flat world knows nothing of the east (`crate::movement::FLAT_EDGES`): not from the first
+/// look, which comes before the correction, not after a turn, and not after a save. Without it the edges meet.
+#[test]
+fn a_person_sees_no_further_than_the_edge_of_a_flat_world() {
+    let policy = crate::campaign::AiPolicy::AiV1;
+    let start = |seed: u32| {
+        let mut config = config();
+        (config.world.width, config.world.height) = (40, 50);
+        (config.world.seed, config.gameplay_seed) = (seed, seed);
+        config.options.shape.flat = true;
+        HumanSession::generated_with_policy(config, rules(), 1, policy).unwrap()
+    };
+    let over = |s: &HumanSession| s.game.over_the_edge[1].clone();
+    let seed = (1..200).find(|&seed| !over(&start(seed)).is_empty());
+    let seed = seed.expect("somebody begins at an edge");
+    let mut s = start(seed);
+    let tiles = over(&s);
+    let known = |s: &HumanSession| {
+        let own = 1 << s.human;
+        let knows = |&&i: &&usize| s.known_tiles[i].is_some();
+        let seen = |&&i: &&usize| s.game.world.map.visible[i] & own != 0;
+        let all = s.known_tiles.iter().flatten().count();
+        let (known, seen) = (tiles.iter().filter(knows), tiles.iter().filter(seen));
+        (known.count(), seen.count(), all)
+    };
+    let (n, _, all) = known(&s);
+    assert_eq!(known(&s), (tiles.len(), tiles.len(), all));
+    s.ask_corrections().unwrap();
+    assert_eq!(known(&s), (0, 0, all - n));
+    choose(&mut s);
+    send(&mut s, Command::EndTurn);
+    assert_eq!(known(&s), (0, 0, all - n));
+    let text = s.checkpoint("x");
+    let loaded = HumanSession::restore_with(rules(), "x", &text, None).unwrap();
+    assert_eq!(loaded.checkpoint("x"), text);
+    assert_eq!(known(&loaded), (0, 0, all - n));
+    let mut s = start(seed);
+    s.ask_corrections_but(crate::movement::FLAT_EDGES).unwrap();
+    assert_eq!(known(&s), (n, n, all));
+}
+
+/// The person's scouts see two tiles far from the first turn, on the map and in their own knowledge, and after a save; Rules
+/// without extended sight do not ask (`crate::player::FAR_SIGHT`).
+#[test]
+fn a_person_with_far_sight_sees_two_tiles() {
+    use crate::player::FAR_SIGHT;
+    let sighted = || {
+        let mut rules = rules();
+        for row in &mut rules.sections.get_mut("UNITS").unwrap().rows {
+            if row.len() > 13 {
+                row[13] = "000000000000001".into();
+            }
+        }
+        rules
+    };
+    let start = |rules| HumanSession::generated(config(), rules, 1).unwrap();
+    let known = |s: &HumanSession| {
+        let own = 1 << s.human;
+        let seen = s.game.world.map.visible.iter().filter(|&v| v & own != 0);
+        (s.known_tiles.iter().flatten().count(), seen.count())
+    };
+    let mut s = start(sighted());
+    let near = known(&s);
+    s.ask_corrections().unwrap();
+    assert_ne!(s.corrections_in_force() & FAR_SIGHT, 0);
+    let far = known(&s);
+    assert!(far.0 > near.0 && far.0 == far.1, "{near:?} {far:?}");
+    let sight = s.game.world.visible_indices(&s.game.rules, 1);
+    assert!(sight.iter().all(|&i| s.known_tiles[i].is_some()));
+    let text = s.checkpoint("x");
+    let loaded = HumanSession::restore_with(sighted(), "x", &text, None).unwrap();
+    assert_eq!((known(&loaded), loaded.checkpoint("x")), (far, text));
+    let mut s = start(sighted());
+    s.ask_corrections_but(FAR_SIGHT).unwrap();
+    assert_eq!(known(&s), near);
+    let mut s = start(rules());
+    s.ask_corrections().unwrap();
+    assert_eq!(s.corrections_in_force() & FAR_SIGHT, 0);
+}
+
+/// The open sea, civ 1 a person's: a ship at (10, 10) with these type flags, and a foreign submarine with `company` beside it.
+fn at_sea(flags: &str, submarine_at: (u16, u16), company: bool) -> HumanSession {
+    let mut rules = rules();
+    let rows = &mut rules.sections.get_mut("UNITS").unwrap().rows;
+    for (t, flags) in [(2, flags), (3, "000000000001000"), (4, "000000000000000")] {
+        (rows[t][2], rows[t][13]) = ("2".into(), flags.into());
+        (rows[t][5], rows[t][6]) = ("4a".into(), "4d".into());
+    }
+    let mut s = HumanSession::generated(config(), rules, 1).unwrap();
+    s.ask_corrections_but(!crate::player::FAR_SIGHT).unwrap();
+    choose(&mut s);
+    let w = &mut s.game.world;
+    w.map.terrain.fill(10);
+    w.map.improvements.fill(0);
+    let blank = w.units[0].clone();
+    let (x, y) = submarine_at;
+    let mut units = vec![(1, 2, 10, 10), (2, 3, x, y)];
+    if company {
+        units.push((2, 4, x, y));
+    }
+    // The others live on, far away.
+    let far = |u: &crate::Unit| u.id != 0 && u.owner != 1;
+    let others: Vec<_> = (w.units.iter().filter(|u| far(u)).enumerate())
+        .map(|(k, u)| crate::Unit {
+            x: 40 + 2 * k as u16,
+            y: 40,
+            ..u.clone()
+        })
+        .collect();
+    w.units = (units.iter().enumerate())
+        .map(|(k, &(owner, type_id, x, y))| crate::Unit {
+            id: 500 + k as u32,
+            stack_pos: u16::from(k == 2),
+            owner,
+            type_id,
+            x,
+            y,
+            moves_left: 9,
+            ..blank.clone()
+        })
+        .chain(others)
+        .chain([crate::Unit {
+            id: 600,
+            x: 2,
+            y: 40,
+            ..blank.clone()
+        }])
+        .collect();
+    s
+}
+
+/// Whom a submarine is hidden from: a ship beside it that does not find submarines, unless there is company, and everybody two
+/// tiles off. Without the correction it is always in view.
+#[test]
+fn a_submarine_is_seen_by_those_who_can_find_it() {
+    const PLAIN: &str = "000000000000000";
+    const FINDER: &str = "100000000000000";
+    const FAR: &str = "000000000000001";
+    const FAR_FINDER: &str = "100000000000001";
+    let shown = |s: &HumanSession| {
+        let seen = s.game.world.observe(&s.game.rules, 1, None);
+        seen.units.iter().filter(|u| u.owner == 2).count()
+    };
+    let (beside, off) = ((12, 10), (14, 10));
+    for (flags, at, company, count) in [
+        (PLAIN, beside, false, 0),
+        (FINDER, beside, false, 1),
+        (PLAIN, beside, true, 2),
+        (FAR, off, false, 0),
+        (FAR_FINDER, off, false, 0),
+        (FAR_FINDER, off, true, 1),
+        (PLAIN, off, true, 0),
+    ] {
+        let mut s = at_sea(flags, at, company);
+        assert_eq!(shown(&s), count, "{flags} {at:?} {company}");
+        s.game.world.corrections = 0;
+        let all = if at == beside {
+            1 + usize::from(company)
+        } else {
+            0
+        };
+        assert_eq!(shown(&s), all, "{flags} {at:?} {company}");
+    }
+    // Once found it stays in view while it lies still, whoever looks on, and is lost when it moves.
+    let mut s = at_sea(FINDER, beside, false);
+    let rules = s.game.rules.clone();
+    s.game.world.reveal(&rules, 1);
+    s.game.world.units[0].type_id = 4;
+    assert_eq!(shown(&s), 1);
+    s.game.world.units[1].x = 11;
+    s.game.world.units[1].y = 11;
+    assert_eq!(shown(&s), 0);
+    s.game.world.reveal(&rules, 1);
+    assert_eq!(shown(&s), 0);
+}
+
+/// The panel with the odds gives no hidden submarine away: it says nothing there, as on empty sea, until it is found.
+#[test]
+fn the_odds_say_nothing_of_a_hidden_submarine() {
+    let to = (12, 10);
+    let mut blind = at_sea("000000000000000", to, false);
+    let finds = at_sea("100000000000000", to, false);
+    let odds = |s: &HumanSession| s.preview_battle(s.view().units[0], to).is_some();
+    assert!(!odds(&blind));
+    assert!(odds(&finds));
+    let unit = blind.view().units[0];
+    send(&mut blind, Command::Move { unit, to });
+    assert!(odds(&blind));
+}
+
+/// A person's ship runs into a submarine it does not see: it stops with its movement, nobody fights, and the next step is an
+/// attack. A computer's fights at once.
+#[test]
+fn a_ship_runs_into_a_submarine() {
+    let to = (12, 10);
+    let mut s = at_sea("000000000000000", to, false);
+    let unit = s.view().units[0];
+    assert_eq!(s.preview_step(unit, to), Ok(None));
+    send(&mut s, Command::Move { unit, to });
+    assert_eq!(s.last_human, Some(OrderResult::SubmarineFound));
+    let w = &s.game.world;
+    let (ship, submarine) = (&w.units[0], &w.units[1]);
+    assert_eq!((ship.x, ship.y, ship.moves_left), (10, 10, 9));
+    assert_eq!((ship.damage, submarine.damage), (0, 0));
+    let seen = |s: &HumanSession| s.view().observation.units.iter().any(|u| u.owner == 2);
+    assert!(seen(&s));
+    send(&mut s, Command::MoveSure { unit, to });
+    assert!(
+        matches!(s.last_human, Some(OrderResult::Attacked { .. })),
+        "{:?}",
+        s.last_human
+    );
+
+    let mut s = at_sea("000000000000000", to, false);
+    s.game.world.human_mask = 0;
+    let rules = s.game.rules.clone();
+    let order = Order::Move { unit: 0, to };
+    let done = s.game.world.apply_order(&rules, None, 1, order);
+    assert!(matches!(done, OrderResult::Attacked { .. }), "{done:?}");
+}
+
 /// The scenario Mafia has a 0 for the road steps to a move, which the original reads as 1. A new game has it so, the units'
 /// moves with it, after a save too; one that began before goes on in threes.
 #[test]
@@ -4204,7 +4479,7 @@ fn a_remark_of_the_file_is_no_unit() {
         if asks {
             s = HumanSession::generated(config(), with_remark(), 1).unwrap();
             s.ask_corrections().unwrap();
-            assert!(s.checkpoint("x").contains(" corrections 48321921052\n"));
+            assert!(s.checkpoint("x").contains(" corrections 117041397788\n"));
             while s.view().phase == Phase::Opponents {
                 s.advance(256);
             }

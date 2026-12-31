@@ -53,6 +53,12 @@ fn a_wrong_word_says_what_fits() {
         ("--watch=x|--seed=", "--seed needs a value"),
         ("--watch=x|--totpp=on", "off does not"),
         ("--totpp=off", "goes with --watch=FILE"),
+        ("--difficulty=3", "goes with --watch=FILE"),
+        ("--watch=x|--difficulty=6", "from 0, Chieftain, to 5"),
+        ("--replay=x|--difficulty=3", "does not go with --replay"),
+        ("--barbarians=3", "goes with --watch=FILE"),
+        ("--watch=x|--barbarians=4", "from 0, villages only, to 3"),
+        ("--replay=x|--barbarians=3", "does not go with --replay"),
         (
             "--replay=x|--totpp=off",
             "--totpp does not go with --replay",
@@ -125,6 +131,23 @@ fn it_is_the_game_of_the_start_box() {
 }
 
 #[test]
+fn a_level_can_be_asked_for() {
+    let scratch = tempfile::tempdir().unwrap();
+    for level in 0..=5 {
+        let Some(mut c) = client(scratch.path()) else {
+            return;
+        };
+        let wild = level % 4;
+        let both = format!("--difficulty={level}|--barbarians={wild}");
+        let line = format!("--watch={FILE}|--seed=1|--bots=builtin-1|{both}");
+        start(&mut c, &line).unwrap();
+        let session = &c.loaded.as_ref().unwrap().session;
+        let now = (session.difficulty(), session.barbarian_level());
+        assert_eq!(now, (level, wild));
+    }
+}
+
+#[test]
 fn follow_speed_and_film_are_as_asked() {
     let scratch = tempfile::tempdir().unwrap();
     let Some(mut c) = client(scratch.path()) else {
@@ -153,10 +176,14 @@ fn follow_speed_and_film_are_as_asked() {
     assert!(why.contains("\n  FallRome/SCN/ROMFALL_HUN.scn"), "{why}");
     assert!(!why.contains("Hannibal"), "{why}");
     let why = start(&mut c, "--watch=nothing.scn").unwrap_err();
-    assert!(
-        why.contains("Hannibal.scn") && !why.to_lowercase().contains(".sav"),
-        "{why}"
-    );
+    // Thirty scenarios at most, and then how many more there are: an installation can have hundreds.
+    let shown = why
+        .lines()
+        .filter(|l| l.ends_with(".scn") || l.ends_with(".SCN"));
+    let shown = shown.count();
+    assert!((1..=30).contains(&shown), "{why}");
+    assert!(shown == 30 || why.contains("Hannibal.scn"), "{why}");
+    assert!(!why.to_lowercase().contains(".sav"), "{why}");
     assert!(c.loaded.is_none());
     // Where there is no console, the client shows it.
     c.show_start_error(&why);

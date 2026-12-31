@@ -13,7 +13,7 @@ pending owner acceptance). Milestones 17–29 were planned then and are still op
 with no version or date, although later releases delivered parts of several.
 Releases v0.19.0–v0.27.0 were scoped outside this map except milestones 30 and
 31; v0.28.0 is milestone 32 and v0.29.0 is milestone 33. The current package is
-milestone 34, for v0.30.0. Latest release: v0.29.0 (2026-12-23). Exact release/review state comes from the
+milestone 34, for v0.30.0. Latest release: v0.31.0 (2026-12-30, #993), before it v0.30.0 (2026-12-24). Exact release/review state comes from the
 live queue and the [changelog](../CHANGELOG.md).
 This is a planning horizon, not a fixed count of remaining releases or a claim
 of complete client delivery after the listed UI slices.

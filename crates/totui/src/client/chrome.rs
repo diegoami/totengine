@@ -151,6 +151,7 @@ fn item(label: &str, key: &'static str, action: Action) -> MenuItem {
 
 /// How far from the right end of the band the keys of a stack begin, so that they end before the arrows.
 const STACK_KEYS: f64 = 248.;
+const STACK_KEY_W: f64 = 240.;
 
 impl Client {
     /// The map screen is the active surface: a game is loaded and no dialog
@@ -166,6 +167,9 @@ impl Client {
     /// How far the 1024-wide screens (dialogs, city window, setup) move right
     /// to sit centred on a wider stage (#321); 0 at 4:3.
     pub(super) fn dx(&self) -> f64 {
+        if self.city_open && self.modal.is_none() && self.loaded.is_some() {
+            return self.city_dx();
+        }
         ((self.stage_w - f64::from(WIDTH)) / 2.).floor()
     }
 
@@ -355,7 +359,10 @@ impl Client {
             } else if unit && self.active.is_none() {
                 Err("Select an own unit first.")
             } else {
-                Ok(action)
+                match self.cannot_do(&action) {
+                    Some(why) => Err(words::why(why)),
+                    None => Ok(action),
+                }
             };
             entry(label, key, action)
         };
@@ -472,7 +479,16 @@ impl Client {
                 order("&Go To", "G", Action::GoTo, true),
                 order("Paradrop", "P", Action::Paradrop, true),
                 order("Airlift", "L", Action::Airlift, true),
-                order("Set &Home City", "H", Action::HomeCity, true),
+                // The original's two names for it (labels 58 and 59).
+                order(
+                    match self.in_own_city() {
+                        true => "Set &Home City",
+                        false => "Go &Home To Nearest City",
+                    },
+                    "H",
+                    Action::HomeCity,
+                    true,
+                ),
                 order("|&Fortify", "F", Action::Fortify, true),
                 order("&Sleep", "S", Action::Sentry, true),
                 order("|Disband", "Shift+D", Action::Disband, true),
@@ -536,6 +552,38 @@ impl Client {
             ],
             _ => vec![item("&Civilopedia", "", Action::Pedia)],
         }
+    }
+
+    /// Why the unit in hand cannot be given the order, as the engine would answer.
+    fn cannot_do(&self, action: &Action) -> Option<&'static str> {
+        use engine::order_help::UnitOrder;
+        let order = match action {
+            Action::Found => UnitOrder::Found,
+            Action::Job(job) => UnitOrder::Job(*job),
+            Action::Automate => UnitOrder::Automate,
+            Action::Pillage => UnitOrder::Pillage,
+            Action::Unload => UnitOrder::Unload,
+            Action::Paradrop => UnitOrder::Paradrop,
+            Action::Airlift => UnitOrder::Airlift,
+            Action::HomeCity => UnitOrder::Home,
+            Action::Fortify => UnitOrder::Fortify,
+            Action::Sentry => UnitOrder::Sleep,
+            Action::Disband => UnitOrder::Disband,
+            _ => return None,
+        };
+        let session = &self.loaded.as_ref()?.session;
+        session.order_problem(self.active?, order).err()
+    }
+
+    /// Whether the unit in hand stands in a city of its own.
+    fn in_own_city(&self) -> bool {
+        let v = self.view();
+        let at = self.active_position();
+        v.zip(at).is_some_and(|(v, at)| {
+            let own = |c: &engine::player::CityView| c.owner == v.observation.civ;
+            let mut cities = v.observation.cities.iter();
+            cities.any(|c| own(c) && (c.x, c.y) == at)
+        })
     }
 
     /// Menu titles, then the open menu's items.
@@ -898,16 +946,36 @@ impl Client {
         (x + w / 2., y + h / 2., (w.min(h) / 2. - 12.).max(8.))
     }
 
-    /// What the key of a unit on the inspected tile says: its kind, and its number as the band beside it has it.
-    pub(super) fn stack_key(&self, v: &HumanView, unit: Entity) -> String {
-        let seen = v.observation.units.iter().find(|u| u.index == unit.slot);
-        let name = seen.map(|u| self.item_name(u.type_id as i8));
-        let name: String = name.unwrap_or_default().chars().take(20).collect();
-        format!("{name} #{}", unit.slot)
+    /// The keys of the units on the inspected square: what each says and shows, and what it does. Where there are more than
+    /// have room, the last leads to the list of all.
+    pub(super) fn stack_keys(&self, v: &HumanView) -> Vec<(String, Option<u8>, Action)> {
+        const ROOM: usize = 3;
+        let units = self.stack_at_cursor(v);
+        let all = units.len();
+        let shown = if all > ROOM { ROOM - 1 } else { all };
+        let one = |unit: &Entity| {
+            let words = self.unit_words(v, unit.slot).unwrap_or_default();
+            let kind = v.observation.units.iter().find(|u| u.index == unit.slot);
+            // In short: the list of all says it at length.
+            let vet = if words.veteran { ", vet." } else { "" };
+            let order = match words.order.as_str() {
+                "no orders" => String::new(),
+                order => format!(" · {order}"),
+            };
+            let line = format!("{}{vet}{order}", words.name);
+            let line = ledger::cut(&line, style::TYPE_SMALL, STACK_KEY_W - 36.);
+            (line, kind.map(|u| u.type_id), Action::Unit(*unit))
+        };
+        let mut keys: Vec<_> = units.iter().take(shown).map(one).collect();
+        if let (true, Some(at)) = (all > shown, self.inspect) {
+            let label = format!("All {all} units here…");
+            keys.push((label, None, Action::UnitsAt(at)));
+        }
+        keys
     }
 
     /// Buttons of the top band (#439): the end-of-turn slot (or the pacer),
-    /// the stack under the inspected tile, the overview's scroll arrows and
+    /// the stack under the inspected tile, and
     /// the optional dock's message link.
     pub(super) fn band_buttons(&self, v: &HumanView) -> Vec<Button> {
         let mut b = self.strip_buttons(v);
@@ -928,15 +996,9 @@ impl Client {
                 action,
             })
         };
-        for (i, e) in self.stack_at_cursor(v).iter().take(3).enumerate() {
-            add(
-                ix + iw - STACK_KEYS,
-                iy + 34. + i as f64 * 26.,
-                182.,
-                24.,
-                self.stack_key(v, *e),
-                Action::Unit(*e),
-            );
+        for (i, (label, _, action)) in self.stack_keys(v).into_iter().enumerate() {
+            let (x, y) = (ix + iw - STACK_KEYS, iy + 34. + i as f64 * 26.);
+            add(x, y, STACK_KEY_W, 24., label, action);
         }
         // The lower-left slot is actionable only when its visible text is:
         // the pacer during opponents, or the End of Turn prompt when idle.
@@ -966,22 +1028,6 @@ impl Client {
                 Action::End,
             );
         }
-        add(
-            ix + iw - 58.,
-            iy + ih - 28.,
-            24.,
-            20.,
-            "Scroll map left".into(),
-            Action::Pan(iw * 0.6, 0.),
-        );
-        add(
-            ix + iw - 30.,
-            iy + ih - 28.,
-            24.,
-            20.,
-            "Scroll map right".into(),
-            Action::Pan(-iw * 0.6, 0.),
-        );
         b.extend(self.message_buttons());
         b
     }
@@ -1378,6 +1424,22 @@ impl Client {
                 style::TYPE_SMALL,
                 style::TEXT,
             ));
+            // The home city, and whether it has won a battle, in a column of their own.
+            let words = self.unit_words(v, u.index).unwrap_or_default();
+            let home = words
+                .home
+                .map_or_else(|| "No home city".into(), |h| format!("Home: {h}"));
+            let room = w - STACK_KEYS - 190. - 8.;
+            for (dy, words) in [
+                (40., home.as_str()),
+                (54., if words.veteran { "Veteran" } else { "" }),
+            ] {
+                if !words.is_empty() {
+                    let words = ledger::cut(words, style::TYPE_SMALL, room);
+                    let at = (x + 190., y + dy);
+                    draws.push(text(at.0, at.1, &words, style::TYPE_SMALL, style::TEXT));
+                }
+            }
             let nation = o
                 .civ_names
                 .get(u.owner as usize)
@@ -1418,35 +1480,23 @@ impl Client {
                     ));
                 }
             }
-            if let (Some(u), Some(rules)) = (active, rules) {
-                let name = rules
-                    .unit_names()
-                    .get(u.type_id as usize)
-                    .map_or_else(|| "Unit".to_string(), ToString::to_string);
-                let vet = if u.veteran { " (veteran)" } else { "" };
-                draws.push(text(
-                    x + 200.,
-                    y + 42.,
-                    &format!("{}{name} #{}{vet}", auto(v, u.index), u.index),
-                    style::TYPE_SMALL,
-                    style::GOLD,
-                ));
-                let health = v
-                    .unit_health
-                    .iter()
-                    .find(|(slot, _, _)| *slot == u.index)
-                    .map_or_else(String::new, |(_, hp, max)| format!(" · {hp}/{max} hp"));
-                draws.push(text(
-                    x + 200.,
-                    y + 58.,
-                    &format!(
-                        "Moves {}{}{health}",
-                        tips::moves_text(u.moves_left, v.observation.movement_parts),
-                        tips::fuel_text(&v.unit_fuel, u.index)
+            if let (Some(u), Some(_)) = (active, rules) {
+                let words = self.unit_words(v, u.index).unwrap_or_default();
+                let fuel = tips::fuel_text(&v.unit_fuel, u.index);
+                let room = w - STACK_KEYS - 200. - 8.;
+                let small = style::TYPE_SMALL;
+                for (dy, line, color) in [
+                    (42., words.title(), style::GOLD),
+                    (58., format!("{}{fuel}", words.moves), style::TEXT),
+                    (
+                        74.,
+                        format!("{} · {}", words.from(), words.order),
+                        style::TEXT,
                     ),
-                    style::TYPE_SMALL,
-                    style::TEXT,
-                ));
+                ] {
+                    let line = ledger::cut(&line, small, room);
+                    draws.push(text(x + 200., y + dy, &line, small, color));
+                }
             } else {
                 draws.push(text(
                     x + 200.,
@@ -1460,21 +1510,28 @@ impl Client {
         // Units on the inspected tile, as small stone keys (the original
         // shows a stack chooser when units share a tile). The city window
         // floats over the band, so its keys are not drawn there.
-        for (i, e) in self
-            .stack_at_cursor(v)
-            .iter()
-            .take(3)
-            .enumerate()
-            .filter(|_| !self.city_open)
-        {
+        let keys = match self.city_open {
+            true => Vec::new(),
+            false => self.stack_keys(v),
+        };
+        for (i, (label, kind, _)) in keys.into_iter().enumerate() {
             let kx = x + w - STACK_KEYS;
             let ky = y + 34. + i as f64 * 26.;
-            draws.push(rect(kx, ky, 182., 24., style::INSET));
-            draws.push(rect(kx + 1., ky + 1., 180., 22., style::BAND_KEY));
-            draws.push(rect(kx + 1., ky + 1., 180., 1., style::BAND_LIGHT));
-            let label = self.stack_key(v, *e);
+            draws.push(rect(kx, ky, STACK_KEY_W, 24., style::INSET));
+            let inside = STACK_KEY_W - 2.;
+            draws.push(rect(kx + 1., ky + 1., inside, 22., style::BAND_KEY));
+            draws.push(rect(kx + 1., ky + 1., inside, 1., style::BAND_LIGHT));
+            if let Some(kind) = kind {
+                draws.push(Draw::Sprite {
+                    x: kx + 2.,
+                    y: ky - 1.,
+                    w: 26.,
+                    h: 26.,
+                    sprite: format!("unit-{kind}"),
+                });
+            }
             draws.push(text(
-                kx + 8.,
+                kx + if kind.is_some() { 30. } else { 8. },
                 ky + 5.,
                 &label,
                 style::TYPE_SMALL,
@@ -1484,10 +1541,12 @@ impl Client {
         // The end-of-turn prompt, or what the opponents are doing. The
         // original shows no bottom prompt while Moving Units (reference
         // moving-units.png); the mode line at the top already says it.
+        let over = self.how_it_ended(v);
         let prompt = match v.phase {
-            Phase::Human if v.decision.is_some() => {
-                Some(("Resolve the required choice", Some("Advisors reopen it")))
-            }
+            Phase::Human if v.decision.is_some() => Some((
+                "A choice waits for you",
+                Some("Advisors > Research shows it"),
+            )),
             Phase::Human if idle => Some(("End of Turn", Some("(Press ENTER)"))),
             Phase::Human if self.moving => None,
             Phase::Human => Some(("Viewing Pieces", None)),
@@ -1496,11 +1555,16 @@ impl Client {
             Phase::Opponents => Some(("Opponents paused", Some("(Press ENTER)"))),
             Phase::Eliminated => Some(("No cities or units remain", None)),
             Phase::TurnLimit => Some(("Turn limit reached", Some("Save a checkpoint"))),
-            Phase::GameOver => Some(("Game over: scenario event", None)),
+            Phase::GameOver => Some((over.as_str(), None)),
+        };
+        // Beside the unit in hand, whose name and ground stand in the corner.
+        let px = match active.is_some() && self.moving && rules.is_some() {
+            true => x + 190.,
+            false => x + 10.,
         };
         if let Some((line, sub)) = prompt {
             draws.push(text(
-                x + 10.,
+                px,
                 y + h - 42.,
                 line,
                 style::TYPE_SMALL,
@@ -1512,7 +1576,7 @@ impl Client {
             ));
             if let Some(sub) = sub {
                 draws.push(text(
-                    x + 10.,
+                    px,
                     y + h - 26.,
                     sub,
                     style::TYPE_SMALL,
@@ -1520,23 +1584,21 @@ impl Client {
                 ));
             }
         }
-        // The overview arrows: raised stone keys that scroll the map. They
-        // belong to the map surface, not to the city window floating over it.
-        if !self.city_open {
-            for (ax, glyph) in [(x + w - 58., "<"), (x + w - 30., ">")] {
-                let ay = y + h - 28.;
-                draws.push(rect(ax, ay, 24., 20., style::INSET));
-                draws.push(rect(ax + 1., ay + 1., 22., 18., style::BAND_KEY));
-                draws.push(rect(ax + 1., ay + 1., 22., 1., style::BAND_LIGHT));
-                draws.push(text(
-                    ax + 9.,
-                    ay + 3.,
-                    glyph,
-                    style::TYPE_SMALL,
-                    style::MENU_TEXT,
-                ));
-            }
-        }
+    }
+
+    /// Why the game is over, in a few words.
+    fn how_it_ended(&self, v: &HumanView) -> String {
+        use engine::victory::Cause;
+        let why = match v.ending.as_ref().map(|e| e.cause) {
+            Some(Cause::Retired) => "you have retired",
+            Some(Cause::Conquest) => "the world is conquered",
+            Some(Cause::Defeat) => "our civilization is destroyed",
+            Some(Cause::DateLimit) => "its time has run out",
+            Some(Cause::Spaceship) => "our spaceship has arrived",
+            Some(Cause::RivalSpaceship) => "another's spaceship has arrived",
+            None => "the scenario has ended it",
+        };
+        format!("Game over: {why}")
     }
 
     /// The circular overview: the known world clipped to a disc, the view

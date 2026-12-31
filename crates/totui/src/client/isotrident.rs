@@ -403,10 +403,33 @@ pub(super) fn atlas(r: &Resources) -> Result<Atlas, String> {
     {
         sprites.insert(key.into(), sprite(yield_icon(kind as u8)));
     }
+    let dark = |mut picture: RgbaImage| {
+        for p in picture.pixels_mut() {
+            (p[0], p[1], p[2]) = (p[0] / 3, p[1] / 3, p[2] / 3 + 30);
+        }
+        picture
+    };
+    for (key, picture) in [
+        ("food", yield_icon(0)),
+        ("shield", yield_icon(1)),
+        ("trade", yield_icon(2)),
+        ("hunger", dark(yield_icon(0))),
+        ("shortage", dark(yield_icon(1))),
+        ("corruption", dark(yield_icon(2))),
+        ("tax", resource_icon(1)),
+        ("luxury", resource_icon(2)),
+        ("science", resource_icon(3)),
+    ] {
+        sprites.insert(format!("sum-{key}"), sprite(picture));
+    }
     for id in 1..super::atlas::IMPROVEMENT_PICTURES {
         sprites.insert(format!("improvement-{id}"), sprite(improvement_picture(id)));
     }
     // Isotrident's ground already contains woods, hills and mountains.
     let overlays = BTreeMap::new();
-    Ok(Atlas { sprites, overlays })
+    Ok(Atlas {
+        sprites,
+        overlays,
+        backdrops: Default::default(),
+    })
 }

@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use image::{ImageFormat, ImageReader, Limits, RgbaImage};
 
+pub mod backdrops;
 pub mod intro;
 mod maps;
 pub mod meant;
@@ -149,6 +150,8 @@ pub struct Resources {
     /// The pictures of the scenario's folder that its scripts name, by their path as [`engine::scripts::plain`] has it. They
     /// are for the screen alone and no part of the identity.
     pub told_pictures: BTreeMap<String, RgbaImage>,
+    /// The pictures behind the reports, for the screen alone too.
+    pub backdrops: backdrops::Backdrops,
     /// For the ear alone, and no part of the identity either.
     pub sounds: crate::sounds::SoundFiles,
     pub music: crate::sounds::SoundFiles,
@@ -186,6 +189,13 @@ pub struct ScenarioFiles {
     pub scripts: Option<engine::scripts::ScriptFiles>,
     /// Whether a new game follows the rules the scenario asks ToTPP for ([`engine::totpp`]).
     pub totpp_rules: bool,
+    /// The level a person chose for a new game, 0 Chieftain to 5 Deity; without one the file's holds.
+    pub difficulty: Option<u8>,
+    /// The barbarians' level likewise, 0 villages only to 3 raging hordes.
+    pub barbarians: Option<u8>,
+    /// The person's leader: a woman or a man, and the name, where they are not the file's.
+    pub woman: Option<bool>,
+    pub leader: Option<engine::tribes::Name>,
     /// The only corrections of the engine that the game may ask for, where a recording names them.
     pub only: Option<u64>,
 }
@@ -205,6 +215,17 @@ impl ScenarioFiles {
             false => engine::totpp::ALL_PARTS,
         };
         left_out | self.only.map_or(0, |only| !only)
+    }
+
+    /// What is chosen of it before it begins.
+    pub fn start(&self) -> engine::human::ScenarioStart {
+        engine::human::ScenarioStart {
+            all_maps: self.all_maps,
+            difficulty: self.difficulty,
+            barbarians: self.barbarians,
+            woman: self.woman,
+            leader: self.leader,
+        }
     }
 
     /// The events for a game.
@@ -628,6 +649,12 @@ impl Resources {
         rules.city_lists = select_in(&city_dirs, "city", &[".txt"])?
             .and_then(|path| read(&path).ok())
             .map(|bytes| tot_kit::latin1(&bytes).into());
+        let backdrops = select_art("tiles", &[".dll"])
+            .ok()
+            .flatten()
+            .and_then(|path| read(&path).ok())
+            .map(|bytes| backdrops::of(&bytes))
+            .unwrap_or_default();
         Ok(Self {
             rules,
             sources,
@@ -642,6 +669,7 @@ impl Resources {
             labels,
             map_names: Vec::new(),
             told_pictures: BTreeMap::new(),
+            backdrops,
             sounds,
             music,
             music_scripts: None,
@@ -745,6 +773,7 @@ impl Resources {
             labels: None,
             map_names: Vec::new(),
             told_pictures: BTreeMap::new(),
+            backdrops: Default::default(),
             sounds: Default::default(),
             music: Default::default(),
             music_scripts: None,
@@ -926,6 +955,10 @@ impl Resources {
             not_done_yet,
             scripts: found,
             totpp_rules: true,
+            difficulty: None,
+            barbarians: None,
+            woman: None,
+            leader: None,
             only: None,
         };
         resources.look_for_parts(&mut files);

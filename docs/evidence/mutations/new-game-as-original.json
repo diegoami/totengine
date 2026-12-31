@@ -1,0 +1,27 @@
+[
+ [
+  "small from 3001",
+  "        0..3000 => 8,\n        3000..6000 => 0,",
+  "        0..3001 => 8,\n        3001..6000 => 0,"
+ ],
+ [
+  "large from 6001",
+  "        3000..6000 => 0,\n        _ => 4,",
+  "        3000..6001 => 0,\n        _ => 4,"
+ ],
+ [
+  "no landings",
+  "    world.game_flags |= GUNPOWDER_LANDINGS;\n",
+  ""
+ ],
+ [
+  "no size",
+  "    world.research_settings.flags |= size_flags(squares);\n",
+  ""
+ ],
+ [
+  "no palace distance",
+  "    crate::odd_rules::keep_palace_distance(rules);\n",
+  ""
+ ]
+]

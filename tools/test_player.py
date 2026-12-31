@@ -2,9 +2,16 @@
 import importlib
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "player"))
+# Keep the fixture-free advisor and campaign tests in the existing player gate.
+from test_advisor import Advice  # noqa: E402,F401
+from test_tactics import Tactics  # noqa: E402,F401
+from test_trace import Diagnostics  # noqa: E402,F401
+from test_army import ArmyTest  # noqa: E402,F401
+from hand import Prompt  # noqa: E402
 from seat import Seat  # noqa: E402
 from skills import LAND, OCEAN, SEA, Player, battle, round_chance  # noqa: E402
 
@@ -88,6 +95,68 @@ class Ways(unittest.TestCase):
                     self.assertIs(thing.ground, Seat.ground, f"{name}.{thing.__name__}")
 
 
+ENGINE = """#!{python}
+import json, sys
+say = lambda **m: print(json.dumps(m), flush=True)
+hear = lambda: json.loads(sys.stdin.readline() or sys.exit())
+board = dict(squares=[], units=[], cities=[], civ={{}})
+say(type="hello", unit_types=[], move_fragments=3, map=dict(width=8, height=8, flat=True))
+say(type="turn", turn=1, **board)
+turn = 1
+for line in sys.stdin:
+    action = json.loads(line)["action"]
+    if action == "end_turn":
+        while True:
+            say(type="question", kind="research", default=7, messages=[dict(text="found")])
+            if hear().get("answer") in (7, 9):
+                break
+            say(type="error", error="no such advance")
+        turn += 1
+        say(type="result", action=action, ok=True, turn=turn)
+        say(type="turn", turn=turn, **board)
+    elif action == "state":
+        say(type="state", turn=turn, **board)
+    else:
+        say(type="result", action=action, ok=True, turn=turn)
+"""
+
+
+class Refused(unittest.TestCase):
+    """The game refuses an answer and asks again (issue 983)."""
+
+    def seat(self, kind):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        path = os.path.join(self.folder.name, "engine")
+        with open(path, "w") as f:
+            f.write(ENGINE.format(python=sys.executable))
+        os.chmod(path, 0o700)
+        seat = kind("a scenario", 1, 1, program=path)
+        self.addCleanup(seat.close)
+        return seat
+
+    def test_the_prompt_stays_in_step_and_the_record_true(self):
+        class Person(Seat):
+            on_question, on_refused, stubborn = Prompt.on_question, Prompt.on_refused, False
+            out, replies = [], [{"answer": 11}, {"answer": 9}]
+        p = self.seat(Person)
+        self.assertEqual(p.act("end_turn")["turn"], 2)
+        self.assertEqual(p.state["turn"], 2)
+        self.assertIn("REFUSED no such advance", p.out[-1])
+        # The next question has the next reply, and each order its own result.
+        self.assertEqual([p.act("end_turn")["turn"], p.act("fortify")["action"]], [3, "fortify"])
+        self.assertEqual([o for o in p.orders if "answer" in o], [{"answer": 7}, {"answer": 9}])
+
+    def test_a_program_hears_of_its_wrong_answer(self):
+        class Wrong(Seat):
+            def on_question(self, q):
+                return {"answer": 11}
+        p = self.seat(Wrong)
+        with self.assertRaisesRegex(ValueError, "no such advance"):
+            p.act("end_turn")
+        self.assertEqual(p.orders, [])
+
+
 class AncientEmpiresTests(unittest.TestCase):
     def test_siege_routes_around_seen_water_and_into_unknown_land(self):
         from ae3500 import Assyria
@@ -104,6 +173,61 @@ class AncientEmpiresTests(unittest.TestCase):
         for choices, expected in [([41, 87], 87), ([91, 30], 91), ([91, 54], 54)]:
             q = {"ask": "research", "options": [{"id": i} for i in choices]}
             self.assertEqual(p.on_question(q), {"answer": expected})
+
+
+class CampaignPlayers(unittest.TestCase):
+    def test_checkpoint_counts(self):
+        from campaign_checkpoints import compare
+        rows = [dict(seed=i, scenario="example", civ=1, difficulty=2, barbarians=2,
+                     checkpoints=points) for i, points in enumerate([
+                         {10: {"cities": {"2,4": {}, "4,20": {}}}},
+                         {"10": {"cities": {"2,4": {}}}}, {}])]
+        self.assertEqual(compare(rows, 10, ["2,4", "4,20"]),
+                         dict(records=3, passed=1, failed=1, missing=1, absent_by_city={"4,20": 1}))
+        with self.assertRaises(ValueError):
+            compare(rows + rows, 10, ["2,4"])
+
+    def test_egyptian_convoy_waypoints(self):
+        from alexander_convoy import Convoy
+        self.assertEqual(Convoy.coast((16, 30)), (26, 36))
+        self.assertEqual(Convoy.coast((26, 40)), (24, 46))
+
+
+    def test_training_schedule(self):
+        from alexander_coast import schedule
+        turns = schedule()
+        self.assertEqual(turns[0][0], ("rates", {"tax": 7, "science": 0}, None))
+        self.assertEqual(turns[0][4][2], [110, 3, 2, 14])
+        self.assertTrue(all(action not in ("answer", "end_turn")
+                            for turn in turns for action, _, _ in turn))
+
+    def test_cast_replacement(self):
+        from alexander_coast import Coast
+        p = Coast.__new__(Coast)
+        p.cast, p.began = {}, {"substitutions": 0}
+        u = dict(index=2, id=12, type=3, x=2, y=14, moves_left=1)
+        p.state = {"units": [dict(u, index=1, id=11, type=4), u]}
+        self.assertIs(p.actor([100, 3, 2, 14], 1), u)
+        self.assertIsNone(p.actor([101, 3, 2, 14], 1))
+        u["x"] = 4
+        self.assertIs(p.actor([100, 3, 2, 14], 1), u)
+        self.assertEqual(p.began["substitutions"], 1)
+
+    def test_western_muster(self):
+        from ae_babylon_wave import Waves, NINEVEH, CHARIOT
+        p = Waves.__new__(Waves)
+        from collections import Counter
+        p.missions, p.keys, p.began, p.sent = {}, {}, {}, Counter()
+        p.west, p.held_back, p.casualties = set(), set(), []
+        p.seen_news, p.messages, p.parts = 0, [], 3
+        base = dict(x=NINEVEH[0], y=NINEVEH[1])
+        troops = [dict(base, index=i, id=i+1, type=CHARIOT, hp=10, moves_left=3) for i in range(9)]
+        p.state = {"cities": [base], "units": troops[:8]}
+        p.assign(300)
+        self.assertFalse(p.west)
+        p.state["units"] = troops
+        p.assign(301)
+        self.assertEqual((len(p.held_back), len(p.west)), (3, 6))
 
 
 if __name__ == "__main__":

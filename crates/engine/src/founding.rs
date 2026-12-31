@@ -279,7 +279,7 @@ impl WorldState {
                 (-1, -1),
                 (0, -2),
             ][k];
-            let nx = (x as i32 + dx).rem_euclid(w2.max(1)) as u16;
+            let nx = self.column(x as i32 + dx) as u16;
             let ny = y as i32 + dy;
             ny >= 0 && self.map.terrain_at(nx, ny as u16) == Some(OCEAN_TERRAIN)
         });
@@ -346,9 +346,9 @@ impl WorldState {
                 let ty = y as i32 + RADIUS_DY[k];
                 ty >= 0
                     && self.map.stored_index(0, ty as u16).is_some()
+                    && (0..w2).contains(&self.column(x as i32 + RADIUS_DX[k]))
                     && self.cities.iter().filter(|c| c.city_id != 0).all(|c| {
-                        !(c.x as i32 == (x as i32 + RADIUS_DX[k]).rem_euclid(w2.max(1))
-                            && c.y as i32 == ty)
+                        !(c.x as i32 == self.column(x as i32 + RADIUS_DX[k]) && c.y as i32 == ty)
                     })
             })
             .max_by_key(|&k| {

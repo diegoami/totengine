@@ -8,9 +8,18 @@
 use super::*;
 use engine::research::TechTree;
 
-const X: f64 = 326.;
-const LIST_Y: f64 = 340.;
-const LIST_ROWS: usize = 10;
+use super::ledger::{say, say_centred, FOOT_Y, LEFT, WIDE};
+
+const BOX_Y: f64 = 188.;
+const KEYS_Y: f64 = 262.;
+/// The lists begin here; lower where the lines of the path to the goal stand over them.
+const LISTS_Y: f64 = 300.;
+const PATH_H: f64 = 30.;
+const ROW: f64 = 23.;
+/// The advances one can take up next stand at the left, those one knows beside them in two columns.
+const NEXT_W: f64 = 272.;
+const KNOWN_X: f64 = LEFT + NEXT_W + 10.;
+const KNOWN_W: f64 = (WIDE - NEXT_W - 10.) / 2.;
 
 impl Client {
     fn known_advances(o: &engine::player::Observation, count: usize) -> Vec<bool> {
@@ -56,106 +65,205 @@ impl Client {
         Some(q.science_output)
     }
 
+    /// The known advances in the order of the Rules, as the original lists them.
+    pub(super) fn known_list(&self, v: &HumanView) -> Vec<usize> {
+        let count = self
+            .loaded
+            .as_ref()
+            .map_or(0, |l| TechTree::from_rules(&l.resources.rules).techs.len());
+        let known = Self::known_advances(&v.observation, count).into_iter();
+        known.enumerate().filter(|k| k.1).map(|k| k.0).collect()
+    }
+
+    /// Where the lists begin, their first row, and how many rows there are.
+    fn science_lists(&self) -> (f64, f64, usize) {
+        let down = if self.enhancements.goal_estimates {
+            PATH_H
+        } else {
+            0.
+        };
+        let first = LISTS_Y + down + 26.;
+        let rows = ((FOOT_Y + 32. - first) / ROW) as usize;
+        (LISTS_Y + down, first, rows)
+    }
+
+    pub(super) fn science_pages(&self) -> usize {
+        let known = self.view().map_or(0, |v| self.known_list(&v).len());
+        known.div_ceil(2 * self.science_lists().2).max(1)
+    }
+
     pub(super) fn science_buttons(&self) -> Vec<Button> {
-        let mut b = vec![Button {
-            x: X,
-            y: 252.,
-            w: 170.,
-            h: 30.,
-            label: "Set goal…".into(),
-            action: Action::GoalList,
-        }];
+        let button = |x, y, w, h, label: &str, action| Button {
+            x,
+            y,
+            w,
+            h,
+            label: label.into(),
+            action,
+        };
+        let (lists, ..) = self.science_lists();
+        let mut b = vec![button(
+            LEFT + 8.,
+            KEYS_Y,
+            130.,
+            28.,
+            "Set goal…",
+            Action::GoalList,
+        )];
         if self.view().is_some_and(|v| v.goal.is_some()) {
-            b.push(Button {
-                x: X + 178.,
-                y: 252.,
-                w: 140.,
-                h: 30.,
-                label: "Clear goal".into(),
-                action: Action::ClearGoal,
-            });
+            b.push(button(
+                LEFT + 146.,
+                KEYS_Y,
+                118.,
+                28.,
+                "Clear goal",
+                Action::ClearGoal,
+            ));
         }
         if self.enhancements.goal_estimates {
-            b.push(Button {
-                x: 412.,
-                y: LIST_Y - 3.,
-                w: 110.,
-                h: 24.,
-                label: if self.science_by_name {
-                    "Sort: name"
-                } else {
-                    "Sort: listed"
-                }
-                .into(),
-                action: Action::ScienceSort,
-            });
+            let label = match self.science_by_name {
+                true => "Sort: name",
+                false => "Sort: listed",
+            };
+            b.push(button(
+                LEFT + NEXT_W - 98.,
+                lists - 3.,
+                98.,
+                24.,
+                label,
+                Action::ScienceSort,
+            ));
+        }
+        if self.science_pages() > 1 {
+            let right = LEFT + WIDE - 6.;
+            let (up, down) = (Action::Page(-1), Action::Page(1));
+            b.push(button(right - 190., lists - 3., 92., 24., "Previous", up));
+            b.push(button(right - 92., lists - 3., 92., 24., "Next", down));
         }
         b
+    }
+
+    /// An advance with the icon of its kind and age.
+    fn advance_draw(
+        &self,
+        draws: &mut Vec<Draw>,
+        at: (f64, f64),
+        tech: usize,
+        room: f64,
+        color: &str,
+        more: &str,
+    ) {
+        let defs = self.loaded.as_ref().and_then(|l| {
+            let techs = l.resources.rules.tech_defs();
+            techs.get(tech).map(|t| (t.category, t.epoch))
+        });
+        if let Some((Some(kind), Some(epoch))) = defs {
+            let sprite = format!("advance-{kind}-{epoch}");
+            if self.has_picture(&sprite) {
+                draws.push(Draw::Sprite {
+                    x: at.0,
+                    y: at.1,
+                    w: 36.,
+                    h: 20.,
+                    sprite,
+                });
+            }
+        }
+        let words = self.tech_name(tech) + more;
+        let to = (at.0 + 42., at.1 + 1.);
+        let size = ledger::fitting(&words, ledger::ROWS, room - 44.);
+        say(draws, to, &words, size, color, room - 44.);
+    }
+
+    /// The flasks so far in a row as wide as the whole cost, closer together the more they are (`0x4a1ae0`), or a plain bar
+    /// without the picture.
+    fn flasks_draw(&self, draws: &mut Vec<Draw>, y: f64, progress: i32, cost: i32) {
+        let (x, w) = (LEFT + 12., WIDE - 24.);
+        draws.push(rect(x, y, w, 16., style::INSET));
+        if cost <= 0 {
+            return;
+        }
+        let share = (f64::from(progress) / f64::from(cost)).clamp(0., 1.);
+        if !self.has_picture("resource-science") {
+            draws.push(rect(x, y, w * share, 16., style::LINK));
+            return;
+        }
+        // More than one at every third place cannot be told apart.
+        let most = (w / 3.) as i32;
+        let step = (w - 16.) / f64::from(cost.min(most).max(1));
+        let step = step.min(17.);
+        let whole = ((w - 16.) / step).floor();
+        let shown = (whole * share).round() as usize;
+        for i in 0..shown {
+            draws.push(Draw::Sprite {
+                x: x + i as f64 * step,
+                y,
+                w: 16.,
+                h: 16.,
+                sprite: "resource-science".into(),
+            });
+        }
     }
 
     pub(super) fn science_draws(&self, draws: &mut Vec<Draw>, v: &HumanView) {
         let o = &v.observation;
         let estimates = self.enhancements.goal_estimates;
-        // Portrait slot: the installed advisor art is not loaded yet, so a
-        // plain frame keeps the classic arrangement.
-        draws.push(rect(212., 160., 96., 116., style::GOLD_DIM));
-        draws.push(rect(213., 161., 94., 114., style::INSET));
         let topic = o
             .research
             .target
             .map_or_else(|| "none yet".to_string(), |t| self.tech_name(t));
-        draws.push(text(
-            X,
-            160.,
-            &format!("Researching: {topic}"),
-            style::TYPE_BODY,
-            style::TEXT_BRIGHT,
-        ));
+        let line = format!("{}: {topic}", self.label(0xec, "Researching"));
+        say_centred(draws, BOX_Y, &line, style::TYPE_BODY, style::TEXT_BRIGHT);
         let cost = o.research.cost.unwrap_or(0);
         let progress = i32::from(o.research.progress);
-        draws.push(rect(X, 186., 486., 12., style::INSET));
-        if cost > 0 {
-            let done = (f64::from(progress) / f64::from(cost)).clamp(0., 1.);
-            draws.push(rect(X, 186., 486. * done, 12., style::LINK));
-        }
-        let science = self.science_per_turn(v);
-        let mut bulbs = format!(
-            "{} / {} bulbs · {} per turn",
-            progress,
-            o.research
-                .cost
-                .map_or_else(|| "?".to_string(), |c| c.to_string()),
-            science.map_or_else(|| "?".to_string(), |s| s.to_string())
+        self.flasks_draw(draws, BOX_Y + 22., progress, cost);
+        ledger::outline(
+            draws,
+            (LEFT + 4., BOX_Y - 3., WIDE - 8., 45.),
+            style::GOLD_DIM,
         );
-        let turns = |bulbs: i32| {
-            science
-                .filter(|s| *s > 0)
-                .map(|s| (bulbs.max(0) + s - 1) / s)
-        };
+        let science = self.science_per_turn(v).filter(|s| *s > 0);
+        let turns = |bulbs: i32| science.map(|s| (bulbs.max(0) + s - 1) / s);
+        let known_or = |n: Option<i32>| n.map_or_else(|| "?".to_string(), |n| n.to_string());
+        let mut bulbs = format!(
+            "{progress} of {} · {} a turn",
+            known_or(o.research.cost),
+            known_or(self.science_per_turn(v))
+        );
+        // The original's own words and sum: what one costs by what all cities bring in (`0x42186c..0x4218b9`).
+        if let Some(every) = turns(cost).filter(|_| cost > 0) {
+            let (each, of) = (
+                self.label(0x170, "Discoveries Every"),
+                self.label(0x171, "Turns"),
+            );
+            bulbs += &format!(" · {each} {every} {of}");
+        }
         if estimates && o.research.target.is_some() && cost > 0 {
             if let Some(t) = turns(cost - progress) {
                 bulbs.push_str(&format!(" · about {t} turns"));
             }
         }
-        draws.push(text(X, 206., &bulbs, style::TYPE_SMALL, style::TEXT));
+        say_centred(draws, BOX_Y + 48., &bulbs, style::TYPE_BODY, style::TEXT);
         let goal = v
             .goal
             .map_or_else(|| "none".to_string(), |g| self.tech_name(g));
-        draws.push(text(
-            X,
-            228.,
-            &format!("Goal: {goal}"),
+        let goal = format!("{}: {goal}", self.label(0x173, "Goal"));
+        let at = LEFT + 282.;
+        let room = LEFT + WIDE - 8. - at;
+        say(
+            draws,
+            (at, KEYS_Y + 5.),
+            &goal,
             style::TYPE_BODY,
-            style::TEXT,
-        ));
+            style::TEXT_BRIGHT,
+            room,
+        );
         let path = if estimates { self.goal_path(v) } else { None };
         if let Some(path) = &path {
             let names: Vec<String> = path.iter().map(|&t| self.tech_name(t)).collect();
-            let mut line = format!("Path: {}", names.join(" → "));
-            if line.chars().count() > 78 {
-                line = line.chars().take(77).collect::<String>() + "…";
-            }
-            draws.push(text(X, 292., &line, style::TYPE_SMALL, style::TEXT_BRIGHT));
+            let line = format!("Path: {}", names.join(" → "));
+            let (x, room, size) = (LEFT + 8., WIDE - 16., style::TYPE_SMALL);
+            say(draws, (x, 293.), &line, size, style::TEXT_BRIGHT, room);
             // Each advance costs at least the current one, so this is a lower
             // bound; the running project finishes first either way.
             let current_on_path = o.research.target.is_some_and(|t| path.contains(&t));
@@ -172,8 +280,10 @@ impl Client {
                     path.len()
                 ),
             };
-            draws.push(text(X, 310., &estimate, style::TYPE_SMALL, style::GOLD));
+            say(draws, (x, 309.), &estimate, size, style::GOLD, room);
         }
+        let (lists, first, rows) = self.science_lists();
+        let per_page = 2 * rows;
         // Available next.
         let mut available: Vec<(usize, String)> = o
             .research
@@ -184,88 +294,63 @@ impl Client {
         if estimates && self.science_by_name {
             available.sort_by_key(|(_, n)| n.to_lowercase());
         }
-        draws.push(text(
-            212.,
-            LIST_Y,
-            &format!("Available next ({})", available.len()),
-            style::TYPE_BODY,
-            style::TEXT_BRIGHT,
-        ));
-        for (row, (t, name)) in available.iter().take(LIST_ROWS).enumerate() {
+        let title = format!("Available next ({})", available.len());
+        let (size, bright) = (style::TYPE_BODY, style::TEXT_BRIGHT);
+        say(draws, (LEFT + 8., lists), &title, size, bright, 162.);
+        let shown = if available.len() > rows {
+            rows - 1
+        } else {
+            rows
+        };
+        for (row, (t, _)) in available.iter().take(shown).enumerate() {
             let toward = path.as_ref().is_some_and(|p| p.contains(t));
-            let label = if toward {
-                format!("{name} · toward goal")
-            } else {
-                name.clone()
+            let (color, more) = match toward {
+                true => (style::GOLD, " · toward goal"),
+                false => (style::TEXT, ""),
             };
-            draws.push(text(
-                214.,
-                LIST_Y + 26. + row as f64 * 20.,
-                &label,
-                style::TYPE_SMALL,
-                if toward { style::GOLD } else { style::TEXT },
-            ));
+            let at = (LEFT + 8., first + row as f64 * ROW);
+            self.advance_draw(draws, at, *t, NEXT_W - 8., color, more);
         }
-        if available.len() > LIST_ROWS {
-            draws.push(text(
-                214.,
-                LIST_Y + 26. + LIST_ROWS as f64 * 20.,
-                &format!(
-                    "+{} more in the research choice",
-                    available.len() - LIST_ROWS
-                ),
+        if available.len() > shown {
+            let line = format!("+{} more in the research choice", available.len() - shown);
+            let at = (LEFT + 8., first + shown as f64 * ROW + 2.);
+            say(
+                draws,
+                at,
+                &line,
                 style::TYPE_SMALL,
                 style::TEXT_DIM,
-            ));
+                NEXT_W - 8.,
+            );
         }
-        // Known advances, alphabetical, two columns.
-        let count = self
-            .loaded
-            .as_ref()
-            .map_or(0, |l| TechTree::from_rules(&l.resources.rules).techs.len());
-        let mut known: Vec<String> = Self::known_advances(o, count)
-            .into_iter()
+        // All that one knows, page by page.
+        let known = self.known_list(v);
+        let pages = self.science_pages();
+        let page = self.page.min(pages - 1);
+        let mut title = format!("Known advances ({})", known.len());
+        if pages > 1 {
+            title += &format!(" · page {}/{pages}", page + 1);
+        }
+        say(draws, (KNOWN_X, lists), &title, size, bright, 330.);
+        for (i, &t) in known
+            .iter()
+            .skip(page * per_page)
+            .take(per_page)
             .enumerate()
-            .filter(|(_, k)| *k)
-            .map(|(t, _)| self.tech_name(t))
-            .collect();
-        known.sort_by_key(|n| n.to_lowercase());
-        draws.push(text(
-            540.,
-            LIST_Y,
-            &format!("Known advances ({})", known.len()),
-            style::TYPE_BODY,
-            style::TEXT_BRIGHT,
-        ));
-        let shown = 2 * LIST_ROWS;
-        for (i, name) in known.iter().take(shown).enumerate() {
-            let mut name = name.clone();
-            if name.chars().count() > 17 {
-                name = name.chars().take(16).collect::<String>() + "…";
-            }
-            draws.push(text(
-                542. + (i / LIST_ROWS) as f64 * 138.,
-                LIST_Y + 26. + (i % LIST_ROWS) as f64 * 20.,
-                &name,
-                style::TYPE_SMALL,
-                style::TEXT,
-            ));
+        {
+            let x = KNOWN_X + (i / rows) as f64 * KNOWN_W;
+            let at = (x, first + (i % rows) as f64 * ROW);
+            self.advance_draw(draws, at, t, KNOWN_W, style::TEXT, "");
         }
-        if known.len() > shown {
-            draws.push(text(
-                542.,
-                LIST_Y + 26. + LIST_ROWS as f64 * 20.,
-                &format!("+{} more (Civilopedia lists them all)", known.len() - shown),
-                style::TYPE_SMALL,
-                style::TEXT_DIM,
-            ));
-        }
-        draws.push(text(
-            212.,
-            574.,
-            "The goal only steers the next research suggestion; the running project never changes.",
-            style::TYPE_FINE,
+        let line = "The goal only steers the next suggestion; the running project never changes.";
+        let at = (LEFT + 8., FOOT_Y + 34.);
+        say(
+            draws,
+            at,
+            line,
+            style::TYPE_SMALL,
             style::TEXT_DIM,
-        ));
+            WIDE - 16.,
+        );
     }
 }

@@ -622,7 +622,7 @@ pub fn preflight_on(
         let (units, cities) = lives_elsewhere(&sav);
         let what = if all_maps {
             format!(
-                "Played on all {} maps. Not there yet: building a passage between them, and leaving a city by its own Transporter",
+                "Played on all {} maps. Units go from one to another by the passages, and out of a city that has a Transporter",
                 sav.maps.len()
             )
         } else if (units, cities) == (0, 0) {

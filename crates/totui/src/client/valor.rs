@@ -20,7 +20,7 @@ impl Client {
         let o = &v.observation;
         let own = o.units.iter().find(|u| u.index == unit.slot)?;
         let foe = |u: &engine::player::UnitView| u.owner != o.civ && (u.x, u.y) == *to;
-        if !o.units.iter().any(foe) || own.moves_left == 0 || own.moves_left >= o.movement_parts {
+        if !o.units.iter().any(foe) || !self.is_tired(o.movement_parts, own.moves_left) {
             return None;
         }
         let native = self.game_box("FATIGUE");
@@ -45,6 +45,53 @@ impl Client {
                 no: "Let it rest".into(),
             },
         })
+    }
+
+    /// Something is left of its move, but not a whole one.
+    pub(super) fn is_tired(&self, whole: u32, left: u32) -> bool {
+        (1..whole).contains(&left)
+    }
+
+    /// The original's box before an act that breaks a treaty with `other`, if the installation has it.
+    pub(super) fn incident_box(&self, key: &str, other: u8) -> Option<Question> {
+        let b = self.game_box(key)?;
+        if b.options.len() != 2 || b.text.is_empty() {
+            return None;
+        }
+        let them = self.civ_words(other).0;
+        Some(Question {
+            title: b.title.unwrap_or_default(),
+            text: vec![b.text.join(" ").replace("%STRING1", &them)],
+            yes: b.options[1].trim_matches('"').into(),
+            no: b.options[0].trim_matches('"').into(),
+        })
+    }
+
+    /// The original's question about a treaty that the box on the screen asks.
+    pub(super) fn incident(&self) -> Option<&Question> {
+        let Some(Modal::Confirm { command, .. }) = &self.modal else {
+            return None;
+        };
+        let asked = self.incident_asked.as_ref();
+        asked.filter(|a| a.0 == *command).map(|a| &a.1)
+    }
+
+    /// The box asks before an attack: from where, and onto which square.
+    pub(super) fn attack_asked(&self) -> Option<((u16, u16), (u16, u16))> {
+        let Some(Modal::Confirm { command, .. }) = &self.modal else {
+            return None;
+        };
+        let (unit, to) = match *command {
+            Command::Move { unit, to } | Command::MoveSure { unit, to } => (unit, to),
+            _ => return None,
+        };
+        let v = self.view()?;
+        let units = &v.observation.units;
+        let own = units.iter().find(|u| u.index == unit.slot)?;
+        let foe = units
+            .iter()
+            .any(|u| (u.x, u.y) == to && u.owner != own.owner);
+        foe.then_some(((own.x, own.y), to))
     }
 
     /// Tells of the units that have become veterans since the last look.

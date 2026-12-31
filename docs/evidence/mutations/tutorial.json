@@ -1,0 +1,6 @@
+[
+ ["lessons are given again and again", "self.tutor.told.insert((key, turn));", ""],
+ ["they come without the option", "if !self.options.tutorial {", "if false {"],
+ ["the choice of an advance is lost", "reading.before_a_choice = research;", ""],
+ ["the first city is no lesson", "first(began.cities, now.cities, 1)", "false"]
+]

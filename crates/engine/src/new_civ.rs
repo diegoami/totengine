@@ -22,6 +22,8 @@
 
 use std::collections::BTreeMap;
 
+/// The bit of the options `0x607638` that keeps eliminated players out ("Don't Restart Eliminated Players").
+pub(crate) const NO_RESTART: u16 = 0x100;
 const STRIDE: u32 = 3348;
 const LEADER_COUNT: usize = 21;
 const LEADER_STRIDE: u32 = 60;
@@ -715,7 +717,7 @@ pub fn finish_civ(i: &FinishInputs, found: (i32, i32, i32), env: &dyn FinishEnv)
     // Too late, or no room: the civ is placed only if it is human.
     let mut removed = failed;
     if !removed {
-        removed = if i.turn != 0 && i.game_flags & 0x100 != 0 {
+        removed = if i.turn != 0 && i.game_flags & NO_RESTART != 0 {
             true
         } else {
             350 - 35 * i32::from(i.difficulty) < i32::from(i.turn)

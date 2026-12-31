@@ -17,7 +17,6 @@ use tot_kit::Rules;
 
 use crate::events::EventEngine;
 use crate::go_home::GoHome;
-use crate::placement::diamond_distance;
 use crate::rng::{GameRng, Lcg64};
 use crate::yields::{CityOutput, RADIUS_DX, RADIUS_DY};
 use crate::WorldState;
@@ -332,6 +331,8 @@ pub enum OrderResult {
     /// original's partial-move roll: it stayed and lost the rest of its
     /// movement ([`crate::movement`]).
     MovementExhausted,
+    /// The unit ran into a submarine it had not seen, and stopped before it ([`crate::submarines`]).
+    SubmarineFound,
     /// Defer a human unit without spending any movement.
     Waited,
     /// The move was an attack; `won` = the attacker won.
@@ -645,6 +646,7 @@ impl fmt::Display for OrderResult {
         match self {
             OrderResult::Moved => write!(f, "moved"),
             OrderResult::MovementExhausted => write!(f, "movement exhausted"),
+            OrderResult::SubmarineFound => write!(f, "submarine found"),
             OrderResult::Attacked { won } => {
                 write!(f, "attack {}", if *won { "won" } else { "lost" })
             }
@@ -1262,22 +1264,36 @@ impl WorldState {
         }
     }
 
-    /// Mark the tiles a civ currently sees as seen: distance ≤ 1 around its
-    /// units, the city radius around its cities.
-    pub(crate) fn visible_indices(&self, civ: u8) -> Vec<usize> {
-        let w2 = 2 * self.map.stored_w as i32;
-        let mut seen = vec![false; self.map.terrain.len()];
-        let mut spot = |x: i32, y: i32| {
-            if y >= 0 && w2 != 0 {
-                if let Some(i) = self.map.stored_index(x.rem_euclid(w2) as u16, y as u16) {
-                    seen[i] = true;
-                }
-            }
+    /// The tiles one unit sees: its own and the eight round it, and with extended sight (type flag 1) the sixteen beyond,
+    /// from the air all of them, else those of the unit's own element (`0x41f906..0x41f951`, [`FAR_SIGHT`]).
+    fn sight_of<'a>(
+        &'a self,
+        rules: &Rules,
+        u: &'a crate::Unit,
+    ) -> impl Iterator<Item = usize> + 'a {
+        let t = usize::from(u.type_id);
+        let far = self.corrections & FAR_SIGHT != 0
+            && rules.unit_flags(t).unwrap_or(0) & EXTENDED_SIGHT != 0;
+        let domain = rules.unit_domain(t).unwrap_or(0);
+        let place = move |(k, &(dx, dy)): (usize, &(i32, i32))| {
+            let y = u16::try_from(i32::from(u.y) + dy).ok()?;
+            let i = (self.map).stored_index(self.column(i32::from(u.x) + dx) as u16, y)?;
+            let near = k < 8 || (dx, dy) == (0, 0);
+            let ocean = self.map.terrain[i] & 15 == 10;
+            (near || far && (domain == 1 || ocean == (domain == 2))).then_some(i)
         };
+        crate::refresh::SIGHT.iter().enumerate().filter_map(place)
+    }
+
+    /// The tiles a civ sees now: what its units see ([`Self::sight_of`]) and the city radius of its cities.
+    pub(crate) fn visible_indices(&self, rules: &Rules, civ: u8) -> Vec<usize> {
+        let mut seen = vec![false; self.map.terrain.len()];
+        if self.map.stored_w == 0 {
+            return Vec::new();
+        }
         for u in self.units.iter().filter(|u| u.id != 0 && u.owner == civ) {
-            spot(u.x as i32, u.y as i32);
-            for (dx, dy) in NEIGHBOURS {
-                spot(u.x as i32 + dx, u.y as i32 + dy);
+            for i in self.sight_of(rules, u) {
+                seen[i] = true;
             }
         }
         for c in self
@@ -1286,40 +1302,51 @@ impl WorldState {
             .filter(|c| c.city_id != 0 && (c.owner & 0x0F) as u8 == civ)
         {
             for k in 0..21 {
-                spot(c.x as i32 + RADIUS_DX[k], c.y as i32 + RADIUS_DY[k]);
+                let (x, y) = (c.x as i32 + RADIUS_DX[k], c.y as i32 + RADIUS_DY[k]);
+                if let Some(i) = u16::try_from(y)
+                    .ok()
+                    .and_then(|y| self.map.stored_index(self.column(x) as u16, y))
+                {
+                    seen[i] = true;
+                }
             }
         }
         let seen = seen.iter().enumerate();
         seen.filter_map(|(i, &s)| s.then_some(i)).collect()
     }
 
-    pub fn reveal(&mut self, civ: u8) {
+    pub fn reveal(&mut self, rules: &Rules, civ: u8) {
         let bit = 1u8 << (civ & 7);
         #[cfg(test)]
         let blind = UNSEEING
             .get()
             .map(|k| std::mem::take(&mut self.units[k].id));
-        for i in self.visible_indices(civ) {
+        for i in self.visible_indices(rules, civ) {
             self.map.visible[i] |= bit;
         }
+        self.note_submarines(rules, civ);
         #[cfg(test)]
         if let (Some(k), Some(id)) = (UNSEEING.get(), blind) {
             self.units[k].id = id;
         }
     }
 
-    pub(crate) fn sees_now(&self, civ: u8, x: u16, y: u16) -> bool {
-        let w2 = 2 * self.map.stored_w as i32;
-        let d =
-            |a: (u16, u16)| diamond_distance(w2, false, a.0 as i32, a.1 as i32, x as i32, y as i32);
+    /// Whether the civ sees this tile now: one of [`Self::visible_indices`].
+    pub(crate) fn sees_now(&self, rules: &Rules, civ: u8, x: u16, y: u16) -> bool {
+        let Some(tile) = self.map.stored_index(x, y) else {
+            // Off the map there is nothing to see but what stands there with one's own.
+            let own = |u: &crate::Unit| u.id != 0 && u.owner == civ && (u.x, u.y) == (x, y);
+            return self.units.iter().any(own);
+        };
         self.units
             .iter()
-            .any(|u| u.id != 0 && u.owner == civ && d((u.x, u.y)) <= 1)
+            .filter(|u| u.id != 0 && u.owner == civ && u.y.abs_diff(y) <= 4)
+            .any(|u| self.sight_of(rules, u).any(|i| i == tile))
             || self.cities.iter().any(|c| {
                 c.city_id != 0
                     && (c.owner & 0x0F) as u8 == civ
                     && (0..21).any(|k| {
-                        (c.x as i32 + RADIUS_DX[k]).rem_euclid(w2.max(1)) == x as i32
+                        self.column(c.x as i32 + RADIUS_DX[k]) == x as i32
                             && c.y as i32 + RADIUS_DY[k] == y as i32
                     })
             })
@@ -1425,19 +1452,21 @@ impl WorldState {
         let bit = 1u8 << (civ & 7);
         let c = civ as usize;
         // The tiles [`WorldState::sees_now`] answers yes for, found once.
-        let seen_now = self.visible_indices(civ);
+        let seen_now = self.visible_indices(rules, civ);
         let sees = |x: u16, y: u16| {
             match self.map.stored_index(x, y).filter(|_| (x ^ y) & 1 == 0) {
                 Some(i) => seen_now.binary_search(&i).is_ok(),
                 // No tile of the map, as in small test worlds.
-                None => self.sees_now(civ, x, y),
+                None => self.sees_now(rules, civ, x, y),
             }
         };
         let visible: Vec<(usize, &crate::Unit)> = self
             .units
             .iter()
             .enumerate()
-            .filter(|(_, u)| u.id != 0 && (u.owner == civ || sees(u.x, u.y)))
+            .filter(|(i, u)| {
+                u.id != 0 && (u.owner == civ || sees(u.x, u.y) && !self.hides(rules, civ, *i))
+            })
             .collect();
         let units: Vec<UnitView> = visible
             .iter()
@@ -1758,6 +1787,11 @@ impl WorldState {
                 }
             }
         }
+        if let Some((unit, to)) = self.steps_onto(civ, order) {
+            if self.runs_into(rules, unit, to) {
+                return OrderResult::SubmarineFound;
+            }
+        }
         match order {
             Order::UnitAi => self.run_unit_ai(rules, events, civ),
             Order::Fortify { unit } => match self.fortify_unit(rules, civ, unit) {
@@ -1808,7 +1842,7 @@ impl WorldState {
                 }
                 match self.make_landfall(rules, unit, to.0, to.1) {
                     Some(out) => {
-                        self.reveal(civ);
+                        self.reveal(rules, civ);
                         if out.moved {
                             OrderResult::Moved
                         } else if out.exhausted {
@@ -1847,7 +1881,7 @@ impl WorldState {
                 }
                 match self.airlift(rules, unit, city, risk) {
                     Ok(crate::airdrop::Airlifted::Arrived) => {
-                        self.reveal(civ);
+                        self.reveal(rules, civ);
                         OrderResult::Airlifted
                     }
                     Ok(crate::airdrop::Airlifted::ShotDown) => OrderResult::ShotDown,
@@ -2012,7 +2046,7 @@ impl WorldState {
                         if let Order::FoundNamedCity { name, .. } = order {
                             self.cities[c].name = name.as_str().to_owned();
                         }
-                        self.reveal(civ);
+                        self.reveal(rules, civ);
                         if matches!(order, Order::FoundNamedCity { .. })
                             && self.human_mask & (1 << civ) != 0
                         {
@@ -2056,7 +2090,7 @@ impl WorldState {
                                 self.fire_event(rules, events, "CITYTAKEN", &ctx);
                             }
                         }
-                        self.reveal(civ);
+                        self.reveal(rules, civ);
                         OrderResult::Occupied {
                             city,
                             razed: out.razed,
@@ -2204,7 +2238,7 @@ impl WorldState {
                     Some(ev) => self.move_unit_with_events(rules, ev, unit, to.0, to.1).0,
                     None => self.step_unit(rules, unit, to.0, to.1),
                 };
-                self.reveal(civ);
+                self.reveal(rules, civ);
                 if !out.lost_at_sea.is_empty() {
                     return OrderResult::LostAtSea {
                         after_attack: out.battle.is_some(),
@@ -2308,9 +2342,23 @@ pub struct Game {
     pub(crate) filed_resources: crate::scripts::Resources,
     /// The original's end conditions ([`crate::victory`]).
     pub(crate) end: crate::victory::EndState,
+    /// What each civ knew of a flat world over its edge as the game began ([`crate::movement::FLAT_EDGES`]).
+    pub(crate) over_the_edge: [Vec<usize>; 8],
+    /// Everybody has looked round as the game began, which a saved turn that goes on does without.
+    pub(crate) looked_round: bool,
+    /// The world was made here, not read from a file.
+    pub(crate) generated: bool,
     /// The civs whose players have yet to hear of the rules that scripts have changed (bit n = civ n).
     pub(crate) rules_news: u8,
+    /// What each civ last saw of the foreign cities, for the players that look ([`crate::recall`]).
+    pub(crate) recall: crate::recall::Recall,
 }
+
+/// The correction ([`WorldState::corrections`]) by which units with extended sight see two tiles far. Without it every unit
+/// sees its eight neighbours. A game whose Rules have such units asks for it.
+pub(crate) const FAR_SIGHT: u64 = 1 << 38;
+/// The type flag "two space visibility".
+const EXTENDED_SIGHT: u32 = 1;
 
 impl Game {
     /// Boot an engine-designed fresh world, without any reference save.
@@ -2340,9 +2388,10 @@ impl Game {
     ) -> Result<Game, String> {
         let mut world = crate::newgame::generate_for(config, &rules, human)?;
         world.start_turn(&rules);
-        for c in 1..8 {
-            world.reveal(c);
-        }
+        let over_the_edge = std::array::from_fn(|c| match c {
+            0 => Vec::new(),
+            _ => world.reveal_first(&rules, c as u8),
+        });
         let canonical_rules = tot_kit::emit_rules(&rules);
         let (header, setup) = match human {
             Some(civ) => (
@@ -2360,6 +2409,7 @@ impl Game {
         Ok(Game {
             end: crate::victory::EndState::generated(&world, &rules),
             rules_news: 0,
+            recall: Default::default(),
             world,
             rules,
             events: None,
@@ -2372,6 +2422,9 @@ impl Game {
             about: 0,
             begins: 0,
             filed_resources: Vec::new(),
+            generated: true,
+            looked_round: true,
+            over_the_edge,
             log,
         })
     }
@@ -2416,9 +2469,10 @@ impl Game {
         let sav = tot_kit::parse_sav(save).map_err(|e| e.to_string())?;
         let mut world = crate::boot(&sav, seed);
         world.start_turn(&rules);
-        for c in 1..8 {
-            world.reveal(c);
-        }
+        let over_the_edge = std::array::from_fn(|c| match c {
+            0 => Vec::new(),
+            _ => world.reveal_first(&rules, c as u8),
+        });
         let log = format!(
             "totengine-orderlog 1\nseed {seed}\nsave {} {} {:016x}\n",
             save_name.replace(' ', "_"),
@@ -2428,6 +2482,7 @@ impl Game {
         Ok(Game {
             end: crate::victory::EndState::new(&world, &rules),
             rules_news: 0,
+            recall: Default::default(),
             world,
             rules,
             events,
@@ -2440,6 +2495,9 @@ impl Game {
             about: 0,
             begins: 0,
             filed_resources: Vec::new(),
+            generated: false,
+            looked_round: true,
+            over_the_edge,
             log,
         })
     }
@@ -2494,10 +2552,14 @@ impl Game {
         human: u8,
         refresh_sight: bool,
         mode: crate::human::ScenarioStartMode,
-        all_maps: bool,
+        start: impl Into<crate::human::ScenarioStart>,
     ) -> Result<(Game, bool), String> {
+        let start = start.into();
         let sav = tot_kit::parse_sav(save).map_err(|e| e.to_string())?;
         let mut world = crate::boot(&sav, seed);
+        let start = start.for_file(&sav, human)?;
+        start.set_in(&mut world, human);
+        let all_maps = start.all_maps;
         if all_maps {
             if !world.lives_elsewhere() {
                 return Err("nobody lives on another map of this scenario".into());
@@ -2529,11 +2591,10 @@ impl Game {
                 }
             }
         }
-        if refresh_sight {
-            for c in 1..8 {
-                world.reveal(c);
-            }
-        }
+        let over_the_edge = std::array::from_fn(|c| match c {
+            1.. if refresh_sight => world.reveal_first(&rules, c as u8),
+            _ => Vec::new(),
+        });
         // SCENARIOLOADED (#328): the original evaluates it once in its
         // game-start routine (civ2.bak 0x4639bf → 0x4d3285, no @AND gate).
         // Replay rebuilds the session from here, so it fires once per game.
@@ -2554,7 +2615,7 @@ impl Game {
             crate::scenario::hex(path.as_bytes()),
             save.len(),
             fnv64(save),
-            if all_maps { " all-maps" } else { "" },
+            start.words(),
             canonical_rules.len(),
             fnv64(canonical_rules.as_bytes()),
             world.checksum()
@@ -2563,6 +2624,7 @@ impl Game {
             Game {
                 end: crate::victory::EndState::new(&world, &rules),
                 rules_news: 0,
+                recall: Default::default(),
                 world,
                 rules,
                 events,
@@ -2571,6 +2633,9 @@ impl Game {
                 log,
                 deadline: None,
                 // Of an older edition's file the conversion made them.
+                generated: false,
+                looked_round: refresh_sight,
+                over_the_edge,
                 filed_resources: (sav.maps.iter())
                     .map(|map| map.resources.clone().map(std::sync::Arc::new))
                     .collect(),
@@ -2808,6 +2873,13 @@ impl Game {
                 events.is_some_and(EventEngine::has_parts),
                 crate::file_sets::FILES_CHANGE,
             )
+            | when(self.generated, crate::newgame::AS_ORIGINAL)
+            | when(!self.world.wraps(), crate::movement::FLAT_EDGES)
+            | when(
+                (0..self.rules.unit_types())
+                    .any(|t| self.rules.unit_flags(t).unwrap_or(0) & (EXTENDED_SIGHT | 8) != 0),
+                FAR_SIGHT,
+            )
             | when(self.is_filed_otherwise(), crate::filed::AS_FILED)
             | when(
                 self.who_begins().is_some(),
@@ -2832,6 +2904,16 @@ impl Game {
             let before = self.world.movement_parts(&self.rules);
             crate::odd_rules::keep_bounds(&mut self.rules);
             self.world.count_in_other_parts(before, &self.rules);
+        }
+        if corrections & crate::newgame::AS_ORIGINAL != 0 {
+            crate::newgame::begin_as_original(&mut self.world, &mut self.rules);
+        }
+        if corrections & crate::movement::FLAT_EDGES != 0 {
+            for (civ, tiles) in self.over_the_edge.iter().enumerate() {
+                for &i in tiles {
+                    self.world.map.visible[i] &= !(1 << civ);
+                }
+            }
         }
         if corrections & crate::movement::ROAD_STEPS != 0 {
             self.world.count_in_road_steps(&self.rules);
@@ -2878,6 +2960,11 @@ impl Game {
             return Err(crate::scripts::TOO_MANY_TYPES);
         }
         self.world.corrections |= corrections;
+        if corrections & FAR_SIGHT != 0 && self.looked_round {
+            for c in 1..8 {
+                self.world.reveal(&self.rules, c);
+            }
+        }
         for player in self.players.iter_mut().flatten() {
             player.corrected(&self.rules, self.world.corrections);
         }
@@ -2918,7 +3005,7 @@ impl Game {
             self.world.round_events(&self.rules, events, counted);
         }
         for c in 1..8 {
-            self.world.reveal(c);
+            self.world.reveal(&self.rules, c);
         }
         if self.world.has_scripts() && self.world.turn_has_begun(civ) {
             // The person is the first to move: that turn began when the game was opened, before there were scripts.
@@ -3041,7 +3128,7 @@ impl Game {
 
     fn record_round_end(&mut self, saved_viewer: Option<u8>) {
         for c in (1..8).filter(|&c| Some(c) != saved_viewer) {
-            self.world.reveal(c);
+            self.world.reveal(&self.rules, c);
         }
         self.log.push_str(&format!(
             "R {} {:016x}\n",
@@ -3093,13 +3180,15 @@ impl Game {
                     Some(order) => order,
                     None => {
                         let last = last.take();
-                        let obs = self.world.observe_for(
+                        let mut obs = self.world.observe_for(
                             &self.rules,
                             civ,
                             last,
                             &*player,
                             self.events.as_ref(),
                         );
+                        self.recall
+                            .tell(&self.rules, &self.world, tribe.into(), &mut obs);
                         player.act(&obs)
                     }
                 };
@@ -3410,14 +3499,75 @@ Knights, nil, 0, 2., 0, 4a, 2d, 1h, 1f, 4, 0, 1, Chv, 000000000000000\n\
 @IMPROVE\nNothing, 0, 0, nil\nPalace, 10, 0, nil\nBarracks, 4, 1, nil\n\
 @TERRAIN\nDesert, 1, 2, 0, 1, 0\nPlains, 1, 2, 1, 1, 0\nGrassland, 1, 2, 2, 0, 0\n";
 
+    /// Every type has extended sight, and the types 1 and 2 are of the air and the sea.
+    fn sighted(rules: &mut Rules) {
+        let rows = &mut rules.sections.get_mut("UNITS").unwrap().rows;
+        for (t, row) in rows
+            .iter_mut()
+            .enumerate()
+            .filter(|(_, row)| row.len() > 13)
+        {
+            row[2] = ["0", "1", "2"][t % 3].into();
+            row[13] = "000000000000001".into();
+        }
+    }
+
+    /// What a unit sees is what the original's sweep explores (`tools/sight_check.py`); without the correction at most its
+    /// own tile and the eight round it.
+    #[test]
+    fn native_sight_vectors() {
+        let base = game(1);
+        let (mut contexts, mut far) = (0, 0);
+        for line in include_str!("../../../docs/evidence/sight-vectors.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let f: Vec<&str> = line.split(' ').collect();
+            let n = |i: usize| f[i].parse::<usize>().unwrap();
+            let mut rules = tot_kit::parse_rules(RULES);
+            let row = &mut rules.sections.get_mut("UNITS").unwrap().rows[0];
+            row[2] = f[3].into();
+            row[13] = format!("{:015b}", u32::from_str_radix(f[4], 16).unwrap());
+            let mut w = base.world.clone();
+            w.cities.clear();
+            w.units.truncate(1);
+            (w.map.stored_w, w.map.stored_h) = (n(0) / 2, n(1));
+            w.map.terrain = f[7]
+                .bytes()
+                .map(|b| if b == b'1' { 10 } else { 2 })
+                .collect();
+            w.game_flags = if f[2] == "1" { 0x8000 } else { 0 };
+            let u = &mut w.units[0];
+            (u.id, u.owner, u.type_id) = (1, 1, 0);
+            (u.x, u.y) = (n(5) as u16, n(6) as u16);
+            let want: Vec<usize> = f[8].split(',').map(|t| t.parse().unwrap()).collect();
+            w.corrections = FAR_SIGHT | crate::movement::FLAT_EDGES;
+            assert_eq!(w.visible_indices(&rules, 1), want, "{line}");
+            w.corrections = crate::movement::FLAT_EDGES;
+            let near = w.visible_indices(&rules, 1);
+            assert!(
+                near.len() <= 9 && near.iter().all(|i| want.contains(i)),
+                "{line}"
+            );
+            contexts += 1;
+            far += usize::from(want.len() > near.len());
+        }
+        assert_eq!(contexts, 600);
+        assert!(far > 300, "{far}");
+    }
+
     /// `observe` asks [`WorldState::visible_indices`] once where it asked
     /// [`WorldState::sees_now`] for each unit (#868): on every tile both say the same.
     #[test]
     fn the_two_sight_rules_agree_on_every_tile() {
         let mut compared = 0;
-        for (seed, width, height, flat) in
-            [(1, 40, 30, false), (2, 50, 80, true), (3, 32, 24, false)]
-        {
+        for (seed, width, height, flat, apart, far) in [
+            (1, 40, 30, false, false, false),
+            (2, 50, 80, true, false, true),
+            (2, 50, 80, true, true, false),
+            (2, 50, 80, true, true, true),
+            (3, 32, 24, false, false, true),
+        ] {
             let config = crate::newgame::NewGameConfig {
                 gameplay_seed: seed,
                 civilizations: 5,
@@ -3429,10 +3579,18 @@ Knights, nil, 0, 2., 0, 4a, 2d, 1h, 1f, 4, 0, 1, Chv, 000000000000000\n\
                 },
                 ..Default::default()
             };
-            let rules = tot_kit::parse_rules(include_str!("../tests/fixtures/campaign-rules.txt"));
-            let mut w = Game::generated(config, rules).unwrap().world;
+            let mut rules =
+                tot_kit::parse_rules(include_str!("../tests/fixtures/campaign-rules.txt"));
+            let mut w = Game::generated(config, rules.clone()).unwrap().world;
             if flat {
                 w.game_flags |= 0x8000;
+                if apart {
+                    w.corrections |= crate::movement::FLAT_EDGES;
+                }
+            }
+            if far {
+                w.corrections |= FAR_SIGHT;
+                sighted(&mut rules);
             }
             let (w2, h) = (2 * w.map.stored_w as u16, w.map.stored_h as u16);
             // Units of every civ on the edges, in the corners and inside, a dead one, and cities.
@@ -3460,13 +3618,13 @@ Knights, nil, 0, 2., 0, 4a, 2d, 1h, 1f, 4, 0, 1, Chv, 000000000000000\n\
                 w.cities.push(city.clone());
             }
             for civ in 0..8 {
-                let once = w.visible_indices(civ);
+                let once = w.visible_indices(&rules, civ);
                 for y in 0..h {
                     for x in (y & 1..w2).step_by(2) {
                         let index = w.map.stored_index(x, y).unwrap();
                         assert_eq!(
                             once.binary_search(&index).is_ok(),
-                            w.sees_now(civ, x, y),
+                            w.sees_now(&rules, civ, x, y),
                             "civ {civ} at ({x}, {y}) of {width} x {height}"
                         );
                         compared += 1;
@@ -3743,7 +3901,7 @@ Knights, nil, 0, 2., 0, 4a, 2d, 1h, 1f, 4, 0, 1, Chv, 000000000000000\n\
         assert!(obs
             .units
             .iter()
-            .all(|u| u.owner == 1 || g.world.sees_now(1, u.x, u.y)));
+            .all(|u| u.owner == 1 || g.world.sees_now(&g.rules, 1, u.x, u.y)));
         assert!(obs
             .units
             .iter()

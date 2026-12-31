@@ -417,3 +417,355 @@ fn quotation_marks_of_windows_are_shown() {
     };
     assert_eq!(text, "“impassable” – é");
 }
+
+fn labels(c: &Client) -> Vec<String> {
+    c.buttons().into_iter().map(|b| b.label).collect()
+}
+
+/// The level stands on the first page, the author's beforehand; a click takes the next, by hand or by key, and the game
+/// begins at it.
+#[test]
+fn the_difficulty_is_chosen_on_the_first_page() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = box_of(scratch.path(), HANNIBAL) else {
+        return;
+    };
+    let filed = choice(&c).difficulty.filed.unwrap();
+    let names = choice(&c).difficulty.names.clone();
+    let name = |d: u8| names[usize::from(d % 6)].clone();
+    assert_eq!((name(0).as_str(), name(5).as_str()), ("Chieftain", "Deity"));
+    let as_made = format!("Difficulty: {} (as the author made it) ▸", name(filed));
+    assert!(labels(&c).contains(&as_made), "{:?}", labels(&c));
+    assert_room(&c, "difficulty");
+    for step in 1..6 {
+        button(&mut c, "Difficulty: ");
+        assert_eq!(choice(&c).difficulty.chosen, Some((filed + step) % 6));
+        let (now, his) = (name(filed + step), name(filed));
+        let label = format!("Difficulty: {now} (the author's is {his}) ▸");
+        assert!(labels(&c).contains(&label), "{:?}", labels(&c));
+        assert_room(&c, "another difficulty");
+    }
+    button(&mut c, "Difficulty: ");
+    assert_eq!(choice(&c).difficulty.chosen, None, "once round");
+    // By the keyboard.
+    while !matches!(c.buttons()[c.focus_button].action, Action::NextDifficulty) {
+        key(&mut c, "Tab");
+    }
+    key(&mut c, "Enter");
+    let chosen = (filed + 1) % 6;
+    // The author's own levels are other files; both stand side by side and say what they are.
+    c.start_box_page(Page::Options);
+    let said = labels(&c).join("|");
+    assert!(said.contains("Its author's level: "), "{said}");
+    let own = format!("Difficulty: {} ▸", name(chosen));
+    assert!(said.contains(&own), "{said}");
+    assert!(says(&c, "How hard its author made it") && says(&c, "The game's own level"));
+    assert_room(&c, "levels");
+    let level = choice(&c).level;
+    button(&mut c, "Its author's level: ");
+    assert_ne!(choice(&c).level, level);
+    assert_eq!(choice(&c).difficulty.chosen, Some(chosen));
+    c.start_box_page(Page::Front);
+    button(&mut c, "Begin");
+    let session = &c.loaded.as_ref().unwrap().session;
+    assert_eq!(session.difficulty(), chosen);
+    let word = format!("difficulty {}", name(chosen));
+    assert!(c.status.contains(&word), "{}", c.status);
+    // Saved and loaded, it is at that level.
+    while c.modal.is_some() {
+        match c.modal {
+            Some(Modal::Research) => research(&mut c),
+            _ => key(&mut c, "Enter"),
+        }
+    }
+    key(&mut c, "Ctrl+s");
+    edit(&mut c, "chosen");
+    key(&mut c, "Enter");
+    let home = std::env::var("CIVTOT_HOME").unwrap();
+    let mut again = seeded_client(home, scratch.path().join("saves"));
+    button(&mut again, "Load engine checkpoint");
+    button(&mut again, "chosen");
+    if again.loaded.is_none() {
+        key(&mut again, "Enter");
+    }
+    let session = &again.loaded.as_ref().expect("it loads").session;
+    assert_eq!(session.difficulty(), chosen);
+}
+
+/// Watching has it too, and going back to a turn begins the same game again.
+#[test]
+fn a_scenario_is_watched_at_the_chosen_difficulty() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = box_of(scratch.path(), HANNIBAL) else {
+        return;
+    };
+    button(&mut c, "Difficulty: ");
+    let chosen = choice(&c).difficulty.chosen.unwrap();
+    button(&mut c, "Watch");
+    assert_eq!(c.loaded.as_ref().unwrap().session.difficulty(), chosen);
+    c.begin_again().unwrap();
+    assert_eq!(c.loaded.as_ref().unwrap().session.difficulty(), chosen);
+}
+
+/// A saved game goes on at its own level, and the box has nothing to choose.
+#[test]
+fn every_scenario_has_the_choice_and_no_saved_game() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let mut asked = 0;
+    for path in crate::resources::list_scenarios(Path::new(&home)) {
+        let mut c = seeded_client(home.clone(), scratch.path().join("saves"));
+        if c.pick_scenario(&path).is_err() || !matches!(c.modal, Some(Modal::ScenarioStart(_))) {
+            continue;
+        }
+        let has = labels(&c).iter().any(|l| l.starts_with("Difficulty: "));
+        if path.to_lowercase().ends_with(".scn") {
+            assert!(has, "{path}");
+            assert_room(&c, &path);
+            asked += 1;
+        } else {
+            let sav = std::fs::read(Path::new(&home).join(&path)).unwrap();
+            let made =
+                tot_kit::parse_sav(&sav).is_ok_and(|s| engine::scenario::is_scenario_file(&s));
+            assert_eq!(has, made, "{path}");
+        }
+    }
+    eprintln!("{asked} scenarios");
+}
+
+/// The barbarians' line does the same; the game says at which both it is played, among its author's words and at its end.
+#[test]
+fn the_barbarians_are_chosen_and_the_game_says_both() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = box_of(scratch.path(), HANNIBAL) else {
+        return;
+    };
+    let filed = choice(&c).barbarians.filed.unwrap();
+    let names = choice(&c).barbarians.names.clone();
+    assert_eq!(names[3], "Raging Hordes");
+    let of = |d: u8| names[usize::from(d % 4)].clone();
+    let as_made = format!("Barbarians: {} (as the author made it) ▸", of(filed));
+    assert!(labels(&c).contains(&as_made), "{:?}", labels(&c));
+    for step in 1..4 {
+        button(&mut c, "Barbarians: ");
+        let chosen = Some((filed + step) % 4);
+        assert_eq!(choice(&c).barbarians.chosen, chosen);
+        assert_room(&c, "other barbarians");
+    }
+    button(&mut c, "Barbarians: ");
+    assert_eq!(choice(&c).barbarians.chosen, None);
+    let hard = choice(&c).difficulty.now().unwrap().to_string();
+
+    // As the author made it.
+    let mut plain = box_of(scratch.path(), HANNIBAL).unwrap();
+    key(&mut plain, "Enter");
+    let as_made = format!(
+        "Difficulty {hard}, barbarians {}, as its author made it.",
+        of(filed)
+    );
+    assert_eq!(plain.played_at(), Some(as_made));
+
+    button(&mut c, "Barbarians: ");
+    button(&mut c, "Begin");
+    let session = &c.loaded.as_ref().unwrap().session;
+    assert_eq!(session.barbarian_level(), (filed + 1) % 4);
+    assert!(c
+        .status
+        .contains(&format!(", barbarians {}", of(filed + 1))));
+    let said = format!(
+        "Difficulty {hard}, barbarians {} (its author's: {hard}, {}).",
+        of(filed + 1),
+        of(filed)
+    );
+    assert_eq!(c.played_at(), Some(said));
+    // The longest names have room beside "You play" and on the last screen.
+    let long = "Barbarians: Restless Tribes (the author's is Raging Hordes) ▸";
+    assert!(style::letters_width(long, style::TYPE_SMALL) <= 360.);
+    let long = "Difficulty: Chieftain (the author means it for this too) ▸";
+    assert!(style::letters_width(long, style::TYPE_SMALL) <= 360.);
+    let long = "Difficulty Chieftain, barbarians Restless Tribes (its author's: Chieftain, Raging Hordes).";
+    assert!(style::letters_width(long, style::TYPE_SMALL) <= 600.);
+    c.modal = None;
+    c.read_about().unwrap();
+    assert!(texts_of(&c).join(" ").contains("(its author's: "));
+}
+
+/// The levels that the rules name for ToTPP are the author's meaning, and any other can be taken.
+#[test]
+fn the_levels_an_author_means_are_told() {
+    let names = || {
+        crate::client::levels::DIFFICULTIES
+            .map(String::from)
+            .to_vec()
+    };
+    let level =
+        |meant| crate::client::levels::Level::of("Difficulty", names(), Some(3)).meant_for(meant);
+    let mut l = level(Some(0b01_1000));
+    assert_eq!(
+        l.button().unwrap(),
+        "Difficulty: King (as the author made it) ▸"
+    );
+    l.next();
+    assert!(l.button().unwrap().contains("means it for this too"));
+    l.next();
+    assert!(l.button().unwrap().contains("the author's is King"));
+    assert!(l.meant_said().unwrap().contains("King, Emperor;"));
+    assert_eq!(level(None).meant_said(), None);
+    // A saved game is not asked.
+    let mut save = crate::client::levels::Level::of("Difficulty", names(), None);
+    save.next();
+    assert_eq!((save.button(), save.chosen), (None, None));
+}
+
+/// The leader has a page of its own: a man or a woman and the name, the file's beforehand. The title goes with it, in the
+/// reports too, and the game keeps both through a save.
+#[test]
+fn the_leader_is_chosen_on_a_page_of_its_own() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = box_of(scratch.path(), HANNIBAL) else {
+        return;
+    };
+    assert!(
+        labels(&c).contains(&"as Hannibal (male) ▸".to_string()),
+        "{:?}",
+        labels(&c)
+    );
+    button(&mut c, "as Hannibal");
+    assert_eq!(choice(&c).page, Page::Leader);
+    assert_eq!(c.entry, "Hannibal");
+    assert_room(&c, "leader");
+    assert!(labels(&c).contains(&"● Male".to_string()));
+    button(&mut c, "Female");
+    assert!(labels(&c).contains(&"● Female".to_string()));
+    edit(&mut c, "Sophonisba");
+    let called = words(&c).into_iter().find(|w| w.2.ends_with(" Sophonisba"));
+    let called = called.expect("title and name").2;
+    // Escape leaves it as it was.
+    key(&mut c, "Escape");
+    assert!(labels(&c).contains(&"as Hannibal (male) ▸".to_string()));
+
+    button(&mut c, "as Hannibal");
+    edit(&mut c, "a name that is far too long for it");
+    key(&mut c, "Enter");
+    assert_eq!(choice(&c).page, Page::Leader, "{}", c.status);
+    assert!(c.status.contains("23 characters"));
+    button(&mut c, "Female");
+    edit(&mut c, "Sophonisba");
+    c.focus_the_answer();
+    key(&mut c, "Enter");
+    assert!(labels(&c).contains(&"as Sophonisba (female) ▸".to_string()));
+    assert_room(&c, "another leader");
+    // Another side has its own; the way back begins with the file's again.
+    let side = choice(&c).civ;
+    c.action(Action::ScenarioCiv(0)).unwrap();
+    assert!(!labels(&c).join("|").contains("Sophonisba"));
+    c.action(Action::ScenarioCiv(side)).unwrap();
+    button(&mut c, "as Hannibal");
+    button(&mut c, "Female");
+    edit(&mut c, "Sophonisba");
+    c.focus_the_answer();
+    key(&mut c, "Enter");
+    button(&mut c, "Begin");
+    let ruler = called;
+    let check = |c: &mut Client| {
+        while c.modal.is_some() {
+            match c.modal {
+                Some(Modal::Research) => research(c),
+                _ => key(c, "Enter"),
+            }
+        }
+        ready(c);
+        c.modal = None;
+        let v = c.view().unwrap();
+        let whole = (ruler.clone(), "Carthaginians".to_string());
+        assert_eq!(c.whole_name(&v), Some(whole));
+        c.action(Action::Report(ReportFamily::CityStatus)).unwrap();
+        assert!(
+            texts_of(c).iter().any(|t| t.contains(&ruler)),
+            "{:?}",
+            texts_of(c)
+        );
+        c.modal = None;
+    };
+    check(&mut c);
+    key(&mut c, "Ctrl+s");
+    edit(&mut c, "queen");
+    key(&mut c, "Enter");
+    let home = std::env::var("CIVTOT_HOME").unwrap();
+    let mut again = seeded_client(home, scratch.path().join("saves"));
+    button(&mut again, "Load engine checkpoint");
+    button(&mut again, "queen");
+    if again.loaded.is_none() {
+        key(&mut again, "Enter");
+    }
+    check(&mut again);
+}
+
+/// Taking all maps or the first alone reads the file again; the other choices stay.
+#[test]
+fn the_maps_leave_the_other_choices() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = box_of(scratch.path(), MIDGARD) else {
+        return;
+    };
+    button(&mut c, "Difficulty: ");
+    button(&mut c, "Barbarians: ");
+    button(&mut c, "as ");
+    edit(&mut c, "Ann");
+    c.focus_the_answer();
+    key(&mut c, "Enter");
+    let chosen = |c: &Client| {
+        let choice = choice(c);
+        let levels = (choice.difficulty.chosen, choice.barbarians.chosen);
+        (levels, choice.leader.chosen())
+    };
+    let before = chosen(&c);
+    assert!(before.0 .0.is_some() && before.0 .1.is_some() && before.1 .1.is_some());
+    c.action(Action::AllMaps).unwrap();
+    assert_eq!(chosen(&c), before);
+}
+
+#[test]
+fn a_woman_has_a_womans_title() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = box_of(scratch.path(), "FallRome/ROMFALL.scn") else {
+        return;
+    };
+    c.open_leader();
+    let called = |c: &Client| choice(c).leader.words(choice(c).civ, "Ann").1;
+    let man = called(&c);
+    button(&mut c, "Female");
+    let woman = called(&c);
+    assert!(man.ends_with(" Ann") && woman.ends_with(" Ann"));
+    assert_ne!(man, woman);
+    c.focus_the_answer();
+    key(&mut c, "Enter");
+    button(&mut c, "Begin");
+    let title = woman.strip_suffix(" Ann").unwrap();
+    assert_eq!(c.ruler_title(&c.view().unwrap()), title);
+}
+
+/// The heads of the reports leave the number of their page its room.
+#[test]
+fn a_long_name_has_room_over_the_reports() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = box_of(scratch.path(), "FallRome/ROMFALL.scn") else {
+        return;
+    };
+    c.open_leader();
+    edit(&mut c, "WWWWWWWWWWWWWWWWWWWWWWW");
+    c.focus_the_answer();
+    key(&mut c, "Enter");
+    assert_room(&c, "a wide name");
+    button(&mut c, "Begin");
+    ready(&mut c);
+    c.modal = None;
+    c.action(Action::Report(ReportFamily::CityStatus)).unwrap();
+    let head = texts_of(&c)
+        .into_iter()
+        .find(|t| t.starts_with("City Status · "));
+    let head = head.unwrap();
+    assert!(head.ends_with(" · West Romans"), "{head}");
+}

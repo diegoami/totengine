@@ -97,11 +97,23 @@ press **Start**.
 - As in the original, a civilization that starts in a worse place than the best
   one knows some advances from the first turn, and in a much worse place it has a
   second Settlers. On Deity you always have two Settlers, on Chieftain 50 gold.
-- Under the barbarian activity stands **Bloodlust (No spaceships allowed)**, as
-  in the original's custom features. Click it to turn it on: the game then has no
-  space race, and nobody can build a spaceship. It is off for every new game,
-  whatever you chose the last time. The original's other custom features are not
-  offered.
+- As in the original, the size of the world sets the pace: on a small one years
+  pass and advances cost otherwise than on a large one, and caravans and the
+  score go by it too.
+- **Custom** in the first box asks for a size of your own, as in the original: two
+  numbers such as `60x90`, each from 20 to 250, with 1,000 to 10,000 squares in
+  all.
+- Under the barbarian activity stand four of the original's custom features.
+  Click one to turn it on. They are off for every new game, whatever you chose
+  the last time.
+  - **Simplified Combat**: one round decides a battle, and the winner is unhurt.
+    Barracks also train ships and aircraft.
+  - **Flat World**: the world has an east and a west edge that do not meet.
+  - **Bloodlust (No spaceships allowed)**: the game has no space race.
+  - **Don't Restart Eliminated Players**: no new tribe takes the place of a
+    destroyed one. A conquest before turn 250 then scores as one in turn 250.
+- Two of the original's custom features are not offered: Select Computer
+  Opponents and Accelerated Startup.
 - "Villages Only" means that no barbarians arrive by themselves at the end of a
   round. A village (hut) that one of your units enters can still release
   barbarian units, and they stay in the world.
@@ -217,7 +229,7 @@ scenario: steps, fights, cities, wonders and what a scenario's author has
 chosen. **Shift+S** switches them on and off; **Game > Game Options** has the
 volume as well. A browser lets a page be heard after your first key or click
 on it only. Without an installation, or without a sound device, the game is
-silent. **Test sound**, beside the volume, plays two
+silent. **Test**, beside the volume, plays two
 notes that need no installation, and tries the device again if it failed.
 
 **Music** plays where there are files for it: MP3 files in the folder `Music`
@@ -233,6 +245,17 @@ the music on and off, and Game Options has a volume of its own for it.
 
 The start screen has the original's loop until a game begins; **Shift+S**
 switches all sounds off.
+
+**Game Options** (menu Game) has the original's choices; the line below them tells what the framed one does, and both
+clients keep them for you. Without **Always wait at end of turn** a turn ends by itself after your last unit has moved.
+**Show enemy moves** takes the map to each foreign unit that moves in your sight while the others play, and frames its
+square; **No pause after enemy moves** and **Fast piece slide** make that quicker, and the latter your own units and the
+battles too. Four are
+ours: without **Show battles blow by blow** a battle is only told at its square, **Show the odds before an attack** has the
+panel beside an enemy, **Ask before every attack** asks where the original does not, and **Pictures for great news** has the
+boxes of the list of events below. **Tutorial help** gives a beginner a
+lesson when it is of use, each once in a game. **Civilopedia for Advances** opens the page of each advance you gain. Not
+there yet: the original's Instant advice.
 
 *The desktop version in WSL* is heard through Windows: WSLg (Windows 11, or a
 current WSL on Windows 10) sets `PULSE_SERVER`, and SDL finds it if the package
@@ -251,8 +274,11 @@ see is not told. A click on an entry goes to its place, marked in white, and
 opens a long message whole, where the entry ends in "more"; the wheel or
 Page Up and Page Down go back. When a scenario begins with long messages, they
 come once in one box, before your first choice: Enter or the right arrow turns
-the page, the left arrow goes back, Esc closes it. Nothing else opens a box
-unless it asks you something. **View > Hide the list
+the page, the left arrow goes back, Esc closes it. **Great news** has a box with a
+picture from your installation, once in a turn for each kind: cities lost or
+taken, a wonder finished, a civil war, a people destroyed; **Show the place**
+leads there. **Game Options > Pictures for great news** turns these boxes off.
+Nothing else opens a box unless it asks you something. **View > Hide the list
 of events** gives the room to the map; then the messages open as boxes, as in
 the original, and on wide windows the latest ones stand in their own column:
 
@@ -275,15 +301,23 @@ that waits for its order; the city window has them all.
   Moving in either mode; the selected unit's sprite blinks.
 - Move with the numeric keypad (**7 8 9 / 4 6 / 1 2 3**, Num Lock on or
   off) or the cursor arrows. Clicking adjacent terrain also moves.
-  Enemy attacks and city occupation ask for confirmation before they
-  resolve.
+  A step onto an enemy attacks at once, and one into an undefended enemy city takes it. A box asks only
+  where the original does: before a tired unit fights, and before a treaty is broken.
 - With one of your units selected in **Moving**, the info panel shows the
   original's unit block: its icon with a health bar, **Moves:** to its
   right, the order (NONE, Fortifying, Fortified, Sentry or Go To), your unit's
-  nationality, and its name with the terrain it stands on. The **Loc:**
+  nationality, and its name with the terrain it stands on; beside them its home
+  city and whether it is a veteran. The **Loc:**
   line is a **Viewing** detail, so **V** shows it; the end-of-turn prompt
   does not share that line.
-- **A** activates the inspected unit or opens a chooser for a stack.
+- **A** activates the inspected unit or opens a chooser for a stack: all your
+  units on the square, each with its picture, name, home city, order and moves.
+  The panel shows the first of them as keys; where there are more than three, the
+  last key, **All … units here**, opens the same list.
+- The menu **Orders** offers what the unit in hand can do where it stands. The rest
+  is grey, and a click on it says why at the bottom of the screen.
+- In a list of cities (**Find City**, **Go To**, airlift) **type the first letters**
+  of a name to go to it; Backspace takes one back.
   **W** waits (cycles to your other ready units), **Space** skips the
   active unit's remaining moves, **C** centers the map on it.
 - **F** fortifies the active unit: it shows **Fortifying** this turn and
@@ -501,7 +535,7 @@ that waits for its order; the city window has them all.
   sleeping there. Landfall is only offered on land with no city and no
   enemy units.
 - Ships fight: steer one into enemy ships at sea, into enemy units on the
-  shore or into an enemy city's defenders, and confirm the attack, whether
+  shore or into an enemy city's defenders, whether
   or not it carries units. A ship cannot take an undefended city. When a
   ship goes down its cargo goes with it. A Trireme that ends its move at
   sea with no land next to it may sink with everything on its tile; the
@@ -523,7 +557,14 @@ that waits for its order; the city window has them all.
   by its attack. A Submarine cannot attack units on land or in a port, only
   at sea (in games begun with this version). Only Helicopters, like land units, can take an
   undefended city; other aircraft and ships cannot. Moving onto
-  an enemy unit asks *Confirm air attack?*.
+  an enemy unit attacks it.
+- Every unit sees the eight squares round it. Units with extended sight, such as
+  aircraft and most warships, see two squares far: aircraft everywhere, ships at
+  sea, land units on land.
+- A Submarine alone on its square is hidden, but for ships beside it that can find
+  submarines, a Destroyer for one. A ship of yours that runs into a hidden one
+  stops with its movement and has found it; move again to attack. It stays in view
+  until it moves.
 - Damaged units heal at the start of your turn if they did not move the
   turn before: a little anywhere, more on a fortress or near your cities,
   twice as much in a city, and completely in a city with Barracks (land
@@ -533,6 +574,17 @@ that waits for its order; the city window has them all.
   it spends away from a city, but never its last hit point.
 - As in the original, a unit beaten outside a city, fortress or airbase
   takes every unit on its square with it.
+- **The odds before an attack** (ours; Civilization II has none): rest the pointer on an enemy beside your selected unit, or
+  go to it with the keys while you look around. A panel tells the chance to win, what each side fights with, every modifier
+  by name, green where it helps you, and how much the winner is likely to keep; the bars show the health before and after.
+  Whether an enemy is fortified cannot be seen, so a second figure says what it would change. Nobody knows who stands in a
+  foreign city: there it gives no figure. **Game Options** turns the panel off.
+- **Watching a battle**: your own attacks, attacks on you and battles in your sight are shown round by round, as they were
+  fought: the bar over the shield of whoever is hit grows shorter. Then it stands at the square for some seconds who won,
+  how many hit points the winner has left, what fell with the loser and whether the winner is a veteran now. The messages
+  of the turn keep it. A click, **Esc**, **Enter** or the space bar skips the battle and is no order; any other key ends it
+  and does what it always does. If something else has opened meanwhile, every key only skips. The others wait until a battle
+  in their turn is over, whether or not **Show enemy moves** is on.
 - **What changes a battle**, as in the original:
   - A **paratrooper** that attacks in the turn of its drop attacks with half
     more strength.
@@ -580,15 +632,37 @@ that waits for its order; the city window has them all.
   Food Storage and the citizen strip — with **Info / Support / Improvements
   / Happy** in the pane at the right. **Kingdom > Cities** opens each city in
   turn from the keyboard.
-- Click a radius tile to move a citizen there or off it; click a
-  specialist to cycle entertainer → tax collector → scientist. Changes
+- **City Resources** shows your figures as rows of icons, as the original
+  does: food, what is eaten and what is left over (or, in dark, the hunger);
+  trade and what corruption takes; tax, luxuries and science with their rates;
+  shields that go to your units, to waste and to production. **Rest the pointer
+  on a row** and a box says what makes the number up: the worked squares, trade
+  routes, the way to the capital, each kind of building and wonder, the units.
+  The same goes for the mood, the upkeep and the citizens' faces.
+- **The faces** along the bottom are your citizens: happy, content, unhappy
+  and angry, then the specialists. Food Storage and the box under **Build**
+  fill with icons.
+- Click a square to send a citizen there or away; click a
+  specialist's face to cycle entertainer → tax collector → scientist. Changes
   apply immediately. **PageUp/PageDown** move between your cities,
   **Escape** returns to the map with your edits kept.
-- **Choose production** opens the item picker; **Buy production** quotes
+- **A city you found opens its window at once**, so that you can choose what it
+  builds first; Esc leads back to the map.
+- The map stays in view behind the window, darkened. **On a wide screen**
+  (1366 x 768, 1920 x 1080 and all others of that shape) the window is wider,
+  too: the improvements have a column of their own beside the units, with their
+  own **Sort** button, and need no key.
+- **Choose production** lists units, improvements and wonders apart, each with its
+  picture, its cost in shields and the turns it takes, units with attack, defence and
+  moves (*ADM*), hit points and firepower. The list begins at what is built now.
+  **H** opens the Civilopedia at the chosen thing. Ships are offered by open water only, not beside a lake of one square,
+  aircraft everywhere. **Buy production** quotes
   the gold cost and asks for confirmation; **Improvements** lists your
   buildings and sells one per city per turn with its refund shown first.
-- **Info / Support / Improvements / Happy** panels show who is supported
-  here, what is built, and the mood. The **Sort** button reorders these
+- **Info / Support / Improvements / Happy** panels show who is here and who is
+  supported, each unit with its picture, its home or place, its order and what
+  it costs; what is built, with pictures; and the mood step by step, in faces.
+  The mouse wheel leafs through long lists. The **Sort** button reorders these
   lists; it changes only the display. **Info** also lists what the city
   supplies and demands (once you know Trade) and its trade routes: the
   first letters of the other city, the goods and the trade arrows the
@@ -656,16 +730,37 @@ round do not pollute at all.
 
 - **Research** (Advisors menu) opens the required research choice when a
   project completes — selecting explicitly is required, as in the
-  original. **F6 Science** shows the running project, lets you set a
-  long-term goal, and lists the advances you know. The first civilization to
+  original. **F6 Science** shows the running project with the flasks gathered so far,
+  how often a discovery comes at this rate, and lets you set a long-term goal. All
+  advances you know stand there with the icon of their kind; PageUp, PageDown or the
+  wheel turns the list. The first civilization to
   discover Philosophy gets another advance at once: you choose it, then your next
   project.
 - **Shift+T** opens the tax/science rates dialog with the government's
   limits; **Shift+R** starts a revolution. The government chooser and
   the rate review afterwards are required dialogs — they cannot be
   dismissed without an answer.
-- **F1, F2, F4, F5 and F7** open your civilization's reports (city
-  status, defense, attitude/mood, trade, wonders). They are read-only.
+- **F1 to F9 and F11** open the reports, each on the original's own dark picture if
+  you have an installation. The tabs at the top, or the same keys, lead from one to
+  another. A click on a column's head sorts by it, a second click turns the order
+  round, and **S** takes the next column. The arrow keys, PageUp, PageDown and the
+  wheel move through the rows; a click on a city or Enter opens it, and Esc there
+  leads back. They only show and change nothing.
+- **F2 Defense** has your units with their figures and what they can do. **V**, or the
+  button at the bottom, turns to the casualties: your own, and those of the civs that
+  an embassy tells of. In **F5 Trade** the same key turns to what your cities supply
+  and demand; its first page has, beside the cities, what each kind of building costs.
+- **F4 Attitude** shows a face for each citizen: the happy, the content and the unhappy,
+  then the specialists. A city in gold could celebrate, one in orange is in disorder.
+- **F8** has the five cities that count most: their size, more with happy and less with
+  unhappy citizens, and ten for each wonder. **F9** is your score with its parts; in a
+  scenario with objectives it says how many you hold, what each victory and defeat
+  needs, and which it would be now. **V** compares all civilizations. **F11** has the
+  original's thirteen figures of your people, your rank in each, and whose the best is
+  if you have an embassy there.
+- **F7 Wonders** has all wonders of the world that stand or stood, by their age,
+  each in the colour of its owner; lost ones are dim and struck through. As in the original, wonders
+  whose effect has ended are not marked.
 - **Civilopedia** shows your installation's own reference text by
   category. It needs a ToT installation; the Open demo has no
   Civilopedia text.
@@ -754,7 +849,14 @@ during a game — lists the `.scn` and `.sav` files in your installation
 and opens a box before anything starts. First stands what the scenario is called and what its author tells
 about it, as in the original: the words come from the text file beside the scenario. **… more** shows the rest of a
 long text. The author's title picture stands beside them, if there is one; **Larger** shows it large. What you must know before you begin stands in orange below it. Choose your side at **You play**, then
-**Begin** (Enter). **Options** has the author's levels, the maps, ToTPP's rules and the opponents, as far as the
+**Begin** (Enter). **Difficulty** and **Barbarians** stand beside your side
+with the levels the author made the scenario for; a click, or Tab and Enter, takes the next one, for playing and for
+watching. The original asks the difficulty too. It never asks the barbarians' level in a scenario: that choice is an
+addition of ToTEngine's. A saved game goes on at its own levels and has no such choice. The button under **You
+play** names your leader; it opens a page for another name, up to 23 characters, and for a man or a woman. The ruler's
+title goes with it (King or Queen), and your reports carry both. **Game > About This Scenario** and
+the last screen say at which levels a game is played, and which were its author's. Some authors also made files of their own for harder or easier games: these are **Its
+author's level** among the options, and either choice leaves the other as it is. **Options** has the author's levels, the maps, ToTPP's rules and the opponents, as far as the
 scenario has such choices; **What is different here** says what is not as in the original. During the game
 **Game > About This Scenario** shows the author's words again.
 
@@ -945,6 +1047,12 @@ A scenario whose file sets no last turn, as Cradle of Blood's, never comes to
 a result: it goes on until you stop, or until one of its events ends it. The
 box before the start says so.
 
+**Which cities count** is marked in a scenario that objectives decide: with a gold
+sign beside the city's name on the map (♦, or ♦3 where it counts for three), and as
+"Objective" or "Objective x3" in the city's window, in **Find City** (Shift+C), which
+also says whose it is, and in **City Status** (F1). Wonders count where the scenario
+says so. Only cities you know are marked, as you last saw them.
+
 ### Watching a scenario play itself
 
 New to this? [The short way](watching.md) is one page: the commands, and the few keys you need.
@@ -968,7 +1076,7 @@ ours before it. Each turn it sells buildings that do not earn their keep and sen
 it lost; then the original's AI has the turn. It sees what its civilization sees and pays what a city asks. In 60 games
 that it had not been tuned on it won 54, the original's AI in the same seat 11. It is for watching only, and it is not
 the original's AI. **◊ All characters** chooses it in one click.
-On the command line it is `--bots=original-units-1,1=character-1`.
+On the command line it is `--bots=original-units-1,1=character-1`. Step-by-step instructions to start the Fall of Rome and win it in the browser or desktop client are in [the Fall of Rome guide](play/rome/how-to-start-and-win.md).
 
 The Falklands War has one too, for the British: before the original's AI has the turn, their aircraft strike the towns
 where they can beat who holds them, fly home to a carrier or a city of theirs, and a helicopter takes a town that is empty. In 60
@@ -1124,16 +1232,15 @@ work; the preflight always names the gaps before you commit.
 The recreation is in progress, and several original systems are still
 missing or partial:
 
-- Ferrying, airlift and paradrop by the computer players.
+- Ferrying and airlift by ToTEngine's own opponents; the original's AI, which you can choose, carries troops over the sea.
 - Faithful import of original saves and scenarios (the experimental
   entry above is not that), native SAV export.
 - Full diplomacy and negotiations (against the original's AI: what is listed there); the original's messages about a moved
   capital, a civil war or an advance taken with a city.
-- Building teleporters, and fuller original workflows
+- Fuller original workflows
   for research and city screens. With the Open demo terrain improvements
   show as simple marks on the map instead of the original's pictures.
 - Spaceships of the opponents other than the original's AI.
-- Native victory handling; passages between maps that units build.
 
 A required but unsupported phase stops with a clear message and can
 still be saved; it is never silently answered.

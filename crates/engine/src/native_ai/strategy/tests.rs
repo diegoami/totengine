@@ -30,7 +30,7 @@ fn all_look(w: &mut WorldState) {
     let new = || Box::new(NativeAi::new(1));
     w.native_ai.get_or_insert_with(new).civs |= 1 << 2;
     for slot in 0..w.units.len() {
-        w.set_noticed(slot, w.watchers(slot));
+        w.set_noticed(slot, w.watchers(&tot_kit::parse_rules(""), slot));
     }
 }
 
@@ -466,7 +466,7 @@ fn the_pass_is_told_the_truth() {
     (ai.memory(1, 999).flags, ai.memory(1, 999).mission) = (0x388, 0x37);
     w.units[1].damage = 1;
     let told = |w: &WorldState, civ, viewer| {
-        let (marks, missions) = w.unit_marks(&ai, civ, viewer);
+        let (marks, missions) = w.unit_marks(&rules, &ai, civ, viewer);
         let marks: Vec<_> = marks.iter().map(|m| (m.flags, m.seen)).collect();
         (marks, missions)
     };

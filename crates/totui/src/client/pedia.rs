@@ -26,7 +26,8 @@ const ROW_H: f64 = 27.;
 
 #[derive(Clone)]
 pub(super) struct PediaOrigin {
-    modal: Modal,
+    /// None is the map.
+    pub(super) modal: Option<Modal>,
     choice: Option<i32>,
     page: usize,
     focus_button: usize,
@@ -168,17 +169,26 @@ impl Client {
     /// Research prompt help: describe the highlighted advance; Esc returns to the choice.
     pub(super) fn pedia_for_research_choice(&mut self) -> Result<(), String> {
         let advance = self.choice.ok_or("Select a research topic first")?;
-        let modal = self
-            .modal
-            .clone()
-            .ok_or("Open the research chooser first")?;
+        if self.modal.is_none() {
+            return Err("Open the research chooser first".into());
+        }
+        self.pedia_for_advance(advance as usize)
+    }
+
+    /// The page of an advance; closing it goes back to what is open now.
+    pub(super) fn pedia_for_advance(&mut self, advance: usize) -> Result<(), String> {
+        self.pedia_from_here("ADVANCE", advance)
+    }
+
+    /// The page of a thing of any category, by its number in the Rules.
+    pub(super) fn pedia_from_here(&mut self, section: &str, id: usize) -> Result<(), String> {
         let back = PediaOrigin {
-            modal,
+            modal: self.modal.clone(),
             choice: self.choice,
             page: self.page,
             focus_button: self.focus_button,
         };
-        self.open_pedia_for("ADVANCE", advance as usize, back)
+        self.open_pedia_for(section, id, back)
     }
 
     fn pedia_entries(&self, section: usize) -> usize {
@@ -330,7 +340,11 @@ impl Client {
             return false;
         };
         if let Some(origin) = back {
-            self.open(origin.modal);
+            let Some(modal) = origin.modal else {
+                self.modal = None;
+                return true;
+            };
+            self.open(modal);
             self.choice = origin.choice;
             self.page = origin.page;
             self.focus_button = origin.focus_button;

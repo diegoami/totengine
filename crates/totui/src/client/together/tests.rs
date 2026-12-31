@@ -1,5 +1,6 @@
 use super::*;
 use crate::resources::Resources;
+use crate::seat::draft::{Answer, Day, Drafted};
 use crate::seat::Recorded;
 
 const ROME: &str = "FallRome/ROMFALL.scn";
@@ -752,6 +753,119 @@ fn a_yes_to_all_of_a_sort_is_for_that_and_for_today() {
         until_it_asks(&mut c);
     }
     assert!(again > 0, "{yesterday:?}");
+}
+
+/// The first day drafted for a game that somebody has meddled with, and all that the program was told.
+fn drafted(
+    seed: u64,
+    meddle: impl FnOnce(&mut engine::WorldState, &engine::player::Observation),
+) -> (Vec<Drafted>, Vec<String>) {
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = rome(scratch.path(), seed, false).unwrap();
+    while c.modal.is_some() {
+        key(&mut c, "Escape");
+    }
+    let l = c.loaded.as_mut().unwrap();
+    let seen = l.session.view().observation;
+    l.session.edit_world_for_tests(|w, _| meddle(w, &seen));
+    let bytes = l.scenario_snapshot.as_ref().unwrap();
+    let mut voice = Voice::new(&l.resources, ROME, bytes, 1).unwrap();
+    let game = json!({"scenario": ROME, "civ": 1, "seed": 1});
+    let link = Link::start_with(&python(), &programs::SOURCES, "rome", &game).unwrap();
+    let s = &l.session;
+    let before = (s.board(), s.inputs());
+    link.say(&voice.hello(s));
+    let mut day = Day::begin(s, &voice).unwrap();
+    link.say(&day.morning());
+    loop {
+        let mut said = match link.hear() {
+            Heard::Said(said) => said,
+            Heard::Nothing => {
+                std::thread::sleep(Duration::from_micros(100));
+                continue;
+            }
+            Heard::Ended(why) => panic!("{why}"),
+        };
+        let why = said.as_object_mut().unwrap().remove("why");
+        match day.hear(&said, words::reason(why.as_ref())) {
+            Answer::Say(answer) => link.say(&answer),
+            Answer::Over => break,
+        }
+    }
+    assert_eq!((s.board(), s.inputs()), before, "the game has none of it");
+    let told = link.told.borrow().clone();
+    (day.orders, told)
+}
+
+/// What the person does not see makes no difference to a plan, nor to a single word that the program hears: neither who
+/// stands in the fog, nor what the others have in their cities and coffers, nor how the dice will fall.
+#[test]
+fn a_plan_gives_nothing_away() {
+    if home().is_none() {
+        return;
+    }
+    let seed = 26212;
+    let (plan, told) = drafted(seed, |_, _| ());
+    assert!(plan.len() > 100, "{}", plan.len());
+    let open: BTreeSet<_> = plan.iter().filter_map(|o| o.open).collect();
+    assert!(open.contains(&engine::human::Unknown::Sight), "{open:?}");
+    let same = |other: (Vec<Drafted>, Vec<String>), what: &str| {
+        for (n, (a, b)) in told.iter().zip(&other.1).enumerate() {
+            assert!(a == b, "{what}, line {n}: {a:.300}\nis not {b:.300}");
+        }
+        assert_eq!(plan, other.0, "{what}");
+    };
+    let mut hidden = 0;
+    let fog = drafted(seed, |w, seen| {
+        // Whoever is out of sight is another one at the side of our lands, out of sight as well.
+        let ours: Vec<_> = (w.units.iter())
+            .filter(|u| u.id != 0 && u.owner == 1)
+            .map(|u| (u.x, u.y))
+            .chain(
+                (w.cities.iter())
+                    .filter(|c| c.owner & 15 == 1)
+                    .map(|c| (c.x, c.y)),
+            )
+            .collect();
+        let far = |x: u16, y: u16| {
+            let away = |o: &(u16, u16)| (x.abs_diff(o.0) + y.abs_diff(o.1)) / 2;
+            ours.iter().map(away).min().unwrap()
+        };
+        let mut rim: Vec<(u16, u16)> = (0..w.map.stored_h as u16)
+            .flat_map(|y| (0..w.map.stored_w as u16).map(move |x| (x * 2 + y % 2, y)))
+            .filter(|&(x, y)| (4..=5).contains(&far(x, y)))
+            .filter(|&(x, y)| !seen.units.iter().any(|u| (u.x, u.y) == (x, y)))
+            .filter(|&(x, y)| !w.cities.iter().any(|c| (c.x, c.y) == (x, y)))
+            .collect();
+        for slot in 0..w.units.len() {
+            let u = &w.units[slot];
+            if u.id == 0 || u.owner == 1 || seen.units.iter().any(|s| s.index == slot) {
+                continue;
+            }
+            let Some(at) = rim.pop() else { break };
+            let u = &mut w.units[slot];
+            (u.x, u.y, u.stack_pos, u.damage, u.veteran) = (at.0, at.1, 0, 0, true);
+            hidden += 1;
+        }
+    });
+    assert!(hidden > 20, "{hidden}");
+    same(fog, "who stands in the fog");
+    let secrets = drafted(seed, |w, _| {
+        for c in w.cities.iter_mut().filter(|c| c.owner & 15 != 1) {
+            c.buildings = [0xff, 0x01, 0, 0, 0];
+            c.building = 3;
+            (c.shield_box, c.food_box) = (c.shield_box + 7, 3);
+        }
+        for civ in [0, 2, 3, 4, 5, 6, 7] {
+            w.treasury[civ] += 5000;
+        }
+    });
+    same(secrets, "what the others have");
+    let dice = drafted(seed, |w, _| {
+        w.rng = engine::rng::Lcg64::new(99);
+        w.combat_rng = engine::combat::CrtRand::new(99);
+    });
+    same(dice, "other dice");
 }
 
 /// A No ends the yes to all, and the next order of that sort says so, once.

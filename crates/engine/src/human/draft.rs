@@ -151,3 +151,125 @@ impl Draft {
         wider.then_some(Unknown::Sight)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::given::tests::{game, give};
+    use super::super::{Command, Request};
+    use super::*;
+
+    fn order(s: &mut HumanSession, command: Command) -> Result<(), String> {
+        let request = Request {
+            civ: 1,
+            revision: s.view().revision,
+            id: s.next_request_id()?,
+            command,
+        };
+        s.submit(request).map(|_| ()).map_err(str::to_string)
+    }
+
+    fn at(s: &HumanSession, slot: usize) -> (u16, u16) {
+        let u = &s.game.world.units[slot];
+        (u.x, u.y)
+    }
+
+    /// The steps from the start widen the sight, whatever is there; what stays at home is certain. The game itself has
+    /// nothing of it.
+    #[test]
+    fn a_step_into_the_unknown_ends_the_draft() {
+        let s = game();
+        let unit = s.view().units[0];
+        let (x, y) = at(&s, unit.slot);
+        let before = (s.board(), s.inputs(), s.revision);
+        let mut draft = s.draft().unwrap();
+        let mut wide = 0;
+        for (dx, dy) in [
+            (1, -1),
+            (2, 0),
+            (1, 1),
+            (0, 2),
+            (-1, 1),
+            (-2, 0),
+            (-1, -1),
+            (0, -2),
+        ] {
+            let to = ((x as i32 + dx) as u16, (y as i32 + dy) as u16);
+            let board = draft.session().board();
+            let here = s.refusal(Command::Move { unit, to });
+            match draft.attempt(|s| order(s, Command::Move { unit, to })) {
+                Attempt::Refused(why) => assert_eq!(Some(why.as_str()), here),
+                Attempt::Unknown(what) => {
+                    assert!(here.is_none());
+                    wide += usize::from(what == Unknown::Sight);
+                }
+                Attempt::Done(()) => panic!("a step that shows nothing new"),
+            }
+            assert_eq!(draft.session().board(), board, "as before the order");
+        }
+        assert!(wide > 0);
+        let stays = draft.attempt(|s| order(s, Command::Fortify { unit }));
+        assert_eq!(stays, Attempt::Done(()));
+        assert_ne!(draft.session().board(), s.board());
+        let over = draft.attempt(|s| order(s, Command::EndTurn));
+        assert_eq!(over, Attempt::Unknown(Unknown::Question));
+        assert_eq!((s.board(), s.inputs(), s.revision), before);
+    }
+
+    /// What is out of sight is not on the copy, and what is in sight is there without its secrets.
+    #[test]
+    fn the_copy_has_nothing_that_is_hidden() {
+        let mut s = game();
+        let own = s.view().units[0].slot;
+        let (x, y) = at(&s, own);
+        let world = &mut s.game.world;
+        let mut near = world.units[own].clone();
+        (near.owner, near.id, near.x) = (2, 9001, x + 2);
+        (near.goto, near.home, near.moves_left) = (Some((x, y)), 0, 3);
+        let mut far = near.clone();
+        far.id = 9002;
+        let sight = world.visible_indices(&s.game.rules, 1);
+        let map = &world.map;
+        let hidden = (0..map.stored_w * map.stored_h)
+            .filter(|i| sight.binary_search(i).is_err())
+            .map(|i| {
+                let y = i / map.stored_w;
+                ((i % map.stored_w * 2 + y % 2) as u16, y as u16)
+            })
+            .next()
+            .unwrap();
+        (far.x, far.y) = hidden;
+        world.units.extend([near, far]);
+        world.treasury[2] = 777;
+        s.revision += 1;
+        assert!(s.view().observation.units.iter().any(|u| u.owner == 2));
+        let draft = s.draft().unwrap();
+        let there = &draft.session().game.world;
+        assert!(!there.units.iter().any(|u| u.id == 9002));
+        let seen = there.units.iter().find(|u| u.id == 9001).unwrap();
+        assert_eq!(
+            (seen.goto, seen.home, seen.moves_left),
+            (None, crate::NO_HOME, 0)
+        );
+        assert_eq!(there.treasury[2], 0);
+        assert_eq!(there.treasury[1], s.game.world.treasury[1]);
+        assert_ne!(there.rng, s.game.world.rng);
+
+        // Beside it a blow is a matter of dice, or of theirs.
+        let mut draft = draft;
+        let unit = s.view().units[0];
+        let blow = Command::Move {
+            unit,
+            to: (x + 2, y),
+        };
+        let strikes = s.refusal(blow).is_none();
+        let came = draft.attempt(|s| order(s, blow));
+        assert_eq!(matches!(came, Attempt::Unknown(_)), strikes, "{came:?}");
+    }
+
+    #[test]
+    fn there_is_no_draft_while_the_others_move() {
+        let mut s = game();
+        give(&mut s, Command::EndTurn).unwrap();
+        assert!(s.draft().is_none());
+    }
+}

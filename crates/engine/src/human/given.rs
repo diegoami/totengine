@@ -101,11 +101,11 @@ impl HumanSession {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::super::*;
     use crate::rng::GameRng;
 
-    fn game() -> HumanSession {
+    pub(crate) fn game() -> HumanSession {
         let rules = tot_kit::parse_rules(concat!(
             include_str!("../../tests/fixtures/campaign-rules.txt"),
             "\n",
@@ -130,7 +130,7 @@ mod tests {
         s
     }
 
-    fn give(s: &mut HumanSession, command: Command) -> Result<Response, &'static str> {
+    pub(crate) fn give(s: &mut HumanSession, command: Command) -> Result<Response, &'static str> {
         let request = Request {
             civ: 1,
             revision: s.view().revision,

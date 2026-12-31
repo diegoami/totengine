@@ -403,6 +403,8 @@ Pull request 1019 merged: two-square sight and hidden submarines. Gate at bfac8b
 
 Pull request 1020 merged: battles you can see, and their odds. Gate at 3ab66cc9: Rust 2029 passed, 0 failed, 31 ignored; desktop 514 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Small things follow on claude/battles-2.
 
+Pull request 1021 merged: the city window, production, units by name, objectives. Gate at 017d1c8a: Rust 2067 passed, 0 failed, 31 ignored; desktop 548 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. The map with the mouse and the start screen follow.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

@@ -125,6 +125,7 @@ fn assert_ten_windows(c: &mut Client, whose: &str) {
                 Input::Display {
                     width: wide,
                     fullscreen: false,
+                    tall: 768.,
                 },
             );
             c.second_page = false;

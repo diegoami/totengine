@@ -53,6 +53,9 @@ fn moved(before: &Stands, after: &Stands) -> Option<Step> {
     })
 }
 
+/// So long the others play before the screen has its turn.
+pub(super) const AT_ONCE: Duration = Duration::from_millis(40);
+
 impl Client {
     /// Whether the last move is still on the screen; then the game waits.
     pub(super) fn shows_a_move(&mut self) -> bool {
@@ -78,6 +81,7 @@ impl Client {
         };
         let mut before = look(&l.session);
         let mut seen = None;
+        let begun = Instant::now();
         for _ in 0..items {
             if l.session.advance(1) == 0 || l.session.phase() != Phase::Opponents {
                 break;
@@ -89,7 +93,9 @@ impl Client {
             let after = look(&l.session);
             seen = moved(&before, &after);
             before = after;
-            if seen.is_some() {
+            // In a large scenario an item can take ten milliseconds. How many are done at once changes nothing in the
+            // game, and in between the window answers.
+            if seen.is_some() || begun.elapsed() >= self.at_once {
                 break;
             }
         }
@@ -100,7 +106,7 @@ impl Client {
     }
 
     fn show_move(&mut self, slot: usize, from: Option<(u16, u16)>, to: (u16, u16)) {
-        if !self.comfortably_in_view(to, true) {
+        if !self.held() && !self.comfortably_in_view(to, true) {
             let (x, y) = self.show_map_of(to);
             self.center_on(x, y);
         }

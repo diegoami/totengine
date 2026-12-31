@@ -366,15 +366,12 @@ impl ScenarioChoice {
         plain(gap)
     }
 
-    /// Why ToTEngine's own AI plays although the original's is wanted.
-    fn fell_back(&self) -> Option<String> {
+    /// Why the original's AI cannot play against this seat.
+    fn refusal(&self) -> Option<String> {
         let why = self.refused.get(self.civ)?.as_ref()?;
-        let wanted = self.wants == AiPolicy::OriginalUnits1;
-        wanted.then(|| {
-            format!(
-                "ToTEngine's own AI plays the others: the original's cannot play here, for {why}."
-            )
-        })
+        Some(format!(
+            "ToTEngine's own AI plays the others: the original's cannot play here, for {why}."
+        ))
     }
 
     /// What a player must know before beginning, in lines of the width `room`.
@@ -394,7 +391,9 @@ impl ScenarioChoice {
                 false => "No objectives: nobody can win.".into(),
             });
         }
-        notes.extend(self.fell_back());
+        // Said at once to whoever would have the original's.
+        let wanted = self.wants == AiPolicy::OriginalUnits1;
+        notes.extend(self.refusal().filter(|_| wanted));
         let known = self.preflight.gaps.iter().filter(|g| known_first(g));
         notes.extend(known.filter_map(|g| self.said(g)));
         let lines = |n: &String| plain_wrap(n, style::TYPE_SMALL, room);
@@ -425,7 +424,7 @@ impl ScenarioChoice {
                 out.extend(self.said(gap));
             }
         }
-        out.extend(self.fell_back());
+        out.extend(self.refusal());
         out.extend(self.difficulty.meant_said());
         if self.offers_original() && self.all_maps {
             out.push(

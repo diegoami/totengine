@@ -391,11 +391,9 @@ that waits for its order; the city window has them all.
   for ..."): your cities the unit can reach, or the cities you know when it
   has none; **All Players** shows every known city. Choose one and the unit
   goes there over as many turns as it takes. (**Pick on map** in the list lets
-  you click a tile instead; **Esc** cancels.) With a unit selected, **drag**
-  on the map: press anywhere and either hold Shift or keep the button down
-  for 0.4 seconds, then release over the destination tile, and the unit goes
-  there, taking its first step at once. A slow click on the unit's own tile
-  stays a click. Like the original, a map click takes effect when you release
+  you click a tile instead; **Esc** cancels.) With a unit selected, **drag
+  it** to where it shall go, or see the table under "The mouse on the map"; it takes
+  its first step at once. Like the original, a map click takes effect when you release
   the button. The unit walks at once and then at the start of your turns, leaves
   the unit rotation, never attacks on the way, and stops when it arrives, meets
   an enemy or finds no route.
@@ -603,7 +601,7 @@ that waits for its order; the city window has them all.
 - **Watching a battle**: your own attacks, attacks on you and battles in your sight are shown round by round, as they were
   fought: the bar over the shield of whoever is hit grows shorter. Then it stands at the square for some seconds who won,
   how many hit points the winner has left, what fell with the loser and whether the winner is a veteran now. The messages
-  of the turn keep it. A click, **Esc**, **Enter** or the space bar skips the battle and is no order; any other key ends it
+  of the turn keep it, and the words stay a while longer under the pointer. A click, **Esc**, **Enter** or the space bar skips the battle and is no order; any other key ends it
   and does what it always does. If something else has opened meanwhile, every key only skips. The others wait until a battle
   in their turn is over, whether or not **Show enemy moves** is on.
 - **What changes a battle**, as in the original:
@@ -647,7 +645,7 @@ that waits for its order; the city window has them all.
 
 ### Cities
 
-- **Double-click** one of your cities (or its garrison) to open the city
+- **Click** one of your cities to open the city
   window, as in the original: floating stone panels over the map — City
   Resources, Build, the radius map, the title with population and treasury,
   Food Storage and the citizen strip — with **Info / Support / Improvements
@@ -829,13 +827,57 @@ question must be answered before you go on, as a ransom or an emissary's demand,
 the **Game** menu opens over it (a click, or **F10**) to save or load; a saved
 game asks it again.
 
+### The mouse on the map
+
+| What you do | A unit waits for its order | Viewing Pieces, or nobody's turn |
+| --- | --- | --- |
+| Left click on a square beside the unit | the unit steps there, into your own city too | the square is marked |
+| Left click on any other square, or a foreign unit or city | the map centres there; the unit goes on waiting | the square is marked |
+| Left click on your own city | opens it | opens it |
+| Left click on your own unit | takes it in hand; from several you choose | the same |
+| Right click | marks the square, centres it and lists everything seen on it; a click on one of your units takes it in hand, **Open city** opens your city | the same |
+| Middle click | centres the square, nothing else | the same |
+| Drag with the right or the middle button | moves the map | the same |
+| Drag with the left button from the unit | Go To the square where you release it; its way and turns are shown meanwhile | moves the map |
+| Drag with the left button from anywhere else | moves the map | the same |
+| Left button held still for 0.4 seconds, or a click with Shift, on another square | Go To that square | the square is marked |
+| Wheel | zooms, and what is under the pointer stays there | the same |
+| Shift and the wheel, or two fingers to the side | moves the map to the side | the same |
+| Alt and the wheel | moves the map up and down | the same |
+| Click or drag in the scroll bars at the map's edges | shows that part of the world | the same |
+| Click or drag on the round overview | takes the view there | the same |
+
+A drag is never a click: nothing steps, opens or is chosen by it. A round world goes
+round, a flat one stops at its edges. All of it works beside an open box too, but for
+the clicks, and in watched games. In those the camera waits while you hold the map and
+goes on with the next scene; pause (Space) or follow nobody (F) to stay. With "Move
+units w/ mouse" switched off in the Game Options, a click never moves a unit.
+
+**C** centres the unit that waits, or in Viewing Pieces the marked square. The zoom keys
+keep the middle of the map. When the next unit's turn comes, the map stays if the unit
+stands well inside of it. A larger window shows more land, not larger land; **Z** and
+the wheel make it larger.
+
+### The size of the bars, and the map alone
+
+Drag the border between the top bar and the map, or between the map and the side bar,
+to make a bar larger or smaller; a double click on the border gives it its usual size
+back. A larger top bar has a larger overview and room for more units of a square; a
+low one says the same in short lines, the most important first. The sizes are kept
+beside the saves, for both clients. The city window lies over the usual bar.
+
+**Shift+H**, or **View > The Map Alone**, puts both bars away. A line below the map then
+says which unit waits and what has happened, and has the keys to end the turn, to read
+all messages and to bring the bars back. The menus stay. In a watched game the same key
+is the film (**H**).
+
 ### Messages and help
 
 - **?** (or **Game > Keys**) shows the keyboard help with every
   supported original key and the ToTEngine additions.
 - **Messages** (World menu) lists every notice of the session, newest
   first. Messages are display-only; they are not part of saved games.
-- The **mouse wheel** scrolls any list under the pointer.
+- The **mouse wheel** scrolls any list under the pointer, and the list of an open box.
 
 ## Saving and loading
 
@@ -859,12 +901,12 @@ game asks it again.
 ## Optional enhancements
 
 **Game > Settings** (or **Enhancements…** under Options) holds optional
-conveniences that differ from the original. All are off by default and
+conveniences that differ from the original. All but the last are off by default and
 shared by both clients (`enhancements.json` beside the saves; delete the
 file to reset). Currently offered: a new-messages overlay on the map,
 confirm-every-move, map tooltips, goal estimates in the science advisor,
 an order strip under the map, a message log panel over the map, and a
-path preview with turn counts while moving. None of them change rules,
+path preview with turn counts while moving (on from the start). None of them change rules,
 checkpoints or recordings.
 
 ## Experimental scenario play
@@ -897,7 +939,7 @@ to **built-in**, ToTEngine's own; the next scenario then begins with your last c
 screen takes the opponents of the game it repeats. The button of the options names them. Of the installed scenarios the original's AI can play the Fall of Rome, Hannibal, Roman Civil Wars, AE 1200 BC,
 Constantine, Warring States and Midgard on all its maps. The computer civilizations then begin with the plans that are stored in the
 scenario's file. They keep off terrain its rules close to units, and do not speak to those its events forbid them to.
-Where it cannot play, as in Midgard on its first map alone, ToTEngine's own takes its place and the page says why. Nobody has compared its play on several maps with the original. A save the original made of such a scenario (`.sav`) can go on against it too, from the seat of the player who made it.
+Where it cannot play, as in Midgard on its first map alone, ToTEngine's own takes its place and the page says why. Nobody has compared its play on several maps with the original. A round of the others takes about 0.3 seconds in the Fall of Rome and three in Warring States, the largest here, on the machine where this was measured; it is no slower than against ToTEngine's own. A save the original made of such a scenario (`.sav`) can go on against it too, from the seat of the player who made it.
 
 ![ToTEngine today — the experimental scenario listing over setup: the installation's .scn and .sav files, paged, with the gaps-disclosed-before-starting note](manual/screenshots/scenario-preflight.png)
 

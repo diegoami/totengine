@@ -12,7 +12,7 @@ pub(super) struct Ground<'a> {
     /// How large, across and down.
     zoom: (f64, f64),
     /// In steps of the original's zoom, from which it leaves things out.
-    level: f64,
+    pub(super) level: f64,
     /// View > Show Hidden Terrain is open (a presentation pass only).
     pub(super) bare: bool,
     /// Its diamond is outlined (View > Show Map Grid).

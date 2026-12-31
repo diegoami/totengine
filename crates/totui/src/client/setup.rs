@@ -396,9 +396,9 @@ impl Wizard {
             Step::Tribe => &["Custom tribes are not supported."],
             Step::LeaderName => &["Up to 23 characters; leave it empty for the tribe's own."],
             Step::Competition => &[
-                "The original's AI plays the computer civilizations by the original's own rules,",
-                "sends emissaries and may see the whole map, as there. It still changes: a later",
-                "version may not continue a game saved against it.",
+                "The original's AI plays by the original's own rules: it makes treaties and wars, sends",
+                "emissaries and may see the whole map. For a new world it is never chosen for you, and",
+                "a later version may not continue a game saved against it.",
             ],
             _ if self.tribes.is_empty() && self.step() == Step::Barbarians => {
                 &["These rules have no full leader table: no tribe to choose."]

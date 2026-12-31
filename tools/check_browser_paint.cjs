@@ -891,6 +891,30 @@ const cases = {
     assert.deepEqual(host.errors, []);
   },
 
+  async "what happened stays longer under the pointer"(browser) {
+    const { page, host } = await same(browser);
+    const show = async () => {
+      const revision = host.state.revision + 1;
+      host.state = { ...host.state, revision, play: { serial: revision, clip: [0, 0, 900, 700], holds: true, boxed: false,
+        stops: [], scenes: [], after: [{ ms: 700, draws: [], held: [100, 100, 200, 100] }] } };
+      await page.evaluate(() => refresh());
+      await painted(page, revision);
+    };
+    const on = () => page.evaluate(() => !!play);
+    await page.mouse.move(500, 500);
+    await show();
+    await page.waitForTimeout(1000);
+    assert.equal(await on(), false);
+    await page.mouse.move(150, 150);
+    await show();
+    await page.waitForTimeout(1500);
+    assert.equal(await on(), true);
+    await page.mouse.move(500, 500);
+    await page.waitForTimeout(400);
+    assert.equal(await on(), false);
+    assert.deepEqual(host.errors, []);
+  },
+
   async "the others wait for a battle, and go on when it is over or skipped"(browser) {
     const { page, host } = await same(browser);
     const pictures = [{ ms: 1500, draws: [] }];

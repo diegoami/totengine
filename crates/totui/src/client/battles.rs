@@ -25,6 +25,8 @@ const FALL: u32 = 360;
 /// What happened stays for so long: a battle of the person's own, and one between others.
 const TOLD: u32 = 2800;
 const TOLD_OF_OTHERS: u32 = 1800;
+/// Under the pointer what happened stays for so much longer at most; `play.js` has the same.
+pub(super) const LINGER: u32 = 8000;
 const CLOUD: u32 = 1300;
 /// More rounds than this are drawn two and more to a picture.
 const MOST_BLOWS: usize = 20;
@@ -44,6 +46,9 @@ const WORDS: u32 = 17;
 pub struct Picture {
     pub ms: u32,
     pub draws: Vec<Draw>,
+    /// Words that stay as long as the pointer rests here, [`LINGER`] at most: left, top, width and height.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub held: Option<(f64, f64, f64, f64)>,
 }
 
 /// The whole screen as it is meanwhile, and what changes on it.
@@ -58,6 +63,8 @@ pub struct Play {
     pub serial: u64,
     /// The pictures show only here.
     pub clip: (f64, f64, f64, f64),
+    /// How far the hand had moved the map ([`hand::Hand::moved`]) when they were made: `after` goes along with it.
+    pub moved: (f64, f64),
     pub scenes: Vec<Scene>,
     /// Over the frame's own draws, when the scenes are over.
     pub after: Vec<Picture>,
@@ -108,6 +115,20 @@ impl Play {
         None
     }
 
+    /// Whether the picture stays for the pointer at (`x`, `y`).
+    pub fn is_held(&self, mut ms: u32, (x, y): (f64, f64)) -> bool {
+        let scenes = self.scenes.iter().flat_map(|s| &s.pictures);
+        for picture in scenes.chain(&self.after) {
+            if ms < picture.ms {
+                return picture.held.is_some_and(|(left, top, w, h)| {
+                    (left..left + w).contains(&x) && (top..top + h).contains(&y)
+                });
+            }
+            ms -= picture.ms;
+        }
+        false
+    }
+
     /// `key` is `None` for a click.
     pub fn press(&self, ms: u32, key: Option<&str>) -> Press {
         if ms >= self.scenes_ms() {
@@ -135,6 +156,8 @@ struct Shown {
 pub(super) struct Look {
     pan: (f64, f64),
     map: usize,
+    /// So much had been told in the list of events.
+    told: u64,
 }
 
 /// A unit's place in the list, where it stood and where it stands.
@@ -190,6 +213,7 @@ impl Client {
         Look {
             pan: self.pan,
             map: self.map_shown,
+            told: self.chronicle.told(),
         }
     }
 
@@ -387,9 +411,15 @@ impl Client {
             let me = self.whole_view().map(|v| v.observation.civ);
             let own = |s: &Side| Some(s.owner) == me;
             let mine = own(&f.attacker) || f.defender.as_ref().is_some_and(own);
+            // Its frame is the first thing drawn.
+            let draws = self.told_draws(f);
             let told = Picture {
                 ms: if mine { TOLD } else { TOLD_OF_OTHERS },
-                draws: self.told_draws(f),
+                held: draws.first().and_then(|d| match *d {
+                    Draw::Rect { x, y, w, h, .. } => Some((x, y, w, h)),
+                    _ => None,
+                }),
+                draws,
             };
             if i == last && !boxed && !elsewhere {
                 after.push(told);
@@ -404,7 +434,7 @@ impl Client {
             if !pictures.is_empty() {
                 let slots = [Some(f.attacker.slot), f.defender.as_ref().map(|d| d.slot)];
                 scenes.push(Scene {
-                    draws: self.screen_without(slots.into_iter().flatten().collect()),
+                    draws: self.screen_without(slots.into_iter().flatten().collect(), look.told),
                     pictures,
                 });
             }
@@ -429,6 +459,7 @@ impl Client {
         let play = Play {
             serial: self.battles.serial,
             clip: self.map_rect(),
+            moved: self.hand_moved(),
             scenes,
             after,
             stops,
@@ -442,6 +473,7 @@ impl Client {
             look: Look {
                 pan: self.pan,
                 map: self.map_shown,
+                told: self.chronicle.told(),
             },
         });
     }
@@ -453,11 +485,15 @@ impl Client {
             return None;
         }
         let gone = u32::try_from(shown.begun.elapsed().as_millis()).unwrap_or(u32::MAX);
-        (gone < shown.play.whole_ms()).then(|| (shown.play.clone(), gone))
+        // The adapters may still show it under the pointer.
+        let last = shown.play.whole_ms() + if shown.play.holds { LINGER } else { 0 };
+        (gone < last).then(|| (shown.play.clone(), gone))
     }
 
     /// The screen without a box, and without the units in these places.
-    fn screen_without(&mut self, slots: Vec<usize>) -> Vec<Draw> {
+    /// The list has what it had after its first `told` entries: a promotion tells who won.
+    fn screen_without(&mut self, slots: Vec<usize>, told: u64) -> Vec<Draw> {
+        let held = self.chronicle.without_the_newest(told);
         let modal = self.modal.take();
         let open = std::mem::replace(&mut self.city_open, false);
         // The line at the foot tells the end as well.
@@ -471,6 +507,7 @@ impl Client {
             }
         }
         self.battles.staging = None;
+        self.chronicle.put_back(held);
         (self.modal, self.city_open, self.status) = (modal, open, status);
         draws
     }
@@ -588,7 +625,11 @@ impl Client {
                 let at = on_the_way(f64::from(i) / f64::from(steps));
                 self.fighters_draw(&mut draws, &v, &[attacker(at, health(&f.attacker))]);
                 let ms = PICTURE / pace;
-                out.push(Picture { ms, draws });
+                out.push(Picture {
+                    ms,
+                    draws,
+                    held: None,
+                });
             }
             let (all, whole) = if worked {
                 (CLOUDS, CLOUD)
@@ -602,7 +643,11 @@ impl Client {
                     false => self.blast_draw(&mut draws, there, n),
                 }
                 let ms = whole / all / pace;
-                out.push(Picture { ms, draws });
+                out.push(Picture {
+                    ms,
+                    draws,
+                    held: None,
+                });
             }
             return out;
         }
@@ -629,7 +674,11 @@ impl Client {
             let at = on_the_way(CLOSE * f64::from(i) / f64::from(steps));
             both(&mut draws, at, a, d);
             let ms = PICTURE / pace;
-            out.push(Picture { ms, draws });
+            out.push(Picture {
+                ms,
+                draws,
+                held: None,
+            });
         }
         let close = on_the_way(CLOSE);
         let together = f.blows.len().div_ceil(MOST_BLOWS).max(1);
@@ -653,7 +702,11 @@ impl Client {
                         self.blast_draw(&mut draws, at, n);
                     }
                 }
-                out.push(Picture { ms, draws });
+                out.push(Picture {
+                    ms,
+                    draws,
+                    held: None,
+                });
             }
         }
         let a_falls = f.fell.contains(&(f.attacker.kind, f.attacker.owner));
@@ -675,7 +728,11 @@ impl Client {
                 }
             }
             let ms = FALL / BLASTS / pace;
-            out.push(Picture { ms, draws });
+            out.push(Picture {
+                ms,
+                draws,
+                held: None,
+            });
         }
         out
     }
@@ -801,10 +858,11 @@ impl Client {
             Picture {
                 ms: whole / steps,
                 draws,
+                held: None,
             }
         });
         let pictures = pictures.collect();
-        let draws = self.screen_without(vec![slot]);
+        let draws = self.screen_without(vec![slot], self.chronicle.told());
         let scene = Scene { draws, pictures };
         self.begin_play(vec![scene], Vec::new(), Vec::new(), (false, false));
     }

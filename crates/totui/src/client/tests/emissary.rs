@@ -64,6 +64,33 @@ fn the_original_ai_is_chosen_for_one_game_and_never_beforehand() {
     assert!(!has_text(&f.client(), LABEL));
 }
 
+/// How much of a round is played in one tick is a matter of the machine's speed, and none of the game's.
+#[test]
+fn a_round_in_small_pieces_is_the_same_round() {
+    let f = Fixture::new();
+    let round = |at_once| {
+        let mut c = small(&f, "13");
+        c.at_once = at_once;
+        let (mut ticks, first) = (0, c.view().unwrap().observation.turn);
+        while c.view().unwrap().observation.turn < first + 12 {
+            match &c.modal {
+                Some(Modal::Research) => research(&mut c),
+                Some(_) => key(&mut c, "Enter"),
+                None if c.view().unwrap().phase == Phase::Opponents => {
+                    input(&mut c, Input::Tick);
+                    ticks += 1;
+                }
+                None => key(&mut c, "Ctrl+n"),
+            }
+        }
+        (c.checkpoint().unwrap(), ticks)
+    };
+    let (whole, few) = round(std::time::Duration::MAX);
+    let (pieces, many) = round(std::time::Duration::ZERO);
+    assert_eq!(whole, pieces);
+    assert!(many > few, "{many} ticks and {few}");
+}
+
 #[test]
 fn the_box_of_the_competition_offers_it_too() {
     let f = Fixture::new();
@@ -801,8 +828,8 @@ fn a_scenario_offers_the_original_ai_only_where_it_can_play() {
         c.action(Action::Opponents).unwrap();
         c.action(Action::ScenarioCiv(1)).unwrap();
         assert!(!offered(&mut c) && has_text(&c, "opponents: builtin-1"));
+        // Back at a seat where it can play, what was chosen holds again.
         c.action(Action::ScenarioCiv(0)).unwrap();
-        c.action(Action::Opponents).unwrap();
         button(&mut c, "Begin");
         assert_eq!(policy(&c), "policy original-units-1", "{}", c.status);
     }

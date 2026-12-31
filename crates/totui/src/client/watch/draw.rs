@@ -180,7 +180,10 @@ impl Client {
             return;
         };
         let (mx, my, mw, mh) = self.map_rect();
+        // The controls are below the scroll bar.
+        let mh = if self.filming() { mh } else { mh + bars::BAR };
         self.stage_draw(draws, v, w);
+        draws.push(Draw::MapEnd);
         if self.filming() {
             self.film_draw(draws, w);
             return;
@@ -795,7 +798,7 @@ impl Client {
             let x = out.last().map_or(mx + 6., |b| b.x + b.w + 5.);
             out.push(Button {
                 x,
-                y: my + mh + 6.,
+                y: my + mh + bars::BAR + 6.,
                 w,
                 h: 34.,
                 label,

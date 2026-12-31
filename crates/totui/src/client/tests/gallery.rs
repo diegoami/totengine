@@ -25,8 +25,16 @@ fn laid_out(c: &mut Client, what: &str) {
     for width in WIDTHS {
         let id = c.receipts.len() as u64 + 1;
         let fullscreen = false;
-        c.input(c.revision, id, Input::Display { width, fullscreen })
-            .unwrap();
+        c.input(
+            c.revision,
+            id,
+            Input::Display {
+                width,
+                fullscreen,
+                tall: 768.,
+            },
+        )
+        .unwrap();
         let what = format!("{what}, {width} wide");
         assert_no_overlaps(c, &what);
         let frame = c.frame();

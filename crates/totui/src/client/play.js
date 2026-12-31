@@ -31,6 +31,11 @@ function id() {
 let paintedFrame = null, paintedImages = new Map();
 // Map-tooltip pointer state (#284); declared before any paint, like the above.
 let hover = null, hoverTimer = null;
+// The map in the hand (hand.rs): `press` a button that may begin a drag, `look` a movement on its way to the host. Its
+// `x` and `y` are where the hand wants the map, counted as the frame's `hand.moved` counts, so that the difference is
+// what the picture lacks, whatever answers come in between.
+let press = null, look = null, zooming = null, lookSerial = 0, noClick = false, afterLook = null;
+let mapLayer = null, lookFrame = 0;
 // Logical stage width (#321): 768 high, as wide as the window allows from
 // 1024 (4:3) to 1792 (21:9). The core draws for the width it was told;
 // `stageW` is the width of the frame on screen.
@@ -44,7 +49,11 @@ function wantedWidth() {
 function sendDisplay() {
   if (!frame) return;
   if (busy) pendingDisplay = true;
-  else send({ type: "display", width: wantedWidth(), fullscreen: !!document.fullscreenElement });
+  else {
+    // How high the stage will be: a larger window shows more land.
+    const width = wantedWidth(), tall = 768 * Math.min(innerWidth / width, innerHeight / 768);
+    send({ type: "display", width, fullscreen: !!document.fullscreenElement, tall });
+  }
 }
 function resize() {
   stageW = paintedFrame?.width || 1024;
@@ -169,7 +178,7 @@ function faceScale(ctx) {
   return faceScaled;
 }
 // A line of several colours, each part after the one before it; narrower where the face is wider than its room.
-function drawWords(d) {
+function drawWords(ctx, d) {
   const size = d.size * faceScale(ctx);
   ctx.font = `${size}px ${FACE}`;
   ctx.textBaseline = "top";
@@ -197,7 +206,9 @@ function drawWords(d) {
   ctx.restore();
 }
 // A battle or a step that goes on by itself (`client/battles.rs`): since when, as if it had begun with its first picture.
-let play = null, playBegun = 0, playOver = 0, playTimer = null, playSkipped = -1e9;
+let play = null, playBegun = 0, playOver = 0, playTimer = null, playSkipped = -1e9, playLent = 0;
+// What happened stays longer under the pointer, so much at most (`LINGER` of the core).
+const PLAY_LINGER_MS = 8000, PLAY_LOOK_MS = 100;
 const lengthOf = (pictures) => pictures.reduce((all, p) => all + p.ms, 0);
 function scenesLength(p) {
   return p.scenes.reduce((all, s) => all + lengthOf(s.pictures), 0);
@@ -212,7 +223,7 @@ function playShows() {
   if (ms === null) return null;
   for (const { draws, pictures } of [...play.scenes, { draws: null, pictures: play.after }])
     for (const p of pictures) {
-      if (ms < p.ms) return { under: draws, over: p.draws, left: p.ms - ms };
+      if (ms < p.ms) return { under: draws, over: p.draws, left: p.ms - ms, held: p.held };
       ms -= p.ms;
     }
   return null;
@@ -224,6 +235,7 @@ function takePlay(next) {
   else {
     play = next.play;
     playBegun = performance.now() - (next.gone || 0);
+    playLent = 0;
   }
   playOn();
 }
@@ -231,9 +243,19 @@ function playOn() {
   clearTimeout(playTimer);
   playTimer = null;
   if (!play) return;
-  const now = playShows();
+  let now = playShows();
   if (now) {
-    playTimer = setTimeout(playOn, Math.max(4, now.left));
+    const [x, y, w, h] = now.held || [0, 0, 0, 0];
+    const [dx, dy] = playShift(), hx = hover?.x - dx, hy = hover?.y - dy;
+    const rests = hover && hx >= x && hx < x + w && hy >= y && hy < y + h;
+    // Shortly before its end, and only as long as the pointer is there.
+    if (rests && now.left <= PLAY_LOOK_MS && playLent < PLAY_LINGER_MS) {
+      playBegun += PLAY_LOOK_MS;
+      playLent += PLAY_LOOK_MS;
+      now = playShows();
+    }
+    const early = now.held && now.left > PLAY_LOOK_MS ? PLAY_LOOK_MS - 10 : 0;
+    playTimer = setTimeout(playOn, Math.max(4, now.left - early));
     drawCanvas();
   } else endPlay();
 }
@@ -278,20 +300,79 @@ function drawCanvas() {
   ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
   ctx.clearRect(0, 0, stageW, 768);
   ctx.imageSmoothingEnabled = false;
-  const shows = playShows(), tip = shows?.under ? null : hoverTip();
+  const shows = playShows(), tip = look || shows?.under ? null : hoverTip();
   // Neither a tip nor a brightened button lies on a battle.
-  const lit = litShown = shows?.under ? null : litUnder();
-  drawAll(shows?.under || paintedFrame.draws.concat(lit?.draws || [], tip ? tipDraws(tip) : []));
+  const lit = litShown = look || shows?.under ? null : litUnder();
+  // A battle's scene has the map where it was then, wherever the hand has it now.
+  drawAll(shows?.under || paintedFrame.draws.concat(lit?.draws || [], tip ? tipDraws(tip) : []), shows?.under ? [0, 0] : lookOffset());
   if (!shows) return;
   ctx.save();
   ctx.beginPath();
   ctx.rect(...play.clip);
   ctx.clip();
+  if (!shows.under) ctx.translate(...playShift());
   drawAll(shows.over);
   ctx.restore();
 }
-function drawAll(draws) {
+// What a battle has come to goes along with its square while the map is dragged.
+function playShift() {
+  const moved = paintedFrame?.hand?.moved, from = play?.moved;
+  if (!moved || !from) return [0, 0];
+  const [dx, dy] = lookOffset();
+  return [moved[0] + dx - from[0], moved[1] + dy - from[1]];
+}
+function drawAll(draws, [dx, dy] = [0, 0]) {
+  let skip = false;
   for (const d of draws) {
+    if (d.kind === "map_end") {
+      if (!skip) ctx.restore();
+      skip = false;
+    } else if (skip) {
+      continue;
+    } else if (d.kind === "map") {
+      if (dx || dy) {
+        skip = true;
+        drawMoved(d, dx, dy);
+        continue;
+      }
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(d.x, d.y, d.w, d.h);
+      ctx.clip();
+    } else drawOne(ctx, d);
+  }
+}
+// So much more than the map's window the host draws while the map is held (`REACH` in hand.rs).
+const HAND_REACH = 192;
+// The map as it was painted last, moved by the hand since then: one picture, not its thousands.
+function drawMoved(map, dx, dy) {
+  const dots = scale * (window.devicePixelRatio || 1);
+  const { x, y, w, h } = { x: map.x - HAND_REACH, y: map.y - HAND_REACH, w: map.w + 2 * HAND_REACH, h: map.h + 2 * HAND_REACH };
+  if (mapLayer?.of !== paintedFrame || mapLayer.dots !== dots) {
+    const picture = mapLayer?.picture || document.createElement("canvas");
+    // A canvas of the same size is only emptied, which is cheaper than another.
+    picture.width = Math.ceil(w * dots);
+    picture.height = Math.ceil(h * dots);
+    const g = picture.getContext("2d");
+    g.setTransform(dots, 0, 0, dots, -x * dots, -y * dots);
+    g.imageSmoothingEnabled = false;
+    const { draws } = paintedFrame, from = draws.indexOf(map);
+    for (let i = from + 1; i < draws.length && draws[i].kind !== "map_end"; i++) drawOne(g, draws[i], true);
+    mapLayer = { of: paintedFrame, dots, picture };
+  }
+  ctx.save();
+  ctx.beginPath();
+  // A round world that fits whole turns in its place: what leaves at one side comes in at the other.
+  const whole = paintedFrame.hand?.whole;
+  ctx.rect(whole ? whole[0] : map.x, map.y, whole ? whole[1] : map.w, map.h);
+  ctx.clip();
+  // On whole device pixels, or every picture blurs.
+  const near = (v) => Math.round(v * dots) / dots;
+  for (const turn of whole ? [-whole[1], 0, whole[1]] : [0])
+    ctx.drawImage(mapLayer.picture, near(x + dx + turn), near(y + dy), mapLayer.picture.width / dots, mapLayer.picture.height / dots);
+  ctx.restore();
+}
+function drawOne(ctx, d, still = false) {
     switch (d.kind) {
       case "rect":
         ctx.fillStyle = d.color;
@@ -306,11 +387,11 @@ function drawAll(draws) {
         ctx.textBaseline = "top";
         ctx.fillText(d.text, d.x, d.y + (d.size * (1 - faceScale(ctx))) / 2);
         break;
-      case "words": drawWords(d); break;
+      case "words": drawWords(ctx, d); break;
       case "tile":
         ctx.save();ctx.translate(d.x,d.y);ctx.fillStyle=ctx.createPattern(paintedImages.get(d.sprite),"repeat");ctx.fillRect(0,0,d.w,d.h);ctx.restore();break;
       case "unit_sprite":
-        if (d.blink && Math.floor(performance.now()/500)%2) break;
+        if (d.blink && !still && Math.floor(performance.now()/500)%2) break;
         ctx.drawImage(paintedImages.get(d.sprite), d.x, d.y, d.w, d.h);
         break;
       case "sprite":
@@ -321,7 +402,7 @@ function drawAll(draws) {
         ctx.imageSmoothingEnabled = false;
         break;
       case "cursor":
-        if (d.blink && Math.floor(performance.now()/500)%2) break;
+        if (d.blink && !still && Math.floor(performance.now()/500)%2) break;
         ctx.strokeStyle = d.color; ctx.lineWidth = 1;
         ctx.beginPath();ctx.moveTo(d.x-d.w/2,d.y);ctx.lineTo(d.x,d.y-d.h/2);
         ctx.lineTo(d.x+d.w/2,d.y);ctx.lineTo(d.x,d.y+d.h/2);ctx.closePath();ctx.stroke();
@@ -335,11 +416,11 @@ function drawAll(draws) {
         ctx.stroke();
         break;
     }
-  }
 }
 // Map tooltips (#284, opt-in under Settings): the frame carries each tip's
 // hit area and draws; one shows after the pointer rests 450 ms (the desktop
-// client's TIP_DELAY_MS). Any click, key or wheel restarts the wait.
+// client's TIP_DELAY_MS). Any click, key or wheel restarts the wait. While the
+// selected unit is dragged to where it shall go, its way is there at once.
 function hoverTip() {
   if (!hover || !hover.rested || !document.hasFocus()) return null;
   for (const t of paintedFrame.tips || []) {
@@ -374,7 +455,7 @@ function restartHover() {
   if (hover) hover.rested = false;
   if (shown) drawCanvas();
   if (hover && paintedFrame?.tips?.length)
-    hoverTimer = setTimeout(() => { if (hover) { hover.rested = true; drawCanvas(); } }, 450);
+    hoverTimer = setTimeout(() => { if (hover) { hover.rested = true; drawCanvas(); } }, dragPress?.unit ? 0 : 450);
 }
 canvas.addEventListener("mousemove", (e) => {
   const r = canvas.getBoundingClientRect();
@@ -391,12 +472,203 @@ canvas.addEventListener("mouseleave", () => { hover = null; restartHover(); draw
 const MAP_DRAG_HOLD_MS = 400;
 let dragPress = null;
 canvas.addEventListener("mousedown", (e) => {
-  const seen = frame && !loading() ? paintedFrame : null;
-  dragPress = e.button === 0
-    ? { battle: !!play?.holds && playLeft() > 0, shift: e.shiftKey, at: performance.now(), seen, text: shownText(), first: e.detail <= 1 }
-    : null;
+  // The middle button scrolls pages of its own accord.
+  if (e.button === 1) e.preventDefault();
   restartHover();
+  // While one button holds the map, another does nothing.
+  noClick = !!press?.going;
+  if (noClick) return;
+  const seen = frame && (!loading() || sameScene(frame, paintedFrame)) ? paintedFrame : null;
+  dragPress = e.button === 0
+    ? { shift: e.shiftKey, at: performance.now(), seen, text: shownText(), first: e.detail <= 1, look: lookSerial }
+    : null;
+  // On a battle a press only skips that: no click on the map and no drag.
+  const battle = !!play?.holds && playLeft() > 0;
+  if (battle) {
+    press = null;
+    if (dragPress) dragPress.battle = true;
+    else playPress(null);
+    return;
+  }
+  const [x, y] = place(e), hand = paintedFrame?.hand;
+  const grip = e.button <= 2 && grips(hand, x, y);
+  // With the left button a drag from the selected unit is the original's Go To.
+  if (dragPress) Object.assign(dragPress, { x, y, unit: grip === "unit" });
+  // Neither the map nor the unit: what is sent is where the pointer is, not how far it went.
+  const part = ["overview", "across", "down", "band", "side"].includes(grip) ? grip : null;
+  if (part && part !== "overview" && e.button) return void (press = null);
+  press = grip && (e.button || grip !== "unit")
+    ? { button: e.button, x, y, disc: part, going: false, seen, text: shownText(), look: lookSerial } : null;
+  if (!press || !part || part === "overview") return;
+  if (part === "band" || part === "side") {
+    const i = part === "side" ? 1 : 0;
+    press.off = [y, x][i] - hand.borders[i][1 - i] - 8;
+    // A double click gives the bar its usual size back.
+    noClick = true;
+    if (e.detail === 2) {
+      press = null;
+      look = { x: 0, y: 0, held: false, disc: part, at: { type: "border", side: !!i, to: null, done: true } };
+      tellLook();
+    }
+    return;
+  }
+  // A scroll bar goes to where it is pressed at once; its thumb stays where it is held.
+  const i = part === "down" ? 1 : 0, bar = hand.bars[i], along = [x, y][i], track = bar.place[2 + i];
+  let off = along - bar.from;
+  if (bar.round) off = ((off % track) + track) % track;
+  press.off = off >= 0 && off < bar.long ? off : bar.long / 2;
+  takeHold(x, y);
 });
+// The map or the overview in the hand. The page moves the picture by itself and tells the host the new place at this rate.
+const HAND_SLOP = 5, LOOK_MS = 60;
+function place(e) {
+  const r = canvas.getBoundingClientRect();
+  return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale];
+}
+// What a button takes hold of there, as `Hand::at` says it.
+function grips(hand, x, y) {
+  const within = ([ax, ay, w, h]) => x >= ax && x < ax + w && y >= ay && y < ay + h;
+  if (!hand || hand.over.some(within)) return null;
+  if (hand.overview && Math.hypot(x - hand.overview[0], y - hand.overview[1]) <= hand.overview[2]) return "overview";
+  for (const [i, name] of [[0, "across"], [1, "down"]]) if (hand.bars?.[i] && within(hand.bars[i].place)) return name;
+  for (const [i, name] of [[0, "band"], [1, "side"]]) if (hand.borders?.[i] && within(hand.borders[i])) return name;
+  if (!within(hand.map)) return null;
+  const tile = ([cx, cy, w, h]) => Math.abs(x - cx) / w + Math.abs(y - cy) / h <= 1;
+  return hand.unit.some(within) || hand.tile.some(tile) ? "unit" : "map";
+}
+// How far the painted map is from where the hand wants it: never past the end of the world.
+function lookOffset() {
+  const hand = paintedFrame?.hand;
+  if (!look || look.disc || !hand) return [0, 0];
+  const keep = (v, room) => (room ? Math.min(room[1], Math.max(room[0], v)) : v);
+  return [keep(look.x - hand.moved[0], hand.across), keep(look.y - hand.moved[1], hand.down)];
+}
+function redrawLook() {
+  lookFrame ||= requestAnimationFrame(() => { lookFrame = 0; drawCanvas(); });
+}
+// Takes the map up where the picture shows it, also while an earlier movement is still on its way.
+function takeUp(disc = false) {
+  const [dx, dy] = lookOffset(), [mx, my] = paintedFrame.hand.moved;
+  look = { x: mx + dx, y: my + dy, held: true, disc, at: null };
+}
+// Nothing was done between these two frames but looking elsewhere.
+function sameScene(a, b) {
+  return !!a?.hand && a.hand.scene === b?.hand?.scene;
+}
+// The press has become a drag.
+function takeHold(x, y) {
+  // One's own unit is where it goes: its way is not waited for.
+  if (play && !play.holds && playLeft() > 0) endPlay();
+  press.going = noClick = true;
+  dragPress = null;
+  takeUp(press.disc);
+  press.from = [look.x - press.x, look.y - press.y];
+  if (!press.disc || press.disc === "overview") document.body.classList.add("holding");
+  followHand(x, y);
+}
+function followHand(x, y) {
+  if (!look) return;
+  ++lookSerial;
+  const { disc, off } = press;
+  if (disc === "overview") look.at = { type: "overview", x, y };
+  else if (disc === "across" || disc === "down") look.at = { type: "scroll", down: disc === "down", to: (disc === "down" ? y : x) - off };
+  else if (disc) look.at = { type: "border", side: disc === "side", to: (disc === "side" ? x : y) - off, done: false };
+  else {
+    look.x = press.from[0] + x;
+    look.y = press.from[1] + y;
+    redrawLook();
+  }
+  if (disc) look.wanted = look.at;
+  tellLook();
+}
+// Over a border the pointer says that it can be moved.
+canvas.addEventListener("mousemove", (e) => {
+  if (press?.going) return;
+  const grip = grips(paintedFrame?.hand, ...place(e));
+  canvas.style.cursor = { band: "ns-resize", side: "ew-resize" }[grip] || "";
+});
+addEventListener("mousemove", (e) => {
+  if (!press) return;
+  // Released where the page did not hear of it.
+  if (!(e.buttons & [1, 4, 2][press.button])) return letGo();
+  const [x, y] = place(e);
+  if (!press.going) {
+    if (Math.hypot(x - press.x, y - press.y) <= HAND_SLOP) return;
+    if (!paintedFrame?.hand) return void (press = null);
+    return takeHold(x, y);
+  }
+  followHand(x, y);
+});
+function letGo() {
+  const going = press?.going;
+  press = null;
+  document.body.classList.remove("holding");
+  if (!going || !look) return;
+  look.held = false;
+  // A size is kept when its border is let go.
+  if (look.wanted?.type === "border") look.at = { ...look.wanted, done: true };
+  tellLook();
+}
+addEventListener("mouseup", (e) => {
+  if (!press || e.button !== press.button) return;
+  const { going, disc, x, y } = press, still = press;
+  letGo();
+  // The other two buttons, without a drag: they ask about the square and centre it.
+  if (going || disc || !e.button) return;
+  if (!samePicture(still)) return showError("The screen changed during the click; try again", true);
+  send({ type: e.button === 1 ? "middle_click" : "right_click", x, y });
+});
+// The screen is still the one on which the button was pressed. That of a watched game never stands still, and no click
+// there can change the game.
+function samePicture(press) {
+  return frame?.watching || press.seen && press.text === shownText() &&
+    (press.look === lookSerial && sameScene(press.seen, paintedFrame) || picture(press.seen) === picture(paintedFrame));
+}
+addEventListener("blur", letGo);
+canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+canvas.addEventListener("auxclick", (e) => e.preventDefault());
+let lookTimer = null, lookSent = 0;
+const LOOKS = ["pan", "zoom", "overview", "scroll", "border"];
+// Sends what the hand has done since the last time, one input at a time; called again after every answer.
+function tellLook() {
+  if ((!look && !zooming) || busy || staleHost || !frame) return;
+  // The frame that has just come is not painted yet: what it lacks is not known.
+  if (loading()) return;
+  if (!paintedFrame.hand) {
+    // A box or a city has opened: the host lets go by itself.
+    look = zooming = null;
+    return;
+  }
+  const wait = lookSent + LOOK_MS - performance.now();
+  if (wait > 0 && (!look || look.held)) {
+    lookTimer ||= setTimeout(() => { lookTimer = null; tellLook(); }, wait);
+    return;
+  }
+  let input = null;
+  if (look?.disc) {
+    if (look.at) input = look.at;
+    look.at = null;
+    if (!look.held) look = null;
+  } else if (look?.held) {
+    const [dx, dy] = lookOffset();
+    if (Math.hypot(dx, dy) >= 1) input = { type: "pan", dx, dy, held: true };
+  } else if (look?.last) {
+    look = null;
+    redrawLook();
+  } else if (look) {
+    // What is left, and the host lets go.
+    const [dx, dy] = lookOffset();
+    look.last = true;
+    input = { type: "pan", dx, dy, held: false };
+  }
+  if (!input && zooming) {
+    input = zooming;
+    zooming = null;
+  }
+  if (!input) return;
+  lookSent = performance.now();
+  send(input);
+}
 addEventListener("keydown", restartHover, true);
 canvas.addEventListener("wheel", restartHover, { passive: true });
 // Animation only redraws the canvas. No input, network, DOM editing or game tick.
@@ -562,6 +834,7 @@ async function paint(next) {
     console.warn("sound", e);
   }
   document.body.classList.toggle("film", !!next.film);
+  document.body.classList.toggle("alone", !!next.alone);
   if (assets !== next.assets) {
     assets = next.assets;
     sprites.clear();
@@ -630,6 +903,7 @@ async function paint(next) {
   }
   paintedRevision = next.revision;
   if (transientError) showError("");
+  tellLook();
 }
 async function refresh() {
   const r = await fetch("/state");
@@ -700,8 +974,10 @@ function sendTyped() {
   if (!frame?.typing) typedKeys = [];
   else send(typedKeys.shift(), id(), null, true);
 }
+// What a player does to the screen that is seen.
+const ACTS = ["key", "click", "right_click", "middle_click", "drag", "double_click"];
 // Inputs that do not depend on what is on screen.
-const UNSEEN_OK = ["focus", "display", "tick", "pixels", "music_over"];
+const UNSEEN_OK = ["focus", "display", "tick", "pixels", "music_over", "pan", "zoom", "overview", "scroll", "border"];
 async function send(input, requestId = id(), focusRequest = null, typed = false) {
   // Nothing this page sends is accepted any more (#291).
   if (!frame || staleHost) return;
@@ -711,7 +987,7 @@ async function send(input, requestId = id(), focusRequest = null, typed = false)
     wakePaint?.();
     return sendTyped();
   }
-  if (frame.watching && ["key", "click", "wheel"].includes(input.type) &&
+  if (frame.watching && ["key", "click", "right_click", "middle_click", "wheel"].includes(input.type) &&
       (loading() || busy)) {
     pendingWatch = input;
     if (!busy) setTimeout(sendPendingWatch, 10);
@@ -724,8 +1000,16 @@ async function send(input, requestId = id(), focusRequest = null, typed = false)
     if (input.type !== "click") lastClick = null;
   }
   // So does a newer key or click for a queued key.
-  if (["key", "click", "drag", "double_click"].includes(input.type)) pendingKey = null;
-  if (["key", "click", "drag", "double_click", "edit", "wheel"].includes(input.type)) pendingFocusClick = null;
+  if (ACTS.includes(input.type)) pendingKey = null;
+  if ([...ACTS, "edit", "wheel"].includes(input.type)) pendingFocusClick = null;
+  // While the map moves on its way to the host, a key or click for the same screen waits for it.
+  if (ACTS.includes(input.type)) {
+    afterLook = null;
+    if (busy && LOOKS.includes(inFlight?.input.type) && sameScene(frame, paintedFrame)) {
+      afterLook = { input, requestId, seen: paintedFrame, text: shownText(), look: lookSerial };
+      return;
+    }
+  }
   // The second press of a double click belongs to the click in flight; the
   // host checks that gesture against the screen of the first press.
   const secondPress = input.type === "double_click" && busy && inFlight?.id === input.first_click;
@@ -766,7 +1050,7 @@ async function send(input, requestId = id(), focusRequest = null, typed = false)
   }
   // A key or click may confirm the open field, so it is refused unless the
   // host holds the text on show (#752). Only a failed request leaves such text.
-  if (["key", "click", "drag", "double_click"].includes(input.type) && textUnsent()) {
+  if (ACTS.includes(input.type) && textUnsent()) {
     showError("The text has not reached the game yet; wait for the refreshed screen", true);
     return;
   }
@@ -857,6 +1141,15 @@ async function send(input, requestId = id(), focusRequest = null, typed = false)
       } else showError("The screen changed before the click was sent; try again", true);
     } else sendPendingWatch();
     sendTyped();
+    tellLook();
+    if (afterLook && !busy && !(look && !look.held)) {
+      const { input: next, requestId, seen, text, look: then } = afterLook;
+      afterLook = null;
+      if (!loading() && sameScene(seen, paintedFrame) && text === shownText() && then === lookSerial) {
+        if (next.type === "click") lastClick = requestId;
+        send(next, requestId);
+      } else showError("The screen changed before the click was sent; try again", true);
+    }
     if (pendingDisplay) {
       pendingDisplay = false;
       setTimeout(sendDisplay, 0);
@@ -872,6 +1165,8 @@ async function send(input, requestId = id(), focusRequest = null, typed = false)
   }
 }
 canvas.addEventListener("click", (e) => {
+  // The end of a drag that moved the map.
+  if (noClick) return void (noClick = false);
   const r = canvas.getBoundingClientRect();
   const x = (e.clientX - r.left) / scale, y = (e.clientY - r.top) / scale;
   const press = dragPress;
@@ -882,12 +1177,16 @@ canvas.addEventListener("click", (e) => {
   // Every other click must have been pressed on the picture it is released
   // on, a second press whose gesture is no longer valid included (#749).
   const double = e.detail > 1 && lastClick && (frame.city_click === lastClick || inFlight?.id === lastClick);
-  // A watched game's picture never stands still, and no click there can change the game.
-  if (!frame?.watching && !double && press && (!press.seen || press.text !== shownText() ||
-      picture(press.seen) !== picture(paintedFrame))) {
+  if (!double && press && !samePicture(press)) {
     showError("The screen changed during the click; try again", true);
     return;
   }
+  // A drag is never a click on the map. From the selected unit it is the Go To, however quick; from anything beside the
+  // map to it, nothing.
+  const dragged = press && Math.hypot(x - press.x, y - press.y) > HAND_SLOP;
+  const onMap = ["map", "unit"].includes(grips(paintedFrame?.hand, x, y));
+  if (dragged && press.unit) return onMap ? void send({type:"drag", x, y}) : undefined;
+  if (dragged && onMap) return;
   if (press?.first && (press.shift || performance.now() - press.at >= MAP_DRAG_HOLD_MS)) {
     send({type:"drag", x, y});
   } else if (double) {
@@ -899,16 +1198,51 @@ canvas.addEventListener("click", (e) => {
 });
 // The wheel scrolls lists one page per notch (#284). Touchpads send many
 // small pixel deltas, so those accumulate to one notch first.
-let wheelAccum = 0;
+// Over the map it zooms where the pointer is; with Shift, or turned to the side, it moves the map.
+let wheelAccum = 0, wheelRest = null;
 canvas.addEventListener("wheel", (e) => {
   e.preventDefault();
-  wheelAccum += e.deltaMode === 0 ? e.deltaY : Math.sign(e.deltaY) * 100;
+  const [x, y] = place(e), hand = paintedFrame?.hand;
+  if (play?.holds && playLeft() > 0) return;
+  const onMap = hand?.wheel && ["map", "unit"].includes(grips(hand, x, y));
+  // With Alt it moves the map up and down.
+  if (onMap && e.altKey) return wheelPan(0, (e.deltaY || e.deltaX) * [1, 32, 400][e.deltaMode] / scale);
+  if (onMap && (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))) {
+    const dots = [1, 32, 400][e.deltaMode] / scale;
+    // Some browsers turn a wheel with Shift to the side by themselves.
+    return wheelPan(...(e.deltaX ? [e.deltaX * dots, e.deltaY * dots] : [e.deltaY * dots, 0]));
+  }
+  // Two fingers drawn apart come as a wheel with Ctrl, in small parts.
+  wheelAccum += (e.deltaMode === 0 ? e.deltaY : Math.sign(e.deltaY) * 100) * (onMap && e.ctrlKey ? 5 : 1);
   if (Math.abs(wheelAccum) < 50) return;
   const delta = Math.sign(wheelAccum);
   wheelAccum = 0;
-  const r = canvas.getBoundingClientRect();
-  send({type:"wheel", x:(e.clientX - r.left) / scale, y:(e.clientY - r.top) / scale, delta});
+  if (!onMap) return void send({type:"wheel", x, y, delta});
+  ++lookSerial;
+  zooming = { type: "zoom", x, y, by: (zooming?.by || 0) - delta };
+  if (!zooming.by) zooming = null;
+  tellLook();
 }, { passive: false });
+function wheelPan(ax, ay) {
+  if (!look?.held || look.disc) takeUp();
+  look.x -= ax;
+  look.y -= ay;
+  if (press?.going && press.from) press.from = [press.from[0] - ax, press.from[1] - ay];
+  else {
+    // A wheel has no place to come back to: at the end of the world it stands still.
+    const [dx, dy] = lookOffset(), { moved } = paintedFrame.hand;
+    Object.assign(look, { x: moved[0] + dx, y: moved[1] + dy });
+  }
+  ++lookSerial;
+  redrawLook();
+  tellLook();
+  clearTimeout(wheelRest);
+  wheelRest = setTimeout(() => {
+    if (press?.going || !look?.held) return;
+    look.held = false;
+    tellLook();
+  }, 150);
+}
 entry.addEventListener("input", () => {
   editPending = true;
   if (!busy || loading()) {

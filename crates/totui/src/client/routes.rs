@@ -659,7 +659,7 @@ impl Client {
             (
                 Enhancement::PathPreview,
                 "Path preview with turn counts",
-                self.enhancements.path_preview,
+                !self.enhancements.hide_path,
             ),
             (
                 Enhancement::GoalEstimates,
@@ -1006,6 +1006,7 @@ pub(super) const HELP: [&[(&str, &str)]; 2] = [
         ("Ctrl+Z", "Max zoom in"),
         ("Shift+X / Ctrl+X", "Medium / max zoom out"),
         ("Ctrl+G", "Show / hide the map grid"),
+        ("Shift+H", "The map alone, and back"),
         ("t", "Show hidden terrain"),
         ("Shift+C", "Find City"),
         ("Ctrl+N", "End turn"),
@@ -1039,7 +1040,9 @@ pub(super) const HELP: [&[(&str, &str)]; 2] = [
         ("?", "This help (our addition)"),
         ("", ""),
         ("Mouse", ""),
-        ("Shift+drag", "Go To the released tile"),
+        ("Drag / wheel", "Move / zoom the map"),
+        ("Drag the unit", "Go To the released tile"),
+        ("Right / middle", "Tell / centre the square"),
         ("", ""),
         ("City window", ""),
         ("PgUp / PgDn", "Previous / next city"),

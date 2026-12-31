@@ -36,6 +36,17 @@ pub(crate) fn row(civ: u8, style: u8, fantasy: bool, techs: &tot_kit::KnownAdvan
     }
 }
 
+/// Whose faces a civ's citizens have in `People`: 0 ancient, 1 renaissance, 2 industrial, 3 modern (`0x43ab23`, *static*).
+pub fn age_of_faces(techs: &[u8]) -> u8 {
+    let knows = |a: usize| techs.get(a / 8).is_some_and(|b| b >> (a % 8) & 1 != 0);
+    match () {
+        _ if knows(24) && knows(5) => 3,
+        _ if knows(37) => 2,
+        _ if knows(38) && knows(60) => 1,
+        _ => 0,
+    }
+}
+
 /// The column of a city of `size`; a capital that `grand` is said of has the next one.
 fn column(row: u8, size: u16, grand: bool) -> u8 {
     let steps = match row {

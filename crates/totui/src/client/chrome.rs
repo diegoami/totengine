@@ -907,7 +907,7 @@ impl Client {
     }
 
     /// Buttons of the top band (#439): the end-of-turn slot (or the pacer),
-    /// the stack under the inspected tile, the overview's scroll arrows and
+    /// the stack under the inspected tile, and
     /// the optional dock's message link.
     pub(super) fn band_buttons(&self, v: &HumanView) -> Vec<Button> {
         let mut b = self.strip_buttons(v);
@@ -966,22 +966,6 @@ impl Client {
                 Action::End,
             );
         }
-        add(
-            ix + iw - 58.,
-            iy + ih - 28.,
-            24.,
-            20.,
-            "Scroll map left".into(),
-            Action::Pan(iw * 0.6, 0.),
-        );
-        add(
-            ix + iw - 30.,
-            iy + ih - 28.,
-            24.,
-            20.,
-            "Scroll map right".into(),
-            Action::Pan(-iw * 0.6, 0.),
-        );
         b.extend(self.message_buttons());
         b
     }
@@ -1517,23 +1501,6 @@ impl Client {
                     sub,
                     style::TYPE_SMALL,
                     style::TEXT_DIM,
-                ));
-            }
-        }
-        // The overview arrows: raised stone keys that scroll the map. They
-        // belong to the map surface, not to the city window floating over it.
-        if !self.city_open {
-            for (ax, glyph) in [(x + w - 58., "<"), (x + w - 30., ">")] {
-                let ay = y + h - 28.;
-                draws.push(rect(ax, ay, 24., 20., style::INSET));
-                draws.push(rect(ax + 1., ay + 1., 22., 18., style::BAND_KEY));
-                draws.push(rect(ax + 1., ay + 1., 22., 1., style::BAND_LIGHT));
-                draws.push(text(
-                    ax + 9.,
-                    ay + 3.,
-                    glyph,
-                    style::TYPE_SMALL,
-                    style::MENU_TEXT,
                 ));
             }
         }

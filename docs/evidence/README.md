@@ -11571,6 +11571,8 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 
 **Every installed scenario by age**: [`scenarios-by-age.txt`](scenarios-by-age.txt), engine runs by `crates/totui/examples/scenario_table.rs`: each scenario of both editions played to its end with each AI in every seat, seed 1.
 
+**The report windows**: [`report-windows.json`](report-windows.json), by `tools/report_windows_check.py`: which of the dark pictures of `Tiles.dll` (50 to 59) each of the ten windows is opened with, and its drawing routine; the ten openers executed. Replayed by `native_report_pictures`. [`top-five-vectors.txt`](top-five-vectors.txt): which five cities F8 lists, 600 worlds; [`demographics-vectors.txt`](demographics-vectors.txt): the thirteen lines of F11 with rank and best, 400 whole windows. Replayed by `native_top_five_vectors` and `native_demographics_vectors` of `engine::demographics`. The client's atlas manifest is [`client-atlas-v12.json`](client-atlas-v12.json), with the advances' icons and all faces. Fragment: [report-windows.md](../tracks/fragments/report-windows.md).
+
 **An event sends units** (the action MOVEUNIT): [`move-unit.json`](move-unit.json), [`move-unit-vectors.txt`](move-unit-vectors.txt), by `tools/move_unit_check.py`: 3,000 event files through the original's own parser and handler, replayed by `native_move_unit_vectors`. The original compares a named unit type with a unit's slot; ToTPP mends it, and so does the engine.
 
 **Scenarios of Multiplayer Gold's last version** (0x2c): [`old-saves-league.json`](old-saves-league.json), by `tools/old_save_check.py --folder`: the original's loader reads our conversion of 27 downloaded files (15 of 0x2c, 12 of 0x28) to the last byte, and its memory agrees with the old files. The files are not installed, so the run needs the reader's own copies.
@@ -11658,3 +11660,7 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 [`ai-porter-whole.json`](ai-porter-whole.json) and [`ai-porter-whole-vectors.txt`](ai-porter-whole-vectors.txt) (`tools/ai_porter_whole_check.py`): 258 whole turns of land units with the role of a transport; replayed by `native_porter_whole`.
 
 [`new-game-size.json`](new-game-size.json) and [`new-game-size-vectors.txt`](new-game-size-vectors.txt) (`tools/new_game_size_check.py`): what the size of a new world sets, and the options of the standard and the customized rules; replayed by `native_size_flags`.
+
+## Simplified Combat
+
+[`simple-combat.json`](simple-combat.json) and [`simple-combat-vectors.txt`](simple-combat-vectors.txt) (`tools/simple_combat_check.py`): 550 whole battles with game flag `0x10` clear (Simplified Combat), native; replayed by `native_battles_of_simplified_combat`.

@@ -535,6 +535,8 @@ pub struct CivNames {
     pub leader: String,
     pub plural: String,
     pub adjective: String,
+    /// What the leader is called under each of the seven governments, @74 and on (`civ2.bak` `0x47a063`); mostly empty.
+    pub titles: [String; 7],
 }
 
 /// Port of the Python walker's `null_strings` (limit 8): collect runs of
@@ -571,6 +573,7 @@ pub fn civ_names_from(block: &[u8]) -> CivNames {
         leader: slot(2),
         plural: slot(26),
         adjective: slot(50),
+        titles: std::array::from_fn(|g| slot(74 + 24 * g)),
     }
 }
 

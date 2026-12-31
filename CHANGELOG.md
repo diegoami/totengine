@@ -5,9 +5,29 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Reports open while a choice is still to be made**, as that of the next advance. The menus Advisors and World seemed dead then: they said why only in the line at the bottom.
+- The arrows `<` and `>` in the top bar are gone. They scrolled the map a little; in the original they go from map to map, for which there is a key at the overview.
+
+### Changed
+
+- **The report windows look as in the original.** F1 to F9 and F11 share one wide window with a tab for each report, and behind the rows stands the dark picture that Test of Time has for that report, from your installation. City Status has the cities, their food, shields and trade and what they build as pictures. Wonders of the World is grouped by age, each wonder with its picture and in the colour of its owner, lost ones dim and struck through. The Science Advisor shows all advances you know, page by page with the icon of their kind, the flasks gathered so far and how often a discovery comes. A click on a city opens it. The Defense Minister has the units' pictures with their special abilities, and the casualties on a page of their own, with those of the civs you have an embassy with. The Attitude Advisor shows every citizen's face, the Trade Advisor what each kind of building costs you, and on a second page what your cities supply and demand. The Foreign Minister names the leaders with their titles, each in the colour of their people. Without an installation the windows stand on plain stone.
+- **Demographics (F11) are the original's**: approval, population, GNP, goods, land, literacy, disease, pollution, life expectancy, family size, military service, income and productivity, each with your rank, and whose the best is where an embassy tells. Before, there were five lines of our own.
+- **The top five cities (F8) are chosen as in the original**: by size, happy and unhappy citizens, and ten for each wonder. Before, size alone counted. The window shows the citizens and the wonders as pictures.
+- **Civilization Score (F9) is your own score**, with your citizens, your wonders and every part of it. In a scenario that decides by objectives it says how many there are, how many are yours, what each victory and defeat needs and how you stand. The table of all civilizations is the second page (V), and it tells the figures of others only where you have an embassy.
+- In reports without cities, Enter closes the window.
+- **Leaders have their own titles**, as in the original: the Huns' Rugila is a warlord and West Rome's ruler an emperor under the same monarchy, by the leader's row in the rules or the scenario's file.
+
 ### Clients
 
 - **More Game Options**: let a turn end by itself after the last unit, watch the others' moves in your sight on the map (with or without a pause, slow or fast), lessons for beginners, and the Civilopedia's page for each new advance.
+- **More choices for a new game**: Simplified Combat, Flat World and Don't Restart Eliminated Players, and a world of your own size (Custom: 20 to 250 each way, 1,000 to 10,000 squares).
+
+### Rules
+
+- **The edges of a flat world do not meet.** In new games on flat worlds, as most scenarios are, cities and units at one edge no longer see or work the opposite edge. Recorded games replay as they went.
+- With Simplified Combat one round decides a battle, as in the original; it was fought to the death. No scenario known here uses it.
 
 ## [0.31.0] — Scenarios play as they are meant to — 2026-12-30
 

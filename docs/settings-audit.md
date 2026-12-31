@@ -18,13 +18,14 @@ The program asks, one box after another (`0x418453` to `0x418993`): the scenario
 | Setting (box) | Here |
 | --- | --- |
 | Size: small, normal, large (`SIZEOFMAP`) | yes |
-| **A size of one's own** (its button *Custom*) | **no** |
+| A size of one's own (its button *Custom*) | yes, since 2026-12-31 |
 | Land mass, land form, climate, temperature, age | yes, with a world generator of our own |
 | Difficulty, number of civilizations, barbarians | yes |
 | Man or woman, tribe, name, city style | yes |
 | **One's own leader, people and adjective** (`CUSTOMTRIBE`) | **no** |
 | Custom rules (`ADVANCED`): Bloodlust | yes |
-| **Simplified Combat, Flat World, Select Computer Opponents, Accelerated Startup, Don't Restart Eliminated Players** | **no**, none of the five |
+| Simplified Combat, Flat World, Don't Restart Eliminated Players | yes, since 2026-12-31 |
+| **Select Computer Opponents, Accelerated Startup** | **no** |
 | **A ready-made world** (`MAINMENU2`) | **no** |
 | **Science Fiction, Fantasy and Extended Original game** (`MAINMENU`) | **no**; Midgard as a scenario, yes |
 

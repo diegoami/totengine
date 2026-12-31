@@ -236,6 +236,7 @@ fn a_round_world_goes_round_and_ends_at_its_poles() {
             }
             assert_eq!(units(&c), was, "{way} at {}", c.zoom);
         }
+        c.center_on(o.w2 / 2, o.h / 2);
         // Far up and far down the world stays in the window, or fills it.
         let (_, my, _, mh) = c.map_rect();
         for way in [1., -1.] {
@@ -458,4 +459,253 @@ fn every_map_of_a_game_on_several_moves() {
         assert_eq!(c.map_shown, map);
         c.action(Action::NextMap).unwrap();
     }
+}
+
+/// The stage where a tile's middle is.
+fn on(c: &Client, at: (u16, u16)) -> (f64, f64) {
+    (
+        c.pan.0 + f64::from(at.0) * 32. * c.zoom,
+        c.pan.1 + f64::from(at.1) * 16. * c.zoom,
+    )
+}
+
+fn middle(c: &Client, at: (u16, u16)) -> bool {
+    let (x, y, w, h) = c.map_rect();
+    let at = on(c, at);
+    (at.0 - x - w / 2.).abs() <= 0.5 && (at.1 - y - h / 2.).abs() <= 0.5
+}
+
+#[test]
+fn a_click_on_a_far_square_centres_it_and_the_unit_goes_on_waiting() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    let unit = c.active_position().unwrap();
+    let far = (unit.0 - 6, unit.1 - 4);
+    let (x, y) = on(&c, far);
+    let (before, active) = (c.checkpoint(), c.active);
+    input(&mut c, Input::Click { x, y });
+    assert!(middle(&c, far), "{}", c.status);
+    assert!(c.moving && c.active == active && c.checkpoint() == before);
+    // C brings back the unit that waits; viewing, the square that is marked.
+    key(&mut c, "c");
+    assert!(middle(&c, unit));
+    key(&mut c, "v");
+    let (x, y) = on(&c, far);
+    let pan = c.pan;
+    input(&mut c, Input::Click { x, y });
+    assert_eq!(
+        (c.pan, c.inspect),
+        (pan, Some(far)),
+        "viewing, it is marked"
+    );
+    key(&mut c, "c");
+    assert!(middle(&c, far));
+    // The keys that zoom keep the middle.
+    for k in ["z", "x", "Shift+x", "Ctrl+z", "Ctrl+x", "Shift+z"] {
+        key(&mut c, k);
+        assert!(middle(&c, far), "{k}");
+    }
+}
+
+#[test]
+fn the_right_button_tells_of_a_square_and_the_middle_one_centres_it() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    build_pair(&mut c);
+    let v = c.view().unwrap();
+    let city = v.observation.cities[0].clone();
+    let there = (city.x, city.y);
+    let before = c.checkpoint();
+    c.pan.0 += 70.;
+    let (x, y) = on(&c, there);
+    let (moving, inspect) = (c.moving, c.inspect);
+    input(&mut c, Input::MiddleClick { x, y });
+    assert!(middle(&c, there) && c.modal.is_none());
+    assert_eq!((c.moving, c.inspect), (moving, inspect));
+    let (x, y) = on(&c, there);
+    input(&mut c, Input::RightClick { x, y });
+    assert!(matches!(c.modal, Some(Modal::Square { at }) if at == there));
+    assert!(!c.moving && c.inspect == Some(there) && middle(&c, there));
+    let words = |c: &Client| {
+        let texts = c.frame().draws.into_iter().filter_map(|d| match d {
+            Draw::Text { text, .. } => Some(text),
+            _ => None,
+        });
+        texts.collect::<Vec<_>>().join("\n")
+    };
+    let told = words(&c);
+    for wanted in ["Athena · size", "from Athena", "moves", "hp", "Open city"] {
+        assert!(told.contains(wanted), "{wanted}: {told}");
+    }
+    // Every unit there once, with its picture, inside of the box and clear of the marked square.
+    let units: Vec<_> = v
+        .observation
+        .units
+        .iter()
+        .filter(|u| (u.x, u.y) == there)
+        .collect();
+    let rows = |c: &Client| {
+        let b = c.buttons().into_iter();
+        b.filter(|b| matches!(b.action, Action::Unit(_))).count()
+    };
+    assert!(units.len() >= 2);
+    assert_eq!(rows(&c), units.len().min(square::ROWS));
+    for wide in [1024., 1365., 1792.] {
+        c.stage_w = wide;
+        let (bx, by, bw, bh) = c.box_rect().unwrap();
+        for b in c.buttons() {
+            assert!(b.x >= bx && b.x + b.w <= bx + bw && b.y >= by && b.y + b.h <= by + bh);
+        }
+        let (mx, my, mw, mh) = c.map_rect();
+        assert!(bx + bw <= mx + mw && by >= my && by + bh <= my + mh);
+    }
+    c.stage_w = 1024.;
+    // Another square at once, with nothing on it.
+    let (mx, my, ..) = c.map_rect();
+    input(
+        &mut c,
+        Input::RightClick {
+            x: mx + 90.,
+            y: my + 90.,
+        },
+    );
+    assert!(matches!(c.modal, Some(Modal::Square { at }) if at != there));
+    assert_eq!(rows(&c), 0);
+    assert!(words(&c).contains("No unit is seen here."));
+    // A click beside the box, Enter and Escape put it away and do nothing else.
+    for way in 0..3 {
+        c.modal = Some(Modal::Square { at: there });
+        match way {
+            0 => input(
+                &mut c,
+                Input::Click {
+                    x: mx + 20.,
+                    y: my + 20.,
+                },
+            ),
+            1 => key(&mut c, "Escape"),
+            _ => {
+                c.focus_button = rows(&c);
+                key(&mut c, "Enter");
+            }
+        }
+        assert!(c.modal.is_none(), "{way}");
+        assert_eq!(c.checkpoint(), before);
+    }
+    c.modal = Some(Modal::Square { at: there });
+    let open = c.buttons().into_iter().find(|b| b.label == "Open city");
+    let open = open.unwrap();
+    input(
+        &mut c,
+        Input::Click {
+            x: open.x + 5.,
+            y: open.y + 5.,
+        },
+    );
+    assert!(c.city_open && c.modal.is_none());
+    assert_eq!(c.checkpoint(), before);
+    // A question that waits is not put away.
+    key(&mut c, "Escape");
+    c.open(Modal::Quit);
+    input(
+        &mut c,
+        Input::RightClick {
+            x: mx + 90.,
+            y: my + 90.,
+        },
+    );
+    assert!(matches!(c.modal, Some(Modal::Quit)));
+}
+
+#[test]
+fn a_larger_window_shows_more_land_at_the_same_size() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    unlisted(&mut c);
+    start(&mut c);
+    let at = c.active_position().unwrap();
+    let show = |c: &mut Client, width, tall| {
+        let id = c.receipts.len() as u64 + 1;
+        let fullscreen = false;
+        let i = Input::Display {
+            width,
+            fullscreen,
+            tall,
+        };
+        c.input(c.revision, id, i).unwrap();
+    };
+    // Tiles across the map's window, and a tile's size on the screen.
+    let measure = |c: &Client, tall: f64| {
+        let (_, _, w, h) = c.map_rect();
+        let on_screen = 64. * c.zoom * (tall / 768.).max(1.);
+        (w / (64. * c.zoom), h / (32. * c.zoom), on_screen)
+    };
+    show(&mut c, 1024, 768.);
+    let small = measure(&c, 768.);
+    assert_eq!(small.2, 64.);
+    for (width, tall) in [(1365, 1080.), (1365, 1440.), (1024, 2160.), (1792, 1080.)] {
+        show(&mut c, width, tall);
+        let large = measure(&c, tall);
+        assert!((large.2 - 64.).abs() < 1e-9);
+        assert!(large.1 > small.1 * tall / 768. * 0.99, "{large:?}");
+        c.center();
+        assert!(middle(&c, at));
+        let (x, y) = on(&c, at);
+        assert_eq!(hand(&c).at(x, y), Some(Grip::Unit));
+        // Ground lies up to the window's edges on all sides where it is known; the levels stay the original's.
+        for (k, level) in [
+            ("Ctrl+z", 2.),
+            ("Ctrl+x", 0.125),
+            ("Shift+z", 1.),
+            ("z", 1.125),
+        ] {
+            key(&mut c, k);
+            assert!((c.level() - level).abs() < 1e-9, "{k}: {}", c.level());
+        }
+        key(&mut c, "Shift+z");
+    }
+    // A small window is not worse off than before.
+    show(&mut c, 1024, 500.);
+    assert_eq!((c.zoom, c.level()), (1., 1.));
+}
+
+#[test]
+fn the_map_stays_while_the_next_unit_stands_well_inside_of_it() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    build_pair(&mut c);
+    let ready = c.ready_units(&c.view().unwrap());
+    let (a, b) = (ready[0], ready[1]);
+    c.action(Action::Unit(a)).unwrap();
+    pan(&mut c, 60., 40.);
+    let before = c.pan;
+    c.schedule_unit(Some(b), true);
+    assert!(c.moving);
+    assert_eq!(c.pan, before);
+    // Beyond the edge, or close to it, the map goes there.
+    let (mx, _, _, _) = c.map_rect();
+    let at = c.active_position().unwrap();
+    let dx = mx + 10. - on(&c, at).0;
+    c.pan.0 += dx;
+    c.schedule_unit(Some(a), true);
+    let at = c.active_position().unwrap();
+    assert!(middle(&c, at));
+}
+
+#[test]
+fn a_drag_is_never_a_click_on_the_map() {
+    use super::super::hand::{release, Release};
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    let h = hand(&c);
+    let u = on(&c, c.active_position().unwrap());
+    let r = |unit, from, to| release(Some(&h), unit, from, to);
+    assert_eq!(r(true, u, (u.0 + 3., u.1)), Release::Still);
+    assert_eq!(r(true, u, (u.0 + 64., u.1)), Release::GoTo);
+    assert_eq!(r(true, u, (u.0, 5.)), Release::Nothing, "on the menu bar");
+    assert_eq!(r(false, (300., 5.), u), Release::Nothing, "from it");
+    assert_eq!(r(false, (300., 5.), (320., 5.)), Release::Still);
+    assert_eq!(release(None, false, u, (9., 9.)), Release::Still);
 }

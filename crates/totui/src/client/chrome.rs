@@ -174,17 +174,13 @@ impl Client {
         self.modal.is_some() || self.city_open || self.loaded.is_none()
     }
 
-    /// Where centring puts a tile on the map: the same point as at 4:3, moved
-    /// to the middle of a wider map.
+    /// Where centring puts a tile on the map: the middle of what is seen of it.
     pub(super) fn anchor(&self) -> (f64, f64) {
         if self.filming() {
             return (self.film_width() / 2., 390.);
         }
-        if self.watching_map() {
-            let (x, y, w, h) = self.map_rect();
-            return (x + w / 2., y + h / 2.);
-        }
-        (380. + (self.map_rect().2 - MAP.2) / 2., 390.)
+        let (x, y, w, h) = self.map_rect();
+        (x + w / 2., y + h / 2.)
     }
 
     /// A watched game's map screen: nobody has a treasury or a unit to move, so the top band gives its room to the

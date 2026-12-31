@@ -42,6 +42,7 @@ mod ship;
 mod sound;
 #[cfg(feature = "desktop")]
 mod speaker;
+mod square;
 pub mod start;
 pub mod storage;
 mod style;
@@ -142,6 +143,16 @@ pub enum Input {
         x: f64,
         y: f64,
     },
+    /// The right button without a drag: marks the square, brings it into the middle and tells what is there.
+    RightClick {
+        x: f64,
+        y: f64,
+    },
+    /// The middle button without a drag: brings the square into the middle.
+    MiddleClick {
+        x: f64,
+        y: f64,
+    },
     Key {
         key: String,
     },
@@ -183,6 +194,10 @@ pub enum Input {
     Display {
         width: u32,
         fullscreen: bool,
+        /// How high the stage is on the screen, in the system's own pixels (not a dense display's finer ones): a larger
+        /// window shows more land, not the same land larger. 0, or nothing: 768.
+        #[serde(default)]
+        tall: f64,
     },
     /// How many device pixels the stage's height has, for pictures that fall on whole ones.
     /// Presentation-only and accepted at any revision, like the display.
@@ -439,6 +454,10 @@ pub(crate) enum Enhancement {
 }
 #[derive(Clone)]
 enum Modal {
+    /// The right button's: the square and all units on it that are seen.
+    Square {
+        at: (u16, u16),
+    },
     /// The maps the unit has a way to, and whether it is open.
     Crossing {
         unit: Entity,
@@ -939,10 +958,12 @@ enum Action {
     /// Wake the sentried cargo in the active unit's stack (`U`; #563).
     Unload,
     Center,
+    /// The city on that square, from the box of the right button.
+    OpenCityAt((u16, u16)),
     Zoom(f64),
-    /// Standard zoom, centred (Shift+Z).
+    /// Standard zoom (Shift+Z). What is in the middle stays there, as with all of these.
     ZoomReset,
-    /// A zoom preset, centred: Max Zoom In (Ctrl+Z), Medium Zoom Out
+    /// A zoom preset: Max Zoom In (Ctrl+Z), Medium Zoom Out
     /// (Shift+X) and Max Zoom Out (Ctrl+X). The original's pixel sizes per
     /// level are not decoded; the factors are the client's (`ZOOM_*`).
     ZoomSet(f64),
@@ -1204,7 +1225,10 @@ pub struct Client {
     hearing: sound::Hearing,
     musician: music::Musician,
     pan: (f64, f64),
+    /// Stage pixels to a pixel of the standard size: the original's level ([`Client::level`]) over `land`.
     zoom: f64,
+    /// How much larger the stage is drawn than 768 high, at least 1.
+    land: f64,
     holding: hand::Holding,
     /// View > Show Map Grid (Ctrl+G); presentation only, not in checkpoints.
     grid: bool,
@@ -1337,6 +1361,7 @@ impl Client {
             enhancements,
             pan: (0., 0.),
             zoom: 1.,
+            land: 1.,
             holding: Default::default(),
             grid: false,
             menu: None,
@@ -1563,6 +1588,7 @@ impl Client {
             ax - f64::from(x) * 32. * self.zoom,
             ay - f64::from(y) * 16. * self.zoom,
         );
+        self.snap_pan();
     }
     /// The new-messages overlay (#284) shows on the map until dismissed.
     fn notice_overlay(&self) -> bool {
@@ -1585,13 +1611,15 @@ impl Client {
                 (&mut self.enhancements.confirm_moves, "Confirm every move")
             }
             Enhancement::MapTooltips => (&mut self.enhancements.map_tooltips, "Map tooltips"),
-            Enhancement::PathPreview => (&mut self.enhancements.path_preview, "Path preview"),
+            Enhancement::PathPreview => (&mut self.enhancements.hide_path, "Path preview"),
             Enhancement::GoalEstimates => (&mut self.enhancements.goal_estimates, "Goal estimates"),
             Enhancement::OrderStrip => (&mut self.enhancements.order_strip, "Order strip"),
             Enhancement::MessageDock => (&mut self.enhancements.message_dock, "Message dock"),
         };
         *flag = !*flag;
-        let state = if *flag { "on" } else { "off" };
+        // This one is on from the start, so what is kept is that it is off.
+        let on = *flag != matches!(e, Enhancement::PathPreview);
+        let state = if on { "on" } else { "off" };
         self.status = match storage::save_enhancements(&self.saves, &self.enhancements) {
             Ok(()) => format!("{name}: {state}."),
             Err(why) => format!("{name}: {state} for this session (not saved: {why})."),
@@ -2435,7 +2463,13 @@ impl Client {
             self.receipts.insert(id, (revision, input));
             return Ok(());
         }
-        if let Input::Display { width, fullscreen } = input {
+        if let Input::Display {
+            width,
+            fullscreen,
+            tall,
+        } = input
+        {
+            self.set_land(tall);
             // A window can resize at any time; never stale (#321).
             self.stage_w = f64::from(width.clamp(WIDTH, MAX_WIDTH));
             self.fullscreen = fullscreen;
@@ -2616,6 +2650,14 @@ impl Client {
                 if self.list_click(x, y) {
                     return Ok(());
                 }
+                if matches!(self.modal, Some(Modal::Square { .. })) {
+                    // It asks nothing: a click beside it puts it away.
+                    let (bx, by, bw, bh) = self.box_rect().unwrap_or_default();
+                    if !((bx..bx + bw).contains(&x) && (by..by + bh).contains(&y)) {
+                        self.modal = None;
+                    }
+                    return Ok(());
+                }
                 self.chronicle.forget_the_place();
                 if self.minimap_click(x, y) {
                     return Ok(());
@@ -2654,6 +2696,11 @@ impl Client {
                 }
             }
             Input::Key { key } => self.key(&key),
+            Input::RightClick { x, y } => self.right_click(x, y),
+            Input::MiddleClick { x, y } => {
+                self.middle_click(x, y);
+                Ok(())
+            }
             Input::Display { .. }
             | Input::Pixels { .. }
             | Input::MusicOver { .. }
@@ -2683,6 +2730,7 @@ impl Client {
                 | Modal::Scenarios
                 | Modal::OriginalSaves,
             ) => true,
+            Some(Modal::Square { at }) => self.square_pages(*at) > 1,
             Some(_) => !self.current_choices().is_empty(),
             None => false,
         }
@@ -2706,6 +2754,7 @@ impl Client {
                 | Modal::Scenarios
                 | Modal::OriginalSaves,
             ) => self.action(Action::Page(delta)),
+            Some(Modal::Square { .. }) => self.action(Action::Page(delta)),
             Some(_) if !self.current_choices().is_empty() => self.action(Action::Page(delta)),
             Some(_) => Ok(()),
             None if self.city_open && x - self.dx() >= 736. => {
@@ -2792,7 +2841,8 @@ impl Client {
                             | Action::ScriptText(_)
                             | Action::Page(-1)
                             | Action::PickMusic(_)
-                    ) {
+                    ) || matches!(self.modal, Some(Modal::Square { .. }))
+                    {
                         return self.action(b.action.clone());
                     }
                 }
@@ -3398,7 +3448,9 @@ impl Client {
                     self.focus_button = 0;
                     return Ok(());
                 }
-                let last = if matches!(self.modal, Some(Modal::Messages)) {
+                let last = if let Some(Modal::Square { at }) = self.modal {
+                    self.square_pages(at) - 1
+                } else if matches!(self.modal, Some(Modal::Messages)) {
                     self.notice_log.len().saturating_sub(1) / MESSAGE_ROWS
                 } else if matches!(self.modal, Some(Modal::Science)) {
                     self.science_pages() - 1
@@ -3499,6 +3551,10 @@ impl Client {
                     | Modal::Ending(_)
                     | Modal::Goal => unreachable!("handled by route_accept"),
                     Modal::Wizard => unreachable!("handled by wizard_action"),
+                    Modal::Square { .. } => {
+                        self.modal = None;
+                        return Ok(());
+                    }
                     Modal::Quit => {
                         self.closed = true;
                         self.modal = None;
@@ -4359,11 +4415,11 @@ impl Client {
                     unit: self.active.ok_or("Select an own unit first")?,
                 })?;
             }
-            Action::Center => self.center(),
-            Action::ZoomReset => {
-                self.zoom = 1.;
-                self.center();
-            }
+            Action::Center => match self.inspect.filter(|_| !self.moving) {
+                Some((x, y)) => self.center_on(x, y),
+                None => self.center(),
+            },
+            Action::ZoomReset => self.zoom_to(1., self.anchor()),
             Action::Menu(m) => {
                 if self.menu == Some(m) {
                     self.menu = None;
@@ -4384,12 +4440,10 @@ impl Client {
                 .into();
             }
             Action::Zoom(f) => {
-                self.zoom = (self.zoom + f).clamp(ZOOM_MAX_OUT, ZOOM_MAX_IN);
-                self.center();
+                self.zoom_to(self.level() + f, self.anchor());
             }
             Action::ZoomSet(f) => {
-                self.zoom = f.clamp(ZOOM_MAX_OUT, ZOOM_MAX_IN);
-                self.center();
+                self.zoom_to(f, self.anchor());
             }
             Action::Events => {
                 self.enhancements.hide_events = !self.enhancements.hide_events;
@@ -4445,8 +4499,19 @@ impl Client {
                 .ok_or("Inspect an own unit first")?;
                 self.select_at(at)?;
             }
+            Action::OpenCityAt(at) => {
+                let v = self.view().ok_or("Start a game first")?;
+                let city = v.observation.cities.iter().find(|c| (c.x, c.y) == at);
+                let city = city.and_then(|c| v.cities.iter().find(|e| e.slot == c.index));
+                self.city = Some(*city.ok_or("No own city to manage")?);
+                self.modal = None;
+                self.action(Action::OpenCity)?;
+            }
             Action::Unit(unit) => {
                 self.clicked = Some(unit);
+                if matches!(self.modal, Some(Modal::Square { .. })) {
+                    self.modal = None;
+                }
                 let v = self.view().ok_or("Start a game first")?;
                 if !v.units.contains(&unit) {
                     return Err("Unit selection changed".into());
@@ -4880,9 +4945,29 @@ impl Client {
             _ => false,
         }
     }
-    fn map_click(&mut self, x: f64, y: f64, id: u64, drag: bool) -> Result<(), String> {
-        let v = self.view().ok_or("Start a game first")?;
-        let pointer = (x, y);
+    /// A square's ground and what is built on it.
+    fn square_words(&self, (x, y): (u16, u16)) -> String {
+        let Some(v) = self.view() else {
+            return String::new();
+        };
+        let at = usize::from(y) * (usize::from(v.observation.w2) / 2) + usize::from(x) / 2;
+        v.observation.seen.get(at).and_then(|t| *t).map_or_else(
+            || format!("Unknown tile ({x}, {y})"),
+            |t| {
+                let name = self.ground_words(t.terrain, (x, y));
+                let imp = v.observation.improvements.get(at).copied().unwrap_or(0);
+                format!(
+                    "{name} ({x}, {y}){}{}{}{}",
+                    if t.river { " · river" } else { "" },
+                    if t.road { " · road" } else { "" },
+                    if t.rail { " · railroad" } else { "" },
+                    improvement_words(imp)
+                )
+            },
+        )
+    }
+    /// The tile at a place of the map: that of the unit or own city whose picture is there, else the ground's.
+    fn square_under(&self, v: &HumanView, x: f64, y: f64) -> Option<(u16, u16)> {
         let logical = (
             (x - self.pan.0) / (32. * self.zoom),
             (y - self.pan.1) / (16. * self.zoom),
@@ -4917,20 +5002,26 @@ impl Client {
                 best = Some((tile_col as u16, row as u16, distance));
             }
         }
-        if let Some(u) = self.hit_unit(&v, x, y) {
-            best = Some((u.x, u.y, 0.));
-        } else if let Some(c) = self.hit_own_city(&v, x, y) {
-            best = Some((c.x, c.y, 0.));
+        if let Some(u) = self.hit_unit(v, x, y) {
+            return Some((u.x, u.y));
+        } else if let Some(c) = self.hit_own_city(v, x, y) {
+            return Some((c.x, c.y));
         }
+        best.map(|(x, y, _): (u16, u16, f64)| (x, y))
+    }
+    fn map_click(&mut self, x: f64, y: f64, id: u64, drag: bool) -> Result<(), String> {
+        let v = self.view().ok_or("Start a game first")?;
+        let pointer = (x, y);
+        let best = self.square_under(&v, x, y);
         if let Some(unit) = self.paradrop_pick.take() {
             // Paradrop pick (#564): the clicked tile is the landing target.
-            let (x, y, _) = best.ok_or("Paradrop needs a tile on the map")?;
+            let (x, y) = best.ok_or("Paradrop needs a tile on the map")?;
             self.inspect = Some((x, y));
             return self.paradrop_to(unit, (x, y));
         }
         if let Some(unit) = self.goto_pick.take() {
             // Go To pick (#562): the clicked tile is the destination.
-            let (x, y, _) = best.ok_or("Go To needs a tile on the map")?;
+            let (x, y) = best.ok_or("Go To needs a tile on the map")?;
             self.inspect = Some((x, y));
             return self.order(Command::GoTo { unit, to: (x, y) });
         }
@@ -4941,39 +5032,21 @@ impl Client {
             .active
             .and_then(|e| v.observation.units.iter().find(|u| u.index == e.slot))
             .map(|u| (u.x, u.y));
-        if drag
-            && self.moving
-            && own_tile.is_some()
-            && self.options.mouse_move
-            && best.map(|(x, y, _)| (x, y)) != own_tile
+        if drag && self.moving && own_tile.is_some() && self.options.mouse_move && best != own_tile
         {
             if let Some(unit) = self.active {
                 // The original's map drag (`0x40e83b`): the released tile is
                 // the destination, with one step at once. No target check
                 // beyond the map: the step finder answers for an unreachable
                 // one by clearing the orders.
-                let (x, y, _) = best.ok_or("Go To needs a tile on the map")?;
+                let (x, y) = best.ok_or("Go To needs a tile on the map")?;
                 self.inspect = Some((x, y));
                 return self.order(Command::GoTo { unit, to: (x, y) });
             }
         }
-        if let Some((x, y, _)) = best {
+        if let Some((x, y)) = best {
             self.inspect = Some((x, y));
-            let at = usize::from(y) * (usize::from(v.observation.w2) / 2) + usize::from(x) / 2;
-            self.status = v.observation.seen.get(at).and_then(|t| *t).map_or_else(
-                || format!("Unknown tile ({x}, {y})"),
-                |t| {
-                    let name = self.ground_words(t.terrain, (x, y));
-                    let imp = v.observation.improvements.get(at).copied().unwrap_or(0);
-                    format!(
-                        "{name} ({x}, {y}){}{}{}{}",
-                        if t.river { " · river" } else { "" },
-                        if t.road { " · road" } else { "" },
-                        if t.rail { " · railroad" } else { "" },
-                        improvement_words(imp)
-                    )
-                },
-            );
+            self.status = self.square_words((x, y));
             let own_city = v
                 .observation
                 .cities
@@ -4981,21 +5054,19 @@ impl Client {
                 .find(|c| c.owner == v.observation.civ && (c.x, c.y) == (x, y))
                 .and_then(|c| v.cities.iter().find(|e| e.slot == c.index))
                 .copied();
-            if v.observation
-                .units
-                .iter()
-                .any(|u| u.owner == v.observation.civ && (u.x, u.y) == (x, y))
-            {
-                self.select_at((x, y))?;
-            } else if self.moving
-                && own_city.is_none()
+            // As the original's click handler (static `0x40e3b6`): beside the waiting unit it is a step, into an own city
+            // too; elsewhere it opens an own city, else takes an own unit in hand, else centres.
+            let beside = self.moving
                 && self.options.mouse_move
-                && self.active_position().is_some()
-            {
-                self.move_to((x, y))?;
-            }
+                && own_tile.is_some_and(|from| adjacent(&v.observation, from, (x, y)));
+            let own_unit = (v.observation.units.iter())
+                .any(|u| u.owner == v.observation.civ && (u.x, u.y) == (x, y));
             if let Some(city) = own_city {
                 self.city = Some(city);
+            }
+            if let Some(city) = own_city.filter(|_| !beside && !self.watching()) {
+                self.action(Action::OpenCity)?;
+                // The second press of a double click is that, and no click in the window that has opened.
                 self.pending_city_click = Some(CityClick {
                     first: id,
                     city,
@@ -5003,15 +5074,12 @@ impl Client {
                     y: pointer.1,
                     session_revision: v.revision,
                 });
-                self.status = "Own city selected; double-click to manage.".into();
-            }
-            if let Some(c) = v
-                .observation
-                .cities
-                .iter()
-                .find(|c| c.owner == v.observation.civ && c.x == x && c.y == y)
-            {
-                self.city = v.cities.iter().copied().find(|e| e.slot == c.index);
+            } else if own_unit && own_city.is_none() {
+                self.select_at((x, y))?;
+            } else if beside {
+                self.move_to((x, y))?;
+            } else if self.moving {
+                self.center_on(x, y);
             }
         }
         Ok(())
@@ -5400,6 +5468,9 @@ impl Client {
         if let Some(rect) = self.asked_rect() {
             return Some(rect);
         }
+        if let Modal::Square { at } = modal {
+            return Some(self.square_rect(*at));
+        }
         let (x, y, w, h) = if self.hidden_terrain() {
             self.hidden_terrain_rect()
         } else {
@@ -5408,6 +5479,9 @@ impl Client {
         Some((x + self.dx(), y, w, h))
     }
     fn screen_buttons(&self) -> Vec<Button> {
+        if let Some(Modal::Square { at }) = self.modal {
+            return self.square_buttons(at);
+        }
         let mut b = Vec::new();
         let mut add = |x, y, w, h, label: String, action| {
             b.push(Button {
@@ -6150,7 +6224,7 @@ impl Client {
             for line in lines {
                 draws.push(text(x + 16., y + 38., line, style::TYPE_SMALL, style::TEXT));
             }
-        } else if self.asking_draw(&mut draws) {
+        } else if self.asking_draw(&mut draws) || self.square_draw(&mut draws) {
         } else if let Some(modal) = &self.modal {
             let page = ledger::Page::of(modal);
             let (x, y, w, h) = Self::window_of(modal);
@@ -6207,8 +6281,8 @@ impl Client {
                     Modal::Crossing { .. } => "Destination Map",
                     Modal::Transporter { .. } => "Transporter Destination",
                     Modal::Ship(asked) => &asked.title,
-                    // It draws its own.
-                    Modal::ShipView(_) => "",
+                    // They draw their own.
+                    Modal::ShipView(_) | Modal::Square { .. } => "",
                     // Game.txt @TRANSPORTERSELECT.
                     Modal::CityTransport { .. } => "Select Target City For Transport",
                     Modal::FindCity => "Where in the heck is . . .",
@@ -6861,13 +6935,16 @@ impl Client {
                 self.pan.1 + f64::from(y) * 16. * self.zoom,
             )
         };
-        let ground = ground::Ground::of(
+        let mut ground = ground::Ground::of(
             self,
             v,
             (self.zoom, self.zoom),
             self.hidden_terrain(),
             self.grid,
         );
+        if !self.watching() {
+            ground.level = (self.level() - 1.) / ZOOM_STEP;
+        }
         let bare = ground.bare;
         draws.push(Draw::Map {
             x: mx,
@@ -7275,6 +7352,13 @@ fn text(x: f64, y: f64, s: &str, size: u32, color: &str) -> Draw {
     }
 }
 
+/// One of the eight squares around `from`, across the seam of a round world too.
+fn adjacent(o: &engine::player::Observation, from: (u16, u16), to: (u16, u16)) -> bool {
+    ROAD_PIECES.iter().any(|&(dx, dy)| {
+        o.wrap_x(i32::from(from.0) + dx) == i32::from(to.0)
+            && i32::from(from.1) + dy == i32::from(to.1)
+    })
+}
 #[cfg(test)]
 mod tests;
 

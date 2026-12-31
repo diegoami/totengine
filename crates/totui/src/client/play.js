@@ -49,7 +49,11 @@ function wantedWidth() {
 function sendDisplay() {
   if (!frame) return;
   if (busy) pendingDisplay = true;
-  else send({ type: "display", width: wantedWidth(), fullscreen: !!document.fullscreenElement });
+  else {
+    // How high the stage will be: a larger window shows more land.
+    const width = wantedWidth(), tall = 768 * Math.min(innerWidth / width, innerHeight / 768);
+    send({ type: "display", width, fullscreen: !!document.fullscreenElement, tall });
+  }
 }
 function resize() {
   stageW = paintedFrame?.width || 1024;
@@ -308,7 +312,8 @@ function drawOne(ctx, d, still = false) {
 }
 // Map tooltips (#284, opt-in under Settings): the frame carries each tip's
 // hit area and draws; one shows after the pointer rests 450 ms (the desktop
-// client's TIP_DELAY_MS). Any click, key or wheel restarts the wait.
+// client's TIP_DELAY_MS). Any click, key or wheel restarts the wait. While the
+// selected unit is dragged to where it shall go, its way is there at once.
 function hoverTip() {
   if (!hover || !hover.rested || !document.hasFocus()) return null;
   for (const t of paintedFrame.tips || []) {
@@ -336,7 +341,7 @@ function restartHover() {
   if (hover) hover.rested = false;
   if (shown) drawCanvas();
   if (hover && paintedFrame?.tips?.length)
-    hoverTimer = setTimeout(() => { if (hover) { hover.rested = true; drawCanvas(); } }, 450);
+    hoverTimer = setTimeout(() => { if (hover) { hover.rested = true; drawCanvas(); } }, dragPress?.unit ? 0 : 450);
 }
 canvas.addEventListener("mousemove", (e) => {
   const r = canvas.getBoundingClientRect();
@@ -365,7 +370,9 @@ canvas.addEventListener("mousedown", (e) => {
   const [x, y] = place(e), hand = paintedFrame?.hand;
   const grip = e.button <= 2 && grips(hand, x, y);
   // With the left button a drag from the selected unit is the original's Go To.
-  press = grip && (e.button || grip !== "unit") ? { button: e.button, x, y, disc: grip === "overview", going: false } : null;
+  if (dragPress) Object.assign(dragPress, { x, y, unit: grip === "unit" });
+  press = grip && (e.button || grip !== "unit")
+    ? { button: e.button, x, y, disc: grip === "overview", going: false, seen, text: shownText(), look: lookSerial } : null;
 });
 // The map or the overview in the hand. The page moves the picture by itself and tells the host the new place at this rate.
 const HAND_SLOP = 5, LOOK_MS = 60;
@@ -433,7 +440,21 @@ function letGo() {
   look.held = false;
   tellLook();
 }
-addEventListener("mouseup", (e) => { if (press && e.button === press.button) letGo(); });
+addEventListener("mouseup", (e) => {
+  if (!press || e.button !== press.button) return;
+  const { going, disc, x, y } = press, still = press;
+  letGo();
+  // The other two buttons, without a drag: they ask about the square and centre it.
+  if (going || disc || !e.button) return;
+  if (!samePicture(still)) return showError("The screen changed during the click; try again", true);
+  send({ type: e.button === 1 ? "middle_click" : "right_click", x, y });
+});
+// The screen is still the one on which the button was pressed. That of a watched game never stands still, and no click
+// there can change the game.
+function samePicture(press) {
+  return frame?.watching || press.seen && press.text === shownText() &&
+    (press.look === lookSerial && sameScene(press.seen, paintedFrame) || picture(press.seen) === picture(paintedFrame));
+}
 addEventListener("blur", letGo);
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 canvas.addEventListener("auxclick", (e) => e.preventDefault());
@@ -757,12 +778,14 @@ function textUnsent() {
 function shownText() {
   return entry.hidden ? null : entry.value;
 }
+// What a player does to the screen that is seen.
+const ACTS = ["key", "click", "right_click", "middle_click", "drag", "double_click"];
 // Inputs that do not depend on what is on screen.
 const UNSEEN_OK = ["focus", "display", "tick", "pixels", "music_over", "pan", "zoom", "overview"];
 async function send(input, requestId = id(), focusRequest = null) {
   // Nothing this page sends is accepted any more (#291).
   if (!frame || staleHost) return;
-  if (frame.watching && ["key", "click", "wheel"].includes(input.type) &&
+  if (frame.watching && ["key", "click", "right_click", "middle_click", "wheel"].includes(input.type) &&
       (loading() || busy)) {
     pendingWatch = input;
     if (!busy) setTimeout(sendPendingWatch, 10);
@@ -775,10 +798,10 @@ async function send(input, requestId = id(), focusRequest = null) {
     if (input.type !== "click") lastClick = null;
   }
   // So does a newer key or click for a queued key.
-  if (["key", "click", "drag", "double_click"].includes(input.type)) pendingKey = null;
-  if (["key", "click", "drag", "double_click", "edit", "wheel"].includes(input.type)) pendingFocusClick = null;
+  if (ACTS.includes(input.type)) pendingKey = null;
+  if ([...ACTS, "edit", "wheel"].includes(input.type)) pendingFocusClick = null;
   // While the map moves on its way to the host, a key or click for the same screen waits for it.
-  if (["key", "click", "drag", "double_click"].includes(input.type)) {
+  if (ACTS.includes(input.type)) {
     afterLook = null;
     if (busy && LOOKS.includes(inFlight?.input.type) && sameScene(frame, paintedFrame)) {
       afterLook = { input, requestId, seen: paintedFrame, text: shownText(), look: lookSerial };
@@ -825,7 +848,7 @@ async function send(input, requestId = id(), focusRequest = null) {
   }
   // A key or click may confirm the open field, so it is refused unless the
   // host holds the text on show (#752). Only a failed request leaves such text.
-  if (["key", "click", "drag", "double_click"].includes(input.type) && textUnsent()) {
+  if (ACTS.includes(input.type) && textUnsent()) {
     showError("The text has not reached the game yet; wait for the refreshed screen", true);
     return;
   }
@@ -944,13 +967,16 @@ canvas.addEventListener("click", (e) => {
   // Every other click must have been pressed on the picture it is released
   // on, a second press whose gesture is no longer valid included (#749).
   const double = e.detail > 1 && lastClick && (frame.city_click === lastClick || inFlight?.id === lastClick);
-  // A watched game's picture never stands still, and no click there can change the game.
-  if (!frame?.watching && !double && press && (!press.seen || press.text !== shownText() ||
-      !(press.look === lookSerial && sameScene(press.seen, paintedFrame)) &&
-      picture(press.seen) !== picture(paintedFrame))) {
+  if (!double && press && !samePicture(press)) {
     showError("The screen changed during the click; try again", true);
     return;
   }
+  // A drag is never a click on the map. From the selected unit it is the Go To, however quick; from anything beside the
+  // map to it, nothing.
+  const dragged = press && Math.hypot(x - press.x, y - press.y) > HAND_SLOP;
+  const onMap = ["map", "unit"].includes(grips(paintedFrame?.hand, x, y));
+  if (dragged && press.unit) return onMap ? void send({type:"drag", x, y}) : undefined;
+  if (dragged && onMap) return;
   if (press?.first && (press.shift || performance.now() - press.at >= MAP_DRAG_HOLD_MS)) {
     send({type:"drag", x, y});
   } else if (double) {

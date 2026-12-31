@@ -650,7 +650,7 @@ impl Client {
             (
                 Enhancement::PathPreview,
                 "Path preview with turn counts",
-                self.enhancements.path_preview,
+                !self.enhancements.hide_path,
             ),
             (
                 Enhancement::GoalEstimates,
@@ -1027,7 +1027,8 @@ pub(super) const HELP: [&[(&str, &str)]; 2] = [
         ("", ""),
         ("Mouse", ""),
         ("Drag / wheel", "Move / zoom the map"),
-        ("Shift+drag unit", "Go To the released tile"),
+        ("Drag the unit", "Go To the released tile"),
+        ("Right / middle", "Tell / centre the square"),
         ("", ""),
         ("City window", ""),
         ("PgUp / PgDn", "Previous / next city"),

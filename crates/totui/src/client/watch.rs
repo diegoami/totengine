@@ -385,7 +385,10 @@ impl Client {
 
     /// Whole device pixels, or the pictures blur.
     pub(super) fn snap_pan(&mut self) {
-        let pixels = self.watch.as_ref().map_or(self.stage_pixels, |w| w.pixels);
+        let pixels = match &self.watch {
+            Some(w) if self.watching() => w.pixels,
+            _ => self.land,
+        };
         self.pan.0 = (self.pan.0 * pixels).round() / pixels;
         self.pan.1 = (self.pan.1 * pixels).round() / pixels;
     }

@@ -475,7 +475,7 @@ held >= `MAP_DRAG_HOLD_MS`, never a double click's second press, `0x40e10c`)
 decides on the release in both clients; SDL now sends every left click on the
 button-up, as the browser's `click` event always did; `play.js` carries the
 same constant (a browser test checks it). Since 2026-12-31 (owner) it must begin
-on the selected unit; any other drag moves the map (`client/hand.rs`,
+on the selected unit, however quick; any other drag moves the map (`client/hand.rs`,
 `tools/check_play_input.js`), a press held still is as before. A drag released on
 the unit's own tile stays a click (engine policy). Outside Moving Units mode or off the map a
 drag is a click.

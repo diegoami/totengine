@@ -356,11 +356,8 @@ that waits for its order; the city window has them all.
   has none; **All Players** shows every known city. Choose one and the unit
   goes there over as many turns as it takes. (**Pick on map** in the list lets
   you click a tile instead; **Esc** cancels.) With a unit selected, **drag
-  it**: press on the unit and either hold Shift or keep the button down
-  for 0.4 seconds, then release over the destination tile, and the unit goes
-  there, taking its first step at once. A slow click on the unit's own tile
-  stays a click; one that stands still on another tile, or a click with Shift,
-  sends the unit there. A drag that begins beside the unit moves the map. Like the original, a map click takes effect when you release
+  it** to where it shall go, or see the table under "The mouse on the map"; it takes
+  its first step at once. Like the original, a map click takes effect when you release
   the button. The unit walks at once and then at the start of your turns, leaves
   the unit rotation, never attacks on the way, and stops when it arrives, meets
   an enemy or finds no route.
@@ -594,7 +591,7 @@ that waits for its order; the city window has them all.
 
 ### Cities
 
-- **Double-click** one of your cities (or its garrison) to open the city
+- **Click** one of your cities to open the city
   window, as in the original: floating stone panels over the map — City
   Resources, Build, the radius map, the title with population and treasury,
   Food Storage and the citizen strip — with **Info / Support / Improvements
@@ -754,19 +751,34 @@ question must be answered before you go on, as a ransom or an emissary's demand,
 the **Game** menu opens over it (a click, or **F10**) to save or load; a saved
 game asks it again.
 
-### Moving the map with the mouse
+### The mouse on the map
 
-- **Drag the map** with the right or the middle button, or with the left one from
-  any place but the selected unit. The pointer is a hand meanwhile. A round world
-  goes round, a flat one stops at its edges. Nothing is ordered or selected.
-- The **wheel** over the map zooms where the pointer is. With **Shift** it moves the
-  map to the side, and a touchpad's two fingers with Shift move it wherever they go,
-  if the browser passes both ways on.
-- **Drag on the round overview** to take the view along.
+| What you do | A unit waits for its order | Viewing Pieces, or nobody's turn |
+| --- | --- | --- |
+| Left click on a square beside the unit | the unit steps there, into your own city too | the square is marked |
+| Left click on any other square, or a foreign unit or city | the map centres there; the unit goes on waiting | the square is marked |
+| Left click on your own city | opens it | opens it |
+| Left click on your own unit | takes it in hand; from several you choose | the same |
+| Right click | marks the square, centres it and lists everything seen on it; a click on one of your units takes it in hand, **Open city** opens your city | the same |
+| Middle click | centres the square, nothing else | the same |
+| Drag with the right or the middle button | moves the map | the same |
+| Drag with the left button from the unit | Go To the square where you release it; its way and turns are shown meanwhile | moves the map |
+| Drag with the left button from anywhere else | moves the map | the same |
+| Left button held still for 0.4 seconds, or a click with Shift, on another square | Go To that square | the square is marked |
+| Wheel | zooms, and what is under the pointer stays there | the same |
+| Shift and the wheel, or two fingers to the side | moves the map to the side | the same |
+| Click or drag on the round overview | takes the view there | the same |
 
-This works while a unit moves, in Viewing Pieces, beside an open box and in watched
-games. In those the camera waits while you hold the map and goes on with the next
-scene; pause (Space) or follow nobody (F) to stay.
+A drag is never a click: nothing steps, opens or is chosen by it. A round world goes
+round, a flat one stops at its edges. All of it works beside an open box too, but for
+the clicks, and in watched games. In those the camera waits while you hold the map and
+goes on with the next scene; pause (Space) or follow nobody (F) to stay. With "Move
+units w/ mouse" switched off in the Game Options, a click never moves a unit.
+
+**C** centres the unit that waits, or in Viewing Pieces the marked square. The zoom keys
+keep the middle of the map. When the next unit's turn comes, the map stays if the unit
+stands well inside of it. A larger window shows more land, not larger land; **Z** and
+the wheel make it larger.
 
 ### Messages and help
 
@@ -794,12 +806,12 @@ scene; pause (Space) or follow nobody (F) to stay.
 ## Optional enhancements
 
 **Game > Settings** (or **Enhancements…** on setup) holds optional
-conveniences that differ from the original. All are off by default and
+conveniences that differ from the original. All but the last are off by default and
 shared by both clients (`enhancements.json` beside the saves; delete the
 file to reset). Currently offered: a new-messages overlay on the map,
 confirm-every-move, map tooltips, goal estimates in the science advisor,
 an order strip under the map, a message log panel over the map, and a
-path preview with turn counts while moving. None of them change rules,
+path preview with turn counts while moving (on from the start). None of them change rules,
 checkpoints or recordings.
 
 ## Experimental scenario play

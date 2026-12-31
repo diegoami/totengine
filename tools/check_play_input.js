@@ -164,13 +164,15 @@ const cases = {
     await p.rest();
     assert.deepEqual(p.host.orders().map((i) => i.type), ["click"]);
     assert.deepEqual(p.host.sent("pan"), []);
-    // The other buttons do nothing then.
+    // The other buttons say which they are.
     for (const button of ["middle", "right"]) {
       await p.down(button);
+      await p.move(100, 602);
       await p.up(button);
+      await p.rest();
     }
-    await p.rest();
-    assert.equal(p.host.orders().length, 1);
+    assert.deepEqual(p.host.orders().map((i) => i.type), ["click", "middle_click", "right_click"]);
+    assert.deepEqual(p.host.sent("pan"), []);
     await p.close();
   },
   async "a drag from the selected unit stays the Go To"(browser) {
@@ -189,7 +191,7 @@ const cases = {
     };
     assert.deepEqual(await drag(UNIT, 450), ["drag", false]);
     assert.deepEqual(await drag(UNIT, 0, true), ["drag", false]);
-    assert.deepEqual(await drag([UNIT[0], UNIT[1] - 30], 0), ["click", false], "quick, as ever");
+    assert.deepEqual(await drag([UNIT[0], UNIT[1] - 30], 0), ["drag", false], "however quick");
     assert.deepEqual(await drag(UNIT, 450, false, "right"), ["", true], "the right button moves the map");
     assert.deepEqual(await drag([UNIT[0] + 40, UNIT[1]], 450), ["", true], "beside the unit");
     // Held still elsewhere it is what it was.
@@ -248,7 +250,18 @@ const cases = {
     await p.up();
     await p.rest();
     assert.deepEqual(p.host.sent("pan"), []);
-    assert.equal(p.host.orders().length, 1, "a click, as ever");
+    assert.equal(p.host.orders().length, 0, "and it is no click on the map");
+    // Nor from beside the map, nor from the unit to beside the map; within the box it is a click.
+    for (const [from, to, clicks] of [[[500, 40], [300, 600], 0], [UNIT, [500, 40], 0], [[620, 520], [700, 560], 1]]) {
+      p.host.posts.length = 0;
+      await p.move(...from);
+      await p.down();
+      await p.move(...to);
+      await p.up();
+      await p.rest();
+      assert.equal(p.host.orders().length, clicks, from + " to " + to);
+    }
+    p.host.posts.length = 0;
     // Beside the box, while it waits for its answer.
     await p.move(100, 600);
     await p.down();
@@ -320,6 +333,25 @@ const cases = {
     await p.up();
     await p.rest();
     assert.deepEqual(p.host.orders().map((i) => i.type), ["click"]);
+    await p.close();
+  },
+  async "a right click acts only on the screen that was seen, and the window's size is told"(browser) {
+    const p = await open(browser, {}, { width: 1500, height: 900 });
+    await p.move(100, 600);
+    await p.down("right");
+    p.host.picture = "Another";
+    p.host.revision++;
+    await p.page.evaluate(() => refresh());
+    await p.up("right");
+    await p.rest();
+    assert.deepEqual(p.host.orders(), []);
+    assert.match(await p.says(), /screen changed/);
+    p.host.posts.length = 0;
+    await p.page.setViewportSize({ width: 1920, height: 1080 });
+    await p.rest();
+    const { width, tall } = p.host.sent("display").at(-1);
+    assert.equal(width, 1365);
+    assert.ok(Math.abs(tall - 1080) < 1, String(tall));
     await p.close();
   },
   async "a click and a key right after a drag are not lost"(browser) {

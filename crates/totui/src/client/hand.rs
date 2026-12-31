@@ -72,6 +72,33 @@ impl Hand {
     }
 }
 
+/// What a left press is on its release, where it moved no map: a drag is never a click on the map.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Release {
+    /// A click, or the original's Go To where the button was held still long enough.
+    Still,
+    /// Dragged from the selected unit: its Go To, however quick.
+    GoTo,
+    Nothing,
+}
+
+/// `unit`: the press was on the selected unit.
+pub fn release(hand: Option<&Hand>, unit: bool, from: (f64, f64), to: (f64, f64)) -> Release {
+    let on_map = matches!(
+        hand.and_then(|h| h.at(to.0, to.1)),
+        Some(Grip::Map | Grip::Unit)
+    );
+    if (to.0 - from.0).hypot(to.1 - from.1) <= SLOP {
+        Release::Still
+    } else if unit && on_map {
+        Release::GoTo
+    } else if unit || on_map {
+        Release::Nothing
+    } else {
+        Release::Still
+    }
+}
+
 /// A pressed button on its way, for an adapter with the client at hand; `play.js` has the same.
 #[derive(Debug, Clone)]
 pub struct Drag {
@@ -217,15 +244,44 @@ impl Client {
         if self.watching() {
             self.zoom_level(by, at);
         } else {
-            let zoom = (self.zoom + ZOOM_STEP * f64::from(by)).clamp(ZOOM_MAX_OUT, ZOOM_MAX_IN);
-            let k = zoom / self.zoom;
-            self.pan = (
-                at.0 - (at.0 - self.pan.0) * k,
-                at.1 - (at.1 - self.pan.1) * k,
-            );
-            self.zoom = zoom;
+            self.zoom_to(self.level() + ZOOM_STEP * f64::from(by), at);
         }
         self.hand_moved_the_camera();
+    }
+
+    /// How large the map is drawn, 1 at the original's standard zoom, whatever the size of the window.
+    pub(super) fn level(&self) -> f64 {
+        self.zoom * self.land
+    }
+
+    /// Draws the map at that level; what is at this place stays there.
+    pub(super) fn zoom_to(&mut self, level: f64, at: (f64, f64)) {
+        self.scale_to(level.clamp(ZOOM_MAX_OUT, ZOOM_MAX_IN) / self.land, at);
+    }
+
+    fn scale_to(&mut self, zoom: f64, at: (f64, f64)) {
+        let k = zoom / self.zoom;
+        self.pan = (
+            at.0 - (at.0 - self.pan.0) * k,
+            at.1 - (at.1 - self.pan.1) * k,
+        );
+        self.zoom = zoom;
+        self.keep_near();
+    }
+
+    /// The window has another size: the land in it keeps its own, and there is more of it or less.
+    pub(super) fn set_land(&mut self, tall: f64) {
+        let land = if tall.is_finite() {
+            (tall / 768.).clamp(1., 16.)
+        } else {
+            1.
+        };
+        let k = self.land / land;
+        self.land = land;
+        // A watched game counts in device pixels, by its own report.
+        if !self.watching() && (k - 1.).abs() > 1e-9 {
+            self.scale_to(self.zoom * k, self.anchor());
+        }
     }
 
     /// The camera is where the hand has put it.

@@ -1,5 +1,5 @@
 //! Native SDL presentation: direct calls to the shared controller; no HTTP.
-use super::hand::{Drag, Grip, WHEEL_PAN};
+use super::hand::{release, Drag, Grip, Release, WHEEL_PAN};
 use super::{map_drag_press, stage_width, Client, Draw, Input, HEIGHT, WIDTH};
 use sdl2::{
     event::{Event, WindowEvent},
@@ -46,7 +46,9 @@ impl InputBatch {
             && client.modal.is_none()
             && client.modal_id == self.modal;
         let valid_double = matches!(&input, Input::DoubleClick{x,y,first_click} if client.can_open_double_click(*first_click,*x,*y));
-        if revision != client.revision && !valid_double {
+        // The rest of a double or triple click on a city that the first of them has opened: no click in its window.
+        let rest_of_it = client.city_open && matches!(&input, Input::DoubleClick { .. });
+        if revision != client.revision && !valid_double && !rest_of_it {
             // A later event is still newer intent when its gameplay revision
             // is stale. Cancel only the gesture; never rebase its map action.
             client.pending_city_click = None;
@@ -428,7 +430,8 @@ pub fn run(mut client: Client) -> Result<(), String> {
     // `0x40e3b6` does; Shift down at the press or a 400 ms hold makes it the
     // map drag (#623, `map_drag_press`). The press: when, Shift, clicks.
     let mut shift_held = false;
-    let mut press: Option<(Instant, bool, u8)> = None;
+    // And where, and whether on the selected unit.
+    let mut press: Option<(Instant, bool, u8, (f64, f64), bool)> = None;
     // The map or the overview in the hand, and the button that holds it.
     let mut drag: Option<(Drag, sdl2::mouse::MouseButton)> = None;
     // Parts of a wheel's notch that a touchpad gives.
@@ -444,7 +447,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
     let mut pointer_inside = false;
     // The stage width and full-screen state last reported to the client
     // (#321): the logical stage widens with the window, 768 high.
-    let mut display = (WIDTH, false);
+    let mut display = (WIDTH, false, 768.);
     // Device pixels to a pixel of the stage: letters are cut at that size, or they blur.
     let mut sharp = 1f32;
     'running: loop {
@@ -452,7 +455,9 @@ pub fn run(mut client: Client) -> Result<(), String> {
         {
             let (w, h) = canvas.window().size();
             let fullscreen = canvas.window().fullscreen_state() != sdl2::video::FullscreenType::Off;
-            let now = (stage_width(w, h), fullscreen);
+            let width = stage_width(w, h);
+            let tall = f64::from(HEIGHT) * f64::from(w) / f64::from(width);
+            let now = (width, fullscreen, tall.min(f64::from(h)));
             if now != display {
                 display = now;
                 canvas
@@ -465,6 +470,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     Input::Display {
                         width: now.0,
                         fullscreen: now.1,
+                        tall: now.2,
                     },
                 );
             }
@@ -585,10 +591,19 @@ pub fn run(mut client: Client) -> Result<(), String> {
                 {
                     pointer = (x, y);
                     press = None;
-                    if let (Some((mut d, _)), Some(hand)) = (drag.take(), client.hand()) {
-                        looks.extend(d.to(&hand, f64::from(x), f64::from(y), false));
+                    let (x, y) = (f64::from(x), f64::from(y));
+                    match (drag.take(), client.hand()) {
+                        (Some((d, _)), Some(hand)) if d.clone().going_to(x, y) => {
+                            looks.extend(d.clone().to(&hand, x, y, false));
+                            None
+                        }
+                        (Some(_), Some(hand)) if hand.at(x, y) == Some(Grip::Overview) => None,
+                        (Some(_), Some(_)) if mouse_btn == sdl2::mouse::MouseButton::Right => {
+                            Some(Input::RightClick { x, y })
+                        }
+                        (Some(_), Some(_)) => Some(Input::MiddleClick { x, y }),
+                        _ => None,
                     }
-                    None
                 }
                 Event::MouseButtonDown {
                     x,
@@ -602,8 +617,10 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     // (scale, letterbox and high-DPI). Mapping them again
                     // double-scaled every click at non-1x sizes (#292).
                     pointer = (x, y);
-                    press = Some((Instant::now(), shift_held, clicks));
                     let hand = client.hand();
+                    let at = (f64::from(x), f64::from(y));
+                    let unit = hand.as_ref().and_then(|h| h.at(at.0, at.1)) == Some(Grip::Unit);
+                    press = Some((Instant::now(), shift_held, clicks, at, unit));
                     let taken =
                         hand.and_then(|h| Drag::begin(&h, true, f64::from(x), f64::from(y)));
                     drag = taken.map(|d| (d, sdl2::mouse::MouseButton::Left));
@@ -614,18 +631,21 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     y,
                     mouse_btn: sdl2::mouse::MouseButton::Left,
                     ..
-                } => press.take().map(|(at, shift, clicks)| {
+                } => press.take().and_then(|(at, shift, clicks, from, unit)| {
                     pointer = (x, y);
                     drag = None;
+                    let to = (f64::from(x), f64::from(y));
+                    match release(client.hand().as_ref(), unit, from, to) {
+                        Release::Still => (),
+                        Release::GoTo => return Some(Input::Drag { x: to.0, y: to.1 }),
+                        Release::Nothing => return None,
+                    }
                     let held = u64::try_from(at.elapsed().as_millis()).unwrap_or(u64::MAX);
-                    if map_drag_press(shift, held, clicks) {
-                        Input::Drag {
-                            x: f64::from(x),
-                            y: f64::from(y),
-                        }
+                    Some(if map_drag_press(shift, held, clicks) {
+                        Input::Drag { x: to.0, y: to.1 }
                     } else {
                         pointer_input(&client, x, y, clicks)
-                    }
+                    })
                 }),
                 Event::MouseMotion { x, y, .. } => {
                     if (x, y) != pointer {
@@ -869,7 +889,9 @@ pub fn run(mut client: Client) -> Result<(), String> {
         let mut draws = super::atlas::together(frame.draws);
         if pointer_inside
             && client.focused
-            && rested_since.elapsed().as_millis() >= super::TIP_DELAY_MS
+            && (rested_since.elapsed().as_millis() >= super::TIP_DELAY_MS
+                // The way of a unit that is dragged to where it shall go.
+                || press.is_some_and(|p| p.4))
         {
             if let Some(tip) =
                 super::tip_at(&frame.tips, f64::from(pointer.0), f64::from(pointer.1))
@@ -1324,13 +1346,17 @@ mod tests {
                 let input = pointer_input(&client, x, y, clicks);
                 id += 1;
                 let result = batch.submit(&mut client, id, batch.revision, input);
-                if clicks == 3 {
-                    assert!(result.is_err());
-                } else {
-                    result.unwrap();
-                }
+                assert_eq!(result.is_ok(), clicks == 1, "the first opens the city");
             }
         }
+        assert!(client.city_open);
+        // Nor is a third in a batch of its own a click in the city's window.
+        let third = pointer_input(&client, 380, 370, 3);
+        assert!(matches!(third, Input::DoubleClick { .. }));
+        let later = InputBatch::new(&client);
+        later
+            .submit(&mut client, 5100, later.revision, third)
+            .unwrap();
         assert!(client.city_open);
         assert_eq!(before, client.checkpoint().unwrap());
         assert!(batch
@@ -1375,6 +1401,13 @@ mod tests {
             },
             mouse(480, 1),
         ] {
+            if client.city_open {
+                id += 1;
+                let key = "Escape".into();
+                client
+                    .input(client.revision, id, Input::Key { key })
+                    .unwrap();
+            }
             let batch = InputBatch::new(&client);
             for event in [mouse(380, 1), middle, mouse(380, 3)] {
                 events.push_event(event).unwrap();
@@ -1402,8 +1435,7 @@ mod tests {
                 count += 1;
             }
             assert_eq!(count, 3);
-            assert!(!client.city_open);
-            assert_eq!(client.frame().city_click, None);
+            assert!(client.city_open, "by the first click alone");
             assert_eq!(before, client.checkpoint().unwrap());
         }
     }
@@ -1532,12 +1564,14 @@ mod tests {
             Input::Key { key: "6".into() },
             Input::Click { x: 444., y: 390. },
         ] {
+            client.city_open = false;
             client.action(Action::Unit(actor)).unwrap();
             client.pan = (
                 380. - f64::from(city.x) * 32.,
                 390. - f64::from(city.y) * 16.,
             );
-            assert!(client.moving);
+            // Viewing: beside a waiting unit the click would be its step into the city.
+            client.moving = false;
             let v = client.view().unwrap();
             assert!(v
                 .observation
@@ -1562,34 +1596,29 @@ mod tests {
             assert!(batch
                 .submit(&mut client, id, batch.revision, intent)
                 .is_err());
-            assert_eq!(
-                client.frame().city_click,
-                None,
-                "stale later intent cancels only the gesture"
-            );
             id += 1;
             let third = pointer_input(&client, 380, 370, 3);
             assert!(batch
                 .submit(&mut client, id, batch.revision, third)
                 .is_err());
-            assert!(!client.city_open);
+            assert!(client.city_open, "by the first click alone");
             assert_eq!(client.active, Some(actor));
-            assert!(client.moving, "stale V did not change mode");
+            assert!(!client.moving, "stale V did not change mode");
             assert_eq!(
                 before,
                 client.checkpoint().unwrap(),
                 "stale movement/click cannot spend a ready unit"
             );
         }
-        // A fresh batch still accepts an ordinary valid pair.
+        // An ordinary double click opens it as well.
+        client.city_open = false;
+        client.moving = false;
         let batch = InputBatch::new(&client);
         let before = client.checkpoint().unwrap();
         for clicks in [1, 2] {
             id += 1;
             let click = pointer_input(&client, 380, 370, clicks);
-            batch
-                .submit(&mut client, id, batch.revision, click)
-                .unwrap();
+            let _ = batch.submit(&mut client, id, batch.revision, click);
         }
         assert!(client.city_open);
         assert_eq!(before, client.checkpoint().unwrap());

@@ -246,7 +246,9 @@ impl WorldState {
             tax: finance.taxes,
             food: output.food,
             shields: output.shields,
-            trade: output.trade,
+            // The total `0x653850` still has what corruption takes: whoever wants the rest subtracts `0x653800`, and this
+            // window does not (*static*, `0x42a012`).
+            trade: output.trade + output.corruption,
             divisor,
             factor,
             granary: city.has_building(GRANARY),
@@ -262,6 +264,7 @@ impl WorldState {
         let live = |k: &usize| self.cities[*k].city_id != 0 && self.cities[*k].map_id == 0;
         let cities = (0..self.cities.len()).filter(live);
         let cities: Vec<CityFacts> = cities.map(|k| self.city_facts(rules, k)).collect();
+        let owners = self.owners_after_the_pass_of(own);
         let civs = std::array::from_fn(|c| {
             let civ = c as u8;
             let knows = |a: usize| self.knows_advance_native(civ, a);
@@ -276,7 +279,7 @@ impl WorldState {
                 cure: self.has_active_wonder(rules, civ, CURE_FOR_CANCER),
                 soldiers: soldiers.count() as i32,
                 advances: i32::from(self.research[c].acquired),
-                land: self.map.owner.iter().filter(|&&o| o == civ).count() as i32,
+                land: owners.iter().filter(|&&o| o == civ).count() as i32,
             }
         });
         let words = self.diplomacy.get(usize::from(own)).copied();
@@ -317,6 +320,37 @@ mod tests {
             let (case, result) = l.split_once(" -> ").unwrap();
             (case.split(" | ").collect(), result)
         })
+    }
+
+    /// Trade goes in with what corruption takes, and the person's land with the free tiles that its cities work.
+    #[test]
+    fn the_figures_are_those_the_original_reads() {
+        let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
+        let rules = tot_kit::parse_rules(&format!(
+            "{}\n{}",
+            include_str!("../tests/fixtures/campaign-rules.txt"),
+            include_str!("../tests/fixtures/builtin-settings.txt")
+        ));
+        (w.cities[0].city_id, w.cities[0].map_id) = (100, 0);
+        let own = (w.cities[0].owner & 15) as u8;
+        w.cities[0].worked = u32::MAX >> 11;
+        w.cities[0].buildings = Default::default();
+        w.map.improvements.iter_mut().for_each(|i| *i |= 0x10);
+        w.map.terrain.fill(1);
+        let output = w.city_output(&rules, 0);
+        assert!(output.corruption > 0, "{output:?}");
+        let trade = output.trade + output.corruption;
+        assert_eq!(w.city_facts(&rules, 0).trade, trade);
+        // Nobody's before; then what is worked and has nobody on it.
+        w.map.owner.fill(15);
+        w.units.clear();
+        let after = w.owners_after_the_pass_of(own);
+        let mine = after.iter().filter(|&&o| o == own).count();
+        assert!(mine > 1, "{mine}");
+        let land = |w: &WorldState| w.demographics(&rules, own).map(|s| (s.line, s.own));
+        assert!(land(&w).contains(&(Line::Land, mine as i32)));
+        assert_eq!(w.owners_after_the_pass_of(own ^ 1), w.map.owner);
+        assert!(w.map.owner.iter().all(|&o| o == 15), "it only looks");
     }
 
     #[test]

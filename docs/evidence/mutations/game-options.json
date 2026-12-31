@@ -1,6 +1,6 @@
 [
  ["the turn always ends by itself", "self.ordered_on.filter(|_| !self.options.wait_at_end)", "self.ordered_on"],
- ["units that can move are forgotten", "|| self.can_still_move(&v);", ";"],
+ ["units that wait for an order are forgotten", "!self.ready_units(&v).is_empty()", "false"],
  ["another turn's order counts", "if waits || v.observation.turn != turn {", "if waits {"],
  ["the pages come without the option", "if !self.options.pedia_for_advances {", "if false {"],
  ["what was known is new", "&& !bit(&before, n)", ""]

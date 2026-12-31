@@ -315,3 +315,42 @@ fn new_advances_open_their_page() {
         assert!(c.modal.is_none(), "{on}");
     }
 }
+
+/// Whoever is fortified or sleeps still has movement, but does not hold the turn; a unit that waits for an order does, in
+/// view mode too; and an order of another turn ends none.
+#[test]
+fn only_a_unit_that_waits_for_an_order_holds_the_turn() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    c.options.wait_at_end = false;
+    let turn = c.view().unwrap().observation.turn;
+    let me = c.view().unwrap().observation.civ;
+    let at = c.view().unwrap().observation.cities[0].clone();
+    let orders = |c: &mut Client, order: u8| {
+        let session = &mut c.loaded.as_mut().unwrap().session;
+        session.edit_world_for_tests(|w, _| {
+            w.units.retain(|u| u.id != 990);
+            let mut guard = w.units[0].clone();
+            (guard.id, guard.owner, guard.type_id) = (990, me, 2);
+            (guard.x, guard.y, guard.orders, guard.moves_left) = (at.x, at.y, order, 3);
+            w.units.push(guard);
+        });
+    };
+    let playing = |c: &Client| {
+        let v = c.view().unwrap();
+        v.phase == Phase::Human && v.observation.turn == turn
+    };
+    orders(&mut c, 0xff);
+    (c.ordered_on, c.moving) = (Some(turn), false);
+    c.end_the_turn_by_itself();
+    assert!(playing(&c), "it waits for an order");
+    orders(&mut c, engine::unit_orders::FORTIFIED);
+    (c.ordered_on, c.moving) = (Some(turn - 1), false);
+    c.end_the_turn_by_itself();
+    assert!(playing(&c), "that was another turn");
+    c.ordered_on = Some(turn);
+    c.end_the_turn_by_itself();
+    assert!(!playing(&c), "{}", c.status);
+}

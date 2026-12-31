@@ -359,7 +359,8 @@ impl Client {
             return;
         }
         let Some(v) = self.whole_view() else { return };
-        let waits = v.phase != Phase::Human || v.decision.is_some() || self.can_still_move(&v);
+        let waits =
+            v.phase != Phase::Human || v.decision.is_some() || !self.ready_units(&v).is_empty();
         if waits || v.observation.turn != turn {
             return;
         }

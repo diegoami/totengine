@@ -109,7 +109,7 @@ fn the_scenario_its_authors_words_and_the_button_come_first() {
 
     // The other pages, and back with Enter and with Escape.
     button(&mut c, "What is different here");
-    assert!(says(&c, HANNIBAL) && says(&c, "ToTEngine's own AI"));
+    assert!(says(&c, HANNIBAL) && says(&c, "plays from the plans in the file"));
     assert!(!says(&c, "HASTRIGGERED"));
     key(&mut c, "Escape");
     assert_eq!(choice(&c).page, Page::Front);
@@ -215,7 +215,10 @@ fn the_title_picture_is_shown_while_the_box_is_open() {
     let shown = |c: &Client| {
         let draws = c.frame().draws.into_iter();
         let mut found = draws.filter_map(|d| match d {
-            Draw::Sprite { w, h, sprite, .. } if sprite.starts_with("title-") => {
+            // What stands behind the box is another matter.
+            Draw::Sprite { w, h, sprite, .. }
+                if sprite.starts_with("title-") && !sprite.starts_with("title-back-") =>
+            {
                 Some((w, h, sprite))
             }
             _ => None,
@@ -483,7 +486,7 @@ fn the_difficulty_is_chosen_on_the_first_page() {
     key(&mut c, "Enter");
     let home = std::env::var("CIVTOT_HOME").unwrap();
     let mut again = seeded_client(home, scratch.path().join("saves"));
-    button(&mut again, "Load engine checkpoint");
+    button(&mut again, "Load");
     button(&mut again, "chosen");
     if again.loaded.is_none() {
         key(&mut again, "Enter");
@@ -695,7 +698,7 @@ fn the_leader_is_chosen_on_a_page_of_its_own() {
     key(&mut c, "Enter");
     let home = std::env::var("CIVTOT_HOME").unwrap();
     let mut again = seeded_client(home, scratch.path().join("saves"));
-    button(&mut again, "Load engine checkpoint");
+    button(&mut again, "Load");
     button(&mut again, "queen");
     if again.loaded.is_none() {
         key(&mut again, "Enter");

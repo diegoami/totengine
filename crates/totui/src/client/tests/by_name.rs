@@ -37,11 +37,21 @@ fn all_units_of_a_square_can_be_chosen_by_name() {
         .map(|u| u.index)
         .collect();
     assert_eq!(here.len(), 7);
-    let keys = c.stack_keys(&v);
-    assert_eq!(keys.len(), 3);
-    assert_eq!(keys[0].0, "WRE Roman Inf., vet. · fortified");
-    assert_eq!(keys[2].0, "All 7 units here…");
+    let keys = c.panel_buttons(&v);
+    // As many of them as there is room for, the way to all, and the key of the turn.
+    let units = |b: &&Button| matches!(b.action, Action::Unit(_));
+    let links = keys.iter();
+    let links = links.filter(|b| matches!(b.action, Action::PediaLink(..)));
+    assert_eq!(
+        keys.iter().filter(units).count(),
+        keys.len() - 2 - links.count()
+    );
+    let named = |b: &Button| b.label.ends_with(" (veteran) · fortified");
+    assert!(keys.iter().any(named));
     button(&mut c, "All 7 units here…");
+    assert!(matches!(c.modal, Some(Modal::Square { .. })));
+    key(&mut c, "Escape");
+    c.select_at(at).unwrap();
     assert!(matches!(c.modal, Some(Modal::Units { .. })));
     let said = texts_of(&c);
     assert!(said.contains(&"7 units".to_string()));
@@ -122,6 +132,11 @@ fn a_large_stack_has_pages() {
     assert_eq!(seen, all);
 }
 
+fn capital_line(order: &str, home: &str) -> String {
+    let (first, rest) = order.split_at(1);
+    format!("{}{rest} · from {home}", first.to_uppercase())
+}
+
 /// The panel tells the home city and the order of the unit in hand.
 #[test]
 fn the_panel_tells_the_home_city() {
@@ -133,11 +148,12 @@ fn the_panel_tells_the_home_city() {
     let unit = c.active.unwrap();
     let words = c.unit_words(&v, unit.slot).unwrap();
     let home = words.home.clone().unwrap();
-    assert!(texts_of(&c).contains(&format!("Home: {home}")));
+    c.stage_w = 1365.;
+    let told = capital_line(&words.order, &home);
+    assert!(texts_of(&c).contains(&told), "{told}: {:?}", texts_of(&c));
     key(&mut c, "v");
     let said = texts_of(&c);
-    let line = format!("from {home} · {}", words.order);
-    assert!(said.contains(&line), "{line}: {said:?}");
+    assert!(said.contains(&told), "{told}: {said:?}");
     assert!(!said.iter().any(|t| t.contains('#')), "{said:?}");
 }
 
@@ -182,7 +198,11 @@ fn the_orders_menu_offers_what_the_unit_can_do() {
     for name in ["Build Road", "Build Mines", "Build Fortress", "Transform"] {
         assert_eq!(state(&c, name), Err(settlers), "{name}");
     }
+    // Even in a city, as in the original.
+    assert!(c.stands_in_a_city());
     assert!(state(&c, "Build New City").is_err());
+    let labels = c.menu_items(3).into_iter().map(|i| i.label);
+    assert!(!labels.into_iter().any(|l| l == "Join City"));
     for name in ["Fortify", "Sleep", "Disband", "Set Home City"] {
         assert_eq!(state(&c, name), Ok(()), "{name}");
     }

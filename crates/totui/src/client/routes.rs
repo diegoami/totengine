@@ -428,6 +428,12 @@ impl Client {
                 self.answer_result(false);
                 true
             }
+            Some(Modal::Ending(screen)) if screen.keep.is_none() => {
+                if let Err(why) = self.open_start_screen() {
+                    self.status = why;
+                }
+                true
+            }
             Some(Modal::Ending(_)) => {
                 self.modal = None;
                 self.status = if self.view().is_some_and(|v| v.game_over.is_none()) {
@@ -478,7 +484,9 @@ impl Client {
                 true
             }
             Some(Modal::ScenarioStart(_)) => {
-                if self.open_scenarios().is_err() {
+                // A card leads back to the cards.
+                let card = self.from_gallery && self.loaded.is_none();
+                if card || self.open_scenarios().is_err() {
                     self.modal = None;
                 }
                 true
@@ -784,6 +792,10 @@ impl Client {
         }
         if matches!(modal, Modal::Options) {
             self.option_draws(draws);
+            return;
+        }
+        if matches!(modal, Modal::Save | Modal::Load) {
+            self.saves_draws(modal, draws);
             return;
         }
         if matches!(

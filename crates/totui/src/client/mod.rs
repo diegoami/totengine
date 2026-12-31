@@ -20,10 +20,12 @@ mod emissary;
 mod ending;
 mod facts;
 mod figures;
+mod gallery;
 mod great;
 mod ground;
 pub mod hand;
 mod isotrident;
+mod join;
 mod leader;
 mod ledger;
 mod levels;
@@ -36,8 +38,10 @@ mod news;
 mod objectives;
 mod odds;
 mod options;
+mod panels;
 mod paths;
 mod result;
+mod saves;
 mod scenario;
 mod science;
 mod script_box;
@@ -56,6 +60,7 @@ mod tips;
 mod tutorial;
 mod units;
 mod valor;
+mod warnings;
 mod watch;
 mod words;
 use crate::resources::Resources;
@@ -341,6 +346,9 @@ pub struct Entry {
     pub y: f64,
     pub w: f64,
     pub h: f64,
+    /// What stands in it is a proposal: the first letter typed takes its place.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub all: bool,
 }
 #[derive(Serialize)]
 pub struct Frame {
@@ -362,6 +370,9 @@ pub struct Frame {
     /// The game plays itself: a key or click pressed during a tick is sent after it.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub watching: bool,
+    /// Letters go into a search, whatever of the screen is painted yet: none may be lost.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub typing: bool,
     /// Only the map is shown: the page's own labels go too.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub film: bool,
@@ -381,6 +392,9 @@ pub struct Frame {
     /// view only; showing one never sends input.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub tips: Vec<Tip>,
+    /// The same without a rest: what the pointer is over brightens at once.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub lit: Vec<Tip>,
     /// Path preview (#284): the route steps tips point into. A tip with a
     /// `route` also shows each step from there back along `parent`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -829,10 +843,13 @@ fn pillage_label(entry: u8) -> &'static str {
 }
 #[derive(Clone)]
 enum Action {
+    Gallery(gallery::Go),
     /// To the place that great news speaks of.
     GreatPlace,
-    /// The list of all own units on a square.
-    UnitsAt((u16, u16)),
+    /// The box of a square with all its units.
+    SquareAt((u16, u16)),
+    /// The choice that must be made.
+    Choice,
     /// A page of a scenario's start box.
     StartPage(brief::Page),
     /// What its author told before it began.
@@ -866,7 +883,7 @@ enum Action {
     /// The button Custom of the size box.
     OwnSize,
     WizardRandom,
-    /// Built-in opponents, or the original's AI (experimental).
+    /// Built-in opponents, or the original's AI.
     Opponents,
     QuickStart,
     Start,
@@ -939,7 +956,11 @@ enum Action {
     /// Retire (`Ctrl+R`): asks first.
     Retire,
     Science,
-    Pedia,
+    /// The Civilopedia at one of its seven parts.
+    Pedia(usize),
+    /// The page of a thing, by its category and its number in the Rules.
+    PediaLink(usize, usize),
+    PediaOrder,
     PediaSection(usize),
     PediaFor,
     Report(ReportFamily),
@@ -1196,6 +1217,8 @@ pub struct Client {
     news: Vec<String>,
     /// The installation's `Pedia.txt`, read when the Civilopedia opens.
     pedia_words: facts::Words,
+    /// Its lists in the order of the Rules, not of the alphabet.
+    pedia_by_rules: bool,
     recruits: valor::Recruits,
     /// The turn in which a unit of the person's has had an order last ([`options`]).
     ordered_on: Option<i16>,
@@ -1206,6 +1229,8 @@ pub struct Client {
     /// The other civ's move that is on the screen ([`moves`]).
     shown_move: Option<moves::Shown>,
     battles: battles::Battles,
+    /// The turn of which the warnings are told.
+    warned: Option<i16>,
     /// The original's question before the attack that the box asks about.
     incident_asked: Option<(Command, ending::Question)>,
     /// The civ that hears the person's emissary.
@@ -1238,6 +1263,10 @@ pub struct Client {
     /// Who plays the other civs of the next generated game. Never remembered: every new game begins with the
     /// built-in opponents again.
     opponents: AiPolicy,
+    /// So long the others play in one tick ([`moves::AT_ONCE`]).
+    at_once: std::time::Duration,
+    /// Whom the person has chosen last to play a scenario against; the original's AI while nobody has chosen.
+    scenario_opponents: Option<AiPolicy>,
     /// For watching a new world, a bot for each seat instead of `opponents` for all.
     world_seats: Option<engine::lineup::LineUp>,
     revision: u64,
@@ -1303,6 +1332,20 @@ pub struct Client {
     science_by_name: bool,
     /// Files listed by the experimental scenario entry.
     scenarios: Vec<String>,
+    /// The scenarios of the installation, once they have been looked for ([`gallery`]).
+    catalogue: std::cell::RefCell<Option<std::rc::Rc<crate::resources::gallery::Catalogue>>>,
+    /// The page of the start screen, what is searched for there, and the page of the cards.
+    stage: gallery::Stage,
+    search: String,
+    card_page: usize,
+    /// The button that had the focus when a box was opened from there.
+    gallery_at: usize,
+    /// The next card chosen is to be watched; and whether the open scenario was chosen by a card.
+    watch_next: bool,
+    from_gallery: bool,
+    /// The game that was played last, and the saved games of the open list.
+    last: Option<storage::LastGame>,
+    save_list: Vec<storage::Saved>,
     assets: String,
     /// The map on the screen, 0 the first ([`maps`]).
     map_shown: usize,
@@ -1330,11 +1373,9 @@ impl Client {
         let enhancements = storage::load_enhancements(&saves);
         let memory = storage::load_setup_memory(&saves);
         let options = options::GameOptions::load(&saves);
+        let last = storage::last_game(&saves);
         let (seed, status) = match random_seed() {
-            Ok(seed) => (
-                seed,
-                "Choose a ToT install, or leave blank to use the Isotrident open demo.".into(),
-            ),
+            Ok(seed) => (seed, gallery::HINT.into()),
             Err(why) => (String::new(), format!("{why}. Enter a seed manually.")),
         };
         Self {
@@ -1361,6 +1402,7 @@ impl Client {
             stage_pixels: 1.,
             news: Vec::new(),
             pedia_words: Default::default(),
+            pedia_by_rules: false,
             recruits: Default::default(),
             ordered_on: None,
             tutor: Default::default(),
@@ -1368,6 +1410,7 @@ impl Client {
             pages_due: Default::default(),
             shown_move: None,
             battles: Default::default(),
+            warned: None,
             incident_asked: None,
             audience_with: None,
             saved_turn: None,
@@ -1397,6 +1440,14 @@ impl Client {
             difficulty: memory.as_ref().map_or(2, |m| m.difficulty),
             size: memory.as_ref().map_or(0, |m| m.size),
             opponents: AiPolicy::BuiltIn1,
+            // The tests count ticks, whatever the speed of the machine.
+            at_once: match cfg!(test) {
+                true => std::time::Duration::MAX,
+                false => moves::AT_ONCE,
+            },
+            scenario_opponents: memory
+                .as_ref()
+                .and_then(|m| storage::opponents(m.scenario_opponents.as_deref()?)),
             world_seats: None,
             revision: 0,
             receipts: BTreeMap::new(),
@@ -1404,7 +1455,7 @@ impl Client {
             modal: None,
             entry: String::new(),
             modal_id: 0,
-            editing: "home".into(),
+            editing: String::new(),
             focused: true,
             focus_button: 0,
             page: 0,
@@ -1439,6 +1490,15 @@ impl Client {
             fullscreen: false,
             science_by_name: false,
             scenarios: Vec::new(),
+            catalogue: Default::default(),
+            stage: Default::default(),
+            search: String::new(),
+            card_page: 0,
+            gallery_at: 0,
+            watch_next: false,
+            from_gallery: false,
+            last,
+            save_list: Vec::new(),
             assets: "none".into(),
             map_shown: 0,
             fallback_pack,
@@ -1527,8 +1587,7 @@ impl Client {
             self.seed
         );
         if opponents == AiPolicy::OriginalUnits1 {
-            self.status
-                .push_str(" Opponents: the original's AI (experimental).");
+            self.status.push_str(" Opponents: the original's AI.");
         }
         Ok(())
     }
@@ -1546,6 +1605,7 @@ impl Client {
                 human: self.human,
                 difficulty: self.difficulty,
                 size: self.size,
+                scenario_opponents: self.scenario_opponents.map(|p| p.id().into()),
                 new_game,
             },
         );
@@ -1711,7 +1771,7 @@ impl Client {
         (lines, (24., 112., 400., h))
     }
     fn reset_notices(&mut self) {
-        (self.ordered_on, self.shown_move) = (None, None);
+        (self.ordered_on, self.shown_move, self.warned) = (None, None, None);
         self.end_the_play();
         self.tutor = Default::default();
         self.known_before = None;
@@ -2430,6 +2490,7 @@ impl Client {
             | Command::Fortify { unit }
             | Command::Sentry { unit }
             | Command::Disband { unit }
+            | Command::JoinCity { unit }
             | Command::SetHomeCity { unit }
             | Command::TerrainJob { unit, .. }
             | Command::Automate { unit }
@@ -2588,6 +2649,9 @@ impl Client {
         self.sync_ground();
         if was_overlay && self.modal.is_none() && !self.city_open {
             self.focus_end_if_idle();
+            if self.at_start() {
+                self.focus_button = self.gallery_at;
+            }
         }
         // UI errors are shown and acknowledged; retrying one cannot change state.
         if let Err(error) = &result {
@@ -2604,6 +2668,7 @@ impl Client {
             self.status = error.clone();
         }
         self.sync_notices();
+        self.warn_in_time();
         self.show_new_advances();
         self.teach();
         self.end_the_turn_by_itself();
@@ -2697,7 +2762,7 @@ impl Client {
                     return Err("Text is too long or contains control characters".into());
                 }
                 if self.loaded.is_none() && self.modal.is_none() {
-                    if self.editing == "home" {
+                    if field == "home" {
                         self.home = value
                     } else {
                         self.seed = value
@@ -2854,6 +2919,10 @@ impl Client {
             Some(Modal::Square { .. }) => self.action(Action::Page(delta)),
             Some(_) if !self.current_choices().is_empty() => self.action(Action::Page(delta)),
             Some(_) => Ok(()),
+            None if self.in_gallery() => {
+                self.turn_cards(delta);
+                Ok(())
+            }
             None if self.city_open && x - self.dx() >= city::INFO_PANE.0 => {
                 let column = (self.works_pane()).is_some_and(|p| x - self.dx() >= p.0);
                 self.action(Action::CityPanelPage(column, delta))
@@ -2878,6 +2947,9 @@ impl Client {
         }
         if key == "Alt+Enter" {
             return self.action(Action::FullScreen);
+        }
+        if let Some(result) = self.start_key(key) {
+            return result;
         }
         if self.script_key(key) {
             return Ok(());
@@ -2933,6 +3005,8 @@ impl Client {
                             | Action::ClearGoal
                             | Action::Page(1)
                             | Action::PediaSection(_)
+                            | Action::PediaLink(..)
+                            | Action::PediaOrder
                             | Action::BeginTalks(_)
                             | Action::ReplyToTalks(..)
                             | Action::Say(_)
@@ -2977,6 +3051,10 @@ impl Client {
             return Ok(());
         }
         if key == "Escape" {
+            // A game that is over leads back to the start screen.
+            if self.modal.is_none() && !self.city_open && !self.watching() && self.is_over() {
+                return self.open_start_screen();
+            }
             if self.goto_pick.take().is_some() {
                 self.status = "Go To cancelled.".into();
                 return Ok(());
@@ -3140,7 +3218,13 @@ impl Client {
         let before = self.loaded.is_none();
         let confirms = matches!(
             a,
-            Action::Accept | Action::ScenarioPick(_) | Action::Scenarios | Action::NewGameBoxes(_)
+            Action::Accept
+                | Action::ScenarioPick(_)
+                | Action::Scenarios
+                | Action::NewGameBoxes(_)
+                | Action::Gallery(
+                    gallery::Go::Card(_) | gallery::Go::Start(_) | gallery::Go::NewGame
+                )
         );
         let done = self.act(a);
         if before && done.is_ok() {
@@ -3168,7 +3252,13 @@ impl Client {
             return self.wizard_action(a);
         }
         match a {
-            Action::NewGameBoxes(custom_world) => self.open_wizard(custom_world)?,
+            Action::Gallery(go) => self.go(go)?,
+            Action::NewGameBoxes(custom_world) => {
+                if self.at_start() {
+                    self.gallery_at = self.focus_button;
+                }
+                self.open_wizard(custom_world)?;
+            }
             Action::Pick(_) | Action::WizardRandom | Action::Feature(_) | Action::OwnSize => {}
             Action::NextMap => self.next_map()?,
             Action::Crossing => self.open_crossing()?,
@@ -3188,21 +3278,19 @@ impl Client {
             }
             Action::Difficulty => self.difficulty = (self.difficulty + 1) % 6,
             Action::Size => self.size = (self.size + 1) % 3,
-            Action::Opponents => {
-                // In a scenario's preflight the choice is that scenario's.
-                let policy = match &mut self.modal {
-                    Some(Modal::ScenarioStart(choice)) if choice.offers_original() => {
-                        choice.picked = true;
-                        choice.seats = None;
-                        &mut choice.policy
-                    }
-                    _ => {
-                        self.world_seats = None;
-                        &mut self.opponents
-                    }
-                };
-                *policy = setup::other_opponents(*policy);
-            }
+            // In a scenario's preflight the choice is that scenario's.
+            Action::Opponents => match &mut self.modal {
+                Some(Modal::ScenarioStart(choice)) if choice.offers_original() => {
+                    choice.picked = true;
+                    choice.seats = None;
+                    choice.wants = setup::other_opponents(choice.policy);
+                    choice.settle();
+                }
+                _ => {
+                    self.world_seats = None;
+                    self.opponents = setup::other_opponents(self.opponents);
+                }
+            },
             Action::QuickStart => {
                 self.seed = random_seed()?;
                 self.action(Action::Start)?;
@@ -3223,6 +3311,7 @@ impl Client {
                 session.ask_corrections()?;
                 self.begin(session, resources, atlas)?;
                 self.remember_setup(None);
+                self.remember_game(None);
             }
             Action::Work => {
                 if self.view().is_none_or(|v| v.phase != Phase::Opponents) {
@@ -3280,6 +3369,7 @@ impl Client {
                     self.inspect_original_save(&path)?;
                 } else {
                     self.pick_scenario(&path)?;
+                    self.from_gallery = false;
                 }
             }
             Action::ScenarioCiv(i) => {
@@ -3290,10 +3380,7 @@ impl Client {
                         }
                         choice.civ = i;
                         choice.seats = choice.seats.filter(|_| choice.offers_original());
-                        if choice.policy == AiPolicy::OriginalUnits1 && !choice.offers_original() {
-                            choice.policy = AiPolicy::BuiltIn1;
-                            choice.picked = false;
-                        }
+                        choice.settle();
                     }
                 }
             }
@@ -3304,6 +3391,7 @@ impl Client {
                     let page = choice.page;
                     let levels = (choice.difficulty.chosen, choice.barbarians.chosen);
                     let leader = choice.leader.clone();
+                    let opponents = (choice.wants, choice.picked);
                     let focus = self.focus_button;
                     self.pick_scenario_on(&path, Some(all))?;
                     self.start_box_page(page);
@@ -3314,6 +3402,8 @@ impl Client {
                         choice.civ = same.unwrap_or(choice.civ);
                         // Choices of their own, which the maps do not touch.
                         (choice.difficulty.chosen, choice.barbarians.chosen) = levels;
+                        (choice.wants, choice.picked) = opponents;
+                        choice.settle();
                         if same.is_some() {
                             choice.leader.take_from(&leader);
                         }
@@ -3374,7 +3464,10 @@ impl Client {
             Action::Watch(key) => self.watch_action(key)?,
             Action::Found => {
                 let unit = self.active.ok_or("Select an own settler first")?;
-                self.order(Command::BeginFound { unit })?;
+                match self.city_of_active() {
+                    Some(city) => self.join(unit, &city)?,
+                    None => self.order(Command::BeginFound { unit })?,
+                }
             }
             // A pending required choice reopens; with none, the toolbar
             // button shows the Science advisor (current topic and goal)
@@ -3391,8 +3484,10 @@ impl Client {
             }
             Action::DismissNotices => self.notice_unread = false,
             Action::Report(family) => self.open_report(family)?,
-            Action::Pedia => self.open_pedia()?,
+            Action::Pedia(section) => self.open_pedia(section)?,
             Action::PediaSection(i) => self.pedia_section(i),
+            Action::PediaLink(section, id) => self.pedia_link(section, id)?,
+            Action::PediaOrder => self.pedia_order(),
             Action::PediaFor if matches!(self.modal, Some(Modal::Production { .. })) => {
                 self.pedia_for_item()?;
             }
@@ -3566,7 +3661,7 @@ impl Client {
                 } else if matches!(self.modal, Some(Modal::Science)) {
                     self.science_pages() - 1
                 } else if matches!(self.modal, Some(Modal::Load)) {
-                    storage::list(&self.saves).len().saturating_sub(1) / LOAD_ROWS
+                    self.save_list.len().saturating_sub(1) / LOAD_ROWS
                 } else if matches!(self.modal, Some(Modal::Scenarios | Modal::OriginalSaves)) {
                     self.scenarios.len().saturating_sub(1) / scenario::SCENARIO_ROWS
                 } else {
@@ -3675,21 +3770,7 @@ impl Client {
                             "Client closed. Your saved checkpoints remain available.".into();
                         return Ok(());
                     }
-                    Modal::NewGame => {
-                        self.report_return = None;
-                        let seed = random_seed()?;
-                        self.loaded = None;
-                        self.seed = seed;
-                        self.city_open = false;
-                        self.modal = None;
-                        self.active = None;
-                        self.city = None;
-                        self.inspect = None;
-                        self.assets = "none".into();
-                        self.editing = "home".into();
-                        self.status = "Choose setup for a new game.".into();
-                        return Ok(());
-                    }
+                    Modal::NewGame => return self.open_start_screen(),
                     Modal::GoToTurn => return self.accept_turn(),
                     Modal::Rename { city } => {
                         // The original's dialog turns leading blanks into
@@ -4171,87 +4252,10 @@ impl Client {
                             return Ok(());
                         }
                     }
-                    Modal::Save => {
-                        let l = self.loaded.as_ref().ok_or("Start a game first")?;
-                        if let Some(why) = l.session.gave_up() {
-                            return Err(why.into());
-                        }
-                        let checkpoint = l.session.checkpoint(&l.identity);
-                        if let Some(snapshot) = &l.scenario_snapshot {
-                            storage::save_scenario(
-                                &self.saves,
-                                &self.entry,
-                                &checkpoint,
-                                snapshot,
-                            )?;
-                        } else {
-                            storage::save(&self.saves, &self.entry, &checkpoint)?;
-                        }
-                        self.status = format!("Engine checkpoint saved: {}", self.entry);
-                    }
+                    Modal::Save => self.save_game()?,
                     Modal::Load => {
-                        let text = storage::load(&self.saves, &self.entry)?;
-                        let scenario = HumanSession::checkpoint_scenario(&text);
-                        let mut focus = None;
-                        if let Some(origin) = &scenario {
-                            focus = self.restore_scenario(origin, &text)?;
-                        } else if let Some(l) = self
-                            .loaded
-                            .as_mut()
-                            .filter(|l| l.session.scenario_origin().is_none())
-                        {
-                            let restored = HumanSession::restore(
-                                l.resources.rules.clone(),
-                                &l.identity,
-                                &text,
-                            )?;
-                            l.session = restored;
-                            self.hearing.a_save_is_loaded();
-                        } else {
-                            let (resources, atlas) = self.load_resources()?;
-                            let identity = resources.identity();
-                            let session =
-                                HumanSession::restore(resources.rules.clone(), &identity, &text)?;
-                            let assets = storage::nonce()?;
-                            self.reset_notices();
-                            self.hearing.a_save_is_loaded();
-                            self.loaded = Some(Loaded {
-                                resources,
-                                atlas,
-                                identity,
-                                session,
-                                scenario_snapshot: None,
-                                files_shown: None,
-                                first_files: None,
-                                city_styles: Default::default(),
-                                civ_titles: Default::default(),
-                                others: Vec::new(),
-                            });
-                            self.assets = assets;
-                        }
-                        // What the save lacks was not lost: the great news begin anew.
-                        self.great = Default::default();
-                        self.saved_turn = None;
-                        self.recruits.clear();
-                        self.report_return = None;
-                        if !self.city_open {
-                            self.city_panel = CityPanel::Info;
-                            self.first_city_pages();
-                        }
-                        self.advancing = false;
-                        self.active = focus;
-                        self.city = None;
-                        self.refresh();
-                        if let Some(city) = self.view().and_then(|v| v.production_context_city) {
-                            self.city = Some(city);
-                            self.city_open = true;
-                        }
-                        self.schedule_unit(None, focus.is_none());
-                        self.center();
-                        self.status = match scenario {
-                            Some(o) => format!("Experimental scenario checkpoint restored ({}).", o.path),
-                            None => "Checkpoint restored, including pending decisions. Original SAV import is not supported.".into(),
-                        };
+                        let name = self.entry.clone();
+                        self.load_game(&name)?;
                     }
                 }
                 self.modal = None;
@@ -4589,16 +4593,13 @@ impl Client {
                 self.pan.1 += y;
                 self.keep_near();
             }
-            Action::Save if self.watching() => {
-                return Err("A watched game is not saved; the same seed plays it again.".into());
-            }
-            Action::Save => {
-                if self.loaded.is_none() {
-                    return Err("Start a game first".into());
+            Action::Save => self.open_save()?,
+            Action::Load => {
+                if self.at_start() {
+                    self.gallery_at = self.focus_button;
                 }
-                self.open(Modal::Save);
+                self.open_load();
             }
-            Action::Load => self.open(Modal::Load),
             Action::NewGame => self.open(Modal::NewGame),
             Action::Quit => self.open(Modal::Quit),
             Action::Activate => {
@@ -4625,7 +4626,8 @@ impl Client {
                 self.modal = None;
                 self.action(Action::OpenCity)?;
             }
-            Action::UnitsAt(at) => self.select_at(at)?,
+            Action::SquareAt(at) => self.tell_square(at),
+            Action::Choice => self.required(),
             Action::GreatPlace => self.show_great_place(),
             Action::Unit(unit) => {
                 self.clicked = Some(unit);
@@ -5487,18 +5489,23 @@ impl Client {
     }
 
     fn entry_meta(&self) -> Option<Entry> {
-        if self.loaded.is_none() && self.modal.is_none() {
+        if self.at_start() {
+            if self.stage == gallery::Stage::Gallery {
+                return self.folder_entry();
+            }
+            let (value, x, y, w) = match self.editing.as_str() {
+                "home" => (&self.home, 100., 146., 824.),
+                "seed" => (&self.seed, 690., 274., 234.),
+                _ => return None,
+            };
             return Some(Entry {
                 id: self.editing.clone(),
-                value: if self.editing == "home" {
-                    self.home.clone()
-                } else {
-                    self.seed.clone()
-                },
-                x: 100. + self.dx(),
-                y: if self.editing == "home" { 220. } else { 310. },
-                w: 824.,
-                h: 42.,
+                value: value.clone(),
+                x: x + self.dx(),
+                y,
+                w,
+                h: 34.,
+                all: false,
             });
         }
         match self.modal {
@@ -5507,20 +5514,28 @@ impl Client {
                     id: format!("dialog-{}", self.modal_id),
                     value: self.entry.clone(),
                     x: 212. + self.dx(),
-                    y: 230.,
+                    y: self.wizard.as_ref().map_or(230., |w| w.places().rows + 30.),
                     w: 600.,
                     h: 42.,
+                    all: false,
                 })
             }
             Some(
                 Modal::Name | Modal::Rename { .. } | Modal::GoToTurn | Modal::Save | Modal::Load,
             ) => Some(Entry {
+                all: matches!(self.modal, Some(Modal::Save | Modal::Load)),
                 id: format!("dialog-{}", self.modal_id),
                 value: self.entry.clone(),
                 x: 212. + self.dx(),
-                y: 230.,
+                y: match self.modal {
+                    Some(Modal::Load) => 152.,
+                    _ => 230.,
+                },
                 w: 600.,
-                h: 42.,
+                h: match self.modal {
+                    Some(Modal::Load) => 34.,
+                    _ => 42.,
+                },
             }),
             Some(Modal::ScenarioStart(ref choice)) if choice.page == brief::Page::Leader => {
                 Some(Entry {
@@ -5530,6 +5545,7 @@ impl Client {
                     y: 230.,
                     w: 600.,
                     h: 42.,
+                    all: false,
                 })
             }
             _ => None,
@@ -5558,9 +5574,18 @@ impl Client {
         let ((mx, my, mw, mh), (w, h)) = (self.map_rect(), (250., 104.));
         (mx + mw - w - 4. - self.dx(), my + mh - h - 4., w, h)
     }
+    /// Whether the game on the screen has come to its end.
+    fn is_over(&self) -> bool {
+        self.view().is_some_and(|v| {
+            matches!(
+                v.phase,
+                Phase::GameOver | Phase::Eliminated | Phase::TurnLimit
+            )
+        })
+    }
     /// A window of a list or a form, before a wide stage's centring.
-    fn window_of(modal: &Modal) -> (f64, f64, f64, f64) {
-        if ledger::Page::of(modal).is_some() {
+    fn window_of(&self, modal: &Modal) -> (f64, f64, f64, f64) {
+        if ledger::Page::of(modal).is_some() || matches!(modal, Modal::Pedia { .. }) {
             return ledger::WINDOW;
         }
         let (x, w) = match modal {
@@ -5571,6 +5596,7 @@ impl Client {
         };
         let (y, h) = match modal {
             Modal::Production { .. } => production::DOWN,
+            Modal::Wizard => (self.wizard.as_ref()).map_or((105., 550.), |w| w.places().down()),
             _ => (105., 550.),
         };
         (x, y, w, h)
@@ -5587,7 +5613,7 @@ impl Client {
         let (x, y, w, h) = if self.hidden_terrain() {
             self.hidden_terrain_rect()
         } else {
-            Self::window_of(modal)
+            self.window_of(modal)
         };
         Some((x + self.dx(), y, w, h))
     }
@@ -5710,26 +5736,8 @@ impl Client {
                     }
                 }
                 Modal::Load => {
-                    let saves = storage::list(&self.saves);
-                    let paged = saves.len() > LOAD_ROWS;
-                    for (row, name) in saves
-                        .into_iter()
-                        .skip(self.page * LOAD_ROWS)
-                        .take(LOAD_ROWS)
-                        .enumerate()
-                    {
-                        add(
-                            212.,
-                            300. + row as f64 * 28.,
-                            600.,
-                            26.,
-                            name.clone(),
-                            Action::Slot(name),
-                        );
-                    }
-                    if paged {
-                        add(212., 529., 120., 28., "Previous".into(), Action::Page(-1));
-                        add(352., 529., 120., 28., "Next page".into(), Action::Page(1));
+                    for b in self.load_buttons() {
+                        add(b.x, b.y, b.w, b.h, b.label, b.action);
                     }
                 }
                 _ => (),
@@ -5771,14 +5779,7 @@ impl Client {
                     ..
                 }
             ) {
-                add(
-                    622.,
-                    120.,
-                    190.,
-                    30.,
-                    "Save pending choice".into(),
-                    Action::Save,
-                );
+                add(622., 120., 190., 30., "Save game".into(), Action::Save);
                 // Required government/rate decisions cannot be dismissed, so a
                 // saved checkpoint must stay loadable from them.
                 if matches!(modal, Modal::Research) {
@@ -5792,14 +5793,7 @@ impl Client {
                     );
                 }
                 if !matches!(modal, Modal::Name | Modal::Research) {
-                    add(
-                        480.,
-                        120.,
-                        134.,
-                        30.,
-                        "Load checkpoint".into(),
-                        Action::Load,
-                    );
+                    add(480., 120., 134., 30., "Load game".into(), Action::Load);
                 }
             }
             // A scenario's start box has its own.
@@ -5855,6 +5849,11 @@ impl Client {
                         } if back.modal.is_none() => "Close [Enter]",
                         Modal::Pedia {
                             back: Some(back), ..
+                        } if matches!(back.modal, Some(Modal::Pedia { .. })) => {
+                            "To the page before [Enter]"
+                        }
+                        Modal::Pedia {
+                            back: Some(back), ..
                         } if matches!(back.modal, Some(Modal::Production { .. })) => {
                             "Back to the list [Enter]"
                         }
@@ -5875,6 +5874,8 @@ impl Client {
                                 | Command::Pillage { .. },
                             ..
                         } => "Proceed [Enter]",
+                        Modal::Save => "Save [Enter]",
+                        Modal::Load => "Load [Enter]",
                         _ => "Accept [Enter]",
                     }
                     .into(),
@@ -5951,12 +5952,26 @@ impl Client {
                         | Modal::CityReports
                         | Modal::Options
                         | Modal::Report { .. }
-                        | Modal::Pedia { .. } => "Close [Esc]",
+                        | Modal::Pedia { reading: false, .. } => "Close [Esc]",
+                        Modal::Pedia { .. } => "Back [Esc]",
                         _ => "Cancel [Esc]",
                     }
                     .into(),
                     Action::Cancel,
                 );
+            }
+            // The Civilopedia has the window of the reports.
+            if matches!(modal, Modal::Pedia { .. }) {
+                for b in &mut b {
+                    match b.action {
+                        Action::Accept => (b.x, b.y, b.h) = (ledger::LEFT, ledger::KEYS_Y, 36.),
+                        Action::Cancel => {
+                            let x = ledger::LEFT + ledger::WIDE - 240.;
+                            (b.x, b.y, b.h) = (x, ledger::KEYS_Y, 36.);
+                        }
+                        _ => (),
+                    }
+                }
             }
             return self.asking_buttons(b);
         }
@@ -5964,150 +5979,10 @@ impl Client {
             return self.city_buttons();
         }
         if self.loaded.is_none() {
-            add(
-                100.,
-                100.,
-                824.,
-                56.,
-                "Quick Start — random map".into(),
-                Action::QuickStart,
-            );
-            add(
-                100.,
-                180.,
-                824.,
-                34.,
-                "Installation directory".into(),
-                Action::Home,
-            );
-            add(100., 275., 824., 30., "Generated seed".into(), Action::Seed);
-            add(
-                100.,
-                390.,
-                240.,
-                42.,
-                format!("Civilizations: {}", self.civs),
-                Action::Civs,
-            );
-            add(
-                360.,
-                390.,
-                240.,
-                42.,
-                format!("Human: {}", self.human),
-                Action::Human,
-            );
-            add(
-                620.,
-                390.,
-                304.,
-                42.,
-                format!("Difficulty: {}", self.difficulty),
-                Action::Difficulty,
-            );
-            add(
-                100.,
-                438.,
-                404.,
-                32.,
-                format!(
-                    "Map size: {} × {}",
-                    [80, 40, 32][self.size],
-                    [50, 30, 24][self.size]
-                ),
-                Action::Size,
-            );
-            add(
-                100.,
-                591.,
-                404.,
-                36.,
-                if self.world_lineup().alike().is_some() {
-                    "Watch: the computer plays every civ"
-                } else {
-                    "Watch: each civ with its own bot"
-                }
-                .into(),
-                Action::WatchGame,
-            );
-            add(
-                520.,
-                643.,
-                404.,
-                32.,
-                "Who plays whom when watched…".into(),
-                Action::Seats(seats::Choice::Open),
-            );
-            add(
-                520.,
-                438.,
-                404.,
-                32.,
-                setup::opponents_label(self.opponents),
-                Action::Opponents,
-            );
-            add(
-                100.,
-                480.,
-                272.,
-                50.,
-                if self.home.trim().is_empty() {
-                    "Start open demo"
-                } else {
-                    "Start game (Original rules)"
-                }
-                .into(),
-                Action::Start,
-            );
-            add(
-                376.,
-                480.,
-                272.,
-                50.,
-                "New game…".into(),
-                Action::NewGameBoxes(false),
-            );
-            add(
-                652.,
-                480.,
-                272.,
-                50.,
-                "Customize World…".into(),
-                Action::NewGameBoxes(true),
-            );
-            add(
-                100.,
-                545.,
-                404.,
-                42.,
-                "Load engine checkpoint".into(),
-                Action::Load,
-            );
-            add(
-                520.,
-                545.,
-                404.,
-                42.,
-                "Open scenario (experimental)".into(),
-                Action::Scenarios,
-            );
-            add(
-                100.,
-                632.,
-                300.,
-                36.,
-                "Enhancements…".into(),
-                Action::Settings,
-            );
-            add(
-                520.,
-                603.,
-                404.,
-                36.,
-                "Inspect ToT save / scenario".into(),
-                Action::InspectOriginalSaves,
-            );
-            return b;
+            return match self.stage {
+                gallery::Stage::Gallery => self.gallery_buttons(),
+                _ => self.page_buttons(),
+            };
         }
         if self.filming() {
             return b;
@@ -6176,12 +6051,14 @@ impl Client {
                 width: self.stage_w,
                 fullscreen: self.fullscreen,
                 watching: false,
+                typing: false,
                 film: false,
                 alone: false,
                 wait: 0,
                 play: None,
                 gone: 0,
                 tips: Vec::new(),
+                lit: Vec::new(),
                 route: Vec::new(),
                 sounds: Vec::new(),
                 drums: None,
@@ -6233,16 +6110,6 @@ impl Client {
         // end of the menu bar, over the map and the city window alike; setup
         // keeps the large title.
         let map_screen = self.loaded.is_some();
-        let setup_start = draws.len();
-        if !map_screen {
-            draws.push(text(
-                16.,
-                16.,
-                &title,
-                style::TYPE_DISPLAY,
-                style::TEXT_BRIGHT,
-            ));
-        }
         let view = self.view();
         if let Some(v) = &view {
             if self.filming() && !self.city_open {
@@ -6306,41 +6173,12 @@ impl Client {
                 }
                 self.menu_bar_draw(&mut draws, &title);
             }
+        } else if self.modal.is_some() {
+            self.backdrop(&mut draws);
+        } else if self.stage == gallery::Stage::Gallery {
+            self.gallery_draws(&mut draws);
         } else {
-            draws.push(text(
-                100.,
-                62.,
-                "ToT directory (optional). Leave blank for the open demo.",
-                style::TYPE_BODY,
-                style::TEXT,
-            ));
-            draws.push(text(100., 160., "Isotrident / Freeciv artwork: GPL-2.0-or-later. Credits and editable source in the artwork pack.", style::TYPE_FINE, style::TEXT_DIM));
-            if self.editing != "seed" {
-                draws.push(text(
-                    110.,
-                    320.,
-                    &self.seed,
-                    style::TYPE_TITLE,
-                    style::TEXT_FIELD,
-                ));
-            }
-            draws.push(text(
-                100.,
-                531.,
-                "Quick Start and Start game: barbarians at Villages Only, no tribes. New game… asks, as the original does.",
-                style::TYPE_FINE,
-                style::TEXT,
-            ));
-            draws.push(text(
-                100.,
-                690.,
-                "Generated games: land play, cities, research, government, reports and checkpoints.",
-                style::TYPE_SMALL,
-                style::TEXT_DIM,
-            ));
-        }
-        if self.loaded.is_none() {
-            shift(&mut draws[setup_start..], self.dx());
+            self.page_draws(&mut draws);
         }
         let modal_start = draws.len();
         if let (true, Some(Modal::Notice { title, lines })) = (self.hidden_terrain(), &self.modal) {
@@ -6359,7 +6197,7 @@ impl Client {
         } else if self.asking_draw(&mut draws) || self.told_square_draw(&mut draws) {
         } else if let Some(modal) = &self.modal {
             let page = ledger::Page::of(modal);
-            let (x, y, w, h) = Self::window_of(modal);
+            let (x, y, w, h) = self.window_of(modal);
             style::modal(&mut draws, x, y, w, h, self.loaded.is_some());
             let wizard_title = self.wizard.as_ref().map(|w| w.title()).unwrap_or_default();
             let title: String = match modal {
@@ -6432,8 +6270,8 @@ impl Client {
                     // Game.txt @PILLAGEWHAT.
                     Modal::Pillage { .. } => "What should we destroy?",
                     Modal::Confirm { label, .. } => label,
-                    Modal::Save => "Save engine checkpoint (new name)",
-                    Modal::Load => "Load engine checkpoint (same resources)",
+                    Modal::Save => "Save game",
+                    Modal::Load => "Load game",
                     Modal::Scenarios => "Open scenario (experimental)",
                     Modal::ScenarioStart(choice) if choice.seats_open => "Who plays whom",
                     Modal::WorldSeats => "Who plays whom",
@@ -6459,6 +6297,11 @@ impl Client {
             let typed = format!("You typed: {} · Backspace takes a letter back", self.typed);
             let (left, top) = match modal {
                 Modal::Production { .. } => (production::LEFT, production::DOWN.0 + 20.),
+                Modal::Wizard => (
+                    212.,
+                    self.wizard.as_ref().map_or(125., |w| w.places().title),
+                ),
+                Modal::Pedia { .. } => (ledger::LEFT, ledger::TITLE_Y),
                 _ => (212., 125.),
             };
             match page {
@@ -6585,7 +6428,11 @@ impl Client {
                 .unwrap_or(style::TYPE_BODY)
         };
         for (i, b) in buttons.iter().enumerate() {
-            if matches!(b.action, Action::Menu(_) | Action::MenuItem(..)) {
+            if matches!(b.action, Action::Menu(_) | Action::MenuItem(..)) || self.in_gallery() {
+                continue;
+            }
+            if matches!(b.action, Action::Slot(_)) {
+                self.load_row(b, i == self.focus_button, &mut draws);
                 continue;
             }
             // The box of a square draws its rows itself, with the units' pictures.
@@ -6598,7 +6445,7 @@ impl Client {
             // The band draws its own keys and prompts (decision 0009, #439):
             // generic button chrome would put provisional boxes over the
             // original's frame. Dialogs keep their own buttons: several sit
-            // inside the band's y range (Save pending choice, Civilopedia).
+            // inside the band's y range (Save game, Civilopedia).
             if map_screen
                 && self.modal.is_none()
                 && !self.city_open
@@ -6618,6 +6465,13 @@ impl Client {
                     ] {
                         draws.push(rect(rx, ry, rw, rh, style::GOLD));
                     }
+                }
+                continue;
+            }
+            // The page has drawn its links itself.
+            if matches!(b.action, Action::PediaLink(..)) {
+                if i == self.focus_button {
+                    ledger::outline(&mut draws, (b.x, b.y, b.w, b.h), style::GOLD);
                 }
                 continue;
             }
@@ -6665,6 +6519,7 @@ impl Client {
                 (Some(Modal::Production { .. }), Action::Choose(_)) => (production::NAME, 7.),
                 (Some(Modal::Units { .. }), Action::Choose(_)) => (units::NAME, 2.),
                 (None, Action::InspectSale(..)) if b.h < 24. => (7., 2.),
+                (Some(Modal::Options), _) if b.h < 24. => (7., 2.),
                 _ => (7., 7.),
             };
             draws.push(text(
@@ -6738,22 +6593,29 @@ impl Client {
         }
         // Decision 0009: the original has no bottom status bar. The client's
         // one-line feedback stays, as map text over the stone surround.
-        if !self.filming() && !self.alone() {
+        // What helps on the start screen helps in none of its boxes.
+        let hint = self.status == gallery::HINT
+            && (self.modal.is_some() || self.in_gallery() && !self.catalogue().installed);
+        if !self.filming() && !self.alone() && !hint {
+            // Up to the column at the right, which has words of its own at that height.
+            let side = self.side().filter(|_| self.loaded.is_some());
+            let room = side.map_or(self.stage_w - 30., |s| s.0 - 8.) - 30.;
             draws.push(text(
                 30.,
                 744.,
-                &self.feedback().chars().take(145).collect::<String>(),
+                &ledger::cut(&self.feedback(), style::TYPE_SMALL, room),
                 style::TYPE_SMALL,
                 style::GOLD,
             ));
         }
         let (play, gone) = self.playing().unzip();
-        let (tips, route) = view
-            .as_ref()
-            .map_or_else(Default::default, |v| match self.city_open {
-                true => (self.city_tips(v), Vec::new()),
-                false => self.map_tips(v),
-            });
+        let (mut tips, route) =
+            view.as_ref()
+                .map_or_else(Default::default, |v| match self.city_open {
+                    true => (self.city_tips(v), Vec::new()),
+                    false => self.map_tips(v),
+                });
+        tips.extend(view.as_ref().map_or_else(Vec::new, |v| self.panel_tips(v)));
         Frame {
             city_click: self.pending_city_click.map(|g| g.first),
             turn: view.as_ref().map(|v| v.observation.turn),
@@ -6772,6 +6634,7 @@ impl Client {
             width: self.stage_w,
             fullscreen: self.fullscreen,
             watching,
+            typing: self.in_gallery() && self.entry_meta().is_none(),
             film: self.filming(),
             alone: self.alone(),
             wait: match watching {
@@ -6781,6 +6644,7 @@ impl Client {
             play,
             gone: gone.unwrap_or(0),
             tips,
+            lit: self.lit(),
             route,
             sounds: self.cues(),
             drums: self.drums(),
@@ -7069,6 +6933,17 @@ impl Client {
             "revolution-started" => "The old government has fallen. Anarchy has begun.".into(),
             "ended" => "Your turn has ended; the others move.".into(),
             "skipped" => "The unit stays where it is this turn.".into(),
+            s if s.starts_with("joined-city ") => {
+                let mut f = s
+                    .split_whitespace()
+                    .skip(1)
+                    .filter_map(|n| n.parse::<usize>().ok());
+                let (city, size) = (f.next().unwrap_or(0), f.next().unwrap_or(0));
+                let cities = self.whole_view().map(|v| v.observation.cities);
+                let city = cities.into_iter().flatten().find(|c| c.index == city);
+                let name = city.map_or_else(|| "the city".into(), |c| c.name);
+                format!("Our settlers join {name}, which has size {size} now.")
+            }
             "crossed" => format!("The unit is in the {} now.", self.map_name(self.map_shown)),
             s if s.starts_with("founded ") => "City founded".into(),
             s if s.starts_with("attack won") => "You won the battle".into(),

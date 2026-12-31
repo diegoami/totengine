@@ -14,6 +14,8 @@ const BEFORE_THE_FIRST: u32 = 49;
 /// The cloud of a nuclear missile, eleven pictures in two rows of the resource 85.
 const CLOUD: u32 = 85 - BEFORE_THE_FIRST;
 pub const CLOUDS: u32 = 11;
+/// The dark rosette of the resource 90, which lies behind our Civilopedia.
+pub const CIVILOPEDIA: u32 = 90 - BEFORE_THE_FIRST;
 const REPORTS: std::ops::RangeInclusive<u32> = 1..=10;
 /// The pictures of the boxes with great news, two of each for the ages before and after Electricity: a city taken 70, disorder
 /// 72, a celebration 74, a new city 76 (`0x4c558f` with its callers; static).
@@ -32,7 +34,7 @@ pub fn of(library: &[u8]) -> Backdrops {
     let one = |n: u32| Some((n, Arc::from(*found.get(&(n + BEFORE_THE_FIRST))?)));
     let news = |n: u32| Some((n, Arc::from(*found.get(&n)?)));
     REPORTS
-        .chain([CLOUD])
+        .chain([CLOUD, CIVILOPEDIA])
         .filter_map(one)
         .chain(NEWS.filter_map(news))
         .collect()
@@ -103,7 +105,7 @@ mod tests {
             return;
         };
         let whole = std::fs::read(std::path::Path::new(&home).join("Tiles.dll")).unwrap();
-        assert_eq!(of(&whole).len(), 19);
+        assert_eq!(of(&whole).len(), 20);
         assert!(has_clouds(&of(&whole)));
         for n in 0..CLOUDS {
             let cloud = cloud(&of(&whole), n).unwrap();

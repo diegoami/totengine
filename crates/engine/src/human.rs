@@ -307,6 +307,10 @@ pub enum Command {
     Disband {
         unit: Entity,
     },
+    /// Settlers join the city they stand in (`B` there).
+    JoinCity {
+        unit: Entity,
+    },
     /// Set Home City (`H`) in the city the unit stands in.
     SetHomeCity {
         unit: Entity,
@@ -3390,20 +3394,18 @@ impl HumanSession {
             return Vec::new();
         }
         let seen = |c: &crate::player::CityView| {
-            let there = &w.cities[c.index];
+            // A city last seen long ago may be destroyed, and with the last of all its place in the list is gone.
             let id = self.known_cities.get(&c.index).map(|k| k.0);
-            let same = c.owner == self.human || id.is_none_or(|id| id == there.city_id);
+            let there = w
+                .cities
+                .get(c.index)
+                .filter(|there| c.owner == self.human || id.is_none_or(|id| id == there.city_id));
             let old = self.seen_worth.get(&c.index).filter(|s| Some(s.0) == id);
             let worth = match old {
                 Some(&(_, worth)) if c.owner != self.human => worth,
-                _ if same => crate::victory::worth(there),
-                _ => 0,
+                _ => there.map_or(0, crate::victory::worth),
             };
-            let wonders = if same {
-                crate::victory::counted_wonders(w, c.index)
-            } else {
-                0
-            };
+            let wonders = there.map_or(0, |_| crate::victory::counted_wonders(w, c.index));
             let one = crate::victory::CityObjective {
                 city: c.index,
                 worth,
@@ -3503,6 +3505,14 @@ impl HumanSession {
             .filter(|(_, c)| c.city_id != 0 && c.owner & 15 == u16::from(self.human))
             .map(|(i, c)| (i, c.flags & 1 != 0, c.flags & 2 != 0))
             .collect()
+    }
+
+    /// What the next turn will bring the person's cities, if nothing changes ([`crate::warnings`]).
+    pub fn city_warnings(&self) -> Vec<(usize, crate::warnings::Warning)> {
+        if self.phase() != Phase::Human || self.watch.is_some() {
+            return Vec::new();
+        }
+        self.game.world.city_warnings(&self.game.rules, self.human)
     }
 
     /// Takes the event TEXT boxes fired since the last call that the human
@@ -4098,6 +4108,10 @@ impl HumanSession {
             (None, Command::Disband { unit }) => {
                 self.unit(unit)?;
                 Some(Order::Disband { unit: unit.slot })
+            }
+            (None, Command::JoinCity { unit }) => {
+                self.unit(unit)?;
+                Some(Order::JoinCity { unit: unit.slot })
             }
             (None, Command::SetHomeCity { unit }) => {
                 self.unit(unit)?;
@@ -5002,6 +5016,8 @@ mod watch;
 pub use watch::{Sight, Standing, WatchStep};
 
 mod finds;
+mod panel;
+pub use panel::{GroundLook, Stance};
 mod foreign;
 mod seen;
 pub use finds::Find;

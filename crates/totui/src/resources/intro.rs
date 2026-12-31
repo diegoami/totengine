@@ -5,7 +5,7 @@
 use super::readme::windows_text;
 use super::{child, contained, decode, read};
 use image::{imageops, RgbaImage};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 const MOST_BYTES: usize = 256 * 1024;
 const MOST_LINES: usize = 600;
@@ -45,15 +45,19 @@ pub fn within(size: (u32, u32), room: (u32, u32)) -> (u32, u32) {
     (side(w), side(h))
 }
 
-/// The scenario's title picture; `None` where there is none or it cannot be read. It comes under the same bounds as the
-/// sheets ([`decode`]).
-pub fn title_picture(home: &Path, relative: &str) -> Option<TitlePicture> {
+/// Where the scenario's title picture lies; `None` where there is none.
+pub(super) fn title_file(home: &Path, relative: &str) -> Option<PathBuf> {
     let relative = relative.replace('\\', "/");
     let (folder, _) = relative.rsplit_once('/')?;
     let root = home.canonicalize().ok()?;
     let dir = contained(&root, root.join(folder)).ok()?;
-    let path = contained(&root, child(&dir, "title.gif").ok()??).ok()?;
-    let mut picture = decode(&read(&path).ok()?).ok()?;
+    contained(&root, child(&dir, "title.gif").ok()??).ok()
+}
+
+/// The scenario's title picture as it is; `None` where there is none or it cannot be read. It comes under the same bounds
+/// as the sheets ([`decode`]).
+pub fn title_image(home: &Path, relative: &str) -> Option<RgbaImage> {
+    let mut picture = decode(&read(&title_file(home, relative)?).ok()?).ok()?;
     if picture.width() < 32 || picture.height() < 32 {
         return None;
     }
@@ -61,6 +65,12 @@ pub fn title_picture(home: &Path, relative: &str) -> Option<TitlePicture> {
     for p in picture.pixels_mut().filter(|p| p[3] != 255) {
         *p = image::Rgba([0, 0, 0, 255]);
     }
+    Some(picture)
+}
+
+/// The same in the sizes that the box before a scenario has.
+pub fn title_picture(home: &Path, relative: &str) -> Option<TitlePicture> {
+    let picture = title_image(home, relative)?;
     let fit = |picture: &RgbaImage, room| {
         let (w, h) = within(picture.dimensions(), room);
         match (w, h) == picture.dimensions() {

@@ -499,7 +499,11 @@ when a later fix added breakages.
 | `journey.json` | `crates/engine/src/journey.rs` | `journey::` | 6 |
 | `journey-list.json` | `crates/engine/src/goto_list.rs` | `journey::` | 1 |
 | `journey-goto.json` | `crates/engine/src/goto.rs` | `journey::` | 1 |
+| `warnings.json` | `crates/engine/src/warnings.rs` | `warnings::` | 11 |
+| `join-city.json` | `crates/engine/src/join_city.rs` | `join_city` | 11 |
 | `city-transporter.json` | `crates/engine/src/city_transporter.rs` | `city_transporter` | 10 |
+| `barbarian-prowl.json` | `crates/engine/src/barbarian_unit/prowl.rs` | `prowl` | 11 |
+| `barbarian-prowl-play.json` | `crates/engine/src/barbarian_turn.rs` | `prowl` | 1 |
 | `barbarian-way.json` | `crates/engine/src/barbarian_unit.rs` | `barbarians_go` | 1 |
 | `barbarian-way-turn.json` | `crates/engine/src/barbarian_turn.rs` | `barbarians_go` | 1 |
 | `barbarian-way-lot.json` | `crates/engine/src/ai_map_way.rs` | `native_ai_map_way` | 1 |
@@ -511,6 +515,8 @@ when a later fix added breakages.
 | `valor.json` | `crates/totui/src/client/valor.rs` | `valor` (`-p totui --lib`) | 5 |
 | `autosave.json` | `crates/totui/src/client/autosave.rs` | `reports_and_saves` (`-p totui --lib`) | 2 |
 | `autosave-files.json` | `crates/totui/src/client/storage.rs` | `reports_and_saves` (`-p totui --lib`) | 4 |
+| `start-screen.json` | `crates/totui/src/client/gallery.rs` | `tests::gallery` (`-p totui --lib`) | 8 |
+| `saves.json` | `crates/totui/src/client/saves.rs` | `tests::gallery` (`-p totui --lib`) | 5 |
 | `city-reports.json` | `crates/totui/src/client/city_reports.rs` | `reports_and_saves` (`-p totui --lib`) | 4 |
 | `city-fetch.json` | `crates/engine/src/original_production/effects.rs` | `native_city_fetch` | 8 |
 | `city-fetch-world.json` | `crates/engine/src/native_ai/production/queries.rs` | `a_computers_city_fetches` | 1 |
@@ -533,6 +539,8 @@ when a later fix added breakages.
 | `computers-ships-capital.json` | `crates/engine/src/capital.rs` | `computers_ships` | 2 |
 | `ship-talks.json` | `crates/engine/src/native_ai/parley.rs` | `native_ship_talks` | 9 |
 | `audience.json` | `crates/engine/src/native_ai/parley/audience.rs` | `native_audience` | 34 |
+| `audience-scenario.json` | `crates/engine/src/native_ai/parley.rs` | `native_audience` | 13 |
+| `audience-forbidden.json` | `crates/engine/src/human/dispatch.rs` | `a_scenario_may_forbid_an` (`--test person_against_ai`) | 1 |
 | `audience-talk.json` | `crates/engine/src/native_ai/parley.rs` | `native_audience` | 10 |
 | `audience-session.json` | `crates/engine/src/human/dispatch.rs` | `an_audience` (`--test person_against_ai`) | 4 |
 | `audience-log.json` | `crates/engine/src/player.rs` | `an_audience` (`--test person_against_ai`) | 1 |

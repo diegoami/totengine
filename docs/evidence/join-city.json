@@ -1,0 +1,22 @@
+{
+ "source": "native probe",
+ "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+ "declaration": "A person's Settlers join the city they stand in, executed from the unpatched civ2.bak under Unicorn: 0x547631, which the key B and the menu's \"Build New City\" and \"Join City\" both call. Random units of every role, on land, at sea, in a city, beside one or alone; cities of three civs, of every size, with and without an aqueduct and a sewer; the Rules' number \"Aqueduct needed to exceed this size\" (0x5f5ec1) is random too. The name that the menu Orders gives to the row, and whether it is grey, come from the routine that prepares the menus (0x4bf9b6), which runs whole for the same unit in the same place; replaced there is what the menu's window is told: grey (0x53a719), checked (0x53a698), a whole menu (0x53a907) and a new name with its label (0x4bf95d). Replaced: the boxes, recorded by key with the number that is put into them (0x4a24f0); the founding of a city (0x432810, recorded, and answered with \"none\"); the loss of the unit (0x56a8c2, recorded); the city window's refresh (0x4ee094, recorded with its city), drawing and sound. The vectors hold synthetic numbers only. CIVTOT_HOME=... python3 tools/join_city_check.py [--check]",
+ "contexts": 1500,
+ "seen": {
+  "ADJACENTCITY": 199,
+  "menu new-grey": 458,
+  "joins a foreign city": 137,
+  "joins without a move left": 46,
+  "refused with an aqueduct": 316,
+  "ONLY10": 602,
+  "menu join": 629,
+  "CITYATSEA": 128,
+  "menu join-grey": 320,
+  "ONLYSETTLERS": 221,
+  "FOUND": 93,
+  "menu new": 93,
+  "joins": 257
+ },
+ "vectors_sha256": "4a063e08e56e8dfc8c8cfa6ffb53fb30d64af8e174e513fc5cdbb18ee9c35aaf"
+}

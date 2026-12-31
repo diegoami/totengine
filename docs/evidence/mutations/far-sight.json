@@ -1,8 +1,8 @@
 [
- ["no far sight", "            (near || far && (", "            (near || false && ("],
- ["everybody far", "            && rules.unit_flags(t).unwrap_or(0) & EXTENDED_SIGHT != 0;", ";"],
- ["the air like the land", "(domain == 1 || ocean == (domain == 2))", "(ocean == (domain == 2))"],
+ ["no far sight", "self.corrections & FAR_SIGHT != 0 && sees_far(u.type_id);", "false;"],
+ ["everybody far", "FAR_SIGHT != 0 && sees_far(u.type_id);", "FAR_SIGHT != 0;"],
+ ["the air like the land", "(near || domain == 1 || ocean == (domain == 2))", "(near || ocean == (domain == 2))"],
  ["ships over land", "ocean == (domain == 2)", "ocean != (domain == 2)"],
- ["every element", "(domain == 1 || ocean == (domain == 2))", "(domain <= 2)"],
+ ["every element", "(near || domain == 1 || ocean == (domain == 2))", "(near || domain <= 2)"],
  ["not its own tile", " || (dx, dy) == (0, 0);", ";"]
 ]

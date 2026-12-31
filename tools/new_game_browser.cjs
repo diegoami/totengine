@@ -34,7 +34,7 @@ const origin = process.env.TOTENGINE_CLIENT_ORIGIN || "http://127.0.0.1:8773";
   const key = async (k) => { await idle(); await page.keyboard.press(k); await idle(); };
   const expect = (ok, what) => { if (!ok) throw Error(what); };
 
-  await click("New game…");
+  await click("New Game");
   for (let i = 0; i < 9 && !(await has("Name:")); i++) await key("Enter");
   expect(await has("Name:"), "the name box never came");
 

@@ -190,6 +190,10 @@ pub enum Order {
     SetHomeCity {
         unit: usize,
     },
+    /// Settlers join the city they stand in ([`crate::join_city`]).
+    JoinCity {
+        unit: usize,
+    },
     /// A Settlers/Engineers terrain job ([`crate::terrain_work`]): 4 fortress,
     /// 5 road/railroad, 6 irrigation, 7 mine, 8 transform, 9 pollution,
     /// 10 airbase.
@@ -374,6 +378,11 @@ pub enum OrderResult {
     Fortified,
     Sentried,
     OrdersCleared,
+    /// Settlers have joined this city, which has this size now.
+    JoinedCity {
+        city: usize,
+        size: u16,
+    },
     /// The unit was disbanded; shields added to a city on its tile.
     Disbanded(i32),
     /// A caravan helped build a wonder: shields added, shields still needed.
@@ -479,6 +488,7 @@ impl Order {
             | Self::ClearOrders { unit, .. }
             | Self::Disband { unit, .. }
             | Self::SetHomeCity { unit, .. }
+            | Self::JoinCity { unit }
             | Self::TerrainJob { unit, .. }
             | Self::Automate { unit, .. }
             | Self::GoTo { unit, .. }
@@ -567,6 +577,7 @@ impl fmt::Display for Order {
             Order::Sentry { unit } => write!(f, "sentry {unit}"),
             Order::ClearOrders { unit } => write!(f, "clear-orders {unit}"),
             Order::Disband { unit } => write!(f, "disband {unit}"),
+            Order::JoinCity { unit } => write!(f, "join-city {unit}"),
             Order::SetHomeCity { unit } => write!(f, "home-city {unit}"),
             Order::TerrainJob { unit, job } => write!(f, "job {unit} {job}"),
             Order::Automate { unit } => write!(f, "automate {unit}"),
@@ -693,6 +704,7 @@ impl fmt::Display for OrderResult {
             OrderResult::Crossed => write!(f, "crossed"),
             OrderResult::ShipPartChosen => write!(f, "ship part chosen"),
             OrderResult::ShipLaunched => write!(f, "ship launched"),
+            OrderResult::JoinedCity { city, size } => write!(f, "joined-city {city} {size}"),
             OrderResult::Disbanded(shields) => write!(f, "disbanded {shields}"),
             OrderResult::WonderHelped(added, left) => write!(f, "wonder-helped {added} {left}"),
             OrderResult::RouteEstablished(gold) => write!(f, "route-established {gold}"),
@@ -860,6 +872,9 @@ impl Order {
                 unit: u.parse().ok()?,
             }),
             ["disband", u] => Some(Order::Disband {
+                unit: u.parse().ok()?,
+            }),
+            ["join-city", u] => Some(Order::JoinCity {
                 unit: u.parse().ok()?,
             }),
             ["home-city", u] => Some(Order::SetHomeCity {
@@ -1283,18 +1298,23 @@ impl WorldState {
     fn sight_of<'a>(
         &'a self,
         rules: &Rules,
+        sees_far: &impl Fn(u8) -> bool,
         u: &'a crate::Unit,
     ) -> impl Iterator<Item = usize> + 'a {
-        let t = usize::from(u.type_id);
-        let far = self.corrections & FAR_SIGHT != 0
-            && rules.unit_flags(t).unwrap_or(0) & EXTENDED_SIGHT != 0;
-        let domain = rules.unit_domain(t).unwrap_or(0);
+        let far = self.corrections & FAR_SIGHT != 0 && sees_far(u.type_id);
+        let domain = match far {
+            true => rules.unit_domain(usize::from(u.type_id)).unwrap_or(0),
+            false => 0,
+        };
         let place = move |(k, &(dx, dy)): (usize, &(i32, i32))| {
+            let near = k < 8 || (dx, dy) == (0, 0);
+            if !near && !far {
+                return None;
+            }
             let y = u16::try_from(i32::from(u.y) + dy).ok()?;
             let i = (self.map).stored_index(self.column(i32::from(u.x) + dx) as u16, y)?;
-            let near = k < 8 || (dx, dy) == (0, 0);
             let ocean = self.map.terrain[i] & 15 == 10;
-            (near || far && (domain == 1 || ocean == (domain == 2))).then_some(i)
+            (near || domain == 1 || ocean == (domain == 2)).then_some(i)
         };
         crate::refresh::SIGHT.iter().enumerate().filter_map(place)
     }
@@ -1305,8 +1325,9 @@ impl WorldState {
         if self.map.stored_w == 0 {
             return Vec::new();
         }
+        let sees_far = rules.types_with_flag(EXTENDED_SIGHT);
         for u in self.units.iter().filter(|u| u.id != 0 && u.owner == civ) {
-            for i in self.sight_of(rules, u) {
+            for i in self.sight_of(rules, &sees_far, u) {
                 seen[i] = true;
             }
         }
@@ -1352,10 +1373,11 @@ impl WorldState {
             let own = |u: &crate::Unit| u.id != 0 && u.owner == civ && (u.x, u.y) == (x, y);
             return self.units.iter().any(own);
         };
+        let sees_far = rules.types_with_flag(EXTENDED_SIGHT);
         self.units
             .iter()
             .filter(|u| u.id != 0 && u.owner == civ && u.y.abs_diff(y) <= 4)
-            .any(|u| self.sight_of(rules, u).any(|i| i == tile))
+            .any(|u| self.sight_of(rules, &sees_far, u).any(|i| i == tile))
             || self.cities.iter().any(|c| {
                 c.city_id != 0
                     && (c.owner & 0x0F) as u8 == civ
@@ -1822,6 +1844,10 @@ impl WorldState {
             },
             Order::Disband { unit } => match self.disband_unit(rules, civ, unit) {
                 Ok(shields) => OrderResult::Disbanded(shields),
+                Err(why) => OrderResult::Rejected(why),
+            },
+            Order::JoinCity { unit } => match self.join_city(rules, civ, unit) {
+                Ok((city, size)) => OrderResult::JoinedCity { city, size },
                 Err(why) => OrderResult::Rejected(why),
             },
             Order::SetHomeCity { unit } => match self.rehome_unit(rules, civ, unit) {
@@ -2381,8 +2407,8 @@ pub struct Game {
 /// The correction ([`WorldState::corrections`]) by which units with extended sight see two tiles far. Without it every unit
 /// sees its eight neighbours. A game whose Rules have such units asks for it.
 pub(crate) const FAR_SIGHT: u64 = 1 << 38;
-/// The type flag "two space visibility".
-const EXTENDED_SIGHT: u32 = 1;
+/// The bit of the type flag "two space visibility".
+const EXTENDED_SIGHT: u32 = 0;
 
 impl Game {
     /// Boot an engine-designed fresh world, without any reference save.
@@ -2900,8 +2926,17 @@ impl Game {
             | when(self.generated, crate::newgame::AS_ORIGINAL)
             | when(!self.world.wraps(), crate::movement::FLAT_EDGES)
             | when(
-                (0..self.rules.unit_types())
-                    .any(|t| self.rules.unit_flags(t).unwrap_or(0) & (EXTENDED_SIGHT | 8) != 0),
+                (0..self.rules.unit_types()).any(|t| {
+                    let ship = self.rules.unit_domain(t) == Some(2);
+                    let holds = self.rules.unit_hold(t).unwrap_or(0) != 0;
+                    self.rules.unit_domain(t) == Some(1) || ship && !holds
+                }),
+                crate::barbarian_unit::PROWLERS,
+            )
+            | when(
+                (0..self.rules.unit_types()).any(|t| {
+                    self.rules.unit_flags(t).unwrap_or(0) & (1 << EXTENDED_SIGHT | 8) != 0
+                }),
                 FAR_SIGHT,
             )
             | when(self.is_filed_otherwise(), crate::filed::AS_FILED)

@@ -4329,6 +4329,35 @@ fn a_ship_runs_into_a_submarine() {
     assert!(matches!(done, OrderResult::Attacked { .. }), "{done:?}");
 }
 
+/// A barbarian submarine and a barbarian fighter attack a person's ship, and the person is told who it was. The submarine
+/// strikes unseen.
+#[test]
+fn a_person_is_told_of_barbarian_ships_and_aircraft() {
+    for (domain, role, hidden) in [("2", "2", true), ("1", "3", false)] {
+        let mut s = at_sea("000000000000000", (12, 10), false);
+        let rows = &mut s.game.rules.sections.get_mut("UNITS").unwrap().rows;
+        (rows[3][2], rows[3][4], rows[3][11]) = (domain.into(), "1".into(), role.into());
+        (rows[3][5], rows[2][6]) = ("20a".into(), "1d".into());
+        if domain == "1" {
+            rows[3][13] = "000000000000000".into();
+        }
+        let w = &mut s.game.world;
+        w.corrections |= crate::barbarian_unit::PROWLERS;
+        w.units[1].owner = 0;
+        s.tell_fights(true);
+        for _ in 0..30 {
+            s.watched_barbarian_visit();
+        }
+        let fights = s.take_fights();
+        assert_eq!(fights.len(), 1, "{fights:?}");
+        let fight = &fights[0];
+        assert_eq!((fight.attacker.owner, fight.attacker.kind), (0, 3));
+        assert_eq!(fight.defender.as_ref().unwrap().owner, 1);
+        assert_eq!(fight.hidden, hidden, "domain {domain}");
+        assert!(!fight.blows.is_empty());
+    }
+}
+
 /// The scenario Mafia has a 0 for the road steps to a move, which the original reads as 1. A new game has it so, the units'
 /// moves with it, after a save too; one that began before goes on in threes.
 #[test]
@@ -4691,4 +4720,34 @@ fn the_wonders_of_the_world_are_all_listed() {
     s.game.world.cities.clear();
     s.game.world.wonders = [-1; 28];
     assert_eq!(s.checkpoint("assets"), before);
+}
+
+/// A foreign city that the person saw long ago is destroyed, and it was the last in the list: it counts as it was seen, and
+/// nobody looks for it where nothing is any more.
+#[test]
+fn a_remembered_objective_may_be_gone() {
+    let mut s = session(1);
+    choose(&mut s);
+    let unit = s.view().units[0];
+    send(&mut s, Command::BeginFound { unit });
+    let Some(Decision::Founding { id, .. }) = s.decision else {
+        panic!()
+    };
+    let name = CityName::new("Last").unwrap();
+    send(&mut s, Command::NameCity { decision: id, name });
+    let own = s.view().observation.cities[0].clone();
+    s.game.world.ai_state.scenario_flags = Some(2);
+    s.game.world.research_settings.flags |= 0x80;
+    let gone = s.game.world.cities.len();
+    let seen = crate::player::CityView {
+        index: gone,
+        owner: 2,
+        ..own
+    };
+    s.known_cities.insert(gone, (77, seen.clone()));
+    assert!(s.objectives_seen(std::slice::from_ref(&seen)).is_empty());
+    s.seen_worth.insert(gone, (77, 3));
+    let counted = s.objectives_seen(&[seen]);
+    assert_eq!(counted.len(), 1);
+    assert_eq!((counted[0].city, counted[0].worth), (gone, 3));
 }

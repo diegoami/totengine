@@ -88,6 +88,8 @@ fn rome(scratch: &Path) -> Option<Client> {
     // The bot and the rules of these expectations, whatever the engine proposes.
     if let Some(Modal::ScenarioStart(choice)) = &mut c.modal {
         choice.picked = true;
+        choice.wants = AiPolicy::BuiltIn1;
+        choice.settle();
         choice.totpp_rules = false;
     }
     click(&mut c, "Watch: ToTEngine's own AI plays every civ");

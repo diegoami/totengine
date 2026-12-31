@@ -128,6 +128,10 @@ const LETTERS: [u16; 95] = [
     278, 778, 500, 500, 500, 500, 333, 389, 278, 500, 500, 722, 500, 500, 444, 480, 200, 480, 541,
 ];
 
+/// How much wider than [`letters_width`] a line can come out in another face: DejaVu Serif, drawn as small as `face_scale`
+/// has it, was measured at 1.04 to 1.11.
+pub const WIDEST: f64 = 1.12;
+
 /// How wide words are in the clients' serif face. Another face is drawn at about the same width
 /// (`face_scale` of the clients).
 pub fn letters_width(words: &str, size: u32) -> f64 {

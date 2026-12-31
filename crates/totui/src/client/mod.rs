@@ -2807,7 +2807,7 @@ impl Client {
         if key == "Escape" {
             // A game that is over leads back to the start screen.
             if self.modal.is_none() && !self.city_open && !self.watching() && self.is_over() {
-                return self.to_start_screen();
+                return self.open_start_screen();
             }
             if self.goto_pick.take().is_some() {
                 self.status = "Go To cancelled.".into();
@@ -3509,7 +3509,7 @@ impl Client {
                             "Client closed. Your saved checkpoints remain available.".into();
                         return Ok(());
                     }
-                    Modal::NewGame => return self.to_start_screen(),
+                    Modal::NewGame => return self.open_start_screen(),
                     Modal::GoToTurn => return self.accept_turn(),
                     Modal::Rename { city } => {
                         // The original's dialog turns leading blanks into

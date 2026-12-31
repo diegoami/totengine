@@ -198,7 +198,7 @@ fn made_of(home: &Path, folder: &str) -> Vec<(String, u64)> {
         let name = e.file_name().to_string_lossy().to_ascii_lowercase();
         let about = e.metadata().ok()?;
         let left = name.ends_with(".sav") || name == "report.txt" || !about.is_file();
-        (!left).then(|| (name, about.len()))
+        (!left).then_some((name, about.len()))
     };
     let mut all: Vec<_> = entries.filter_map(one).collect();
     all.sort();

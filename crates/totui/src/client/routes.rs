@@ -421,7 +421,7 @@ impl Client {
                 true
             }
             Some(Modal::Ending(screen)) if screen.keep.is_none() => {
-                if let Err(why) = self.to_start_screen() {
+                if let Err(why) = self.open_start_screen() {
                     self.status = why;
                 }
                 true
@@ -476,9 +476,9 @@ impl Client {
                 true
             }
             Some(Modal::ScenarioStart(_)) => {
-                if self.from_gallery && self.loaded.is_none() {
-                    self.modal = None;
-                } else if self.open_scenarios().is_err() {
+                // A card leads back to the cards.
+                let card = self.from_gallery && self.loaded.is_none();
+                if card || self.open_scenarios().is_err() {
                     self.modal = None;
                 }
                 true

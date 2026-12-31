@@ -1005,9 +1005,13 @@ mod tests {
                 let cut = size as f32 * face_scale(&font);
                 let places = letter_places(&font, cut, line.chars());
                 assert!(places.is_sorted());
-                let wide = *places.last().unwrap() as f64 + f64::from(size) * 0.5;
+                let last = font.metrics('n', cut).advance_width;
+                let wide = *places.last().unwrap() as f64 + f64::from(last);
                 let laid = super::super::style::letters_width(line, size);
-                assert!(wide <= laid * 1.08, "{path} at {size}: {wide} for {laid}");
+                assert!(
+                    wide <= laid * super::super::style::WIDEST,
+                    "{path} at {size}: {wide} for {laid}"
+                );
             }
         }
     }

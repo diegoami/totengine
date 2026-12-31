@@ -15,7 +15,7 @@ const MOST_NAME: usize = 58;
 
 /// As much of `words` as `room` holds, in any of the clients' faces.
 pub(super) fn fit(words: &str, size: u32, room: f64) -> String {
-    let wide = |w: &str| style::letters_width(w, size) * 1.08;
+    let wide = |w: &str| style::letters_width(w, size) * style::WIDEST;
     if wide(words) <= room {
         return words.into();
     }
@@ -334,7 +334,7 @@ impl Client {
             [style::BAND_EDGE; 2]
         };
         let when = ago(s.when, now());
-        let wide = style::letters_width(&when, style::TYPE_SMALL) * 1.08;
+        let wide = style::letters_width(&when, style::TYPE_SMALL) * style::WIDEST;
         draws.push(text(
             804. - wide,
             y + 4.,

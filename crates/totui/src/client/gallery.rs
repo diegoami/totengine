@@ -122,7 +122,7 @@ impl Client {
     }
 
     /// From a game back to the start screen.
-    pub(super) fn to_start_screen(&mut self) -> Result<(), String> {
+    pub(super) fn open_start_screen(&mut self) -> Result<(), String> {
         let seed = random_seed()?;
         self.report_return = None;
         self.loaded = None;
@@ -424,7 +424,7 @@ impl Client {
                 let all = self.catalogue();
                 match last.and_then(|p| Some((all.of(&p)?, p))) {
                     Some((_, path)) => self.open_card(&path)?,
-                    None if !all.installed => self.act(Action::QuickStart)?,
+                    None if !all.installed => self.act(Action::Start)?,
                     None => self.act(Action::NewGameBoxes(false))?,
                 }
             }
@@ -718,7 +718,7 @@ impl Client {
         let words = words.filter(|w| !["of", "the", "The", "and"].contains(w));
         let first: String = words.filter_map(|w| w.chars().next()).take(3).collect();
         let size = 52;
-        let wide = style::letters_width(&first, size) * 1.08;
+        let wide = style::letters_width(&first, size) * style::WIDEST;
         draws.push(text(
             x + ((w - wide) / 2.).max(6.),
             y + (PICTURE_H - f64::from(size)) / 2.,
@@ -807,7 +807,7 @@ impl Client {
         let room = w * 0.72;
         draws.push(text(EDGE, 96., hero.kicker, style::TYPE_BODY, style::GOLD));
         // Smaller rather than over the middle of the picture.
-        let fits = |&s: &u32| style::letters_width(&hero.title, s) * 1.08 <= w * 0.46;
+        let fits = |&s: &u32| style::letters_width(&hero.title, s) * style::WIDEST <= w * 0.46;
         let size = NAME_SIZES.into_iter().find(fits).unwrap_or(NAME_SIZES[3]);
         draws.push(text(
             EDGE,
@@ -867,7 +867,7 @@ impl Client {
             draws.push(text(EDGE, 400., line, style::TYPE_BODY, style::TEXT));
             return;
         }
-        let x = EDGE + style::letters_width(title, style::TYPE_TITLE) * 1.08 + 24.;
+        let x = EDGE + style::letters_width(title, style::TYPE_TITLE) * style::WIDEST + 24.;
         let search = match self.search.as_str() {
             "" => "Type to search".to_string(),
             typed => format!("Search: {typed}_"),
@@ -888,7 +888,7 @@ impl Client {
             let first = self.card_page * ON_A_PAGE + 1;
             let last = (first + ON_A_PAGE - 1).min(cards.len());
             let words = format!("{first} to {last} of {}", cards.len());
-            let wide = style::letters_width(&words, style::TYPE_SMALL) * 1.08;
+            let wide = style::letters_width(&words, style::TYPE_SMALL) * style::WIDEST;
             let x = self.stage_w - EDGE - 220. - wide;
             draws.push(text(x, 362., &words, style::TYPE_SMALL, style::TEXT_DIM));
         }

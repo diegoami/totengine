@@ -46,7 +46,7 @@ fn laid_out(c: &mut Client, what: &str) {
                 if text.is_empty() {
                     continue;
                 }
-                let wide = style::letters_width(text, *size) * 1.06;
+                let wide = style::letters_width(text, *size) * style::WIDEST;
                 places.push(((*x, *y, wide, f64::from(*size)), text.clone()));
             }
         }
@@ -561,7 +561,7 @@ fn a_scenario_begins_from_one_of_its_files_and_goes_on() {
     button(&mut d, "Continue");
     assert_eq!(d.checkpoint(), saved, "{}", d.status);
     // Watched from the page for watching: the button for it is ready.
-    d.to_start_screen().unwrap();
+    d.open_start_screen().unwrap();
     button(&mut d, "Watch");
     key(&mut d, "Enter");
     assert!(shows(&d, "Choose a scenario to watch"));

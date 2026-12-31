@@ -139,7 +139,7 @@ impl WorldState {
     ) -> Vec<(usize, usize)> {
         let c = usize::from(civ);
         let viewer = self.viewer();
-        let (mut marks, mut missions) = self.unit_marks(ai, civ, viewer);
+        let (mut marks, mut missions) = self.unit_marks(rules, ai, civ, viewer);
         let inputs = PassInputs {
             civ: c,
             active: i32::from(civ),
@@ -241,7 +241,13 @@ impl WorldState {
 
     /// Word `+6`, byte `+0x0b` and byte `+0x0e` of every unit, as far as the civ's pass reads them. Of the
     /// second that is whether the civ sees a damaged foreign unit, and whether `viewer` sees one of its own.
-    fn unit_marks(&self, ai: &NativeAi, civ: u8, viewer: u8) -> (Vec<UnitMarks>, Vec<u8>) {
+    fn unit_marks(
+        &self,
+        rules: &Rules,
+        ai: &NativeAi,
+        civ: u8,
+        viewer: u8,
+    ) -> (Vec<UnitMarks>, Vec<u8>) {
         let kept = self.keeps_noticed_in(ai);
         self.units
             .iter()
@@ -257,7 +263,7 @@ impl WorldState {
                 let who = if u.owner == civ { viewer } else { civ };
                 let asked = u.owner == civ && viewer != civ || u.owner != civ && u.damage != 0;
                 // Where the policy plays no civ, but lends itself to automated units: [`super::noticed`].
-                let sees = || asked && who != BARBARIANS && self.sees_now(who, u.x, u.y);
+                let sees = || asked && who != BARBARIANS && self.sees_now(rules, who, u.x, u.y);
                 let marks = UnitMarks {
                     flags: memory.flags,
                     seen: if kept {

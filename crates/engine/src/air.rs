@@ -413,6 +413,7 @@ pub(crate) mod tests {
             crate::odd_rules::ODD_RULES,
             crate::newgame::AS_ORIGINAL,
             crate::movement::FLAT_EDGES,
+            crate::player::FAR_SIGHT,
         ];
         assert_eq!(
             bits,
@@ -454,13 +455,14 @@ pub(crate) mod tests {
                 1 << 34,
                 1 << 35,
                 1 << 36,
-                1 << 37
+                1 << 37,
+                1 << 38
             ]
         );
         // None is given twice, and none is left out between the first and the last.
         assert!(bits.iter().all(|b| b.is_power_of_two()));
-        assert_eq!(bits.iter().fold(0, |all, b| all | b), (1 << 38) - 1);
-        assert_eq!(bits.len(), 38);
+        assert_eq!(bits.iter().fold(0, |all, b| all | b), (1 << 39) - 1);
+        assert_eq!(bits.len(), 39);
         // The number has 64 bits, but a recording is JSON, whose numbers some programs read exactly up to 2^53 only.
         assert!(bits.iter().all(|b| *b < 1 << 53));
     }

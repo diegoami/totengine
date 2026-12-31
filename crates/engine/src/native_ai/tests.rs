@@ -376,7 +376,7 @@ fn native_computer_steps() {
             step: u8::from_str_radix(extra[0], 16).unwrap(),
             mission: 0,
             wait: extra[1].parse().unwrap(),
-            noticed: w.watchers(0),
+            noticed: w.watchers(&rules, 0),
             sent_on: -1,
         };
         let direction = records(f[7])[0][2] as u8;
@@ -1206,7 +1206,7 @@ fn nuclear_flight(defended: bool) {
     launched.set_noticed(missile, 1 << 3);
     launched.run_native_ai(&rules, None, 2, missile, &Bytes::of(&rules));
     assert_ne!(tile_of(&launched, missile), tile_of(&w, missile));
-    assert_eq!(launched.noticed_by(missile), 0);
+    assert_eq!(launched.noticed_by(&rules, missile), 0);
 
     assert!(matches!(
         w.apply_order(&rules, None, 2, Order::UnitAi),
@@ -2255,7 +2255,7 @@ fn partisans_hunt_and_take_to_the_roads() {
     let (mut w, rules) = stage(&[(PARTISANS, 2, 20, 10), (SETTLER, 3, 24, 10)]);
     city_at(&mut w, (23, 13), 2);
     block(&mut w, &rules);
-    w.set_noticed(1, w.watchers(1));
+    w.set_noticed(1, w.watchers(&rules, 1));
     let bytes = Bytes::of(&rules);
     w.run_native_ai(&rules, None, 2, 0, &bytes);
     assert_eq!(
@@ -2270,7 +2270,7 @@ fn partisans_hunt_and_take_to_the_roads() {
     w.human_mask = 1 << 3;
     improve(&mut w, (19, 11), 0x10);
     block(&mut w, &rules);
-    w.set_noticed(1, w.watchers(1));
+    w.set_noticed(1, w.watchers(&rules, 1));
     w.run_native_ai(&rules, None, 2, 0, &bytes);
     assert_eq!(
         (w.units[0].goto, w.memory_of(0).mission),
@@ -2483,7 +2483,10 @@ fn the_kernels_are_told_the_truth() {
     assert_eq!(w.map.improvements[stale], 0x11);
 
     // Each side's units are noticed by the other, not by their own.
-    assert_eq!((w.noticed_by(0), w.noticed_by(1)), (1 << 3, 1 << 2));
+    assert_eq!(
+        (w.noticed_by(&rules, 0), w.noticed_by(&rules, 1)),
+        (1 << 3, 1 << 2)
+    );
     // The landing row: the terrains the rules close to units, and the ocean is not one of them.
     let mut landing = [0; 16];
     landing[..=10].fill(-1);

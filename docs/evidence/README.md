@@ -11664,3 +11664,7 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 ## Simplified Combat
 
 [`simple-combat.json`](simple-combat.json) and [`simple-combat-vectors.txt`](simple-combat-vectors.txt) (`tools/simple_combat_check.py`): 550 whole battles with game flag `0x10` clear (Simplified Combat), native; replayed by `native_battles_of_simplified_combat`.
+
+## What a unit sees
+
+[`sight.json`](sight.json) and [`sight-vectors.txt`](sight-vectors.txt) (`tools/sight_check.py`): the tiles that 600 units see, native; replayed by `native_sight_vectors`.

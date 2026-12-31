@@ -656,7 +656,7 @@ impl WorldState {
         let waits = cautious
             && left <= u32::from(role != Some(ROLE_DIPLOMAT))
             && u32::from(whole) > step.cost_thirds
-            && self.waits_a_square_off(unit, to);
+            && self.waits_a_square_off(rules, unit, to);
         let room = if left < 1 { 2 } else { 4 };
         if !waits && !straight_back && !(crowd && mates >= room) {
             return false;
@@ -669,7 +669,7 @@ impl WorldState {
 
     /// `0x54ed97..0x54ee4b`: the step would end beside the go-to's goal with the movement gone; or in sight
     /// of a rival or a person, from a tile no rival is near.
-    fn waits_a_square_off(&mut self, unit: usize, to: (u16, u16)) -> bool {
+    fn waits_a_square_off(&mut self, rules: &Rules, unit: usize, to: (u16, u16)) -> bool {
         let u = &self.units[unit];
         let (at, civ) = ((u.x, u.y), u.owner);
         let tile = |(x, y): (u16, u16)| (i32::from(x), i32::from(y));
@@ -677,7 +677,7 @@ impl WorldState {
         if self.half_distance(tile(to), goal) == 1 {
             return true;
         }
-        let noticed = self.noticed_by(unit) & self.human_mask != 0;
+        let noticed = self.noticed_by(rules, unit) & self.human_mask != 0;
         self.asking_live_units(|w| {
             let near = |(x, y)| w.ferry_site_rival(x, y, civ).is_some();
             (near(to) || noticed) && !near(at)

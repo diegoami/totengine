@@ -85,7 +85,7 @@ impl WorldState {
         self.place_at_head(&[unit], at);
         self.settle_tiles(from, at, civ);
         self.refresh_native_unit_notes(rules, unit, civ);
-        self.reveal(civ);
+        self.reveal(rules, civ);
         Ok(())
     }
 

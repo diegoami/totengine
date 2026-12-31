@@ -6614,6 +6614,9 @@ impl Client {
                 "Too little movement left for that square: the unit stays and its turn is over."
                     .into()
             }
+            "submarine found" => {
+                "A submarine lies there: the unit stops. Move again to attack it.".into()
+            }
             "goto-zone" => "The unit stops: a rival's zone of control bars the way.".into(),
             s if s.starts_with("wonder-helped ") => {
                 let mut f = s.split_whitespace().skip(1);

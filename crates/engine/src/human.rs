@@ -2745,7 +2745,7 @@ impl HumanSession {
     #[doc(hidden)]
     pub fn edit_world_for_tests(&mut self, edit: impl FnOnce(&mut crate::WorldState, &Rules)) {
         edit(&mut self.game.world, &self.game.rules);
-        self.game.world.reveal(self.human);
+        self.game.world.reveal(&self.game.rules, self.human);
         self.remember();
         self.revision += 1;
     }
@@ -2845,10 +2845,11 @@ impl HumanSession {
         to: (u16, u16),
     ) -> Result<Option<crate::treatymove::StepIncident>, &'static str> {
         self.unit(unit)?;
-        Ok(self
-            .game
-            .world
-            .step_incident(&self.game.rules, unit.slot, to))
+        let world = &self.game.world;
+        if (world.unseen_ahead(&self.game.rules, self.human, to)).is_some() {
+            return Ok(None);
+        }
+        Ok(world.step_incident(&self.game.rules, unit.slot, to))
     }
 
     /// The Caravan Options menu the own caravan `unit` would meet stepping
@@ -3509,7 +3510,7 @@ impl HumanSession {
         let w = &self.game.world;
         let bit = 1u8 << self.human;
         let mut visible = vec![false; w.map.terrain.len()];
-        for i in w.visible_indices(self.human) {
+        for i in w.visible_indices(&self.game.rules, self.human) {
             visible[i] = true;
         }
         let mut newly_known = vec![false; visible.len()];
@@ -4683,7 +4684,7 @@ impl HumanSession {
                             let events = self.game.events.as_ref();
                             let mut seen =
                                 world.observe_for(rules, self.cursor, last, &*player, events);
-                            self.game.recall.tell(world, tribe.into(), &mut seen);
+                            self.game.recall.tell(rules, world, tribe.into(), &mut seen);
                             player.act(&seen)
                         }
                     };

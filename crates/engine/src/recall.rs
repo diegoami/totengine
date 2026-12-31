@@ -21,16 +21,22 @@ pub(crate) struct Recall([(u32, BTreeMap<usize, Seen>); 8]);
 
 impl Recall {
     /// Puts what the civ remembers in the place of what it cannot see now.
-    pub(crate) fn tell(&mut self, world: &WorldState, tribe: u32, obs: &mut Observation) {
+    pub(crate) fn tell(
+        &mut self,
+        rules: &tot_kit::Rules,
+        world: &WorldState,
+        tribe: u32,
+        obs: &mut Observation,
+    ) {
         let (civ, known) = (obs.civ, &mut self.0[usize::from(obs.civ & 7)]);
         if known.0 != tribe {
             *known = (tribe, BTreeMap::new());
         }
         let known = &mut known.1;
-        let sight = world.visible_indices(civ);
+        let sight = world.visible_indices(rules, civ);
         let sees = |x: u16, y: u16| match world.map.stored_index(x, y) {
             Some(i) => sight.binary_search(&i).is_ok(),
-            None => world.sees_now(civ, x, y),
+            None => world.sees_now(rules, civ, x, y),
         };
         known.retain(|&slot, seen| {
             let (x, y) = (seen.view.x, seen.view.y);
@@ -218,7 +224,7 @@ mod tests {
         assert_eq!(hears(&mut g, &told), Some((2, 5, false)));
         (g.world.units[0].x, g.world.units[0].y) = (4, 4);
         let mut obs = g.world.observe(&g.rules, 1, None);
-        g.recall.tell(&g.world, 1, &mut obs);
+        g.recall.tell(&g.rules, &g.world, 1, &mut obs);
         assert_eq!(obs.cities[0].size, 3);
     }
 }

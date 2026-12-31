@@ -187,13 +187,13 @@ fn situations(seed: u32, rules: &Rules) -> Vec<Situation> {
         }
         stage.w.units[unit].automated = true;
         stage.w.mark_turn_begun(civ);
-        stage.w.reveal(civ);
+        stage.w.reveal(rules, civ);
         stage.w.combat_rng = crate::combat::CrtRand::new(stage.rng.next_u32());
         let yes = usize::from(stage.chance(25));
         // As in the staged visits.
         if number % 2 == 1 {
             for slot in 0..stage.w.units.len() {
-                stage.w.set_noticed(slot, stage.w.watchers(slot));
+                stage.w.set_noticed(slot, stage.w.watchers(rules, slot));
             }
         }
         let crt = stage.w.combat_rng.state();

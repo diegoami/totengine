@@ -11665,6 +11665,10 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 
 [`simple-combat.json`](simple-combat.json) and [`simple-combat-vectors.txt`](simple-combat-vectors.txt) (`tools/simple_combat_check.py`): 550 whole battles with game flag `0x10` clear (Simplified Combat), native; replayed by `native_battles_of_simplified_combat`.
 
+## What a unit sees
+
+[`sight.json`](sight.json) and [`sight-vectors.txt`](sight-vectors.txt) (`tools/sight_check.py`): the tiles that 600 units see, native; replayed by `native_sight_vectors`.
+
 ## The city's window: icons, citizens and the box of food
 
 [`client-atlas-v14.json`](client-atlas-v14.json) adds nine 14 x 14 crops of `Icons` to v12, whose sprites are byte-identical in it: hunger, shortage and corruption at (1, 290), (16, 290) and (31, 290), food, shield and trade below them at y = 305, luxury, tax and science at y = 320. The tests read v14; the number 13 is taken by another branch of the same day.

@@ -554,6 +554,13 @@ that waits for its order; the city window has them all.
   at sea (in games begun with this version). Only Helicopters, like land units, can take an
   undefended city; other aircraft and ships cannot. Moving onto
   an enemy unit asks *Confirm air attack?*.
+- Every unit sees the eight squares round it. Units with extended sight, such as
+  aircraft and most warships, see two squares far: aircraft everywhere, ships at
+  sea, land units on land.
+- A Submarine alone on its square is hidden, but for ships beside it that can find
+  submarines, a Destroyer for one. A ship of yours that runs into a hidden one
+  stops with its movement and has found it; move again to attack. It stays in view
+  until it moves.
 - Damaged units heal at the start of your turn if they did not move the
   turn before: a little anywhere, more on a fortress or near your cities,
   twice as much in a city, and completely in a city with Barracks (land

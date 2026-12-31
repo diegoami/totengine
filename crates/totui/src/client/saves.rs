@@ -230,6 +230,7 @@ impl Client {
         {
             let restored = HumanSession::restore(l.resources.rules.clone(), &l.identity, &text)?;
             l.session = restored;
+            self.reset_notices();
             self.hearing.a_save_is_loaded();
         } else {
             let (resources, atlas) = self.load_resources()?;

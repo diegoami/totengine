@@ -13,7 +13,7 @@ pub(super) type Counted = std::cell::RefCell<Option<(String, ObjectiveCountRule)
 
 impl Client {
     /// Read once for a directory: the map asks at every picture.
-    fn counting_rule(&self) -> ObjectiveCountRule {
+    pub(super) fn counting_rule(&self) -> ObjectiveCountRule {
         let mut known = self.counted.borrow_mut();
         match &*known {
             Some((home, rule)) if *home == self.home => *rule,

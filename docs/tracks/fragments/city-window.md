@@ -75,7 +75,7 @@ Ours: the headings between the kinds, the cost beside the turns, and no box "Fou
   none. The short words themselves are unchanged, for logs and tests go by them.
 - The label "Go Home To Nearest City" outside a city is the original's (labels 58 and 59); that it is chosen by the unit standing in a city was not read.
 
-Not here: joining a city with Settlers. The original's menu has it ("Join City", label 51); the client has no such order.
+Joining a city with Settlers ("Join City", label 51) came later: `join-city.md`.
 
 ## Great news (finding 13)
 

@@ -169,3 +169,24 @@ fn the_list_warns_once_a_turn_and_leads_to_the_city() {
         assert_eq!(entries(&c).len(), told.len());
     }
 }
+
+/// The line at the bottom ends before the column at the right, which has words at that height too.
+#[test]
+fn the_bottom_line_ends_before_the_list() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    c.modal = None;
+    c.status = "A long word to the person. ".repeat(12);
+    let side = c.side().unwrap().0;
+    let draws = c.frame().draws;
+    let line = draws.iter().find_map(|d| match d {
+        Draw::Text {
+            x, y, text, size, ..
+        } if *y == 744. && *x == 30. => Some((text.clone(), x + ledger::width(text, *size))),
+        _ => None,
+    });
+    let (words, end) = line.unwrap();
+    assert!(words.ends_with('…') && end <= side, "{words} {end} {side}");
+    assert!(end > side - 60., "{end} {side}");
+}

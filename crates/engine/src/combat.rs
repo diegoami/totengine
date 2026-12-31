@@ -883,6 +883,38 @@ impl crate::WorldState {
         self.strengths_told(rules, (att, def), at, real, &mut Log(None))
     }
 
+    /// What an attack begins with: the plain strength, a veteran's, and what is left of it for a unit that is `tired`.
+    fn attack_of_told(&self, rules: &Rules, att: &crate::Unit, tired: bool, log: &mut Log) -> i32 {
+        let plain = rules.unit_attack(usize::from(att.type_id)).unwrap_or(0) as u8;
+        let attr = if att.veteran { ATTR_VETERAN } else { 0 } | u16::from(att.paradropped) << 4;
+        let mut a = attack_strength(plain, attr);
+        let trained = attack_strength(plain, attr & ATTR_VETERAN);
+        log.attack(Why::Veteran, attack_strength(plain, 0), trained);
+        log.attack(Why::Paradropped, trained, a);
+        if tired {
+            // `0x54159a`: less than one whole move left scales the attack; the odds do not ask.
+            let one = self.movement_parts(rules) as i32;
+            let was = a;
+            a = a * (att.moves_left as i32).min(one) / one;
+            log.attack(Why::Tired, was, a);
+        }
+        a
+    }
+
+    /// The attack and the defence of a unit where it stands, against nobody in particular that comes by land; `tired`: as
+    /// far as its moves go.
+    pub(crate) fn strength_here(
+        &self,
+        rules: &Rules,
+        u: &crate::Unit,
+        tired: bool,
+        told: &mut crate::forecast::Modifiers,
+    ) -> (i32, i32) {
+        let mut log = Log(Some(told));
+        let attack = self.attack_of_told(rules, u, tired, &mut log);
+        (attack, self.defense_of_told(rules, u, None, &mut log))
+    }
+
     /// [`Self::strengths`], and every modifier that took part.
     pub(crate) fn strengths_told(
         &self,
@@ -901,19 +933,7 @@ impl crate::WorldState {
         let improved =
             |n: usize| city.is_some_and(|slot| slot > 0 && self.cities[slot].has_building(n));
 
-        let attr = if att.veteran { ATTR_VETERAN } else { 0 } | u16::from(att.paradropped) << 4;
-        let mut a = attack_strength(rules.unit_attack(at).unwrap_or(0) as u8, attr);
-        let plain = rules.unit_attack(at).unwrap_or(0) as u8;
-        let trained = attack_strength(plain, attr & ATTR_VETERAN);
-        log.attack(Why::Veteran, attack_strength(plain, 0), trained);
-        log.attack(Why::Paradropped, trained, a);
-        if real.is_some() {
-            // `0x54159a`: less than one whole move left scales the attack; the odds do not ask.
-            let one = self.movement_parts(rules) as i32;
-            let was = a;
-            a = a * (att.moves_left as i32).min(one) / one;
-            log.attack(Why::Tired, was, a);
-        }
+        let mut a = self.attack_of_told(rules, att, real.is_some(), log);
         let mut d = self.defense_of_told(rules, def, Some(att), log);
         let mut fire = (
             byte(rules.unit_firepower(at)),

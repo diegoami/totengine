@@ -543,7 +543,8 @@ fn it_plays_on_until_something_matters() {
         send(&mut c, Input::Tick);
     }
     let inputs = session(&c).inputs();
-    key(&mut c, " ");
+    // By itself J would take the word from it.
+    key(&mut c, "j");
     assert!(!c.program_plays_on() && c.program_leads());
     assert_eq!(session(&c).inputs(), inputs, "the key has only stopped it");
 }

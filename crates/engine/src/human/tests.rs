@@ -4692,3 +4692,33 @@ fn the_wonders_of_the_world_are_all_listed() {
     s.game.world.wonders = [-1; 28];
     assert_eq!(s.checkpoint("assets"), before);
 }
+
+/// A foreign city that the person saw long ago is destroyed, and it was the last in the list: it counts as it was seen, and
+/// nobody looks for it where nothing is any more.
+#[test]
+fn a_remembered_objective_may_be_gone() {
+    let mut s = session(1);
+    choose(&mut s);
+    let unit = s.view().units[0];
+    send(&mut s, Command::BeginFound { unit });
+    let Some(Decision::Founding { id, .. }) = s.decision else {
+        panic!()
+    };
+    let name = CityName::new("Last").unwrap();
+    send(&mut s, Command::NameCity { decision: id, name });
+    let own = s.view().observation.cities[0].clone();
+    s.game.world.ai_state.scenario_flags = Some(2);
+    s.game.world.research_settings.flags |= 0x80;
+    let gone = s.game.world.cities.len();
+    let seen = crate::player::CityView {
+        index: gone,
+        owner: 2,
+        ..own
+    };
+    s.known_cities.insert(gone, (77, seen.clone()));
+    assert!(s.objectives_seen(std::slice::from_ref(&seen)).is_empty());
+    s.seen_worth.insert(gone, (77, 3));
+    let counted = s.objectives_seen(&[seen]);
+    assert_eq!(counted.len(), 1);
+    assert_eq!((counted[0].city, counted[0].worth), (gone, 3));
+}

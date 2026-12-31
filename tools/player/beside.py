@@ -45,11 +45,12 @@ def beside(player):
 
     # What is no memory of the program's: the connection, the rules and the board, which are told anew.
     TOLD = {"pipe", "log", "hello", "kinds", "parts", "width", "flat", "civ", "start", "state", "squares", "orders", "messages", "over",
-            "on_question", "morning", "day", "heard", "left", "in_vain", "paid"}
+            "on_question", "morning", "day", "heard", "by_dawn", "left", "in_vain", "paid"}
 
     class Beside(player):
         def __init__(self, *a, paid=(), **k):
             self.left, self.heard, self.morning, self.day, self.in_vain, self.paid = set(), [], None, None, {}, set()
+            self.by_dawn = 0
             super().__init__(*a, **k)
             self.dawn()
             self.paid = set(paid)
@@ -59,6 +60,7 @@ def beside(player):
             """A day begins: this is what the program knows of the days before."""
             self.morning = copy.deepcopy({k: v for k, v in self.__dict__.items() if k not in TOLD})
             self.day, self.heard, self.left, self.in_vain = self.state["turn"], list(self.messages), set(), {}
+            self.by_dawn = len(self.heard)
             self.paid = set()
 
         def anew(self):
@@ -71,6 +73,8 @@ def beside(player):
             paid, self.paid = self.paid, set()
             self.wait("turn")
             self.messages = list(self.heard)
+            if hasattr(self, "hear"):  # what it learns from the news since the morning is so, whoever brought it about
+                self.hear(self.heard[self.by_dawn:])
             if self.state["turn"] != self.day:
                 self.dawn()
             self.paid = paid

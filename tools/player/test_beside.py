@@ -187,5 +187,45 @@ class BesideTest(unittest.TestCase):
         self.assertEqual(p.morning, before)
 
 
+class Listener(Walker):
+    """It knows from the news how far the story has come."""
+
+    story = ()
+
+    def act(self, action, **what):
+        r = super().act(action, **what)
+        self.hear(r.get("messages") or [])
+        return r
+
+    def hear(self, messages):
+        self.story += tuple(m["text"] for m in messages if m["section"] == "EVENT")
+
+
+class News(unittest.TestCase):
+    def told(self, turn):
+        """The person plays by hand, and an event comes with what he does."""
+        client = Paper("yes", again(turn))
+        write = client.write
+
+        def with_news(line):
+            write(line)
+            if client.lines and client.lines[-1]["type"] == "turn" and len(client.asked) == 2 and not with_news.done:
+                client.lines[-1]["messages"].append({"section": "EVENT", "text": "Part 2"})
+                with_news.done = True
+
+        with_news.done = False
+        client.write = with_news
+        p = beside(Listener)("s", 1, 1, program=client)
+        with self.assertRaises(Over):
+            p.through()
+        return p.story
+
+    def test_what_the_news_of_the_day_told_is_kept(self):
+        self.assertEqual(self.told(1), ("Part 2",))
+
+    def test_also_when_the_person_has_ended_the_turn(self):
+        self.assertEqual(self.told(2), ("Part 2",))
+
+
 if __name__ == "__main__":
     unittest.main()

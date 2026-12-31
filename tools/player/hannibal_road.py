@@ -25,7 +25,12 @@ class Road(hannibal.Carthage):
 
     def act(self, action, **k):
         r = super().act(action, **k)
-        for m in (r or {}).get("messages") or []:
+        self.hear((r or {}).get("messages") or [])
+        return r
+
+    def hear(self, messages):
+        """The author's events say which part is played, and when it is won."""
+        for m in messages:
             text = m.get("text", "")
             n = re.match(r"Part (\d) of 5", text)
             if n:
@@ -34,7 +39,6 @@ class Road(hannibal.Carthage):
             if m.get("section") == "EVENT":
                 self.crowned = self.crowned or "You have won" in text
                 self.note("  EVENT " + " ".join(text.replace("^", " ").split())[:400])
-        return r
 
     def bridge(self):
         for q in (LILYBAEUM, (92, 96), (97, 99), (92, 88)):

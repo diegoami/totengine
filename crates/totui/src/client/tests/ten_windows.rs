@@ -508,8 +508,14 @@ fn demographics_of_the_fall_of_rome() {
     if c.pick_scenario("FallRome/ROMFALL.scn").is_err() {
         return;
     }
-    key(&mut c, "Enter");
-    let session = &c.loaded.as_ref().unwrap().session;
+    // With a seed of its own: a scenario begun by hand has a random one, and with one in ten of them the land is a unit more
+    // or less.
+    let Some(Modal::ScenarioStart(choice)) = c.modal.clone() else {
+        panic!("{}", c.status);
+    };
+    let (resources, files, identity) = c.checked_scenario(&choice).unwrap();
+    let (civ, policy) = (choice.preflight.civs[choice.civ].civ, choice.policy);
+    let session = crate::seat::begin(&resources, &files, civ, policy, 7, &identity).unwrap();
     let report = session.any_report(engine::human::ReportFamily::Demographics);
     let engine::human::Report::Demographics(shown) = report else {
         panic!()

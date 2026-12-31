@@ -4096,6 +4096,8 @@ fn public_reports_open_from_keys_and_list_the_whole_world() {
             ..
         })
     ));
+    assert!(has(&c, "Total Score: "), "one's own score first");
+    key(&mut c, "v");
     assert!(has(&c, "Standard score = 3"), "native score formula footer");
     key(&mut c, "F11");
     assert!(matches!(
@@ -4105,8 +4107,24 @@ fn public_reports_open_from_keys_and_list_the_whole_world() {
             ..
         })
     ));
-    assert!(has(&c, "Population"));
-    assert!(has(&c, "Treasury"));
+    // The original's thirteen lines, from the first to the last.
+    for line in [
+        "Approval Rating",
+        "Population",
+        "GNP",
+        "Mfg. Goods",
+        "Land Area",
+        "Literacy",
+        "Disease",
+        "Pollution",
+        "Life Expectancy",
+        "Family Size",
+        "Military Service",
+        "Annual Income",
+        "Productivity",
+    ] {
+        assert!(has(&c, line), "{line}");
+    }
     // Opening the public families mutates nothing.
     assert_eq!(c.checkpoint().unwrap(), before);
     assert_eq!(c.view().unwrap().revision, revision);

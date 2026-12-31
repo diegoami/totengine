@@ -1202,8 +1202,8 @@ impl Client {
             rows: rows.into_iter().map(one).collect(),
             footer: vec![
                 match by_objectives {
-                    true => "The power by which the computer players weigh each other: two for each objective.".into(),
-                    false => "The power by which the computer players weigh each other: advances, population and gold.".into(),
+                    true => "Two for each objective: so the computer players weigh each other.".into(),
+                    false => "Standard score = 3×advances + 8×population + treasury÷32, by which the computer players weigh each other.".into(),
                 },
                 "The figures of others are known through an embassy. This page is ours; the original shows your own score alone.".into(),
             ],

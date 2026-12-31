@@ -182,7 +182,7 @@ impl Client {
         let (screen, played) = Played::begin(&resources, &files, &recorded, &identity)?;
         let side = Side::new(&played.side).the();
         let bytes = files.bytes.clone();
-        let origin = jump::Origin::Recorded(files, recorded, identity.clone());
+        let origin = jump::Origin::Recorded(Box::new(files), recorded, identity.clone());
         self.enter_scenario(resources, atlas, screen, identity, bytes)?;
         let opponents = opponents.against(civ);
         self.begin_watching(opponents, seed, civ, Follow::Civ(civ), origin);

@@ -202,7 +202,7 @@ impl Client {
         if self.keep_seats(choice) {
             self.remember_setup(None);
         }
-        let origin = jump::Origin::Scenario(files, lineup, seed);
+        let origin = jump::Origin::Scenario(Box::new(files), lineup, seed);
         self.begin_watching(lineup, seed, viewer, Follow::Civ(viewer), origin);
         self.status = format!(
             "Watching {} · {}{} · seed {seed}",

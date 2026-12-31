@@ -58,7 +58,7 @@ What you can change in the line:
 cargo run --release -p totui --bin totplay -- --watch=FallRome/ROMFALL.scn --seed=6149 --follow=1 --bots=original-units-1,1=character-1
 ```
 
-For the other one, end the line after `original-units-1`. In the start box the character is under **Options**, **Who plays whom…**.
+For the other one, end the line after `original-units-1`. In the start box the character is under **Options**, **Who plays whom…**; click your own civilization there, which says **you**, until it has the character.
 
 The British of the Falklands War have one too, whose aircraft strike and fly home (section 5 says where the scenario comes from). In this game they hold all three towns at the end; with the original's AI in their seat Argentina does.
 
@@ -106,7 +106,13 @@ Start the program without the words behind the `--`:
 cargo run --release -p totui --bin totplay
 ```
 
-Choose **Open scenario (experimental)**, a file, your civilization at **You play**, and **Begin**. The same box has a **Watch** button.
+Choose **Open scenario (experimental)**, a file, your civilization at **You play**, and **Begin**. The same box has a **Watch** button. Under **Options**, **Who plays whom…** each of the others can have a computer player of its own, a character of ours too, unless you play that side yourself.
+
+From the command line it is `--play` in place of `--watch`, and `--as` for your side. Rome against Carthage's character:
+
+```bash
+cargo run --release -p totui --bin totplay -- --play=Scenario/Hannibal/Hannibal.scn --as=1 --bots=original-units-1,6=character-1
+```
 
 ## Which scenarios there are
 

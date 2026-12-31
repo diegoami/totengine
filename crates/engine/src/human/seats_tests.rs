@@ -128,7 +128,11 @@ fn a_character_is_the_one_of_the_game() {
     for wrong in [" sheet 12", " sheet x123456789abcdef", ",1=nobody"] {
         let line = policy(&text);
         let changed = text.replace(line, &format!("policy original-units-1{wrong}"));
-        assert!(f.restore(&changed).is_err(), "{wrong}");
+        let why = f.restore(&changed).err().unwrap();
+        assert!(
+            why.contains("that this version does not know"),
+            "{wrong}: {why}"
+        );
     }
     let nobody = begin(&f, 5, LineUp::from(OriginalUnits1).with(3, Character1));
     assert!(nobody.is_err_and(|why| why.contains("no character for civilization 3")));
@@ -154,6 +158,9 @@ fn only_the_originals_players_send_somebody() {
         "neither theirs nor the person's"
     );
     assert!(s.reports_moves());
+    let rules = &s.game.rules;
+    let moods = [2, 3, 4].map(|civ| s.game.world.mood_towards(rules, civ, 1).is_some());
+    assert_eq!(moods, [true, false, true], "ToTEngine's own has none");
     // Whom a meeting brings to the person, and whether the two know each other then.
     let come = |s: &mut HumanSession| -> Vec<(u8, bool, bool)> {
         let rules = s.game.rules.clone();

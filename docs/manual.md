@@ -1134,17 +1134,24 @@ ToTEngine's own. **Opponents** in the same box chooses, for watching and for
 playing alike. **Watch** on the start screen has a button for a new world, played by
 the opponents chosen there.
 
-**Who plays whom…** in the box gives each civilization a bot of its own: ● the
-original's AI or ○ ToTEngine's own. A click on a civilization's bot changes it;
-Enter watches, Esc goes back and keeps the choice. While you watch, the list
-shows each one's sign. ToTEngine's own AI knows no treaties: when it attacks a
-civilization it is at peace with, the two are at war. This is for watching only;
-a game you play has one kind of opponents.
+**Who plays whom…** among the box's options gives each civilization a computer player of its own, when you play
+and when you watch: ● the original's AI, ○ ToTEngine's own, □ ToTEngine's new one (`builtin-2`) or, where there is
+one, ◊ a character of ours. A click on a civilization's player changes it; Enter and Esc go back and keep the choice.
+Your own civilization says **you**. A click there gives your place to a computer player as well: then Enter begins to
+watch, and further clicks bring you back. The first page of the box says who plays against you, and so does the Foreign
+Minister (**F3**). **Opponents** chooses one player for all again. The choice is kept for each scenario; a saved game goes on
+against the players it began with.
+
+ToTEngine's own AIs know no treaties: they send no emissaries, and when one attacks a civilization it is at peace
+with, the two are at war. You can offer them peace in a war. While you watch, the list shows each one's sign. A new tribe in a
+fallen civilization's place, or one born of a civil war, gets the player chosen for that place; a character is
+written for one civilization, and whoever comes after it has the AI the character ran on, without its plan.
+
 In the Fall of Rome the West Romans have a third, ◊ **West Romans, our character**: the original's AI with a plan of
 ours before it. Each turn it sells buildings that do not earn their keep and sends Diplomats who buy cities, first those
 it lost; then the original's AI has the turn. It sees what its civilization sees and pays what a city asks. In 60 games
-that it had not been tuned on it won 54, the original's AI in the same seat 11. It is for watching only, and it is not
-the original's AI. **◊ All characters** chooses it in one click.
+that it had not been tuned on it won 54, the original's AI in the same seat 11. It is not
+the original's AI. You can play against it as any other side; as the West Romans yourself you have no use for it, and it is not offered. **◊ All characters** chooses it in one click.
 On the command line it is `--bots=original-units-1,1=character-1`. Step-by-step instructions to start the Fall of Rome and win it in the browser or desktop client are in [the Fall of Rome guide](play/rome/how-to-start-and-win.md).
 
 The Falklands War has one too, for the British: before the original's AI has the turn, their aircraft strike the towns
@@ -1153,7 +1160,7 @@ games it had not been tuned on it won 56, the original's AI 33. On the command l
 `--bots=original-units-1,6=character-1`.
 
 In Hannibal the Carthaginians have one that is made differently: **ToTEngine's own army with the author's plan**, and
-nothing of the original's AI. The army and the towns are those of `builtin-2`. The plan is the author's: five cities
+nothing of the original's AI, where the other two characters run on the original's. The army and the towns are those of `builtin-2`. The plan is the author's: five cities
 that must fall in his order, Placentia, Hadria, Croton, Lilybaeum and Rome, each of which begins the next part of his
 story. It sells costly buildings first, goes over the sea, touches no city before its time and keeps Hannibal out of every
 fight, for his death loses the war. It sees what Carthage sees and pays what everybody pays. In 60 games it had not been
@@ -1162,6 +1169,18 @@ tuned on it won the war as the author tells it 60 times, the original's AI in it
 
 **Watch** on the start screen has the same page for a new world, **Who plays whom when
 watched…**, where the civilizations are still numbers.
+
+#### Playing from the command line
+
+`--play=FILE` begins a scenario that you play yourself. `--as=CIV` says as whom, by name or number; without it, the side
+the box would choose. `--bots`, `--seed`, `--difficulty`, `--barbarians` and `--totpp` are those of the table below; `--bots`
+says who plays the others, and what it says of your own side does not count. As Rome against Carthage's character:
+
+```bash
+cargo run --release -p totui --bin totplay -- --play=Scenario/Hannibal/Hannibal.scn --as=1 --bots=original-units-1,6=character-1
+```
+
+A line-up from the command line is for that game only and is not kept for the next.
 
 #### Watching from the command line
 

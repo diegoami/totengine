@@ -16,7 +16,8 @@ pub const EXPERIMENTAL_CHANGED: &str =
 
 /// Why a game does not go on or is not shown: a character plays by other settings than it did.
 pub const OTHER_SHEET: &str = "This game was played against a character of ToTEngine whose settings are others now, so it cannot go on in this version.";
-const NO_SUCH_OPPONENTS: &str = "unsupported human opponent policy";
+const NO_SUCH_OPPONENTS: &str =
+    "The saved game names computer players that this version does not know.";
 
 /// A line-up and the mark of its characters, as [`HumanSession::opponents_word`] writes them.
 fn read_opponents(word: &str) -> Result<(crate::lineup::LineUp, Option<u64>), String> {

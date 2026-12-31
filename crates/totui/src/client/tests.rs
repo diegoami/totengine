@@ -7,6 +7,7 @@ mod maps;
 mod marks;
 mod music;
 mod on_the_ground;
+mod options;
 mod own_list;
 mod replay;
 mod reports_and_saves;
@@ -11809,8 +11810,8 @@ fn game_options_act_and_persist() {
     key(&mut c, "Ctrl+o");
     assert!(matches!(c.modal, Some(Modal::Options)), "{}", c.status);
     assert_no_overlaps(&c, "options");
-    button(&mut c, "[x] Move units with the mouse");
-    button(&mut c, "[x] Enter closes the city window");
+    button(&mut c, "[x] Move units w/ mouse (cursor arrows)");
+    button(&mut c, "[x] ENTER key closes City Screen");
     assert!(!c.options.mouse_move && !c.options.enter_closes_city);
     key(&mut c, "Escape");
     button(&mut c, "Game Options");
@@ -11825,7 +11826,7 @@ fn game_options_act_and_persist() {
     assert!(!c.city_open);
     // Back on, Enter closes it again.
     key(&mut c, "Ctrl+o");
-    button(&mut c, "[ ] Enter closes the city window");
+    button(&mut c, "[ ] ENTER key closes City Screen");
     key(&mut c, "Escape");
     open_city(&mut c);
     key(&mut c, "Enter");

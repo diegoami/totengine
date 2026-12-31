@@ -72,7 +72,7 @@ The original has a box for each; most can be switched off (`MESSAGEOPTIONS`).
 
 | Menu | Not in ours |
 |---|---|
-| Game | Graphic Options, Game Profile; two of the City Report Options (invalid build instructions, "Zoom-to-City"); of the 11 Game Options six: always wait at end of turn, show enemy moves, no pause after them, fast piece slide, instant advice, tutorial |
+| Game | Game Profile; three of the four Graphic Options, which mean nothing here; two of the City Report Options (invalid build instructions, "Zoom-to-City"); of the 11 Game Options one, instant advice |
 | Kingdom, View, Orders | nothing but Arrange Windows and the two Layouts |
 | Advisors | Chat with Kings (network), Casualty Timeline |
 | World | Spaceships |

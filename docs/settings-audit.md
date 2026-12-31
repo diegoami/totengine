@@ -33,9 +33,11 @@ The program asks, one box after another (`0x418453` to `0x418993`): the scenario
 | Setting | Here |
 | --- | --- |
 | Game Options: sounds, music, autosave, moving with the mouse, Enter closes the city | yes |
-| **Always wait at end of turn, show enemy moves, no pause after enemy moves, fast piece slide, instant advice, tutorial help** | **no** |
+| Always wait at end of turn, show enemy moves, no pause after enemy moves, fast piece slide, tutorial help | yes, since 2026-12-31 |
+| **Instant advice** (the advisers' word beside each choice of production and research) | **no**: it needs the advisers' choice for a person's city, which the engine has for the computers alone |
 | City Report Options | 9 of 11 |
-| **Graphic Options** | **no** |
+| Graphic Options: Civilopedia for Advances | yes, since 2026-12-31, among the Game Options |
+| Graphic Options: diplomacy screen, animated units, animated terrain | no meaning here: the clients have still pictures, and talks have small boxes over the map |
 | Production chosen by an advisor (`AUTOMODE`) | **no** |
 | The Cheat menu, the editors | **no**, all of it |
 | Two persons at one computer, network, mail | **no**; the owner's decision |
@@ -49,6 +51,6 @@ Civilization, seed, computer players, ToTPP's rules, difficulty (`difficulty=0..
 1. A scenario's difficulty and barbarians, in both clients and the seat: **done**, and man or woman and the name in both clients.
 2. A new game: the five custom rules, a size of one's own, one's own tribe.
 3. Ready-made worlds.
-4. The six Game Options and the Graphic Options, as far as they mean something here.
+4. The Game Options and the Graphic Options: **done** but for Instant advice, which waits for the engine.
 5. The other kinds of new game: Extended, Science Fiction, Fantasy.
 6. The Cheat menu, if the owner wants it.

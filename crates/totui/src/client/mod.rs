@@ -25,8 +25,10 @@ mod levels;
 mod maps;
 mod marks;
 mod minister;
+mod moves;
 mod music;
 mod news;
+mod options;
 mod paths;
 mod result;
 mod scenario;
@@ -43,6 +45,7 @@ pub mod start;
 pub mod storage;
 mod style;
 mod tips;
+mod tutorial;
 mod valor;
 mod watch;
 use crate::resources::Resources;
@@ -805,7 +808,7 @@ enum Action {
     /// Opens Game Options.
     Options,
     /// Flips one game option.
-    ToggleOption(routes::GameOption),
+    ToggleOption(options::GameOption),
     CityReports,
     /// A City Report Option by its bit ([`city_reports`]).
     ToggleReport(u8),
@@ -1087,6 +1090,14 @@ pub struct Client {
     /// The installation's `Pedia.txt`, read when the Civilopedia opens.
     pedia_words: facts::Words,
     recruits: valor::Recruits,
+    /// The turn in which a unit of the person's has had an order last ([`options`]).
+    ordered_on: Option<i16>,
+    tutor: tutorial::Tutor,
+    /// The advances known when the game was looked at last, and those whose page is still to be shown ([`options`]).
+    known_before: Option<tot_kit::KnownAdvances>,
+    pages_due: std::collections::VecDeque<usize>,
+    /// The other civ's move that is on the screen ([`moves`]).
+    shown_move: Option<moves::Shown>,
     /// The civ that hears the person's emissary.
     audience_with: Option<u8>,
     /// The turn that is saved, or was there when the game was opened.
@@ -1155,7 +1166,7 @@ pub struct Client {
     /// Opt-in enhancements (#284), persisted beside the saves; all off by default.
     enhancements: storage::Enhancements,
     /// The original's Game Options, persisted beside the saves.
-    options: routes::GameOptions,
+    options: options::GameOptions,
     hearing: sound::Hearing,
     musician: music::Musician,
     pan: (f64, f64),
@@ -1194,7 +1205,7 @@ impl Client {
     pub fn with_fallback(home: String, saves: PathBuf, fallback_pack: Option<PathBuf>) -> Self {
         let enhancements = storage::load_enhancements(&saves);
         let memory = storage::load_setup_memory(&saves);
-        let options = routes::GameOptions::load(&saves);
+        let options = options::GameOptions::load(&saves);
         let (seed, status) = match random_seed() {
             Ok(seed) => (
                 seed,
@@ -1227,6 +1238,11 @@ impl Client {
             news: Vec::new(),
             pedia_words: Default::default(),
             recruits: Default::default(),
+            ordered_on: None,
+            tutor: Default::default(),
+            known_before: None,
+            pages_due: Default::default(),
+            shown_move: None,
             audience_with: None,
             saved_turn: None,
             foreign: None,
@@ -1558,6 +1574,10 @@ impl Client {
         (lines, (24., 112., 400., h))
     }
     fn reset_notices(&mut self) {
+        (self.ordered_on, self.shown_move) = (None, None);
+        self.tutor = Default::default();
+        self.known_before = None;
+        self.pages_due.clear();
         self.notice_log.clear();
         self.chronicle = watch::Chronicle::default();
         self.recruits.clear();
@@ -2271,6 +2291,7 @@ impl Client {
             | Command::Airlift { unit, .. }
             | Command::LongMove { unit, .. }
             | Command::GoTo { unit, .. } => {
+                self.ordered_on = self.view().map(|v| v.observation.turn);
                 if let Some(focus) = self
                     .loaded
                     .as_ref()
@@ -2291,7 +2312,10 @@ impl Client {
             }
             Command::Occupy { unit, .. }
             | Command::OccupySure { unit, .. }
-            | Command::Landfall { unit, .. } => self.schedule_unit(Some(unit), false),
+            | Command::Landfall { unit, .. } => {
+                self.ordered_on = self.view().map(|v| v.observation.turn);
+                self.schedule_unit(Some(unit), false);
+            }
             // The original makes the last woken unit that can move active.
             Command::Unload { unit } => {
                 if let Some(engine::player::OrderResult::Unloaded(Some(slot))) = outcome {
@@ -2305,6 +2329,9 @@ impl Client {
                 self.schedule_unit(Some(unit), false);
             }
             Command::Research { .. } | Command::NameCity { .. } | Command::CancelFound { .. } => {
+                if matches!(command, Command::NameCity { .. }) {
+                    self.ordered_on = self.view().map(|v| v.observation.turn);
+                }
                 self.schedule_unit(None, true);
             }
             Command::EndTurn => self.moving = false,
@@ -2408,6 +2435,9 @@ impl Client {
             self.status = error.clone();
         }
         self.sync_notices();
+        self.show_new_advances();
+        self.teach();
+        self.end_the_turn_by_itself();
         self.autosave();
         self.sync_watch();
         self.listen();
@@ -2460,10 +2490,10 @@ impl Client {
                 Ok(())
             }
             Input::Tick => {
-                if !self.opponent_work_running() {
+                if !self.opponent_work_running() || self.shows_a_move() {
                     return Ok(());
                 }
-                if let Some(l) = self.loaded.as_mut() {
+                if let Some(l) = self.loaded.as_ref() {
                     if l.session.phase() == Phase::Opponents {
                         // The original's AI takes one item for each visit of a unit, some hundreds a
                         // round and a fraction of a millisecond each.
@@ -2471,10 +2501,11 @@ impl Client {
                             AiPolicy::OriginalUnits1 => 256,
                             _ => 16,
                         };
-                        l.session.advance(items);
+                        self.advance_to_a_move(items);
                         self.refresh();
                         if self.view().is_some_and(|v| v.phase != Phase::Opponents) {
                             self.advancing = false;
+                            self.shown_move = None;
                             self.schedule_turn_from_inspection();
                             self.status=match self.view().unwrap().phase {Phase::Human=>"Your turn. Choose actions or resolve the required choice.",Phase::Eliminated=>"Your civilization has no units or cities. Load a checkpoint or start a new game.",Phase::TurnLimit=>"Turn limit reached. Save a checkpoint to preserve this game.",Phase::GameOver=>"Game over. You can save a checkpoint, load a game or start a new game.",Phase::Opponents=>"Opponents playing"}.into();
                             let ended = self.loaded.as_ref().and_then(|l| l.session.gave_up());
@@ -5530,6 +5561,9 @@ impl Client {
                         // Game.txt @FINDCITY's button.
                         Modal::FindCity => "Zoom To City [Enter]",
                         Modal::Pedia { reading: false, .. } => "Read [Enter]",
+                        Modal::Pedia {
+                            back: Some(back), ..
+                        } if back.modal.is_none() => "Close [Enter]",
                         Modal::Pedia { back: Some(_), .. } => "Back to research [Enter]",
                         Modal::Pedia { .. } => "Back to list [Enter]",
                         Modal::ScenarioStart(choice) if choice.seats_open => "Watch [Enter]",
@@ -6390,7 +6424,9 @@ impl Client {
             self.opponent_work_running()
         };
         // An open box or the city window has the place; the band says the same.
-        if advancing && !watching && self.modal.is_none() && !self.city_open {
+        // Where the moves are shown it would cover them.
+        let covers = self.modal.is_none() && !self.city_open && !self.options.show_enemies;
+        if advancing && !watching && covers {
             let start = draws.len();
             style::modal(&mut draws, 212., 360., 460., 52., self.loaded.is_some());
             draws.push(text(
@@ -6442,7 +6478,10 @@ impl Client {
             fullscreen: self.fullscreen,
             watching,
             film: self.filming(),
-            wait: if watching { self.watch_wait() } else { 0 },
+            wait: match watching {
+                true => self.watch_wait(),
+                false => self.move_wait(),
+            },
             tips,
             route,
             sounds: self.cues(),

@@ -177,13 +177,18 @@ impl Client {
 
     /// The page of an advance; closing it goes back to what is open now.
     pub(super) fn pedia_for_advance(&mut self, advance: usize) -> Result<(), String> {
+        self.pedia_from_here("ADVANCE", advance)
+    }
+
+    /// The page of a thing of any category, by its number in the Rules.
+    pub(super) fn pedia_from_here(&mut self, section: &str, id: usize) -> Result<(), String> {
         let back = PediaOrigin {
             modal: self.modal.clone(),
             choice: self.choice,
             page: self.page,
             focus_button: self.focus_button,
         };
-        self.open_pedia_for("ADVANCE", advance, back)
+        self.open_pedia_for(section, id, back)
     }
 
     fn pedia_entries(&self, section: usize) -> usize {

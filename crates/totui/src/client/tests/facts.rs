@@ -30,10 +30,27 @@ fn the_list_has_turns_and_figures() {
         let Some(cost) = quote.target_cost else {
             continue;
         };
-        let words = c.production_figures(Some(&v), item).unwrap();
         let left = i32::from(cost) - i32::from(quote.retained);
         let turns = (left.max(1) + net.max(1) - 1) / net.max(1);
-        assert!(words.starts_with(&format!("{turns} turn")), "{words}");
+        // The words of the row itself, on its page.
+        c.page = row / 12;
+        let place = c.buttons().into_iter();
+        let place = place
+            .into_iter()
+            .find(|b| matches!(b.action, Action::Choose(id) if id == item))
+            .unwrap();
+        let words: Vec<String> = c
+            .frame()
+            .draws
+            .into_iter()
+            .filter_map(|d| match d {
+                Draw::Text { x, y, text, .. } if place.contains(x, y) => Some(text),
+                _ => None,
+            })
+            .collect();
+        let turns = crate::client::figures::turns(turns as u32);
+        assert!(words.contains(&turns), "{words:?}");
+        assert!(words.contains(&format!("{cost} shields")), "{words:?}");
         if item >= 0 {
             units += 1;
             let id = item as usize;
@@ -42,9 +59,8 @@ fn the_list_has_turns_and_figures() {
                 rules.unit_attack(id).unwrap(),
                 rules.unit_defense(id).unwrap()
             );
-            assert!(words.contains(&figures), "{words}");
+            assert!(words.iter().any(|w| w.starts_with(&figures)), "{words:?}");
         }
-        assert!(row >= 12 || shown(&c, &words));
     }
     assert!(units > 0);
 }

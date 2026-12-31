@@ -11,6 +11,7 @@ mod objectives;
 mod on_the_ground;
 mod options;
 mod own_list;
+mod production;
 mod replay;
 mod reports_and_saves;
 mod script_box;
@@ -628,6 +629,26 @@ pub(super) fn founding(c: &mut Client) {
     edit(c, "Athena");
     key(c, "Enter");
     assert!(c.status.starts_with("founded"), "{}", c.status);
+    // The new city shows its window at once; the tests go on from the map.
+    assert!(c.city_open && c.city.is_some(), "{}", c.status);
+    if c.modal.is_none() {
+        key(c, "Escape");
+    }
+    c.city_open = false;
+}
+/// Goes with the arrow keys from the row that is chosen to that at `at`.
+fn arrows_to(c: &mut Client, at: usize) {
+    let rows = c.current_choices();
+    let now = rows.iter().position(|r| Some(r.0) == c.choice);
+    let (key_name, times) = match now {
+        None => ("ArrowDown", at + 1),
+        Some(now) if now <= at => ("ArrowDown", at - now),
+        Some(now) => ("ArrowUp", now - at),
+    };
+    for _ in 0..times {
+        key(c, key_name);
+    }
+    assert_eq!(c.choice, Some(rows[at].0));
 }
 
 #[test]
@@ -673,6 +694,9 @@ fn shared_ui_plays_ten_rounds_and_resumes_required_choices() {
     edit(&mut c, "Athena");
     key(&mut c, "Enter");
     let city = c.view().unwrap().cities[0];
+    // The new city's window is open; from the map the picker keeps no city's budget.
+    assert!(c.city_open, "{}", c.status);
+    key(&mut c, "Escape");
     button(&mut c, "Choose production");
     key(&mut c, "ArrowDown");
     key(&mut c, "Enter");
@@ -1939,9 +1963,7 @@ fn production_draft_budget_and_city_lifecycle_resume_without_double_penalty() {
             .iter()
             .position(|(id, _)| *id == i32::from(item))
             .unwrap();
-        for _ in 0..=at {
-            key(c, "ArrowDown");
-        }
+        arrows_to(c, at);
     }
     select(&mut c, -4);
     let retained = initial - initial / 2;
@@ -2004,9 +2026,7 @@ fn quoted_city_purchase_and_sale_confirm_cancel_and_resume() {
         .iter()
         .position(|(id, _)| *id == -4)
         .unwrap();
-    for _ in 0..=at {
-        key(&mut c, "ArrowDown");
-    }
+    arrows_to(&mut c, at);
     key(&mut c, "Enter");
     let original = c.checkpoint().unwrap();
     button(&mut c, "Buy production");
@@ -2075,9 +2095,7 @@ fn quoted_city_purchase_and_sale_confirm_cancel_and_resume() {
             .iter()
             .position(|(id, _)| *id == 4)
             .unwrap();
-        for _ in 0..=at {
-            key(c, "ArrowDown");
-        }
+        arrows_to(c, at);
         key(c, "Enter");
         assert!(matches!(c.modal, Some(Modal::Sale { .. })));
     }
@@ -2700,9 +2718,7 @@ fn generated_city_production_fixture() {
             .iter()
             .position(|(id, _)| *id == i32::from(item))
             .expect("legal target");
-        for _ in 0..=at {
-            key(c, "ArrowDown");
-        }
+        arrows_to(c, at);
         key(c, "Enter");
     }
     button(&mut c, "Choose production");
@@ -2885,10 +2901,14 @@ fn generated_city_production_fixture() {
             .iter()
             .position(|(id, _)| *id == i32::from(item))
             .unwrap();
+        // The list begins at what is built now.
+        let rows = c.current_choices();
+        let now = rows.iter().position(|r| Some(r.0) == c.choice).unwrap();
+        let arrow = if at < now { "ArrowUp" } else { "ArrowDown" };
         key(c, "Escape");
         let mut a = vec![("button", "Choose production")];
-        for _ in 0..=at {
-            a.push(("key", "ArrowDown"));
+        for _ in 0..at.abs_diff(now) {
+            a.push(("key", arrow));
         }
         a.push(("key", "Enter"));
         a
@@ -2933,9 +2953,7 @@ fn city_panels_inspect_without_orders_and_retain_panel_through_navigation_and_re
                     != Some(5)
         })
         .unwrap();
-    for _ in 0..=at {
-        key(&mut c, "ArrowDown");
-    }
+    arrows_to(&mut c, at);
     key(&mut c, "Enter");
     for _ in 0..40 {
         if !c.view().unwrap().city_info[0].supported.is_empty() {
@@ -2999,9 +3017,7 @@ fn city_panels_inspect_without_orders_and_retain_panel_through_navigation_and_re
         .iter()
         .position(|(id, _)| *id == -4)
         .unwrap();
-    for _ in 0..=at {
-        key(&mut c, "ArrowDown");
-    }
+    arrows_to(&mut c, at);
     key(&mut c, "Enter");
     let active = c.checkpoint().unwrap();
     assert!(c.view().unwrap().production_context_city.is_some());
@@ -3466,9 +3482,7 @@ fn city_double_click_is_bound_to_an_inert_own_city_click() {
                     != Some(5)
         })
         .unwrap();
-    for _ in 0..=at {
-        key(&mut c, "ArrowDown");
-    }
+    arrows_to(&mut c, at);
     key(&mut c, "Enter");
     for _ in 0..40 {
         if c.view().unwrap().units.len() >= 2 {

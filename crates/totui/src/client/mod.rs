@@ -396,6 +396,7 @@ pub fn tip_draws(route: &[RouteStep], tip: &Tip) -> Vec<Draw> {
 /// How long the pointer must rest before a tip shows, in both clients.
 pub const TIP_DELAY_MS: u128 = 450;
 mod pedia;
+mod production;
 mod reading;
 mod reports;
 mod routes;
@@ -2735,6 +2736,7 @@ impl Client {
                             | Action::ScriptText(_)
                             | Action::Page(-1)
                             | Action::PickMusic(_)
+                            | Action::PediaFor
                     ) {
                         return self.action(b.action.clone());
                     }
@@ -2818,6 +2820,9 @@ impl Client {
                 }
                 "PageDown" => self.action(Action::Page(1)),
                 "PageUp" => self.action(Action::Page(-1)),
+                "h" if matches!(self.modal, Some(Modal::Production { .. })) => {
+                    self.action(Action::PediaFor)
+                }
                 // A key the open modal does not handle: during a REQUIRED
                 // choice, say so instead of swallowing it silently — live,
                 // the route keys looked "not connected" (#283/#284).
@@ -3166,6 +3171,9 @@ impl Client {
             Action::Report(family) => self.open_report(family)?,
             Action::Pedia => self.open_pedia()?,
             Action::PediaSection(i) => self.pedia_section(i),
+            Action::PediaFor if matches!(self.modal, Some(Modal::Production { .. })) => {
+                self.pedia_for_item()?;
+            }
             Action::PediaFor => self.pedia_for_research_choice()?,
             Action::ReportFamily(family) => self.report_family(family)?,
             Action::ReportSort(column) => self.report_sort(Some(column)),
@@ -3298,7 +3306,7 @@ impl Client {
             Action::Specialist(city, slot) => {
                 self.order(Command::Specialist { city, slot })?;
             }
-            Action::Production(city) => self.open(Modal::Production { city }),
+            Action::Production(city) => self.open_production(city),
             Action::Improvements(city) => self.open(Modal::Improvements { city }),
             Action::Buy(city) => {
                 let v = self.view().ok_or("No running game")?;
@@ -3479,7 +3487,10 @@ impl Client {
                             return Err("Founding decision changed".into());
                         };
                         let name = CityName::new(&self.entry)?;
+                        self.modal = None;
                         self.order(Command::NameCity { decision: id, name })?;
+                        self.show_new_city();
+                        return Ok(());
                     }
                     Modal::Research => {
                         let Some(Decision::Research { id, .. }) =
@@ -3913,7 +3924,7 @@ impl Client {
                         return Ok(());
                     }
                     Modal::Production { city } => {
-                        let item = self.choice.ok_or("Select a production item explicitly")? as i8;
+                        let item = self.choice.ok_or("Choose something to build first.")? as i8;
                         self.change_production(city, item)?;
                         if matches!(self.modal, Some(Modal::Switch { .. })) {
                             return Ok(());
@@ -5123,20 +5134,9 @@ impl Client {
                     (o.city.slot as i32, format!("{name}{note}"))
                 })
                 .collect(),
-            Some(Modal::Production { city }) => v
-                .production_choices
-                .iter()
-                .find(|(c, _)| c == city)
-                .map(|(_, items)| {
-                    items
-                        .iter()
-                        .filter(|&&id| {
-                            id < 0 || l.resources.rules.unit_domain(id as usize) == Some(0)
-                        })
-                        .map(|&id| (i32::from(id), self.item_name(id)))
-                        .collect()
-                })
-                .unwrap_or_default(),
+            Some(Modal::Production { city }) => (self.production_rows(&v, *city).into_iter())
+                .map(|id| (i32::from(id), self.item_name(id)))
+                .collect(),
             Some(Modal::Improvements { city }) => v
                 .city_production
                 .iter()
@@ -5343,10 +5343,14 @@ impl Client {
                 return self.asking_buttons(buttons);
             }
             match modal {
+                Modal::Production { .. } => {
+                    for rb in self.production_buttons() {
+                        add(rb.x, rb.y, rb.w, rb.h, rb.label, rb.action);
+                    }
+                }
                 Modal::Research
                 | Modal::Goal
                 | Modal::Government { .. }
-                | Modal::Production { .. }
                 | Modal::CityUnit { .. }
                 | Modal::Units { .. }
                 | Modal::Airlift { .. }
@@ -5553,6 +5557,11 @@ impl Client {
                         Modal::Pedia {
                             back: Some(back), ..
                         } if back.modal.is_none() => "Close [Enter]",
+                        Modal::Pedia {
+                            back: Some(back), ..
+                        } if matches!(back.modal, Some(Modal::Production { .. })) => {
+                            "Back to the list [Enter]"
+                        }
                         Modal::Pedia { back: Some(_), .. } => "Back to research [Enter]",
                         Modal::Pedia { .. } => "Back to list [Enter]",
                         Modal::ScenarioStart(choice) if choice.seats_open => "Watch [Enter]",
@@ -6042,6 +6051,7 @@ impl Client {
             let (x, w) = match modal {
                 Modal::ScenarioStart(choice) if !choice.seats_open => choice.across(),
                 Modal::ShipView(view) => view.across(),
+                Modal::Production { .. } => production::ACROSS,
                 _ => (180., 664.),
             };
             let page = ledger::Page::of(modal);
@@ -6143,10 +6153,14 @@ impl Client {
                 }
                 .to_string(),
             };
+            let left = match modal {
+                Modal::Production { .. } => production::LEFT,
+                _ => 212.,
+            };
             match page {
                 Some(page) => self.ledger_draws(page, &mut draws),
                 None => draws.push(text(
-                    212.,
+                    left,
                     125.,
                     &title,
                     style::TYPE_TITLE,
@@ -6182,8 +6196,8 @@ impl Client {
                             |n| format!("cost {n} shields"),
                         );
                         draws.push(text(
-                            212.,
-                            562.,
+                            production::LEFT,
+                            564.,
                             &format!("Draft: {} · {cost}", self.item_name(q.item)),
                             style::TYPE_SMALL,
                             style::TEXT_BRIGHT,
@@ -6197,14 +6211,20 @@ impl Client {
                             "unchanged".into()
                         };
                         draws.push(text(
-                            212.,
+                            production::LEFT,
                             580.,
                             &format!("Shields: {} → {} · {effect}", q.current_shields, q.retained),
                             style::TYPE_SMALL,
                             style::TEXT,
                         ));
                     }
-                    Err(why) => draws.push(text(212., 570., why, style::TYPE_SMALL, style::WARN)),
+                    Err(why) => draws.push(text(
+                        production::LEFT,
+                        570.,
+                        why,
+                        style::TYPE_SMALL,
+                        style::WARN,
+                    )),
                 }
             }
             if matches!(
@@ -6231,9 +6251,14 @@ impl Client {
                     | Modal::Improvements { .. }
             ) {
                 draws.push(text(
-                    212.,
+                    left,
                     151.,
-                    "Arrow keys select · Enter accepts · Esc returns to inspection",
+                    match modal {
+                        Modal::Production { .. } => {
+                            "Arrow keys select · Enter builds it · H explains it · Esc changes nothing"
+                        }
+                        _ => "Arrow keys select · Enter accepts · Esc returns to inspection",
+                    },
                     style::TYPE_SMALL,
                     style::TEXT,
                 ));
@@ -6358,8 +6383,10 @@ impl Client {
             } else {
                 row_size(b.y)
             };
+            let shown = matches!(self.modal, Some(Modal::Production { .. }))
+                && matches!(b.action, Action::Choose(_));
             draws.push(text(
-                b.x + 7.,
+                b.x + if shown { production::NAME } else { 7. },
                 // A smaller label keeps the same visual centre.
                 b.y + 7. + f64::from(style::TYPE_BODY.saturating_sub(size)) / 2.,
                 &b.label,
@@ -6370,13 +6397,12 @@ impl Client {
                     style::TEXT_FIELD
                 },
             ));
-            if let Action::Choose(item) = b.action {
-                if let Some(words) = self.production_figures(view.as_ref(), item) {
-                    let wide = style::letters_width(&words, style::TYPE_SMALL);
-                    let (x, y) = (b.x + b.w - 8. - wide, b.y + 8.);
-                    draws.push(text(x, y, &words, style::TYPE_SMALL, style::TEXT));
-                }
-            }
+        }
+        // What the rows of the list have beside their names lies on their keys.
+        if let (Some(Modal::Production { city }), Some(v)) = (&self.modal, &view) {
+            let start = draws.len();
+            self.production_draws(&mut draws, v, *city);
+            shift(&mut draws[start..], self.dx());
         }
         if map_screen && !self.filming() {
             self.menu_draw(&mut draws, &buttons, self.focus_button);

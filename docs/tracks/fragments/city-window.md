@@ -37,3 +37,20 @@ Ours: whose the city is, the lines in F1, the sign on the map.
 
 Ours: the box of shields as icons (the capture has a bar), one icon for several shields above 250; the grounds behind the rows, after the bars of `City.gif`; the
 faces in the *Happy* pane without the pictures of the buildings that cause a step.
+
+## Choosing what to build, and the new city (findings 7 and 11)
+
+- `client/production.rs` has the list: its order, its pages, what stands in a row, and the help. `client/tests/production.rs` opens it in every installed scenario.
+- The list had left out ships and aircraft since the days of the land game (only land units passed a filter in `client/mod.rs`); the engine took such orders
+  all the time. Ships are offered where one of the eight squares around the city is the sea. The original asks for two flags of the city, *coastal* and *open
+  water* (`engine::original_production::eligibility`, native); the client goes by the squares it sees. The engine itself still refuses no ship to an inland
+  city: that is a rule, and rules did not change here.
+- `Client::show_new_city` opens the window after the name is given.
+
+| What of the original | Where | How |
+|---|---|---|
+| The list has the units by their number, then the improvements 1 to 39, then the 28 wonders | `0x4ec213..0x4ec40d`, `0x4ec41d..0x4ec51a`, `0x4ec526..0x4ec639` | *static* |
+| The row of the present item is the chosen one when the list opens | `0x4ec3ea`, `0x4ec4f3`, `0x4ec612` | *static* |
+| After a city is founded by its Settlers: the box `@FOUNDED`, the hint `@FIRSTPRODUCT` at the first city where hints are on, and the city's window. It asks nothing about production by itself | `0x547b7d`, `0x547b8f..0x547bd7`, `0x547be4..0x547c04` | *static* |
+
+Ours: the headings between the kinds, the cost beside the turns, and no box "Found New City": the window says the same.

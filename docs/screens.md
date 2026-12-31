@@ -17,7 +17,7 @@ and cheats, and some are done in our own words. "None found" means that a search
 | **City** | resources with waste and corruption (71–78, 97–101), citizens, the squares, units supported and present, improvements, food | the same panels, with the rows of icons of the original's own rows (`0x4df300..0x4e0d20`, *static*) and a face for each citizen; what each figure is made of when the pointer rests on it is ours | there |
 | City: *Happy* (461) | the happiness of the citizens step by step, with what causes it | a panel with the steps | there |
 | City: *Map* (460) | where the city's supported units stand | none | missing |
-| City: change production (177–179, 354) | each item with its turns; units with attack, defence, moves and hit points; help for the item | the same, without the help | there |
+| City: change production (177–179, 354) | each item with its turns; units with attack, defence, moves and hit points; help for the item; it begins at the present item (`0x4ec3ea`, *static*) | the same, with the cost and the kinds apart | there |
 | City: a change of kind (`PRODCHANGE`) | asks before shields are lost | the same, and how many | there |
 | City: automatic production (`AUTOMODE`, `ADVICE`) | an advisor chooses | none | missing |
 | **City Status F1** | cities as pictures with food, shields, trade and what they build | the same on the original's picture, with more figures, sortable | there |

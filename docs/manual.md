@@ -613,7 +613,13 @@ that waits for its order; the city window has them all.
   specialist's face to cycle entertainer → tax collector → scientist. Changes
   apply immediately. **PageUp/PageDown** move between your cities,
   **Escape** returns to the map with your edits kept.
-- **Choose production** opens the item picker; **Buy production** quotes
+- **A city you found opens its window at once**, so that you can choose what it
+  builds first; Esc leads back to the map.
+- **Choose production** lists units, improvements and wonders apart, each with its
+  picture, its cost in shields and the turns it takes, units with attack, defence and
+  moves (*ADM*), hit points and firepower. The list begins at what is built now.
+  **H** opens the Civilopedia at the chosen thing. Ships are offered by the sea only,
+  aircraft everywhere. **Buy production** quotes
   the gold cost and asks for confirmation; **Improvements** lists your
   buildings and sells one per city per turn with its refund shown first.
 - **Info / Support / Improvements / Happy** panels show who is here and who is

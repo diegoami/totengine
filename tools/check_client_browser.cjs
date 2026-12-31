@@ -39,7 +39,20 @@ fs.mkdirSync(out,{recursive:true});
   await page.mouse.click(rect.x+(t.x+t.w/2)*rect.width/f.width,rect.y+(t.y+t.h/2)*rect.height/768);
   await idle();
  }
+ // The list of production begins at what is built now: up from there first, then down.
+ async function chooseItem(name){
+  const chosen=f=>f.draws.find(d=>d.kind==='text'&&d.text?.startsWith('●'))?.text;
+  for(const arrow of ['ArrowUp','ArrowDown'])for(let n=0,last;n<150;n++){
+   const now=chosen(await state());
+   if(now?.includes(name))return;
+   if(now&&now===last)break;
+   last=now;await key(arrow);
+  }
+  throw Error('not in the list: '+name);
+ }
  async function openCity(){
+  // A city just founded shows its window by itself.
+  if((await state()).draws.some(d=>d.text==='Currently producing:'))return;
   // Decision 0009 / #439: the city opens from its map tile (double-click),
   // as in the original; the sidebar "Manage city" button is gone.
   let f=await state();
@@ -126,13 +139,13 @@ fs.mkdirSync(out,{recursive:true});
  await page.waitForFunction(()=>frame.draws.some(d=>d.kind==='text'&&d.text==='Save pending choice'),{timeout:30000});
  await click('Save pending choice');await save('research');await research();
  await key('F3');
- if(!has(await state(),'Foreign Minister')||!has(await state(),'No known contacts.'))throw Error('F3 contact panel missing');
+ if(!(await state()).draws.some(d=>d.text?.startsWith('Foreign Minister'))||!has(await state(),'No known contacts.'))throw Error('F3 contact panel missing');
  await key('Escape');
  await key('b');await click('Save pending choice');await save('founding');await fill('athenx');await page.keyboard.press('Backspace');await page.keyboard.type('a');await page.waitForFunction(()=>frame.entry?.value==='athena'&&!busy);await key('Enter');
  // Decision 0009 / #439: the city opens from its tile; the map screen has
  // no city buttons, so choose production in the city window and close it.
  await openCity();await click('Choose production');
- for(let n=0;n<80;n++){await key('ArrowDown');if((await state()).draws.some(d=>d.text?.startsWith('●')&&d.text.includes(unitChoice)))break}
+ await chooseItem(unitChoice);
  await key('Enter');
  // Close the city before saving: the captured production budget ends with
  // the workspace, so the checkpoint is the map state the old route saved.
@@ -152,7 +165,7 @@ fs.mkdirSync(out,{recursive:true});
  await load('research');await research();await key('b');await click('Save pending choice');await save('researchnext');
  await loadPending('founding');await fill('athena');await key('Enter');await openCity();
  await click('Choose production');
- for(let n=0;n<80;n++){await key('ArrowDown');if((await state()).draws.some(d=>d.text?.startsWith('●')&&d.text.includes(unitChoice)))break}
+ await chooseItem(unitChoice);
  await key('Enter');await key('Escape');await key('Control+s');await save('foundingnext');
  await load('normal');await key('Control+n');if(has(await state(),'End your turn with movable units?'))await key('Enter');
  await page.waitForFunction(()=>frame.phase==='Human'&&frame.turn===2);await idle();

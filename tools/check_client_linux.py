@@ -175,7 +175,19 @@ def run():
                 def click_button(label):
                     t=next(d for d in scene()["draws"] if d.get("kind")=="text" and d.get("text")==label)
                     click_at(t["x"]+12,t["y"]+8)
+                def choose_item(name):
+                    # The list of production begins at what is built now: up from there first, then down.
+                    for arrow in ("Up","Down"):
+                        last=None
+                        for _ in range(150):
+                            now=next((d["text"] for d in scene()["draws"] if d.get("text","").startswith("●")),None)
+                            if now and name in now:return
+                            if now and now==last:break
+                            last=now;key(arrow)
+                    raise RuntimeError("not in the list: "+name)
                 def open_city():
+                    # A city just founded shows its window by itself.
+                    if has(scene(),"Currently producing:"):return
                     # Decision 0009 / #439: the original's route is a
                     # double-click on the city's map tile.
                     def city_now():
@@ -222,15 +234,13 @@ def run():
                 write("7")
                 button(start_label)
                 wait(lambda s:has(s,"Choose research"));button("Save pending choice");save_dialog("research");research()
-                key("F3");wait(lambda s:has(s,"Foreign Minister") and has(s,"No known contacts."))
+                key("F3");wait(lambda s:any(d.get("text","").startswith("Foreign Minister") for d in s["draws"]) and has(s,"No known contacts."))
                 key("Escape")
                 key("b");wait(lambda s:has(s,"Name your city"));button("Save pending choice");save_dialog("founding")
                 wait(lambda s:has(s,"Name your city"));write("athenx");key("BackSpace");key("a");key("Return");wait(lambda s:s["status"]=="founded 0")
                 # #439: the map has no city buttons; open the city tile.
                 open_city();button("Choose production")
-                for _ in range(80):
-                    key("Down")
-                    if any(d.get("text","").startswith("●") and unit_choice in d["text"] for d in scene()["draws"]):break
+                choose_item(unit_choice)
                 key("Return");wait(lambda s:s["status"]=="prod-set")
                 # End the captured production budget before saving on the map.
                 key("Escape");key("Ctrl+s");save_dialog("normal")
@@ -245,9 +255,7 @@ def run():
                 load("research");research();key("b");button("Save pending choice");save_dialog("researchnext")
                 key("Escape");load("founding");write("athena");key("Return")
                 open_city();button("Choose production")
-                for _ in range(80):
-                    key("Down")
-                    if any(d.get("text","").startswith("●") and unit_choice in d["text"] for d in scene()["draws"]):break
+                choose_item(unit_choice)
                 key("Return");key("Escape");key("Ctrl+s");save_dialog("foundingnext")
                 load("normal");key("Ctrl+n")
                 if has(scene(),"End your turn with movable units?"):key("Return")

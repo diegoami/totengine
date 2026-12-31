@@ -12,6 +12,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- **A crash in scenarios of objectives**: when a foreign city you had seen was destroyed and stood last in the game's list of cities, the program
+  ended. It came after 0.31.0.
 - The words of the desktop client stood three to four pixels too low in their buttons, tabs and rows; they stand where the browser puts them now.
 - The line at the bottom no longer runs into the list of events.
 - The Orders menu says "Join City" to settlers in a city only, as in the original; a soldier there reads "Build New City", in grey.

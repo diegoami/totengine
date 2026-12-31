@@ -43,7 +43,7 @@ games against another.
 
 ## Where it is not offered
 
-Where the original's AI cannot play against the chosen seat, the page is not offered, as before.
+Where the original's AI cannot play against the chosen seat, the page is not offered, as before; the options say so and why.
 
 ## Checks
 

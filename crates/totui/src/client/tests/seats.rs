@@ -158,7 +158,16 @@ fn a_seat_without_the_originals_ai_has_no_page() {
     assert!(lineup(&c).alike().is_none());
     c.action(Action::ScenarioCiv(1)).unwrap();
     assert_eq!(lineup(&c), BuiltIn1.into());
-    assert!(!shows(&c, "Who plays whom"));
+    c.start_box_page(brief::Page::Options);
+    assert!(!c
+        .buttons()
+        .iter()
+        .any(|b| b.label.contains("Who plays whom")));
+    assert!(shows(
+        &c,
+        "Who plays whom cannot be chosen: only ToTEngine's own AI"
+    ));
+    c.start_box_page(brief::Page::Front);
     c.action(Action::Seats(Choice::Open)).unwrap();
     assert!(shows(&c, "Begin"));
 }
@@ -439,4 +448,36 @@ fn an_earlier_line_up_is_taken_as_far_as_it_goes() {
     );
     let many: Vec<_> = (0..80).flat_map(|_| kept("builtin-1")).collect();
     assert_eq!(storage::seats_of(&many).len(), storage::MOST_SEATS);
+}
+
+/// Every scenario of the installation has the page, or a sentence that says why it has none, with room for it.
+#[test]
+fn where_nobody_can_choose_it_says_why() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let mut said = 0;
+    for path in crate::resources::list_scenarios(Path::new(&home)) {
+        if !path.to_lowercase().ends_with(".scn") {
+            continue;
+        }
+        let mut c = seeded_client(home.clone(), scratch.path().join("saves"));
+        if c.pick_scenario(&path).is_err() {
+            continue;
+        }
+        c.start_box_page(brief::Page::Options);
+        let page = c
+            .buttons()
+            .iter()
+            .any(|b| b.label.contains("Who plays whom"));
+        let why = shows(&c, "Who plays whom cannot be chosen: ");
+        assert_ne!(page, why, "{path}");
+        assert_no_overlaps(&c, &path);
+        if why {
+            assert!(shows(&c, "can play against you here, for "), "{path}");
+        }
+        said += u32::from(why);
+    }
+    eprintln!("{said} say why");
 }

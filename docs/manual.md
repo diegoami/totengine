@@ -1163,7 +1163,7 @@ and when you watch: ● the original's AI, ○ ToTEngine's own, □ ToTEngine's 
 one, ◊ a character of ours. A click on a civilization's player changes it; Enter and Esc go back and keep the choice.
 Your own civilization says **you**. A click there gives your place to a computer player as well: then Enter begins to
 watch, and further clicks bring you back. The first page of the box says who plays against you, and so does the Foreign
-Minister (**F3**). **Opponents** chooses one player for all again. The choice is kept for each scenario; a saved game goes on
+Minister (**F3**). **Opponents** chooses one player for all again. Where the original's AI cannot play against your side there is nothing to choose, and the options say why. The choice is kept for each scenario; a saved game goes on
 against the players it began with.
 
 ToTEngine's own AIs know no treaties: they send no emissaries, and when one attacks a civilization it is at peace

@@ -376,6 +376,18 @@ impl ScenarioChoice {
         ))
     }
 
+    /// Why nobody can choose who plays whom here; none where one can.
+    fn no_seats(&self) -> Option<String> {
+        if self.offers_original() {
+            return None;
+        }
+        let why = self.refused.get(self.civ).cloned().flatten();
+        let why = why.map_or(String::new(), |why| format!(", for {why}"));
+        Some(format!(
+            "Who plays whom cannot be chosen: only ToTEngine's own AI can play against you here{why}."
+        ))
+    }
+
     /// What a player must know before beginning, in lines of the width `room`.
     fn notes(&self, replaces: bool, room: f64) -> Vec<String> {
         let mut notes = Vec::new();
@@ -1013,7 +1025,15 @@ impl Client {
             Page::Options => {
                 head("Options", draws);
                 small(150., &choice.title, style::TEXT_DIM, draws);
-                for (i, (_, why, _)) in self.start_options(choice).iter().enumerate() {
+                let options = self.start_options(choice);
+                if let Some(why) = choice.no_seats() {
+                    let y = 176. + options.len() as f64 * 64.;
+                    let lines = plain_wrap(&why, style::TYPE_SMALL, ROOM);
+                    for (n, line) in lines.iter().enumerate() {
+                        small(y + n as f64 * SMALL, line, style::TEXT_DIM, draws);
+                    }
+                }
+                for (i, (_, why, _)) in options.iter().enumerate() {
                     let lines = plain_wrap(why, style::TYPE_SMALL, 310.);
                     for (n, line) in lines.iter().enumerate() {
                         let y = 176. + i as f64 * 64. + n as f64 * SMALL;

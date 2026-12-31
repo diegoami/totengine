@@ -463,3 +463,30 @@ fn leaders_have_the_titles_of_their_own_rows() {
         assert_eq!(leader::stored_titles(&file)[1][2], "Caesar");
     }
 }
+
+/// A choice that waits, here the first advance, keeps no report closed, and is still there afterwards.
+#[test]
+fn reports_open_while_a_choice_waits() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    button(&mut c, "Start game");
+    let waits = |c: &Client| c.view().is_some_and(|v| v.decision.is_some());
+    assert!(waits(&c), "{}", c.status);
+    key(&mut c, "Escape");
+    assert!(c.modal.is_none() && waits(&c), "{}", c.status);
+    for menu in [4, 5] {
+        for (row, item) in c.menu_items(menu).into_iter().enumerate() {
+            let Ok(Action::Report(family)) = item.action else {
+                continue;
+            };
+            menu_entry(&mut c, menu, row);
+            assert!(
+                matches!(c.modal, Some(Modal::Report { family: open, .. }) if open == family),
+                "{family:?}: {}",
+                c.status
+            );
+            key(&mut c, "Escape");
+            assert!(c.modal.is_none() && waits(&c), "{family:?}: {}", c.status);
+        }
+    }
+}

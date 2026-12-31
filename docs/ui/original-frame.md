@@ -221,9 +221,9 @@ where a command exists (for example `Build &Road|r`, `&Fortify|f`,
 - **Fonts**: a Times-style system face with matching widths, not the
   original's bitmap rasterisation (above).
 - **Map planes**: the original's `Loc:` line carries the plane number and the
-  arrows switch planes; the client has one surface plane, so `Loc:` omits the
-  number. The arrows scroll the map horizontally; that behavior is inferred,
-  not measured from the reference.
+  arrows switch planes. The client omits the number, and in place of the arrows
+  a key at the overview names the map shown and goes to the next one, in games
+  with more than one map.
 - **Selected-unit details**: the branch follows the capture's stack (icon,
   health bar, `Moves:`, order, nationality, then `Unit` / `(Terrain)`), but
   the panel is our stone texture rather than the original's, and the stack's

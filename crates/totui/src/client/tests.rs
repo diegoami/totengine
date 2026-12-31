@@ -4255,11 +4255,15 @@ fn reports_open_switch_sort_drill_down_and_return_without_mutation() {
     let f = Fixture::new();
     let mut c = f.client();
     button(&mut c, "Start game");
-    // A required choice blocks the reports; nothing opens.
+    // A required choice keeps no report closed (the owner's report of 2026-12-31: the menus seemed dead).
     key(&mut c, "Escape");
     key(&mut c, "F1");
-    assert!(c.modal.is_none());
-    assert!(c.status.contains("required choice"), "{}", c.status);
+    assert!(
+        matches!(c.modal, Some(Modal::Report { .. })),
+        "{}",
+        c.status
+    );
+    key(&mut c, "Escape");
     c.required();
     key(&mut c, "ArrowDown");
     key(&mut c, "Enter");

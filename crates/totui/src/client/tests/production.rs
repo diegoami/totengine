@@ -7,7 +7,7 @@ use crate::client::{ledger, production};
 fn assert_words_apart(c: &Client, whose: &str) {
     let dx = c.dx();
     let (x, w) = production::ACROSS;
-    let window = (x + dx, 105., w, 550.);
+    let window = (x + dx, production::DOWN.0, w, production::DOWN.1);
     let begins =
         |d: &Draw| matches!(d, Draw::Rect { x, y, w, h, .. } if (*x, *y, *w, *h) == window);
     let draws = c.frame().draws;

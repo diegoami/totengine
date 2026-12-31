@@ -57,6 +57,8 @@ impl CitySort {
 /// Height of a row of the lists, and what the pane keeps free at its foot for the keys that leaf through them.
 const UNIT_ROW: f64 = 34.;
 const IMPROVEMENT_ROW: f64 = 31.;
+/// The same where a wide stage's column has more of them than fit otherwise: a line each.
+const IMPROVEMENT_LINE: f64 = 22.;
 const FOOT: f64 = 34.;
 /// Below the heading.
 const HEAD: f64 = 36.;
@@ -71,10 +73,17 @@ fn defence_words(city: usize, improvement: u8) -> Option<&'static str> {
         _ => None,
     }
 }
-/// Left edge and first text row inside the floating information pane
-/// (decision 0009, #439); headings and list rows hang off these.
-fn pane() -> (f64, f64, f64, f64) {
-    super::city::INFO_PANE
+/// A list of the city window: what it shows, where, and its open page.
+#[derive(Clone, Copy)]
+struct List {
+    panel: CityPanel,
+    place: (f64, f64, f64, f64),
+    /// Where the rows begin, the height of one, and how many a page has.
+    start: f64,
+    step: f64,
+    rows: usize,
+    page: usize,
+    pages: usize,
 }
 /// The original's `Supplies: A, (B), C` line (`0x4e5d1e`): a commodity a route already
 /// carries (a negative byte) is bracketed. Broken after a comma so it fits the pane.
@@ -137,7 +146,7 @@ impl Client {
         let names = self.loaded.as_ref();
         let names = names.map(|l| l.resources.rules.caravan_commodities());
         let names = names.unwrap_or_default();
-        let room = pane().2 - 16.;
+        let room = city::INFO_PANE.2 - 16.;
         let goods = d.trade.into_iter().flat_map(|t| {
             let mut lines = trade_lines("Supplies", t.supply, &names, room);
             lines.extend(trade_lines("Demands", t.demand, &names, room));
@@ -149,19 +158,67 @@ impl Client {
         });
         goods.map(|line| (line, None)).chain(routes).collect()
     }
-    /// Where the list of the open pane begins, the height of a row and how many it has room for.
-    fn rows_of(&self, v: &HumanView, d: &CityInfo) -> (f64, f64, usize) {
-        let (_, py, _, ph) = pane();
-        let (start, row) = match self.city_panel {
+    /// The panel in the pane: a wide stage has the improvements beside it at all times.
+    pub(super) fn open_panel(&self) -> CityPanel {
+        match self.city_panel {
+            CityPanel::Improvements if self.wide_city() => CityPanel::Info,
+            panel => panel,
+        }
+    }
+    /// The open city's list in the pane, or that of a wide stage's own column for the improvements.
+    fn list(&self, v: &HumanView, d: &CityInfo, column: bool) -> Option<List> {
+        let (panel, place) = match column {
+            true => (CityPanel::Improvements, self.works_pane()?),
+            false => (self.open_panel(), self.info_pane()),
+        };
+        let (_, py, _, ph) = place;
+        let (start, count) = match panel {
             CityPanel::Info => {
                 let above = self.trade_words(v, d).len() as f64;
-                (py + HEAD + 16. * above + 24., UNIT_ROW)
+                (py + HEAD + 16. * above + 24., d.present.len())
             }
-            CityPanel::Support => (py + HEAD + 22., UNIT_ROW),
-            CityPanel::Improvements | CityPanel::Happy => (py + HEAD, IMPROVEMENT_ROW),
+            CityPanel::Support => (py + HEAD + 22., d.supported.len()),
+            CityPanel::Improvements => (py + HEAD, d.improvements.len()),
+            CityPanel::Happy => (py + HEAD, 0),
         };
-        let rows = ((py + ph - FOOT - start) / row).floor();
-        (start, row, rows.max(1.) as usize)
+        let room = py + ph - start;
+        let step = match panel {
+            CityPanel::Info | CityPanel::Support => UNIT_ROW,
+            _ if column && count as f64 * IMPROVEMENT_ROW > room - 6. => IMPROVEMENT_LINE,
+            _ => IMPROVEMENT_ROW,
+        };
+        // The keys that leaf need their place only when there is something to leaf through.
+        let foot = if count as f64 * step > room - 6. {
+            FOOT
+        } else {
+            6.
+        };
+        let rows = ((room - foot) / step).floor().max(1.) as usize;
+        let pages = count.div_ceil(rows).max(1);
+        let page = match column {
+            true => self.works_page,
+            false => self.city_panel_page,
+        };
+        Some(List {
+            panel,
+            place,
+            start,
+            step,
+            rows,
+            page: page.min(pages - 1),
+            pages,
+        })
+    }
+    fn lists(&self, v: &HumanView, d: &CityInfo) -> impl Iterator<Item = List> {
+        [self.list(v, d, false), self.list(v, d, true)]
+            .into_iter()
+            .flatten()
+    }
+    fn sort_of(&self, column: bool) -> CitySort {
+        match column {
+            true => self.works_sort,
+            false => self.city_panel_sort,
+        }
     }
     /// A unit list in the panel's current order.
     pub(super) fn sorted_units<'a>(&self, units: &'a [CityUnitInfo]) -> Vec<&'a CityUnitInfo> {
@@ -177,7 +234,7 @@ impl Client {
     /// Improvements and wonders in the panel's current order.
     pub(super) fn sorted_improvements<'a>(&self, d: &'a CityInfo) -> Vec<&'a CityImprovementInfo> {
         let mut out: Vec<&CityImprovementInfo> = d.improvements.iter().collect();
-        match self.city_panel_sort {
+        match self.sort_of(self.wide_city()) {
             CitySort::Name => {
                 out.sort_by_cached_key(|i| self.item_name(-(i.id as i8)).to_lowercase())
             }
@@ -186,128 +243,118 @@ impl Client {
         }
         out
     }
-    pub(super) fn city_panel_sort_next(&mut self) {
-        let orders = CitySort::cycle(self.city_panel);
-        if let Some(at) = orders.iter().position(|o| *o == self.city_panel_sort) {
-            self.city_panel_sort = orders[(at + 1) % orders.len()];
-        } else if let Some(first) = orders.first() {
-            self.city_panel_sort = *first;
+    pub(super) fn city_panel_sort_next(&mut self, column: bool) {
+        let panel = match column {
+            true => CityPanel::Improvements,
+            false => self.open_panel(),
+        };
+        let orders = CitySort::cycle(panel);
+        let now = self.sort_of(column);
+        let next = match orders.iter().position(|o| *o == now) {
+            Some(at) => orders.get((at + 1) % orders.len()),
+            None => orders.first(),
+        };
+        let next = next.copied().unwrap_or(now);
+        match column {
+            true => (self.works_sort, self.works_page) = (next, 0),
+            false => (self.city_panel_sort, self.city_panel_page) = (next, 0),
         }
-        self.city_panel_page = 0;
     }
+    /// The lists of a newly shown city begin at their first page.
+    pub(super) fn first_city_pages(&mut self) {
+        (self.city_panel_page, self.works_page) = (0, 0);
+    }
+    pub(super) fn city_panel_leaf(&mut self, column: bool, by: i32) {
+        let leaf = |list: List| {
+            let to = list.page.saturating_add_signed(by as isize);
+            to.min(list.pages - 1)
+        };
+        let page = self.with_city(|v, d| self.list(v, d, column).map(leaf));
+        match (page.flatten(), column) {
+            (Some(page), true) => self.works_page = page,
+            (Some(page), false) => self.city_panel_page = page,
+            (None, _) => (),
+        }
+    }
+    fn with_city<T>(&self, look: impl FnOnce(&HumanView, &CityInfo) -> T) -> Option<T> {
+        let (city, v) = (self.city?, self.view()?);
+        let d = v.city_info.iter().find(|d| d.index == city.slot)?;
+        Some(look(&v, d))
+    }
+    #[cfg(test)]
     pub(super) fn city_panel_pages(&self) -> usize {
-        let Some(v) = self.view() else { return 1 };
-        let Some(d) = self
-            .city
-            .and_then(|c| v.city_info.iter().find(|d| d.index == c.slot))
-        else {
-            return 1;
-        };
-        let rows = self.rows_of(&v, d).2;
-        let count = match self.city_panel {
-            CityPanel::Info => d.present.len(),
-            CityPanel::Support => d.supported.len(),
-            CityPanel::Improvements => d.improvements.len(),
-            CityPanel::Happy => 0,
-        };
-        count.div_ceil(rows).max(1)
+        let pages = self.with_city(|v, d| self.list(v, d, false).map(|l| l.pages));
+        pages.flatten().unwrap_or(1)
     }
     pub(super) fn city_panel_buttons(&self) -> Vec<Button> {
+        let buttons = self.with_city(|v, d| {
+            let lists = self.lists(v, d);
+            lists.flat_map(|l| self.list_buttons(v, d, l)).collect()
+        });
+        buttons.unwrap_or_default()
+    }
+    fn list_buttons(&self, v: &HumanView, d: &CityInfo, list: List) -> Vec<Button> {
         let mut b = Vec::new();
-        let (px, py, pw, ph) = pane();
-        if !CitySort::cycle(self.city_panel).is_empty() {
+        let mut add = |x, y, w, h, label: &str, action| {
             b.push(Button {
-                x: px + pw - 114.,
-                y: py + 6.,
-                w: 106.,
-                h: 22.,
-                label: self.city_panel_sort.label().into(),
-                action: Action::CityPanelSort,
-            });
+                x,
+                y,
+                w,
+                h,
+                label: label.into(),
+                action,
+            })
+        };
+        let (px, py, pw, ph) = list.place;
+        let column = list.place.0 > city::INFO_PANE.0;
+        if !CitySort::cycle(list.panel).is_empty() {
+            let label = self.sort_of(column).label();
+            let action = Action::CityPanelSort(column);
+            add(px + pw - 114., py + 6., 106., 22., label, action);
         }
-        let pages = self.city_panel_pages();
-        if pages > 1 {
-            b.push(Button {
-                x: px + 8.,
-                y: py + ph - 31.,
-                w: 100.,
-                h: 26.,
-                label: "Previous list".into(),
-                action: Action::CityPanelPage(-1),
-            });
-            b.push(Button {
-                x: px + 116.,
-                y: py + ph - 31.,
-                w: 100.,
-                h: 26.,
-                label: "Next list".into(),
-                action: Action::CityPanelPage(1),
-            });
-        }
-        // A unit row's popup (#561): the Support list and the units present.
-        if matches!(self.city_panel, CityPanel::Support | CityPanel::Info) {
-            if let (Some(city), Some(v)) = (self.city, self.view()) {
-                if let Some(d) = v.city_info.iter().find(|d| d.index == city.slot) {
-                    let (start, step, rows) = self.rows_of(&v, d);
-                    let units = match self.city_panel {
-                        CityPanel::Info => &d.present,
-                        _ => &d.supported,
-                    };
-                    let page = self.city_panel_page.min(pages - 1);
-                    for (row, u) in self
-                        .sorted_units(units)
-                        .into_iter()
-                        .skip(page * rows)
-                        .take(rows)
-                        .enumerate()
-                    {
-                        let Some(&unit) = v.units.iter().find(|e| e.slot == u.slot) else {
-                            continue;
-                        };
-                        b.push(Button {
-                            x: px + pw - 62.,
-                            y: start + step * row as f64 + 2.,
-                            w: 54.,
-                            h: 24.,
-                            label: "Unit…".into(),
-                            action: Action::CityUnit(unit),
-                        });
-                    }
-                }
+        if list.pages > 1 {
+            let y = py + ph - 31.;
+            for (x, label, by) in [(8., "Previous page", -1), (116., "Next page", 1)] {
+                add(
+                    px + x,
+                    y,
+                    100.,
+                    26.,
+                    label,
+                    Action::CityPanelPage(column, by),
+                );
             }
         }
-        if self.city_panel == CityPanel::Improvements {
-            if let (Some(city), Some(v)) = (self.city, self.view()) {
-                if let Some(d) = v.city_info.iter().find(|d| d.index == city.slot) {
-                    let (start, step, rows) = self.rows_of(&v, d);
-                    let page = self.city_panel_page.min(pages - 1);
-                    for (row, item) in self
-                        .sorted_improvements(d)
-                        .into_iter()
-                        .skip(page * rows)
-                        .take(rows)
-                        .enumerate()
-                    {
-                        let saleable = v
-                            .city_production
-                            .iter()
-                            .find(|p| p.index == city.slot)
-                            .is_some_and(|p| {
-                                p.improvements
-                                    .iter()
-                                    .any(|(id, q)| *id == item.id && q.is_ok())
-                            });
-                        if saleable {
-                            b.push(Button {
-                                x: px + pw - 74.,
-                                y: start + step * row as f64 + 2.,
-                                w: 66.,
-                                h: 24.,
-                                label: "Sell…".into(),
-                                action: Action::InspectSale(city, item.id),
-                            });
-                        }
-                    }
+        let first = list.page * list.rows;
+        let row_y = |row: usize| list.start + list.step * row as f64;
+        let units = match list.panel {
+            CityPanel::Info => &d.present[..],
+            CityPanel::Support => &d.supported[..],
+            _ => &[],
+        };
+        // A unit row's popup (#561): the Support list and the units present.
+        let units = self.sorted_units(units).into_iter();
+        for (row, u) in units.skip(first).take(list.rows).enumerate() {
+            let Some(&unit) = v.units.iter().find(|e| e.slot == u.slot) else {
+                continue;
+            };
+            let y = row_y(row) + 2.;
+            let action = Action::CityUnit(unit);
+            add(px + pw - 62., y, 54., 24., "Unit…", action);
+        }
+        if let (CityPanel::Improvements, Some(city)) = (list.panel, self.city) {
+            let own = v.city_production.iter().find(|p| p.index == city.slot);
+            let saleable = |id: u8| {
+                let mut quotes = own.into_iter().flat_map(|p| &p.improvements);
+                quotes.any(|(i, q)| *i == id && q.is_ok())
+            };
+            let items = self.sorted_improvements(d).into_iter();
+            for (row, item) in items.skip(first).take(list.rows).enumerate() {
+                if saleable(item.id) {
+                    let line = list.step < IMPROVEMENT_ROW;
+                    let (down, h) = if line { (1., 20.) } else { (2., 24.) };
+                    let action = Action::InspectSale(city, item.id);
+                    add(px + pw - 74., row_y(row) + down, 66., h, "Sell…", action);
                 }
             }
         }
@@ -315,17 +362,20 @@ impl Client {
     }
     /// The page of units that is open, each with its picture, its name, where it is or comes from, its order, and what it
     /// costs this city.
-    fn panel_units(&self, draws: &mut Vec<Draw>, v: &HumanView, d: &CityInfo, page: usize) {
-        let here = self.city_panel == CityPanel::Info;
+    fn panel_units(&self, draws: &mut Vec<Draw>, v: &HumanView, d: &CityInfo, list: List) {
+        let here = list.panel == CityPanel::Info;
         let units = if here { &d.present } else { &d.supported };
-        let (start, step, rows) = self.rows_of(v, d);
-        let (px, _, pw, _) = pane();
+        let (px, _, pw, _) = list.place;
         // A supported unit may be on another map.
         let whole = self.whole_view();
         let all = whole.as_ref().unwrap_or(v);
         let shown = self.sorted_units(units).into_iter();
-        for (row, u) in shown.skip(page * rows).take(rows).enumerate() {
-            let y = start + step * row as f64;
+        for (row, u) in shown
+            .skip(list.page * list.rows)
+            .take(list.rows)
+            .enumerate()
+        {
+            let y = list.start + list.step * row as f64;
             let words = self.unit_words(all, u.slot).unwrap_or_default();
             let place = if here {
                 words.from()
@@ -365,21 +415,25 @@ impl Client {
         else {
             return;
         };
-        let (px, py, pw, ph) = pane();
+        for list in self.lists(v, d) {
+            self.panel_list_draw(draws, v, d, list);
+        }
+    }
+    fn panel_list_draw(&self, draws: &mut Vec<Draw>, v: &HumanView, d: &CityInfo, list: List) {
+        let (px, py, pw, ph) = list.place;
         let x = px + 8.;
-        let pages = self.city_panel_pages();
-        let page = self.city_panel_page.min(pages - 1);
+        let (page, pages) = (list.page, list.pages);
         let small = style::TYPE_SMALL;
         draws.push(text(
             x,
             py + 8.,
-            self.city_panel.label(),
+            list.panel.label(),
             style::TYPE_BODY,
             style::GOLD,
         ));
         draws.push(rect(x, py + 28., 40., 1., style::GOLD_DIM));
-        let (start, step, rows) = self.rows_of(v, d);
-        match self.city_panel {
+        let start = list.start;
+        match list.panel {
             CityPanel::Info => {
                 let mut y = py + HEAD;
                 for (line, icon) in self.trade_words(v, d) {
@@ -398,7 +452,7 @@ impl Client {
                 let words = format!("Own units present: {}", d.present.len());
                 let size = style::TYPE_BODY;
                 draws.push(text(x, y + 1., &words, size, style::TEXT_BRIGHT));
-                self.panel_units(draws, v, d, page);
+                self.panel_units(draws, v, d, list);
                 if d.present.is_empty() {
                     let words = "No own units here.";
                     draws.push(text(x, start, words, small, style::TEXT));
@@ -413,7 +467,7 @@ impl Client {
                 let words = format!("Shields {shields} · food {food}");
                 let at = px + pw - 8. - ledger::width(&words, small);
                 draws.push(text(at, y + 3., &words, small, style::TEXT));
-                self.panel_units(draws, v, d, page);
+                self.panel_units(draws, v, d, list);
                 if d.supported.is_empty() {
                     let words = "No units supported here.";
                     draws.push(text(x, start, words, small, style::TEXT));
@@ -421,41 +475,8 @@ impl Client {
             }
             CityPanel::Improvements => {
                 let shown = self.sorted_improvements(d).into_iter();
-                for (row, item) in shown.skip(page * rows).take(rows).enumerate() {
-                    let y = start + step * row as f64;
-                    let sprite = format!("improvement-{}", item.id);
-                    if self.has_picture(&sprite) {
-                        draws.push(Draw::Sprite {
-                            x,
-                            y: y + 3.,
-                            w: 43.,
-                            h: 24.,
-                            sprite,
-                        });
-                    }
-                    let name = self.item_name(-(item.id as i8));
-                    let name = ledger::cut(&name, small, pw - 60. - 78.);
-                    draws.push(text(x + 50., y, &name, small, style::TEXT_BRIGHT));
-                    let status = match (item.wonder, item.active) {
-                        (true, true) => "Wonder · active".into(),
-                        (true, false) => "Wonder · expired".into(),
-                        _ => format!("Upkeep: {}", item.upkeep),
-                    };
-                    let mut end = x + 50. + ledger::width(&status, small);
-                    if !item.wonder {
-                        draws.push(Draw::Sprite {
-                            x: end + 2.,
-                            y: y + 15.,
-                            w: 12.,
-                            h: 12.,
-                            sprite: "sum-tax".into(),
-                        });
-                        end += 14.;
-                    }
-                    draws.push(text(x + 50., y + 14., &status, small, style::TEXT_DIM));
-                    if let Some(words) = defence_words(d.index, item.id) {
-                        draws.push(text(end + 6., y + 14., words, small, style::TEXT_DIM));
-                    }
+                for (row, item) in shown.skip(page * list.rows).take(list.rows).enumerate() {
+                    self.improvement_row(draws, d, item, (x, start + list.step * row as f64, list));
                 }
                 if d.improvements.is_empty() {
                     let words = "No improvements or wonders.";
@@ -465,15 +486,83 @@ impl Client {
             CityPanel::Happy => self.mood_draw(draws, v, d),
         }
         if pages > 1 {
-            let words = format!("List {} / {pages}", page + 1);
+            let words = format!("Page {} of {pages}", page + 1);
             let at = px + pw - 8. - ledger::width(&words, small);
             draws.push(text(at, py + ph - 26., &words, small, style::TEXT_DIM));
+        }
+    }
+    /// An improvement: its picture, its name, what it costs a turn, and what it does for the defence; in the narrow rows of
+    /// a full column on one line.
+    fn improvement_row(
+        &self,
+        draws: &mut Vec<Draw>,
+        d: &CityInfo,
+        item: &CityImprovementInfo,
+        (x, y, list): (f64, f64, List),
+    ) {
+        let small = style::TYPE_SMALL;
+        let line = list.step < IMPROVEMENT_ROW;
+        let sprite = format!("improvement-{}", item.id);
+        if self.has_picture(&sprite) {
+            let (w, h, down) = if line { (36., 20., 1.) } else { (43., 24., 3.) };
+            draws.push(Draw::Sprite {
+                x,
+                y: y + down,
+                w,
+                h,
+                sprite,
+            });
+        }
+        let end = list.place.0 + list.place.2 - 78.;
+        let (from, down) = if line { (x + 42., 4.) } else { (x + 50., 0.) };
+        let coin = |draws: &mut Vec<Draw>, x: f64, y: f64| {
+            draws.push(Draw::Sprite {
+                x,
+                y,
+                w: 12.,
+                h: 12.,
+                sprite: "sum-tax".into(),
+            })
+        };
+        let name = self.item_name(-(item.id as i8));
+        if line {
+            let status = match (item.wonder, item.active) {
+                (true, true) => "Wonder".into(),
+                (true, false) => "expired".into(),
+                _ => item.upkeep.to_string(),
+            };
+            let paid = !item.wonder;
+            let right = end - if paid { 14. } else { 0. };
+            let at = right - ledger::width(&status, small);
+            draws.push(text(at, y + down, &status, small, style::TEXT_DIM));
+            if paid {
+                coin(draws, right + 2., y + down + 1.);
+            }
+            let name = ledger::cut(&name, small, at - 6. - from);
+            draws.push(text(from, y + down, &name, small, style::TEXT_BRIGHT));
+            return;
+        }
+        let name = ledger::cut(&name, small, end - from);
+        draws.push(text(from, y, &name, small, style::TEXT_BRIGHT));
+        let status = match (item.wonder, item.active) {
+            (true, true) => "Wonder · active".into(),
+            (true, false) => "Wonder · expired".into(),
+            _ => format!("Upkeep: {}", item.upkeep),
+        };
+        let mut end = from + ledger::width(&status, small);
+        if !item.wonder {
+            coin(draws, end + 2., y + 15.);
+            end += 14.;
+        }
+        draws.push(text(from, y + 14., &status, small, style::TEXT_DIM));
+        if let Some(words) = defence_words(d.index, item.id) {
+            draws.push(text(end + 6., y + 14., words, small, style::TEXT_DIM));
         }
     }
     /// The mood step by step, with a face for each citizen that works.
     fn mood_draw(&self, draws: &mut Vec<Draw>, v: &HumanView, d: &CityInfo) {
         const STEP: f64 = 46.;
-        let (px, py, pw, ph) = pane();
+        let (px, py, pw, ph) = self.info_pane();
         let (x, small) = (px + 8., style::TYPE_SMALL);
         let size = v.observation.cities.iter().find(|c| c.index == d.index);
         let size = size.map_or(0, |c| i32::from(c.size));

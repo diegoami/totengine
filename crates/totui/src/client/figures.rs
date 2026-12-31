@@ -109,7 +109,7 @@ impl Client {
             .current_choices()
             .iter()
             .position(|c| Some(c.0) == choice);
-        self.focus_button = row.map_or(0, |row| row % 12);
+        self.focus_button = row.map_or(0, |row| row % super::production::PAGE);
         self.status = "Nothing changed.".into();
     }
 }

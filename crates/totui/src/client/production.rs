@@ -7,8 +7,10 @@ use super::*;
 /// Left edge and width of the rows, before a wide stage's centring.
 pub(super) const LEFT: f64 = 146.;
 const WIDE: f64 = 732.;
-const TOP: f64 = 172.;
-const ROW: f64 = 25.;
+/// The window's top and height: as much as the stage has below the menu bar.
+pub(super) const DOWN: (f64, f64) = (34., 702.);
+const TOP: f64 = 100.;
+const ROW: f64 = 24.;
 const HEADING: f64 = 19.;
 /// The window's left edge and width.
 pub(super) const ACROSS: (f64, f64) = (126., 772.);
@@ -16,7 +18,11 @@ pub(super) const ACROSS: (f64, f64) = (126., 772.);
 pub(super) const NAME: f64 = 54.;
 const FIGURES: f64 = WIDE - 218.;
 const COST: f64 = WIDE - 100.;
-pub(super) const PAGE: usize = 12;
+pub(super) const PAGE: usize = 19;
+/// Below the rows of a full page with its three headings: the keys that leaf, and what the choice does.
+const KEYS_Y: f64 = 620.;
+const CHOICE_Y: f64 = 652.;
+pub(super) const ACCEPT_Y: f64 = 690.;
 const OCEAN: u8 = 10;
 
 /// 0 for units, 1 for improvements, 2 for wonders.
@@ -96,7 +102,8 @@ impl Client {
         }
         let modal = self.modal.take();
         self.city = city;
-        (self.city_panel, self.city_panel_page) = (CityPanel::Info, 0);
+        self.city_panel = CityPanel::Info;
+        self.first_city_pages();
         if self.action(Action::OpenCity).is_ok() {
             self.status = founded;
         }
@@ -154,7 +161,7 @@ impl Client {
             button(LEFT, y, WIDE, ROW - 1., name, Action::Choose(id))
         };
         let mut out: Vec<Button> = items.iter().zip(rows).map(row).collect();
-        let y = 534.;
+        let y = KEYS_Y;
         if self.current_choices().len() > PAGE {
             let (last, next) = ("Previous".into(), "Next page".into());
             out.push(button(LEFT, y, 120., 26., last, Action::Page(-1)));
@@ -188,9 +195,12 @@ impl Client {
         };
         let all = self.current_choices().len();
         let pages = all.div_ceil(PAGE).max(1);
-        let words = format!("{all} things · page {} of {pages}", self.page + 1);
+        let words = match pages {
+            1 => format!("{all} things"),
+            _ => format!("{all} things · page {} of {pages}", self.page + 1),
+        };
         let at = LEFT + WIDE - ledger::width(&words, small);
-        draws.push(text(at, 151., &words, small, style::TEXT_DIM));
+        draws.push(text(at, DOWN.0 + 46., &words, small, style::TEXT_DIM));
         for (item, y) in items.into_iter().zip(rows) {
             // A unit's picture has a wide clear edge, so it may reach over its row.
             let over = if kind(item) == 0 { 8. } else { -1. };
@@ -216,6 +226,32 @@ impl Client {
             let turns = turns.map_or_else(|| "no end".into(), figures::turns);
             right(&turns, WIDE - 8., style::TEXT);
         }
+    }
+
+    /// What it means to build the chosen thing: its cost, and what becomes of the shields in the box.
+    pub(super) fn production_choice_draws(&self, draws: &mut Vec<Draw>, city: Entity, item: i8) {
+        let Some(l) = &self.loaded else { return };
+        let small = style::TYPE_SMALL;
+        let quote = match l.session.preview_production(city, item) {
+            Ok(quote) => quote,
+            Err(why) => {
+                draws.push(text(LEFT, CHOICE_Y, why, small, style::WARN));
+                return;
+            }
+        };
+        let name = self.item_name(quote.item);
+        let words = match quote.target_cost {
+            Some(cost) => format!("{name}: {cost} shields"),
+            None => format!("{name}: goes on without an end"),
+        };
+        draws.push(text(LEFT, CHOICE_Y, &words, small, style::TEXT_BRIGHT));
+        let (now, then) = (quote.current_shields, quote.retained);
+        let words = match i32::from(then) - i32::from(now) {
+            0 => format!("The {now} shields in the box stay."),
+            n @ ..0 => format!("Of the {now} shields in the box {} are lost.", -n),
+            n => format!("The {n} shields lost by the last change come back: {then} in the box."),
+        };
+        draws.push(text(LEFT, CHOICE_Y + 16., &words, small, style::TEXT));
     }
 
     /// The Civilopedia's page of the chosen thing; closing it comes back to the list.

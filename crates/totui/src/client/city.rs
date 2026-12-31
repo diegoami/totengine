@@ -13,7 +13,7 @@ use engine::yields::{RADIUS_DX, RADIUS_DY};
 /// band's first lines (status, Loc, Viewing Pieces) and covers the rest; the
 /// value sits on a band text boundary so no prompt is cut in half.
 pub(super) const CITY_TOP: f64 = 92.;
-/// The dark ground of the whole window, `(x, y, w, h)`.
+/// The dark ground of the whole window, `(x, y, w, h)`; a wide stage has the column [`WORKS`] beside it.
 pub(super) const WINDOW: (f64, f64, f64, f64) = (36., 92., 968., 650.);
 /// City Resources panel `(x, y, w, h)` at the top left: rows of icons ([`super::city_rows`]).
 pub(super) const RESOURCES: (f64, f64, f64, f64) = (42., 96., 640., 200.);
@@ -29,6 +29,13 @@ const KEY_STEP: (f64, f64) = (105., 31.);
 pub(super) const INFO_PANE: (f64, f64, f64, f64) = (688., 250., 310., 292.);
 /// Food Storage panel at the bottom right.
 pub(super) const FOOD: (f64, f64, f64, f64) = (688., 548., 310., 190.);
+/// What lies over the map while the window is open.
+pub(super) const VEIL: &str = "#00000099";
+/// How much wider the window is on a wide stage, and the least stage for that: an ordinary 16:9 screen has it.
+const COLUMN: f64 = 316.;
+const WIDE_FROM: f64 = WINDOW.2 + COLUMN + 24.;
+/// On a wide stage: the improvements in a column of their own, always in view, over the food.
+const WORKS: (f64, f64, f64, f64) = (1004., 96., 310., 446.);
 /// Citizen strip along the bottom left.
 pub(super) const STRIP: (f64, f64, f64, f64) = (42., 668., 640., 70.);
 const EDITABLE_SPECIALISTS: usize = 16;
@@ -141,6 +148,37 @@ pub(super) fn face_columns(mood: engine::happiness::Happiness, working: i32) -> 
 }
 
 impl Client {
+    /// Whether the open city has room for the improvements beside the units.
+    pub(super) fn wide_city(&self) -> bool {
+        self.stage_w >= WIDE_FROM
+    }
+    /// How far the city window moves right to stand in the middle.
+    pub(super) fn city_dx(&self) -> f64 {
+        match self.wide_city() {
+            true => ((self.stage_w - self.city_window().2) / 2.).floor() - WINDOW.0,
+            false => ((self.stage_w - f64::from(WIDTH)) / 2.).floor(),
+        }
+    }
+    pub(super) fn city_window(&self) -> (f64, f64, f64, f64) {
+        let (x, y, w, h) = WINDOW;
+        let more = if self.wide_city() { COLUMN } else { 0. };
+        (x, y, w + more, h)
+    }
+    /// The pane at the right; without the food below it, it reaches down to the window's foot.
+    pub(super) fn info_pane(&self) -> (f64, f64, f64, f64) {
+        let (x, y, w, h) = INFO_PANE;
+        let more = if self.wide_city() { FOOD.3 + 6. } else { 0. };
+        (x, y, w, h + more)
+    }
+    pub(super) fn food_panel(&self) -> (f64, f64, f64, f64) {
+        let (x, y, w, h) = FOOD;
+        let more = if self.wide_city() { COLUMN } else { 0. };
+        (x + more, y, w, h)
+    }
+    pub(super) fn works_pane(&self) -> Option<(f64, f64, f64, f64)> {
+        self.wide_city().then_some(WORKS)
+    }
+
     pub(super) fn close_city_production(&mut self) -> Result<(), String> {
         if let Some(city) = self.view().and_then(|v| v.production_context_city) {
             self.order(Command::CloseProduction { city })?;
@@ -162,17 +200,17 @@ impl Client {
 
     pub(super) fn city_key(&mut self, key: &str) -> Result<(), String> {
         match key {
-            "ArrowRight" | "ArrowDown" if self.city_panel == CityPanel::Info => {
+            "ArrowRight" | "ArrowDown" if self.open_panel() == CityPanel::Info => {
                 self.city_tile = (self.city_tile + 1) % 21;
                 Ok(())
             }
-            "ArrowLeft" | "ArrowUp" if self.city_panel == CityPanel::Info => {
+            "ArrowLeft" | "ArrowUp" if self.open_panel() == CityPanel::Info => {
                 self.city_tile = (self.city_tile + 20) % 21;
                 Ok(())
             }
             "PageDown" => self.action(Action::CityStep(1)),
             "PageUp" => self.action(Action::CityStep(-1)),
-            " " if self.city_panel == CityPanel::Info => self.action(Action::Worker(
+            " " if self.open_panel() == CityPanel::Info => self.action(Action::Worker(
                 self.city.ok_or("Select an own city first")?,
                 self.city_tile,
             )),
@@ -205,20 +243,21 @@ impl Client {
         // the first focus target; it draws as the last of the keys.
         let (x, y) = key(5);
         add(x, y, KEY.0, KEY.1, "Close [Esc]", Action::CloseCity);
-        for (i, panel) in [
+        let panels = [
             CityPanel::Info,
             CityPanel::Support,
             CityPanel::Improvements,
             CityPanel::Happy,
-        ]
-        .into_iter()
-        .enumerate()
-        {
+        ];
+        // The improvements need no key where they are always in view.
+        let panels =
+            (panels.into_iter()).filter(|p| !self.wide_city() || *p != CityPanel::Improvements);
+        for (i, panel) in panels.enumerate() {
             let (x, y) = key(i);
             add(x, y, KEY.0, KEY.1, panel.label(), Action::CityPanel(panel));
         }
         if let Some(city) = self.city {
-            let (x, y) = key(4);
+            let (x, y) = key(if self.wide_city() { 3 } else { 4 });
             add(x, y, KEY.0, KEY.1, "Rename", Action::RenameCity(city));
         }
         // City cycling arrows in the title panel (PgUp/PgDn keep working).
@@ -254,24 +293,26 @@ impl Client {
                 Action::Improvements(city),
             );
             let y = SQUARE_Y + 44.;
-            add(
-                262.,
-                y,
-                205.,
-                26.,
-                if self.city_panel == CityPanel::Info {
-                    "Toggle selected tile [Space]"
-                } else {
-                    "Toggle selected tile"
-                },
-                Action::Worker(city, self.city_tile),
-            );
+            let words = match (self.square_worked(city), self.open_panel()) {
+                (true, CityPanel::Info) => "Leave this square [Space]",
+                (true, _) => "Leave this square",
+                (false, CityPanel::Info) => "Work this square [Space]",
+                (false, _) => "Work this square",
+            };
+            // The city's own square is always worked; choosing it arranges the others, as the key beside this one.
+            if self.city_tile != 20 {
+                let work = Action::Worker(city, self.city_tile);
+                add(262., y, 205., 26., words, work);
+            }
             add(
                 473.,
                 y,
                 205.,
                 26.,
-                "Auto workers (centre tile)",
+                match (self.city_tile, self.open_panel()) {
+                    (20, CityPanel::Info) => "Arrange the workers [Space]",
+                    _ => "Arrange the workers",
+                },
                 Action::Worker(city, 20),
             );
             // The specialists' own faces: a click changes what one does.
@@ -289,6 +330,13 @@ impl Client {
         }
         b.extend(self.city_panel_buttons());
         b
+    }
+
+    fn square_worked(&self, city: Entity) -> bool {
+        let v = self.view();
+        let detail =
+            (v.as_ref()).and_then(|v| v.city_citizens.iter().find(|c| c.index == city.slot));
+        detail.is_some_and(|d| d.radius[usize::from(self.city_tile)].worked)
     }
 
     fn role_of(&self, city: Entity, slot: usize) -> &'static str {
@@ -379,9 +427,9 @@ impl Client {
             return;
         };
         // The ground of the window, so that the map behind it does not run into its words.
-        let (x, y, w, h) = WINDOW;
+        let (x, y, w, h) = self.city_window();
         draws.push(rect(x, y, w, h, style::INSET));
-        style::frame_line(draws, WINDOW);
+        style::frame_line(draws, (x, y, w, h));
         self.title_draw(draws, v, c);
         // City Resources: rows of icons, as the original draws them.
         self.city_panel(draws, RESOURCES);
@@ -454,11 +502,14 @@ impl Client {
             }
         }
         // The information pane and its content.
-        self.city_panel(draws, INFO_PANE);
+        self.city_panel(draws, self.info_pane());
+        if let Some(works) = self.works_pane() {
+            self.city_panel(draws, works);
+        }
         self.city_panel_draw(draws, v);
         self.square_draw(draws, detail);
         if v.decision.is_some() {
-            let words = "Research or another choice is required.";
+            let words = "Something waits for your answer first.";
             let at = (262., SQUARE_Y + 78.);
             draws.push(text(at.0, at.1, words, style::TYPE_SMALL, style::WARN));
         }
@@ -573,8 +624,9 @@ impl Client {
         detail: &engine::citizens::CityCitizens,
         economy: Option<&engine::player::CityEconomyView>,
     ) {
-        self.city_panel(draws, FOOD);
-        let (x, y, w) = (FOOD.0 + 10., FOOD.1, FOOD.2 - 20.);
+        let food = self.food_panel();
+        self.city_panel(draws, food);
+        let (x, y, w) = (food.0 + 10., food.1, food.2 - 20.);
         self.heading(draws, x, y + 7., "Food Storage");
         let columns = i32::from(c.size) + 1;
         let lines = detail.growth_threshold / columns.max(1);
@@ -646,23 +698,46 @@ impl Client {
         ));
     }
 
-    /// The chosen square in words.
+    /// The chosen square in words: what it is, where, what it gives, and whether somebody works there.
     fn square_draw(&self, draws: &mut Vec<Draw>, detail: &engine::citizens::CityCitizens) {
         let t = &detail.radius[usize::from(self.city_tile)];
-        let state = match (t.worked, t.available) {
-            (true, _) => "worked",
-            (_, true) => "free",
+        let small = style::TYPE_SMALL;
+        let own = self.city_tile == 20;
+        let state = match (own, t.worked, t.available) {
+            (true, ..) => "always worked",
+            (_, true, _) => "worked",
+            (_, _, true) => "free",
             _ => "cannot be worked",
         };
-        let at = (t.position).map_or_else(|| "off the map".into(), |(x, y)| format!("({x}, {y})"));
+        let mut x = 262.;
+        let mut say = |words: &str, color: &str| {
+            draws.push(text(x, SQUARE_Y, words, small, color));
+            x += ledger::width(words, small) + 7.;
+        };
+        let Some(position) = t.position else {
+            say("Beyond the edge of the map", style::GOLD);
+            return;
+        };
+        let Some(terrain) = &t.terrain else {
+            say("A square you have not seen", style::GOLD);
+            return;
+        };
+        let names = self.loaded.as_ref();
+        let names = names.map(|l| l.resources.rules.base_terrain_names());
+        let name =
+            names.and_then(|n| Some(n.get(usize::from(terrain.terrain))?.trim().to_string()));
+        let name = match own {
+            true => "The city itself".into(),
+            false => name.unwrap_or_default(),
+        };
+        say(&ledger::cut(&name, small, 110.), style::GOLD);
         // Its own text: the client route checks look for it.
-        let tile = format!("Tile {}", self.city_tile);
-        let small = style::TYPE_SMALL;
-        draws.push(text(262., SQUARE_Y, &tile, small, style::GOLD));
+        let (px, py) = (position.0, engine::several_maps::without_map(position.1));
+        say(&format!("({px}, {py})"), style::TEXT);
         let [food, shields, trade] = t.yields;
-        let words = format!("{at}: food {food}, shields {shields}, trade {trade}, {state}");
-        draws.push(text(312., SQUARE_Y, &words, small, style::TEXT_BRIGHT));
-        let help = "Arrows select; Space edits. Edits take effect at once.";
+        let words = format!("food {food}, shields {shields}, trade {trade}, {state}");
+        say(&words, style::TEXT_BRIGHT);
+        let help = "Arrow keys choose a square; a click sends a citizen there or away.";
         draws.push(text(262., SQUARE_Y + 18., help, small, style::TEXT_DIM));
     }
 }

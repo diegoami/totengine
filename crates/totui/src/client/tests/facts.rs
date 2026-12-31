@@ -33,7 +33,7 @@ fn the_list_has_turns_and_figures() {
         let left = i32::from(cost) - i32::from(quote.retained);
         let turns = (left.max(1) + net.max(1) - 1) / net.max(1);
         // The words of the row itself, on its page.
-        c.page = row / 12;
+        c.page = row / crate::client::production::PAGE;
         let place = c.buttons().into_iter();
         let place = place
             .into_iter()

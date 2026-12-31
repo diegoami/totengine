@@ -307,14 +307,14 @@ try {
         }
         Load-Slot 'mature';Open-City
         if(-not (Has-Text (Read-Scene) 'Currently producing:')){throw 'current production label missing'}
-        for($n=0;$n -lt 21;$n++) {if(Has-Text (Read-Scene) ('Tile '+$meta.worker_tile)){break};Send-Key 39}
+        for($n=0;$n -lt 21;$n++) {if(Has-Text (Read-Scene) $meta.worker_at){break};Send-Key 39}
         Send-Key 32;Compare-Citizens 'cityentertainer' 'after-entertainer'
         Focus-Face 1;Compare-Citizens 'citytax' 'after-tax'
         Focus-Face 2;Compare-Citizens 'cityscience' 'after-science'
         Focus-Face 3;Compare-Citizens 'citycycle' 'after-cycle'
         Focus-Button 'Choose production';Send-Key 40;Send-Key 27
-        Focus-Button 'Auto workers (centre tile)';Load-Slot 'citycycle'
-        for($n=0;$n -lt 21;$n++) {if(Has-Text (Read-Scene) ('Tile '+$meta.worker_tile)){break};Send-Key 39}
+        Focus-Button 'Arrange the workers';Load-Slot 'citycycle'
+        for($n=0;$n -lt 21;$n++) {if(Has-Text (Read-Scene) $meta.worker_at){break};Send-Key 39}
         Send-Key 32;Compare-Citizens 'cityresume' 'after-resume'
         Send-Key 27;Open-City
         if($env:TOTENGINE_NAVIGATION_FIXTURE) {

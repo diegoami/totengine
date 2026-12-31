@@ -886,7 +886,7 @@ fn city_workspace_edits_commit_close_and_resume_without_retargeting() {
     edit(&mut c, "citizens");
     key(&mut c, "Enter");
     open_city(&mut c);
-    button(&mut c, "Auto workers");
+    button(&mut c, "Arrange the workers");
     assert_ne!(edited, c.checkpoint().unwrap());
     key(&mut c, "Ctrl+l");
     edit(&mut c, "citizens");
@@ -992,7 +992,7 @@ fn generated_population_five_city_fixture() {
             key(&mut c, "Ctrl+s");
             edit(&mut c, &save_name);
             key(&mut c, "Enter");
-            button(&mut c, "Auto workers");
+            button(&mut c, "Arrange the workers");
             key(&mut c, "Ctrl+l");
             edit(&mut c, &save_name);
             key(&mut c, "Enter");
@@ -1001,7 +1001,10 @@ fn generated_population_five_city_fixture() {
             key(&mut c, " ");
             fs::write(out.join("after-resume.cth"), c.checkpoint().unwrap()).unwrap();
             assert!(c.view().unwrap().city_citizens[0].specialists.is_empty());
-            fs::write(out.join("route.json"),serde_json::to_string_pretty(&serde_json::json!({"worker_tile":tile,"city_slot":v.cities[0].slot,"mature_turn":v.observation.turn,"population":5})).unwrap()).unwrap();
+            let at = v.city_citizens[0].radius[usize::from(tile)]
+                .position
+                .unwrap();
+            fs::write(out.join("route.json"),serde_json::to_string_pretty(&serde_json::json!({"worker_tile":tile,"worker_at":format!("({}, {})",at.0,engine::several_maps::without_map(at.1)),"city_slot":v.cities[0].slot,"mature_turn":v.observation.turn,"population":5})).unwrap()).unwrap();
             return;
         }
         assert_eq!(v.phase, Phase::Human, "{}", c.status);
@@ -1982,7 +1985,7 @@ fn production_draft_budget_and_city_lifecycle_resume_without_double_penalty() {
     }
     select(&mut c, -4);
     let retained = initial - initial / 2;
-    assert!(c.frame().draws.iter().any(|d| matches!(d,Draw::Text{text,..} if text.contains(&format!("Shields: {initial} → {retained}")))));
+    assert!(c.frame().draws.iter().any(|d| matches!(d,Draw::Text{text,..} if text.contains(&format!("Of the {initial} shields in the box {} are lost.", initial - retained)))));
     assert_eq!(
         before,
         c.checkpoint().unwrap(),
@@ -2001,11 +2004,9 @@ fn production_draft_budget_and_city_lifecycle_resume_without_double_penalty() {
     edit(&mut c, "budget-active");
     key(&mut c, "Enter");
     select(&mut c, 0);
-    assert!(c
-        .frame()
-        .draws
-        .iter()
-        .any(|d| matches!(d,Draw::Text{text,..} if text.contains("restored from city budget"))));
+    assert!(c.frame().draws.iter().any(
+        |d| matches!(d,Draw::Text{text,..} if text.contains("lost by the last change come back"))
+    ));
     key(&mut c, "Escape");
     assert_eq!(active, c.checkpoint().unwrap());
     key(&mut c, "Escape");
@@ -2013,7 +2014,7 @@ fn production_draft_budget_and_city_lifecycle_resume_without_double_penalty() {
     open_city(&mut c);
     select(&mut c, 0);
     let new_retained = retained - retained / 2;
-    assert!(c.frame().draws.iter().any(|d| matches!(d,Draw::Text{text,..} if text.contains(&format!("Shields: {retained} → {new_retained}")))));
+    assert!(c.frame().draws.iter().any(|d| matches!(d,Draw::Text{text,..} if text.contains(&format!("Of the {retained} shields in the box {} are lost.", retained - new_retained)))));
     key(&mut c, "Escape");
     key(&mut c, "Ctrl+l");
     edit(&mut c, "budget-active");
@@ -3143,8 +3144,8 @@ fn generated_city_panels_fixture() {
     let mut actions = Vec::new();
     click(&mut c, &mut actions, "Support");
     if c.city_panel_pages() > 1 {
-        click(&mut c, &mut actions, "Next list");
-        click(&mut c, &mut actions, "Previous list");
+        click(&mut c, &mut actions, "Next page");
+        click(&mut c, &mut actions, "Previous page");
     }
     click(&mut c, &mut actions, "Improvements");
     click(&mut c, &mut actions, "Happy");
@@ -3627,8 +3628,8 @@ fn city_list_previous_uses_the_visible_page_after_a_boundary_sale() {
     }
     open_city(&mut c);
     button(&mut c, "Improvements");
-    button(&mut c, "Next list");
-    button(&mut c, "Next list");
+    button(&mut c, "Next page");
+    button(&mut c, "Next page");
     assert_eq!(c.city_panel_page, 2);
     assert_eq!(c.city_panel_pages(), 3);
     let saved = c.checkpoint().unwrap();
@@ -3650,8 +3651,8 @@ fn city_list_previous_uses_the_visible_page_after_a_boundary_sale() {
     assert_eq!(c.city_panel_page, 0, "closed workspace discards old page");
     assert_eq!(c.checkpoint().unwrap(), saved);
     button(&mut c, "Improvements");
-    button(&mut c, "Next list");
-    button(&mut c, "Next list");
+    button(&mut c, "Next page");
+    button(&mut c, "Next page");
     let sale = c
         .buttons()
         .into_iter()
@@ -3666,9 +3667,9 @@ fn city_list_previous_uses_the_visible_page_after_a_boundary_sale() {
         .frame()
         .draws
         .iter()
-        .any(|d| matches!(d, Draw::Text { text, .. } if text == "List 2 / 2")));
+        .any(|d| matches!(d, Draw::Text { text, .. } if text == "Page 2 of 2")));
     let before = c.checkpoint().unwrap();
-    button(&mut c, "Previous list");
+    button(&mut c, "Previous page");
     assert_eq!(
         c.city_panel_page, 0,
         "one Previous click reaches the preceding visible page"
@@ -5156,19 +5157,19 @@ fn city_panel_lists_sort_by_presentation_order_only() {
     let sort_label = |c: &Client| {
         c.buttons()
             .into_iter()
-            .find(|b| matches!(b.action, Action::CityPanelSort))
+            .find(|b| matches!(b.action, Action::CityPanelSort(_)))
             .map(|b| b.label)
     };
     button(&mut c, "Support");
     assert_eq!(sort_label(&c).as_deref(), Some("Sort: listed"));
     for want in ["Sort: name", "Sort: shields", "Sort: food", "Sort: listed"] {
-        c.action(Action::CityPanelSort).unwrap();
+        c.action(Action::CityPanelSort(false)).unwrap();
         assert_eq!(sort_label(&c).as_deref(), Some(want));
     }
     button(&mut c, "Improvements");
     assert_eq!(sort_label(&c).as_deref(), Some("Sort: listed"));
-    c.action(Action::CityPanelSort).unwrap();
-    c.action(Action::CityPanelSort).unwrap();
+    c.action(Action::CityPanelSort(false)).unwrap();
+    c.action(Action::CityPanelSort(false)).unwrap();
     assert_eq!(sort_label(&c).as_deref(), Some("Sort: upkeep"));
     button(&mut c, "Happy");
     assert_eq!(sort_label(&c), None, "Happy has no list to sort");
@@ -5827,7 +5828,7 @@ fn layout_b_city_and_science_windows_rearrange_without_touching_the_game() {
     button(&mut c, "Info");
     assert!(texts(&c).iter().any(|(_, _, t, _)| t == "City Resources"));
     assert!(texts(&c).iter().any(|(_, _, t, _)| t == "Food Storage"));
-    assert!(texts(&c).iter().any(|(_, _, t, _)| t.starts_with("Tile ")));
+    assert!(texts(&c).iter().any(|(_, _, t, _)| t == "The city itself"));
     // Four rows of icons, each with its words above it, and none of them on another in either client's face.
     for words in [
         "Food ",
@@ -5904,38 +5905,62 @@ fn city_window_starts_on_a_band_text_boundary() {
     founding(&mut c);
     open_city(&mut c);
     let draws = c.frame().draws;
-    // The band stays at the top (menu + first lines); the city surface then
-    // covers it before the panels, as the original city screen does. The cut
-    // sits on a text line boundary: a band line must never straddle it, or a
-    // prompt would peek out from under a panel (#439).
-    let cover = draws
-        .iter()
-        .position(|d| {
-            matches!(d, Draw::Rect { x, y, w, color, .. }
-                if *x == 0.
-                    && *y == city::CITY_TOP
+    // The map screen stays in view, darkened, and the window lies on it. The band keeps its first lines; stone covers the
+    // rest of it on both sides of the window. The cut sits on a text line boundary: a band line must never straddle it, or
+    // a prompt would peek out from under a panel (#439).
+    let place = |want: &dyn Fn(&Draw) -> bool, what: &str| draws.iter().position(want).expect(what);
+    let stone = place(
+        &|d| {
+            matches!(d, Draw::Tile { x, y, w, h, .. }
+                if (*x, *y) == (0., city::CITY_TOP)
                     && *w == f64::from(WIDTH)
-                    && color == style::INSET)
-        })
-        .expect("the city surface covers the band below its top strip");
-    for d in &draws[..cover] {
+                    && *y + *h == c.frame_top())
+        },
+        "stone covers the band's lower lines",
+    );
+    let veil = place(
+        &|d| {
+            matches!(d, Draw::Rect { x, y, w, h, color }
+                if (*x, *y, *w, *h) == (0., chrome::MENU_H, f64::from(WIDTH), 768. - chrome::MENU_H)
+                    && color == city::VEIL)
+        },
+        "the whole map screen is darkened",
+    );
+    let ground = place(
+        &|d| {
+            matches!(d, Draw::Rect { x, y, w, h, color }
+                if (*x, *y, *w, *h) == city::WINDOW && color == style::INSET)
+        },
+        "the window has a ground of its own",
+    );
+    assert!(stone < veil && veil < ground);
+    for d in &draws[..stone] {
         if let Draw::Text { y, size, .. } = d {
-            assert!(
-                *y + f64::from(*size) <= city::CITY_TOP || *y >= city::CITY_TOP,
-                "band text at {y} straddles the city surface at {}",
-                city::CITY_TOP
-            );
+            if (chrome::MENU_H..c.frame_top()).contains(y) {
+                assert!(
+                    *y + f64::from(*size) <= city::CITY_TOP || *y >= city::CITY_TOP,
+                    "band text at {y} straddles the city surface at {}",
+                    city::CITY_TOP
+                );
+            }
         }
     }
     // Hidden band prompts are painted, then covered; city text follows.
-    assert!(draws[..cover]
+    assert!(draws[..stone]
         .iter()
         .any(|d| matches!(d, Draw::Text { y, .. } if y >= &city::CITY_TOP)));
-    let title = draws
-        .iter()
-        .position(|d| matches!(d, Draw::Text { text, .. } if text == "Athena"))
-        .unwrap();
-    assert!(title > cover, "the city panels paint over the cover");
+    // The map itself is under the veil, not a black field.
+    let (mx, my, mw, mh) = c.map_rect();
+    let on_map = |d: &&Draw| {
+        matches!(d, Draw::Sprite { x, y, .. }
+            if (mx..mx + mw).contains(x) && (my..my + mh).contains(y))
+    };
+    assert!(draws[..veil].iter().filter(on_map).count() > 10);
+    let titled = |d: &Draw| matches!(d, Draw::Text { text, .. } if text == "Athena");
+    assert!(
+        draws[ground..].iter().any(titled),
+        "the city panels paint over the ground"
+    );
 }
 
 #[test]
@@ -6114,11 +6139,14 @@ fn wide_stage_widens_the_map_centres_windows_and_toggles_full_screen() {
     key(&mut c, "Ctrl+s");
     assert_eq!(c.frame().entry.unwrap().x, 212. + 170.);
     key(&mut c, "Escape");
-    // The city window too.
+    // The city window too: wider than on a narrow stage, and in the middle of this one.
     open_city(&mut c);
+    let (x, _, w, _) = c.city_window();
+    let (left, right) = (x + c.dx(), x + c.dx() + w);
+    assert!(left >= 0. && right <= 1365. && (left - (1365. - right)).abs() <= 1.);
     for b in c.buttons() {
         assert!(
-            b.x >= 170. && b.x + b.w <= 170. + 1024.,
+            matches!(b.action, Action::Menu(_)) || b.x >= left && b.x + b.w <= right,
             "{} outside the centred city window",
             b.label
         );
@@ -11613,7 +11641,7 @@ fn info_pane_lists_the_citys_trade_routes() {
     assert_eq!(shown[0].1, row, "{shown:?}");
     assert!(texts_of(&c)
         .iter()
-        .any(|t| t.starts_with("Arrows select; Space edits.")));
+        .any(|t| t.starts_with("Arrow keys choose a square;")));
     let icons = |c: &Client| {
         let (px, _, pw, _) = city::INFO_PANE;
         c.frame()

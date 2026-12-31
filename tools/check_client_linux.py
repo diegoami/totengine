@@ -290,16 +290,16 @@ def run():
                     assert has(scene(),"Currently producing:")
                     assert any(d.get("text")=="Population 150,000" for d in scene()["draws"])
                     for _ in range(21):
-                        if has(scene(),"Tile "+str(meta["worker_tile"])):break
+                        if has(scene(),meta["worker_at"]):break
                         key("Right")
                     key("space");compare("cityentertainer","after-entertainer")
                     face(1);compare("citytax","after-tax")
                     face(2);compare("cityscience","after-science")
                     face(3);compare("citycycle","after-cycle")
                     button("Choose production");key("Down");key("Escape")
-                    button("Auto workers (centre tile)");load("citycycle")
+                    button("Arrange the workers");load("citycycle")
                     for _ in range(21):
-                        if has(scene(),"Tile "+str(meta["worker_tile"])):break
+                        if has(scene(),meta["worker_at"]):break
                         key("Right")
                     key("space");compare("cityresume","after-resume")
                     key("Escape");open_city()

@@ -167,6 +167,9 @@ impl Client {
     /// How far the 1024-wide screens (dialogs, city window, setup) move right
     /// to sit centred on a wider stage (#321); 0 at 4:3.
     pub(super) fn dx(&self) -> f64 {
+        if self.city_open && self.modal.is_none() && self.loaded.is_some() {
+            return self.city_dx();
+        }
         ((self.stage_w - f64::from(WIDTH)) / 2.).floor()
     }
 

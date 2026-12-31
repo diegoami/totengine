@@ -265,8 +265,8 @@ fs.mkdirSync(out,{recursive:true});
   await face(3);await compare('citycycle','after-cycle');
   await click('Choose production');await key('ArrowDown');await key('Escape');
   await page.screenshot({path:out+'/city-citizens.png'});
-  await click('Auto workers (centre tile)');await load('citycycle');
-  for(let i=0;i<21;i++){if(has(await state(),'Tile '+meta.worker_tile))break;await key('ArrowRight')}
+  await click('Arrange the workers');await load('citycycle');
+  for(let i=0;i<21;i++){if(has(await state(),meta.worker_at))break;await key('ArrowRight')}
   await key('Space');await compare('cityresume','after-resume');
   await key('Escape');await openCity();
   if(process.env.TOTENGINE_NAVIGATION_FIXTURE){

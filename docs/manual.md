@@ -627,12 +627,16 @@ that waits for its order; the city window has them all.
 - **The faces** along the bottom are your citizens: happy, content, unhappy
   and angry, then the specialists. Food Storage and the box under **Build**
   fill with icons.
-- Click a radius tile to move a citizen there or off it; click a
+- Click a square to send a citizen there or away; click a
   specialist's face to cycle entertainer → tax collector → scientist. Changes
   apply immediately. **PageUp/PageDown** move between your cities,
   **Escape** returns to the map with your edits kept.
 - **A city you found opens its window at once**, so that you can choose what it
   builds first; Esc leads back to the map.
+- The map stays in view behind the window, darkened. **On a wide screen**
+  (1366 x 768, 1920 x 1080 and all others of that shape) the window is wider,
+  too: the improvements have a column of their own beside the units, with their
+  own **Sort** button, and need no key.
 - **Choose production** lists units, improvements and wonders apart, each with its
   picture, its cost in shields and the turns it takes, units with attack, defence and
   moves (*ADM*), hit points and firepower. The list begins at what is built now.

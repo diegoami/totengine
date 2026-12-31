@@ -78,7 +78,7 @@ fn laid_out(c: &mut Client, what: &str) {
         // No button's words are missing, and each picture is there when it is asked for.
         for d in &frame.draws {
             if let Draw::Sprite { sprite, w, h, .. } = d {
-                let ours = ["title-card-", "title-hero-", "title-back-"];
+                let ours = ["title-card-", "title-hero-", "title-back-", "title-box-"];
                 if width == WIDTHS[0] && ours.iter().any(|o| sprite.starts_with(o)) {
                     let picture = c.picture(sprite).unwrap_or_else(|| panic!("{sprite}"));
                     assert!(f64::from(picture.w) <= w * 1.51 && f64::from(picture.h) <= h * 1.51);
@@ -321,6 +321,8 @@ fn the_other_pages_and_boxes_have_room_and_lead_back() {
         let back = back.expect("a picture behind the box");
         assert!(c.picture(&back).unwrap().w > 400);
         pictures.insert(back);
+        let step = format!("{:?}", c.wizard.as_ref().unwrap().step());
+        laid_out(&mut c, &step);
         key(&mut c, "Enter");
     }
     assert!(pictures.len() >= 4, "{pictures:?}");

@@ -438,17 +438,75 @@ impl Wizard {
     }
 }
 
+/// Where the parts of a box stand: it is as large as its words, with a picture above them, and its buttons are at the same
+/// place in every box.
+#[derive(Clone, Copy)]
+pub(super) struct Places {
+    pub(super) top: f64,
+    picture: f64,
+    pub(super) title: f64,
+    pub(super) rows: f64,
+    extra: f64,
+    notes: f64,
+    pub(super) bottom: f64,
+}
+
+const FOOT: f64 = 626.;
+/// The picture's height where there is room, and the highest place of a box.
+const PICTURE: f64 = 210.;
+const HIGHEST: f64 = 40.;
+
+impl Wizard {
+    /// The step stands before the world's shape was asked for.
+    fn offers_shape(&self) -> bool {
+        self.step() == Step::Size && !self.steps.contains(&Step::LandMass)
+    }
+
+    pub(super) fn places(&self) -> Places {
+        let step = self.step();
+        let rows = match step {
+            Step::Tribe => self.tribes.len().min(11),
+            Step::OwnSize | Step::LeaderName => 3,
+            _ => self.page().1.len(),
+        };
+        let extra = match step {
+            Step::Barbarians => 36. * FEATURES.len() as f64 + 8.,
+            Step::Competition => 44.,
+            _ if self.offers_shape() => 44.,
+            _ => 0.,
+        };
+        let notes = match self.notes().len() {
+            0 => 0.,
+            n => n as f64 * 20. + 12.,
+        };
+        let notes = FOOT - 14. - notes;
+        let extra = notes - extra;
+        let rows = extra - rows as f64 * 29. - 8.;
+        let title = rows - 36.;
+        let picture = (title - 14. - HIGHEST).min(PICTURE);
+        Places {
+            top: title - 14. - picture,
+            picture,
+            title,
+            rows,
+            extra,
+            notes,
+            bottom: FOOT + 60.,
+        }
+    }
+}
+
 /// Two columns of tribes, and one of everything else.
-fn row_rect(step: Step, row: usize) -> (f64, f64, f64, f64) {
+fn row_rect(step: Step, row: usize, top: f64) -> (f64, f64, f64, f64) {
     if step == Step::Tribe {
         (
             212. + (row / 11) as f64 * 302.,
-            170. + (row % 11) as f64 * 29.,
+            top + (row % 11) as f64 * 29.,
             298.,
             27.,
         )
     } else {
-        (212., 170. + row as f64 * 29., 600., 27.)
+        (212., top + row as f64 * 29., 600., 27.)
     }
 }
 
@@ -722,6 +780,7 @@ impl Client {
             return Vec::new();
         };
         let step = w.step();
+        let places = w.places();
         let selected = w.selected();
         let mut out: Vec<Button> = w
             .page()
@@ -729,7 +788,7 @@ impl Client {
             .iter()
             .enumerate()
             .map(|(row, label)| {
-                let (x, y, width, h) = row_rect(step, row);
+                let (x, y, width, h) = row_rect(step, row, places.rows);
                 let mark = if row == selected { "●" } else { "○" };
                 Button {
                     x,
@@ -744,7 +803,7 @@ impl Client {
         let mut add = |x: f64, width: f64, label: &str, action| {
             out.push(Button {
                 x,
-                y: 595.,
+                y: FOOT,
                 w: width,
                 h: 40.,
                 label: label.into(),
@@ -773,7 +832,7 @@ impl Client {
             add(462., 100., &label, Action::OwnSize);
         }
         // The original has it beside "Start a New Game"; here it leads to the same first box.
-        let shape = step == Step::Size && !w.steps.contains(&Step::LandMass);
+        let shape = w.offers_shape();
         add(
             572.,
             240.,
@@ -787,7 +846,7 @@ impl Client {
         if shape {
             out.push(Button {
                 x: 212.,
-                y: 290.,
+                y: places.extra,
                 w: 300.,
                 h: 32.,
                 label: "Customize World…".into(),
@@ -797,7 +856,7 @@ impl Client {
         if step == Step::Competition {
             out.push(Button {
                 x: 212.,
-                y: 455.,
+                y: places.extra,
                 w: 600.,
                 h: 32.,
                 label: opponents_label(self.opponents),
@@ -807,7 +866,7 @@ impl Client {
         if step == Step::Barbarians {
             out.extend((0..FEATURES.len()).map(|which| Button {
                 x: 212.,
-                y: 370. + which as f64 * 36.,
+                y: places.extra + which as f64 * 36.,
                 w: 600.,
                 h: 32.,
                 label: w.feature_label(which),
@@ -821,10 +880,12 @@ impl Client {
         let Some(w) = self.wizard.as_deref() else {
             return;
         };
+        let places = w.places();
+        draws.push(self.scene_draw(w.scene(), (182., places.top + 2.), (660., places.picture)));
         for (i, line) in w.notes().iter().enumerate() {
             draws.push(text(
                 212.,
-                530. + i as f64 * 20.,
+                places.notes + i as f64 * 20.,
                 line,
                 style::TYPE_SMALL,
                 style::TEXT,
@@ -835,7 +896,7 @@ impl Client {
                 Step::OwnSize => "Columns x rows:",
                 _ => "Name:",
             };
-            draws.push(text(212., 200., what, style::TYPE_BODY, style::TEXT));
+            draws.push(text(212., places.rows, what, style::TYPE_BODY, style::TEXT));
         }
     }
 

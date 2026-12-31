@@ -161,7 +161,7 @@ impl Client {
 
     fn hero(&self, all: &Catalogue) -> Hero {
         let world = |lines: Vec<String>| Hero {
-            kicker: "ToT Engine",
+            kicker: "Welcome",
             title: "A new world".into(),
             lines,
             buttons: match all.installed {
@@ -644,13 +644,25 @@ impl Client {
         });
     }
 
+    /// A scene of the installation at its place in a box.
+    pub(super) fn scene_draw(&self, scene: Scene, at: (f64, f64), room: (f64, f64)) -> Draw {
+        let whose = format!("s{}", scene as u32);
+        Draw::Sprite {
+            x: at.0,
+            y: at.1,
+            w: room.0,
+            h: room.1,
+            sprite: picture_name("box", &whose, room.0, room.1),
+        }
+    }
+
     /// A picture of the start screen by its name; one that cannot be read has nothing in it, and what lies below shows.
     pub(super) fn start_picture(&self, name: &str) -> Option<atlas::Sprite> {
         let mut parts = name.strip_prefix(brief::TITLE)?.split('-');
         let (what, whose, size) = (parts.next()?, parts.next()?, parts.next()?);
         let (w, h) = size.split_once('x')?;
         let (w, h): (u32, u32) = (w.parse().ok()?, h.parse().ok()?);
-        if !["card", "hero", "back"].contains(&what) || w.max(h) > 4096 {
+        if !["card", "hero", "back", "box"].contains(&what) || w.max(h) > 4096 {
             return None;
         }
         let home = Path::new(self.home.trim());
@@ -675,14 +687,16 @@ impl Client {
         };
         // A little finer than the stage, for windows that enlarge it.
         let room = (w * 3 / 2, h * 3 / 2);
-        // Of a painting the upper part matters, of a scene the ground.
-        let above = if whose.starts_with('s') { 0.9 } else { 1. / 3. };
-        let mut out = pictures::filling(&whole, room, above);
-        match what {
-            "hero" => pictures::fading(&mut out, DARK),
-            "back" => pictures::dim(&mut out, DARK),
-            _ => {}
-        }
+        let out = match what {
+            "hero" => pictures::banner(&whole, room, DARK),
+            // Of a painting the upper part matters, of a scene the ground.
+            _ if whose.starts_with('s') => pictures::filling(&whole, room, 0.9),
+            _ => pictures::filling(&whole, room, 1. / 3.),
+        };
+        let out = match what {
+            "back" => pictures::dim(&out, DARK),
+            _ => out,
+        };
         Some(atlas::Sprite {
             w: out.width(),
             h: out.height(),
@@ -776,23 +790,24 @@ impl Client {
         let hero = self.hero(&all);
         let w = self.stage_w;
         draws.push(rect(0., 0., w, 768., style::NIGHT));
-        // The picture has the right of the stage; what it fades from is dark already.
-        let left = (w * 0.14).floor();
         let mark = hero.picture.map(|n| all.scenarios[n].picture);
         let whose = match mark {
             Some(Some(mark)) => format!("{mark:x}"),
             _ => format!("s{}", Scene::Planet as u32),
         };
         draws.push(Draw::Sprite {
-            x: left,
+            x: 0.,
             y: 0.,
-            w: w - left,
+            w,
             h: HERO,
-            sprite: picture_name("hero", &whose, w - left, HERO),
+            sprite: picture_name("hero", &whose, w, HERO),
         });
+        let color = style::BAND_EDGE;
+        draws.push(text(EDGE, 24., "ToTEngine", style::TYPE_BODY, color));
         let room = w * 0.72;
         draws.push(text(EDGE, 96., hero.kicker, style::TYPE_BODY, style::GOLD));
-        let fits = |&s: &u32| style::letters_width(&hero.title, s) * 1.08 <= room;
+        // Smaller rather than over the middle of the picture.
+        let fits = |&s: &u32| style::letters_width(&hero.title, s) * 1.08 <= w * 0.46;
         let size = NAME_SIZES.into_iter().find(fits).unwrap_or(NAME_SIZES[3]);
         draws.push(text(
             EDGE,

@@ -266,9 +266,6 @@ impl ScenarioChoice {
         for (what, chosen) in [("start", self.start), ("events", self.lot)] {
             parts.extend(chosen.map(|n| format!("{what} {}", n + 1)));
         }
-        if self.offers_original() && self.policy == AiPolicy::OriginalUnits1 {
-            parts.push("the original's AI".into());
-        }
         if self.maps > 1 {
             parts.push(match self.all_maps {
                 true => format!("all {} maps", self.maps),
@@ -279,6 +276,14 @@ impl ScenarioChoice {
             let place = if self.totpp_rules { parts.len() } else { 0 };
             let mode = if self.totpp_rules { "on" } else { "off" };
             parts.insert(place, format!("ToTPP rules {mode}"));
+        }
+        // Who plays against one is said first.
+        if self.offers_original() {
+            let who = match self.policy {
+                AiPolicy::OriginalUnits1 => "opponents the original's AI",
+                _ => "opponents built-in",
+            };
+            parts.insert(0, who.into());
         }
         that_fit("Options", &parts, style::TYPE_SMALL, room)
     }
@@ -653,7 +658,8 @@ impl Client {
                     );
                 }
                 let reads = !choice.manual.is_empty();
-                let (wide, step) = if reads { (194., 203.) } else { (296., 304.) };
+                // The options name the opponents, and need the room for it.
+                let (wide, right) = if reads { (276., 172.) } else { (296., 296.) };
                 if choice.has_options() {
                     let label = choice.options_said(wide - 16.);
                     add(left, 554., wide, 30., label, page(Page::Options));
@@ -661,9 +667,9 @@ impl Client {
                 if reads {
                     let action = page(Page::Manual(0));
                     add(
-                        left + step,
+                        left + wide + 8.,
                         554.,
-                        wide,
+                        ROOM - wide - right - 16.,
                         30.,
                         "Its author's ReadMe".into(),
                         action,
@@ -671,7 +677,7 @@ impl Client {
                 }
                 let label = format!("What is different here ({})", choice.different().len());
                 let action = page(Page::Different(0));
-                add(left + ROOM - wide, 554., wide, 30., label, action);
+                add(left + ROOM - right, 554., right, 30., label, action);
                 add(
                     left,
                     FOOT,

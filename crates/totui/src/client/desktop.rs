@@ -17,6 +17,7 @@ struct InputBatch {
     revision: u64,
     modal: u64,
     in_modal: bool,
+    in_gallery: bool,
     city: Option<engine::human::Entity>,
 }
 impl InputBatch {
@@ -25,6 +26,7 @@ impl InputBatch {
             revision: client.revision,
             modal: client.modal_id,
             in_modal: client.modal.is_some(),
+            in_gallery: client.in_gallery(),
             city: client
                 .city
                 .filter(|_| client.city_open && client.modal.is_none()),
@@ -55,6 +57,8 @@ impl InputBatch {
             || matches!(&input, Input::Key { key } if key == "Tab" || key == "ShiftTab")
             || (same_dialog && matches!(&input, Input::Key { .. } | Input::Edit { .. }))
             || (same_city && matches!(&input, Input::Key { .. }))
+            // Letters typed quickly all belong to the search.
+            || (self.in_gallery && client.in_gallery() && matches!(&input, Input::Key { .. }))
             // Wheel notches only scroll lists in the same dialog or city
             // window; several in one batch must all apply (#284).
             || ((same_dialog || same_city) && matches!(&input, Input::Wheel { .. }))
@@ -1060,6 +1064,29 @@ mod tests {
         // Smaller than the stage: never below the logical size.
         assert_eq!(default_window_size((800, 600)), (1024, 768));
     }
+    /// Letters that come in one batch, while a picture was made, all reach the search; what follows Enter does not go on to
+    /// a screen that nobody has seen.
+    #[test]
+    fn letters_in_one_sdl_batch_all_reach_the_search() {
+        let f = super::super::tests::Fixture::new();
+        let mut c = f.client();
+        let batch = InputBatch::new(&c);
+        let revision = c.revision;
+        let keys = ["f", "a", "l", "x", "Backspace", "l"];
+        for (n, key) in keys.into_iter().enumerate() {
+            let key = Input::Key { key: key.into() };
+            batch.submit(&mut c, 500 + n as u64, revision, key).unwrap();
+        }
+        assert_eq!(c.search, "fall");
+        for (n, key) in ["Ctrl+n", "Enter"].into_iter().enumerate() {
+            let key = Input::Key { key: key.into() };
+            let _ = batch.submit(&mut c, 600 + n as u64, revision, key);
+        }
+        assert!(matches!(c.modal, Some(super::super::Modal::Wizard)));
+        let step = c.wizard.as_ref().unwrap().step();
+        assert_eq!(format!("{step:?}"), "Size", "still the first box");
+    }
+
     #[test]
     fn city_keys_in_one_sdl_batch_are_preserved_without_crossing_workspace() {
         let fixture = super::super::tests::Fixture::new();

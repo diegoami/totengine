@@ -328,22 +328,55 @@ fn smooth(from: f64, to: f64, v: f64) -> f64 {
     t * t * (3. - 2. * t)
 }
 
-/// The picture sinks into `dark` at the left and below, and a little at the top.
-pub fn fading(picture: &mut RgbaImage, dark: [u8; 3]) {
-    let (w, h) = picture.dimensions();
-    for (x, y, p) in picture.enumerate_pixels_mut() {
-        let across = f64::from(x) / f64::from(w.max(2) - 1);
-        let down = f64::from(y) / f64::from(h.max(2) - 1);
-        let light = smooth(0.02, 0.62, across) * (1. - smooth(0.6, 1., down));
-        toward(p, dark, light * (0.55 + 0.45 * smooth(0., 0.35, down)));
+/// The whole picture as high as `room`, at its right, and as wide as it is then. At its sides and below it sinks into the
+/// `dark`, over a shadow of itself without any detail. Enlarged it is smooth: old pictures of 256 colours have their
+/// shades in dots, which are drawn together.
+pub fn banner(picture: &RgbaImage, room: (u32, u32), dark: [u8; 3]) -> RgbaImage {
+    let (w, h) = (room.0.max(1), room.1.max(1));
+    let shade = imageops::resize(
+        &filling(picture, room, 0.5),
+        12,
+        4,
+        imageops::FilterType::Triangle,
+    );
+    let mut out = imageops::resize(&shade, w, h, imageops::FilterType::CatmullRom);
+    let by = f64::from(h) / f64::from(picture.height().max(1));
+    let wide = ((f64::from(picture.width()) * by).round() as u32).clamp(1, w);
+    // Of one that is wider than the room, the middle.
+    let kept = ((f64::from(wide) / by).round() as u32).clamp(1, picture.width());
+    let left = (picture.width() - kept) / 2;
+    let part = imageops::crop_imm(picture, left, 0, kept, picture.height()).to_image();
+    let calm = imageops::blur(&part, 0.7);
+    let whole = imageops::resize(&calm, wide, h, imageops::FilterType::CatmullRom);
+    // A little room at the right, as far as the picture does not need it.
+    let at = (w - wide).min((w - wide) / 2 + w / 6);
+    for (x, y, p) in out.enumerate_pixels_mut() {
+        let across = f64::from(x) / f64::from(w);
+        let down = f64::from(y) / f64::from(h);
+        let below = 1. - smooth(0.68, 1., down);
+        toward(p, dark, 0.3 * smooth(0.1, 0.7, across) * below);
+        if let Some(q) = x.checked_sub(at).filter(|&q| q < wide) {
+            let q_across = f64::from(q) / f64::from(wide);
+            // The left side lies under the words and fades over a longer way.
+            let sides = smooth(0., 0.3, q_across) * (1. - smooth(0.88, 1., q_across));
+            let cover = sides * below;
+            for (under, over) in p.0.iter_mut().zip(whole.get_pixel(q, y).0).take(3) {
+                let mixed = f64::from(*under) * (1. - cover) + f64::from(over) * cover;
+                *under = mixed.round() as u8;
+            }
+        }
+        p[3] = 255;
     }
+    out
 }
 
 /// The picture as a ground for a box in front of it.
-pub fn dim(picture: &mut RgbaImage, dark: [u8; 3]) {
-    for p in picture.pixels_mut() {
+pub fn dim(picture: &RgbaImage, dark: [u8; 3]) -> RgbaImage {
+    let mut out = imageops::blur(picture, 1.2);
+    for p in out.pixels_mut() {
         toward(p, dark, 0.5);
     }
+    out
 }
 
 /// The scenes of `Intro.dll` that the start screen and the boxes of a new game have; which goes where is our choice.
@@ -450,11 +483,18 @@ mod tests {
             (90, 50)
         );
         assert_eq!(filling(&of(1, 1), (180, 100), 0.5).dimensions(), (1, 1));
-        let mut picture = of(100, 60);
-        fading(&mut picture, [1, 2, 3]);
-        assert_eq!(picture.get_pixel(0, 30).0, [1, 2, 3, 255]);
-        assert_eq!(picture.get_pixel(99, 59).0, [1, 2, 3, 255]);
-        assert!(picture.get_pixel(99, 25)[0] > 190);
+        // The whole picture stands in the banner, and its ends are dark.
+        let out = banner(&of(150, 100), (600, 200), [1, 2, 3]);
+        assert_eq!(out.dimensions(), (600, 200));
+        assert_eq!(out.get_pixel(0, 90).0, [1, 2, 3, 255]);
+        assert!(out.get_pixel(400, 90)[0] > 190);
+        assert!(out.get_pixel(400, 199)[0] < 4 && out.get_pixel(599, 90)[0] < 90);
+        // One that is wider than its room, and one of no size at all.
+        assert_eq!(
+            banner(&of(900, 60), (300, 100), [0; 3]).dimensions(),
+            (300, 100)
+        );
+        assert_eq!(banner(&of(1, 1), (9, 7), [0; 3]).dimensions(), (9, 7));
     }
 
     #[test]

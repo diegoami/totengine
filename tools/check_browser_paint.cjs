@@ -805,6 +805,32 @@ const cases = {
     assert.deepEqual(host.errors, []);
   },
 
+  async "letters typed on the start screen all arrive in their order"(browser) {
+    // Every answer takes its time, and its pictures take much longer.
+    const keys = [];
+    let n = 1;
+    const { page, host } = await open(browser, frame(1, "search", { typing: true }), {
+      post: async (body) => {
+        await new Promise((resolve) => setTimeout(resolve, 60));
+        if (body.input.type !== "key") return [200, host.state];
+        if (body.revision !== n) return [409, { error: "stale" }];
+        keys.push(body.input.key);
+        const typing = body.input.key !== "Enter";
+        host.state = frame(++n, "search" + n, typing ? { typing, sprites: ["title-card-" + n] } : {});
+        return [200, host.state];
+      },
+      sprite: async () => { await new Promise((resolve) => setTimeout(resolve, 700)); return 200; },
+    });
+    await painted(page, 1);
+    await page.waitForFunction(() => !busy);
+    for (const key of ["f", "a", "l", "l", "x", "Backspace", "Enter", "q"]) await page.keyboard.press(key);
+    await page.waitForFunction(() => !busy && !typedKeys.length && !frame.typing);
+    await page.waitForTimeout(200);
+    // What was pressed for the search goes no further than it.
+    assert.deepEqual(keys, ["f", "a", "l", "l", "x", "Backspace", "Enter"]);
+    assert.deepEqual(host.errors, []);
+  },
+
   async "a press is refused when only the text field changed"(browser) {
     const { page, host } = await same(browser);
     await press(page, async () => {

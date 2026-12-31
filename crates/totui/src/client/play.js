@@ -593,11 +593,25 @@ function textUnsent() {
 function shownText() {
   return entry.hidden ? null : entry.value;
 }
+// Keys on the start screen are typed into its search: they wait for one another in their order, and for no picture.
+// What comes after the search has been left is for a screen nobody has seen, and is dropped.
+let typedKeys = [], wakePaint = null;
+function sendTyped() {
+  if (busy || !typedKeys.length) return;
+  if (!frame?.typing) typedKeys = [];
+  else send(typedKeys.shift(), id(), null, true);
+}
 // Inputs that do not depend on what is on screen.
 const UNSEEN_OK = ["focus", "display", "tick", "pixels", "music_over"];
-async function send(input, requestId = id(), focusRequest = null) {
+async function send(input, requestId = id(), focusRequest = null, typed = false) {
   // Nothing this page sends is accepted any more (#291).
   if (!frame || staleHost) return;
+  if (frame.typing && input.type === "key" && !typed) {
+    pendingDoubleClick = lastClick = null;
+    typedKeys.push(input);
+    wakePaint?.();
+    return sendTyped();
+  }
   if (frame.watching && ["key", "click", "wheel"].includes(input.type) &&
       (loading() || busy)) {
     pendingWatch = input;
@@ -616,7 +630,7 @@ async function send(input, requestId = id(), focusRequest = null) {
   // The second press of a double click belongs to the click in flight; the
   // host checks that gesture against the screen of the first press.
   const secondPress = input.type === "double_click" && busy && inFlight?.id === input.first_click;
-  if (!UNSEEN_OK.includes(input.type) && !secondPress && loading()) {
+  if (!UNSEEN_OK.includes(input.type) && !typed && !secondPress && loading()) {
     if (input.type === "edit") {
       // Never replayed: put the field back to what the painted screen holds.
       editPending = false;
@@ -659,7 +673,7 @@ async function send(input, requestId = id(), focusRequest = null) {
   }
   busy = true;
   // Screen input carries the revision the player saw.
-  const seen = UNSEEN_OK.includes(input.type) ? frame : paintedFrame || frame;
+  const seen = typed || UNSEEN_OK.includes(input.type) ? frame : paintedFrame || frame;
   const request = { revision: seen.revision, id: requestId, input };
   inFlight = request;
   let receivedFrame = false;
@@ -691,7 +705,12 @@ async function send(input, requestId = id(), focusRequest = null) {
       receivedFrame = true;
     } else {
       showError("");
-      await paint(data);
+      // The next letter does not wait for the pictures of this one.
+      const next = new Promise((resolve) => { wakePaint = resolve; });
+      const painting = paint(data);
+      if (data.typing && typedKeys.length) painting.catch(() => {});
+      else await Promise.race([painting, next]);
+      wakePaint = null;
       receivedFrame = true;
       focusAccepted = focusRequest !== null;
     }
@@ -738,6 +757,7 @@ async function send(input, requestId = id(), focusRequest = null) {
         send(focusClick.input, focusClick.requestId);
       } else showError("The screen changed before the click was sent; try again", true);
     } else sendPendingWatch();
+    sendTyped();
     if (pendingDisplay) {
       pendingDisplay = false;
       setTimeout(sendDisplay, 0);

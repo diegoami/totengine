@@ -304,6 +304,9 @@ pub struct Frame {
     /// The game plays itself: a key or click pressed during a tick is sent after it.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub watching: bool,
+    /// Letters go into a search, whatever of the screen is painted yet: none may be lost.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub typing: bool,
     /// Only the map is shown: the page's own labels go too.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub film: bool,
@@ -5242,7 +5245,7 @@ impl Client {
                     id: format!("dialog-{}", self.modal_id),
                     value: self.entry.clone(),
                     x: 212. + self.dx(),
-                    y: 230.,
+                    y: self.wizard.as_ref().map_or(230., |w| w.places().rows + 30.),
                     w: 600.,
                     h: 42.,
                     all: false,
@@ -5710,6 +5713,7 @@ impl Client {
                 width: self.stage_w,
                 fullscreen: self.fullscreen,
                 watching: false,
+                typing: false,
                 film: false,
                 wait: 0,
                 tips: Vec::new(),
@@ -5853,9 +5857,12 @@ impl Client {
                 _ => (180., 664.),
             };
             let page = ledger::Page::of(modal);
-            let (x, y, w, h) = match page {
-                Some(_) => ledger::WINDOW,
-                None => (x, 105., w, 550.),
+            let places = self.wizard.as_ref().map(|w| w.places());
+            let places = places.filter(|_| matches!(modal, Modal::Wizard));
+            let (x, y, w, h) = match (page, &places) {
+                (Some(_), _) => ledger::WINDOW,
+                (None, Some(p)) => (x, p.top, w, p.bottom - p.top),
+                (None, None) => (x, 105., w, 550.),
             };
             style::modal(&mut draws, x, y, w, h, self.loaded.is_some());
             let wizard_title = self.wizard.as_ref().map(|w| w.title()).unwrap_or_default();
@@ -5955,7 +5962,7 @@ impl Client {
                 Some(page) => self.ledger_draws(page, &mut draws),
                 None => draws.push(text(
                     212.,
-                    125.,
+                    places.map_or(125., |p| p.title),
                     &title,
                     style::TYPE_TITLE,
                     style::TEXT_BRIGHT,
@@ -6281,6 +6288,7 @@ impl Client {
             width: self.stage_w,
             fullscreen: self.fullscreen,
             watching,
+            typing: self.in_gallery() && self.entry_meta().is_none(),
             film: self.filming(),
             wait: match watching {
                 true => self.watch_wait(),

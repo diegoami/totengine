@@ -1,0 +1,38 @@
+{
+  "probe": "tools/barbarian_prowl_check.py",
+  "edition": "ToT 1.1 (civ2.bak, unpatched)",
+  "source": "native probe",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routines": {
+    "visit": "0x509a51",
+    "aircraft": "0x50b725",
+    "warships": "0x50c6d0"
+  },
+  "contexts": 3000,
+  "instructions_reached": 1334,
+  "tally": {
+    "27: home": 37,
+    "27: mission 00": 22,
+    "27: mission 41": 325,
+    "27: mission 68": 44,
+    "27: mission 77": 110,
+    "28: disband": 65,
+    "28: home": 49,
+    "28: mission 00": 570,
+    "28: mission 42": 24,
+    "29: home": 8,
+    "29: mission 00": 12,
+    "29: mission 41": 151,
+    "29: mission 68": 10,
+    "29: mission 77": 45,
+    "36: mission 00": 206,
+    "36: mission 41": 310,
+    "40: mission 00": 202,
+    "40: mission 41": 306,
+    "44: home": 74,
+    "44: mission 76": 177,
+    "45: home": 74,
+    "45: mission 76": 179
+  },
+  "vectors_sha256": "c96340f725b57e53f72d3a713291a5c35136485d8ce304864c1933d6f18ec80b"
+}

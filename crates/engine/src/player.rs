@@ -2876,6 +2876,14 @@ impl Game {
             | when(self.generated, crate::newgame::AS_ORIGINAL)
             | when(!self.world.wraps(), crate::movement::FLAT_EDGES)
             | when(
+                (0..self.rules.unit_types()).any(|t| {
+                    let ship = self.rules.unit_domain(t) == Some(2);
+                    let holds = self.rules.unit_hold(t).unwrap_or(0) != 0;
+                    self.rules.unit_domain(t) == Some(1) || ship && !holds
+                }),
+                crate::barbarian_unit::PROWLERS,
+            )
+            | when(
                 (0..self.rules.unit_types())
                     .any(|t| self.rules.unit_flags(t).unwrap_or(0) & (EXTENDED_SIGHT | 8) != 0),
                 FAR_SIGHT,

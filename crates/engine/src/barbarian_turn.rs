@@ -248,9 +248,13 @@ impl WorldState {
         if plan.spent {
             u.moves_left = 0;
         }
-        let (id, moves) = (u.id, u.moves_left);
+        let id = u.id;
         self.barbarians.memory.insert(id, plan.memory);
-        moves > 0
+        if plan.end == End::Home {
+            // Where there is no home it stays without orders, and the dispatcher spends the rest of its movement.
+            self.go_home(rules, unit);
+        }
+        self.units[unit].moves_left > 0
     }
 
     /// `0x4a399a` for the orders the unit AI leaves: one step, which may be an attack or the

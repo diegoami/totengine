@@ -17,7 +17,7 @@
 //! ([`crate::ai_map_way`]).
 //!
 //! A ship with a hold lands its passengers near a city, attacks a ship beside it, or sails to the
-//! city most worth it. Aircraft (`0x50b725`) and submarines (`0x50c6d0`) are not ported: they rest.
+//! city most worth it. Aircraft (`0x50b725`) and warships (`0x50c6d0`) hunt: [`prowl`].
 use crate::movement::NEIGHBOURS;
 use crate::several_maps::own_row;
 use crate::WorldState;
@@ -36,6 +36,8 @@ const ENVOY: u8 = 6;
 const UNARMED: u8 = 5;
 /// Partisans, whom the routine knows by their type.
 const PARTISANS: u8 = 9;
+/// The correction ([`WorldState::corrections`]) by which the barbarians' aircraft and warships without a hold act; they rested.
+pub(crate) const PROWLERS: u64 = 1 << 39;
 /// Nothing chosen: the answer direction 8.
 const STAY: usize = 8;
 /// A score that decides: a city, a rival's unit.
@@ -114,6 +116,8 @@ pub enum End {
     Land { city: usize },
     /// It goes to the same place on another map, in a game on several.
     Cross { map: usize },
+    /// It flies home (`0x4a3a6f`, [`crate::go_home`]).
+    Home,
     /// It rests, or goes on with the orders in the plan.
     Orders,
     /// The owner is asked first. A refusal goes on with the plan's step into the city.
@@ -355,6 +359,10 @@ impl Visit<'_> {
         if self.kind.hold != 0 {
             return self.sail(&near, ask);
         }
+        let prowls = self.w.corrections & PROWLERS != 0;
+        if self.kind.domain == 2 && self.kind.role == prowl::WARSHIP && prowls && self.hunt() {
+            return self.close();
+        }
         // `0x50a322`: any other unit that can cross by itself goes by lot.
         if self.w.map.maps() > 1 {
             // Of the original's numbers only what is left by the one it divides by counts.
@@ -365,10 +373,17 @@ impl Visit<'_> {
                 return self.close();
             }
         }
-        if self.kind.domain != 0 {
-            // Aircraft and submarines have routines of their own, which are not ported.
+        if self.kind.domain != 0 && !prowls {
             self.plan.spent = true;
             return;
+        }
+        let mut near = near;
+        if self.kind.domain == 1 {
+            if self.fly(ask) {
+                return self.close();
+            }
+            // The original keeps one distance (`0x5e6f70`), and has just asked for the barbarians' own nearest city.
+            near.distance = self.w.unit_ai_nearest_city(self.at, Some(self.civ)).1;
         }
         self.march(&near, ask);
     }
@@ -604,7 +619,7 @@ impl Visit<'_> {
             let Some(to) = self.neighbour(k) else {
                 continue;
             };
-            if w.is_ocean_tile(to.0, to.1) {
+            if w.is_ocean_tile(to.0, to.1) != (self.kind.domain == 2) {
                 continue;
             }
             let standing = w.head_of(to);
@@ -728,5 +743,6 @@ impl Visit<'_> {
     }
 }
 
+mod prowl;
 #[cfg(test)]
 mod tests;

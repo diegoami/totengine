@@ -93,7 +93,8 @@ impl WorldState {
             return;
         };
         let u = &self.units[unit];
-        let hidden = u.owner != person && !self.sees_now(rules, person, u.x, u.y);
+        let seen = self.sees_now(rules, person, u.x, u.y) && !self.hides(rules, person, unit);
+        let hidden = u.owner != person && !seen;
         if let Some(notes) = &mut self.fight_notes {
             notes.blows.clear();
             notes.hidden = hidden;

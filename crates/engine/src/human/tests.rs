@@ -4329,6 +4329,35 @@ fn a_ship_runs_into_a_submarine() {
     assert!(matches!(done, OrderResult::Attacked { .. }), "{done:?}");
 }
 
+/// A barbarian submarine and a barbarian fighter attack a person's ship, and the person is told who it was. The submarine
+/// strikes unseen.
+#[test]
+fn a_person_is_told_of_barbarian_ships_and_aircraft() {
+    for (domain, role, hidden) in [("2", "2", true), ("1", "3", false)] {
+        let mut s = at_sea("000000000000000", (12, 10), false);
+        let rows = &mut s.game.rules.sections.get_mut("UNITS").unwrap().rows;
+        (rows[3][2], rows[3][4], rows[3][11]) = (domain.into(), "1".into(), role.into());
+        (rows[3][5], rows[2][6]) = ("20a".into(), "1d".into());
+        if domain == "1" {
+            rows[3][13] = "000000000000000".into();
+        }
+        let w = &mut s.game.world;
+        w.corrections |= crate::barbarian_unit::PROWLERS;
+        w.units[1].owner = 0;
+        s.tell_fights(true);
+        for _ in 0..30 {
+            s.watched_barbarian_visit();
+        }
+        let fights = s.take_fights();
+        assert_eq!(fights.len(), 1, "{fights:?}");
+        let fight = &fights[0];
+        assert_eq!((fight.attacker.owner, fight.attacker.kind), (0, 3));
+        assert_eq!(fight.defender.as_ref().unwrap().owner, 1);
+        assert_eq!(fight.hidden, hidden, "domain {domain}");
+        assert!(!fight.blows.is_empty());
+    }
+}
+
 /// The scenario Mafia has a 0 for the road steps to a move, which the original reads as 1. A new game has it so, the units'
 /// moves with it, after a save too; one that began before goes on in threes.
 #[test]

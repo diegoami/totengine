@@ -12,6 +12,10 @@ Native: 3,000 whole visits, every draw included, 3,000 equal (`barbarian_prowl_c
 
 An aircraft of the barbarians demands a ransom for an empty city too, as in the original, but only a helicopter can take it by the engine's rules; the turn of any other ends there.
 
+A person is told of their attacks like of all others (`fights.rs`); a submarine that strikes unseen counts as hidden.
+
+**The speed of sight** (`Rules::types_with_flag`): six rounds of The Fall of Rome took 21% more instructions with the sight of issue 1014 than before it, for the flags were read from the Rules' text for every unit and step. It is 5% now, the barbarians included (callgrind, one seed).
+
 ## Texts for the shared registries
 
 **CHANGELOG**

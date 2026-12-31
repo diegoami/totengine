@@ -11678,3 +11678,7 @@ What was read in `civ2.bak` of that window (*static*, nothing executed): the row
 ## Barbarian aircraft, missiles and warships
 
 [`barbarian-prowl.json`](barbarian-prowl.json) and [`barbarian-prowl-vectors.txt`](barbarian-prowl-vectors.txt) (`tools/barbarian_prowl_check.py`): 4,000 whole visits, native, every draw included; replayed by `native_barbarian_prowl_vectors`.
+
+## A person's troops near a civ's cities, and envoys sent home
+
+[`troops.json`](troops.json) and [`troops-vectors.txt`](troops-vectors.txt) (`tools/troops_check.py`): 4,000 contexts and 400 of how a mark wears off, native; replayed by `native_troops_vectors` and `native_marks_wear_off`.

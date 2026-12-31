@@ -22,7 +22,7 @@ and cheats, and some are done in our own words. "None found" means that a search
 | City: automatic production (`AUTOMODE`, `ADVICE`) | an advisor chooses | none | missing |
 | **City Status F1** | cities as pictures with food, shields, trade and what they build | the same on the original's picture, with more figures, sortable | there |
 | **Defense Minister F2** (344–363) | statistics by unit type with pictures and abilities; a page of casualties, one's own and those that an embassy tells of | the same, and the support | there |
-| Foreign Minister F3 (141–158, 336; `REPORTFOREIGN`, `INTELLCITY`) | our power and reputation; each civ in contact with its leader's title and name, attitude, treaty, treasury, and at the two lowest levels its army; an audience | the same but the size of the armies; the attitude where the computer civs have moods, not in a scenario yet. The intelligence report is words alone | there |
+| Foreign Minister F3 (141–158, 336; `REPORTFOREIGN`, `INTELLCITY`) | our power and reputation; each civ in contact with its leader's title and name, attitude, treaty, treasury, and at the two lowest levels its army; an audience | the same but the size of the armies; the attitude where the original's AI plays, in scenarios too. The intelligence report is words alone | there |
 | Attitude F4 (337) | each city with the faces of its citizens | the same, and in figures | there |
 | Trade F5 (338, 364–369) | trade by city, the cost of each kind of building, the totals; on demand who supplies and demands a commodity | the same; supply and demand by city, not by commodity | there |
 | Science F6 (374–379) | the project with its flasks, turns to a discovery, all advances with their icons, the goal | the same, and what can be taken up next. The original's second colour for the advances one was first to discover is not there: the engine does not keep who was first | there |
@@ -37,7 +37,7 @@ and cheats, and some are done in our own words. "None found" means that a search
 | Research, goal, government | the choice, with help for each (`HELPON`) | the choice; help for research alone | there |
 | Civilopedia (128–141, 667–678) | the text and the figures: cost, attack, defence, moves, what it needs, what it allows, what a ground yields | the same, by the Rules in force; no pictures there | there |
 | The panel of the unit | moves, home, terrain, stack | the same; the stack's units with picture and order, and a list of all | there |
-| Audience (`DIPLOMACYMENU`, `FAVORMENU`, `GIFTMENU`) | one asks for one: alliance, peace, tribute, withdrawal, exchange, maps, gifts of gold, advances and units | the same against the original's opponents in an ordinary game, without the exchange of maps; elsewhere the offer of peace | like it, but maps |
+| Audience (`DIPLOMACYMENU`, `FAVORMENU`, `GIFTMENU`) | one asks for one: alliance, peace, tribute, withdrawal, exchange, maps, gifts of gold, advances and units | the same against the original's opponents, in a scenario where its author allows it, without the exchange of maps; elsewhere the offer of peace | like it, but maps |
 | Historians (`HISTORIANS`, `HISTORYRANK`, `0x4705ef`) | now and then the civs in order of wealth, power ... | none | missing |
 | End of the game: rating, hall of fame (420–422, 450) | the rating with a title, the table of past games | our own last screen with objectives and points; no hall of fame | lacking |
 | Archaeologists after one's defeat (`ARCHAEOLOGISTS3`) | a scene | none | missing |

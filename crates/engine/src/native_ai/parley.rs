@@ -506,9 +506,12 @@ impl WorldState {
             talker: person,
             listener: civ,
         };
-        if cause == Cause::Meeting && (self.barred(person, civ) || !self.scripts_would_allow(hook))
-        {
-            self.meet_after_the_window(person, civ);
+        let addressed = matches!(cause, Cause::Meeting | Cause::Audience);
+        if addressed && (self.barred(person, civ) || !self.scripts_would_allow(hook)) {
+            // Nobody is sent then (`0x4279fc`).
+            if cause == Cause::Meeting {
+                self.meet_after_the_window(person, civ);
+            }
             return (Vec::new(), None, None);
         }
         if cause == Cause::Audience {

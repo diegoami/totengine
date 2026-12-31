@@ -6,6 +6,9 @@ use crate::seat::draft::{Answer, Day, Drafted};
 use engine::forecast::Forecast;
 use engine::human::Unknown;
 
+/// A unit and a place, as a remark has them.
+type About = (Option<usize>, Option<(u16, u16)>);
+
 /// How the rows stand together, in the order of the list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(in crate::client) enum Group {
@@ -315,7 +318,7 @@ impl Client {
     }
 
     /// Unit and place of the row that is looked at.
-    pub(super) fn plan_row_chosen(&self) -> Option<(Option<usize>, Option<(u16, u16)>)> {
+    pub(super) fn plan_row_chosen(&self) -> Option<About> {
         let plan = self.plan()?;
         let row = plan.rows.get(plan.chosen?)?;
         let unit = match row.whom {

@@ -24,7 +24,7 @@
      "against": "original-units-1",
      "difficulty": 5,
      "barbarians": 3,
-     "note": "",
+     "note": "played when all cities still worked at the round's end",
      "page": "docs/play/rome/judged.md"
     },
     {
@@ -36,7 +36,7 @@
      "against": "original-units-1",
      "difficulty": 5,
      "barbarians": 3,
-     "note": "stopped before all 24 games were played",
+     "note": "stopped before all 24 games were played; played when all cities still worked at the round's end",
      "page": "docs/play/rome/judged.md"
     },
     {
@@ -48,7 +48,7 @@
      "against": "original-units-1",
      "difficulty": 5,
      "barbarians": 3,
-     "note": "",
+     "note": "played when all cities still worked at the round's end",
      "page": "docs/play/rome/judged.md"
     }
    ],

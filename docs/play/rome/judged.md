@@ -153,3 +153,15 @@ Lines per game: `judged-26101.jsonl`. Twelve games are few: this fits any true r
 
 Beginning anew does it no harm that these few games show. Refusals without a better order of one's own do. Two games are missing: the engine stopped in both by a fault
 of its own, a remembered city that is no more (`a_remembered_objective_may_be_gone`), mended since.
+
+# The first city turn: does the program need a change?
+
+Written before the first of these games, 2026-12-31. New games work each civilization's cities as its turn begins (correction
+1099511627776, 2^40); all figures above hold for the older order. This is a comparison, not a new judgement of the program.
+
+- **Games:** seeds 27201 to 27224, never used before, each played twice by the same build: with the correction and without.
+  `rome.py` in seat 1, `original-units-1` in the others, ToTPP's rules as the scenario asks.
+- **Measure:** the objectives of West Rome at the deadline, by the paired sign-flip test on the 24 pairs (`character_judge.chance`,
+  two-sided). Under 0.05 the program is said to do worse, or better, in the new order. Wins and decisive wins are given as counts.
+- **Not mixed in:** the 12 pairs that raised the question, seeds 27101 to 27112: 9 wins without and 8 with it, 7 and 1 of them
+  decisive, 40.5 and 38.6 objectives, chance 0.58.

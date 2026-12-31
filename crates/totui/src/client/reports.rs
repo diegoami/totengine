@@ -197,9 +197,7 @@ impl Client {
         if v.phase != Phase::Human {
             return Err("Wait for your turn".into());
         }
-        if v.decision.is_some() {
-            return Err("Resolve the required choice first".into());
-        }
+        // An open choice, as of the next advance, is no reason to refuse: a report only shows.
         self.second_page = false;
         self.open(Modal::Report {
             family,

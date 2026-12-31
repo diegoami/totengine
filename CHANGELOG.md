@@ -5,6 +5,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Reports open while a choice is still to be made**, as that of the next advance. The menus Advisors and World seemed dead then: they said why only in the line at the bottom.
+- The arrows `<` and `>` in the top bar are gone. They scrolled the map a little; in the original they go from map to map, for which there is a key at the overview.
+
 ### Changed
 
 - **The report windows look as in the original.** F1 to F9 and F11 share one wide window with a tab for each report, and behind the rows stands the dark picture that Test of Time has for that report, from your installation. City Status has the cities, their food, shields and trade and what they build as pictures. Wonders of the World is grouped by age, each wonder with its picture and in the colour of its owner, lost ones dim and struck through. The Science Advisor shows all advances you know, page by page with the icon of their kind, the flasks gathered so far and how often a discovery comes. A click on a city opens it. The Defense Minister has the units' pictures with their special abilities, and the casualties on a page of their own, with those of the civs you have an embassy with. The Attitude Advisor shows every citizen's face, the Trade Advisor what each kind of building costs you, and on a second page what your cities supply and demand. The Foreign Minister names the leaders with their titles, each in the colour of their people. Without an installation the windows stand on plain stone.

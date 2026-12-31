@@ -378,6 +378,7 @@ impl WorldState {
             return false;
         }
         self.turn_begun |= 1 << civ;
+        self.marks_wear_off(civ);
         // `0x5292d6` for a person among civs that talk: the Senate's die, marks a turn old.
         if self.native_ai.is_some() && self.is_human(civ) {
             self.relations_step(rules, civ);

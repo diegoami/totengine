@@ -1753,3 +1753,38 @@ fn who_knows_the_scenario_can_be_read_asked_and_watched() {
     let orders = orders["orders"].as_array().unwrap();
     assert!(orders.iter().all(|o| o["by"] == "program"));
 }
+
+/// Our troops near a city of theirs: a no is a war, so a program that has no opinion says yes, and the person reads what a no means.
+#[test]
+fn a_program_without_an_opinion_withdraws_the_troops() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(c) = rome(scratch.path(), 7, false) else {
+        eprintln!("skipping: CIVTOT_HOME unset");
+        return;
+    };
+    let (resources, files, _) = files();
+    let voice = Voice::new(&resources, ROME, &files.bytes, 1).unwrap();
+    let ask = |key| Decision::Emissary {
+        id: 1,
+        civ: 2,
+        key,
+        gold: 0,
+        about: engine::human::About {
+            city: Some(0),
+            ..Default::default()
+        },
+    };
+    let city = session(&c).city_named(0).unwrap();
+    for (key, default) in [("VIOLATOR", 1), ("VIOLATORS", 1), ("TRIBUTE0", 0)] {
+        let q = voice.question(session(&c), &ask(key));
+        assert_eq!(q["default"], default, "{key}: {q}");
+        assert_eq!(q["city"] == json!(city), default == 1, "{q}");
+        let asked = Asked::Decision(ask(key));
+        let said = c
+            .answer_words(&asked, &json!({"answer": 0}))
+            .lines
+            .join("|");
+        assert_eq!(said.contains("it is war"), default == 1, "{said}");
+        assert_eq!(said.contains(&city), default == 1, "{said}");
+    }
+}

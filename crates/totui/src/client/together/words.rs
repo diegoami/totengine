@@ -538,10 +538,23 @@ impl Client {
                     w.lines.push(format!("They want {gold} gold for a city."));
                     w.lines.push(reply("pay", "do not pay"));
                 }
-                Decision::Emissary { civ, key, gold, .. } => {
+                Decision::Emissary {
+                    civ,
+                    key,
+                    gold,
+                    about,
+                    ..
+                } => {
+                    let troops = matches!(*key, "VIOLATOR" | "VIOLATORS");
                     w.what = "An emissary".into();
                     let whose = self.civ_words(*civ).0;
+                    let city = about.city.map(usize::from);
+                    let city = city.and_then(|c| self.loaded.as_ref()?.session.city_named(c));
                     let about = match *key {
+                        _ if troops => format!(
+                            "The {whose} want our troops away from {}.",
+                            city.unwrap_or("their city".into())
+                        ),
                         k if k.starts_with("TRIBUTE") => format!("The {whose} want {gold} gold."),
                         "PROPOSECEASE" | "WALLCEASE" | "GRANTCEASE" => {
                             format!("The {whose} propose a cease-fire.")
@@ -554,7 +567,11 @@ impl Client {
                         _ => format!("The {whose} want something of us."),
                     };
                     w.lines.push(about);
+                    if troops {
+                        w.lines.push(self.where_the_troops_go(*civ));
+                    }
                     w.lines.push(match *key {
+                        _ if troops => reply("withdraw them", "refuse, and it is war"),
                         "EMISSARY" => reply("receive him", "send him away"),
                         _ => reply("agree", "refuse"),
                     });

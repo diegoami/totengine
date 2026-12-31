@@ -389,6 +389,7 @@ fn the_new_questions_name_the_right_things() {
         advance: Some(3),
         offered: Some(5),
         rows: [0; 32],
+        ..About::default()
     };
     let (first, second, third) = (c.tech_name(3), c.tech_name(5), c.civ_words(3).0);
     let cop = c.words(2, "CYBERCOP", 0, about);

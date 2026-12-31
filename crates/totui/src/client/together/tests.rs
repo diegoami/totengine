@@ -411,7 +411,8 @@ fn the_word_goes_to_and_fro() {
     key(&mut c, "j");
     until_it_asks(&mut c);
     yes(&mut c);
-    send(&mut c, Input::Tick);
+    // It hears what came of the order, and nobody has listened to it yet.
+    assert!(c.program_goes());
     assert!(c.together.as_ref().unwrap().waiting.is_none());
     key(&mut c, "Escape");
     std::thread::sleep(Duration::from_millis(800));

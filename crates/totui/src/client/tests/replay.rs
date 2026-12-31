@@ -488,8 +488,13 @@ fn a_persons_game_is_recorded_and_shown_again() {
     choice.next_companion();
     c.start_scenario_with(&choice, 26207).unwrap();
     let (mut middle, mut boxes, mut taken) = (None, Vec::new(), 0);
+    let (mut path, mut whole) = (PathBuf::new(), Value::Null);
     for _ in 0..400_000 {
-        let over = c.loaded.as_ref().unwrap().session.deadline().is_some();
+        // The last screen leads to the start screen.
+        let over = (c.loaded.as_ref()).is_none_or(|l| l.session.deadline().is_some());
+        if over && c.loaded.is_some() {
+            (path, whole) = c.record_for_tests();
+        }
         if let Some(modal) = &c.modal {
             if let Modal::Notice { title, lines } = modal {
                 boxes.push((title.to_string(), lines.concat()));
@@ -516,7 +521,6 @@ fn a_persons_game_is_recorded_and_shown_again() {
         c.shown_move = None;
         input(&mut c, Input::Tick);
     }
-    let (path, whole) = c.record_for_tests();
     let told = boxes.iter().find(|b| b.0 == "The record of this game");
     let told = &told.unwrap_or_else(|| panic!("{boxes:?}")).1;
     assert!(told.contains(path.to_str().unwrap()), "{told}");

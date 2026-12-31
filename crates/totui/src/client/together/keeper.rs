@@ -191,10 +191,11 @@ impl Client {
         }
     }
 
-    /// The same, and nobody plays any more.
+    /// The same, and nobody plays any more. Where the record of a whole game lies is still to be told: its last screen leads
+    /// to the start screen.
     pub(in crate::client) fn leave_the_record(&mut self) {
         self.write_the_record();
-        (self.together, self.keeper, self.record_is_saved) = (None, None, None);
+        (self.together, self.keeper) = (None, None);
     }
 
     /// Writes the record as a turn begins, and at the end of the game.

@@ -231,8 +231,12 @@ fn a_game_in_which_every_proposal_is_taken_is_the_programs_own() {
             send(&mut c, Input::Tick);
         }
     }
-    // What came of the last order is told with the next tick.
+    // What came of the last order is told with the next tick, but first what the cities' work asks as the turn begins.
     until_it_asks(&mut c);
+    while waiting(&c).asked.is_some() {
+        yes(&mut c);
+        until_it_asks(&mut c);
+    }
     let record = record(&c);
     let (orders, board, told) = own_game(26201, last);
     // It hears the very same, word for word, but for the first two lines: its own text, and who sits where.

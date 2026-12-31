@@ -60,6 +60,7 @@ What a city finishes or buys in the last turn before a deadline is not built any
 | `totui`, `a_polluted_turn_opens_one_box_and_logs_every_notice_in_order` | pollution, meltdown, warming; the box: disorder, meltdown, warming | warming, pollution, meltdown; the box: warming, disorder, meltdown |
 | `totui`, `the_turns_news_is_listed_and_opens_no_box` | pollution, meltdown, warming | warming, pollution, meltdown |
 | `totui`, `the_pollution_notices_read_the_installs_words` | the box: disorder, meltdown, fear of warming | fear of warming, disorder, meltdown |
+| `totui`, `a_game_in_which_every_proposal_is_taken_is_the_programs_own` | the last turn begins with no question | an advance is found as the turn begins, so the question of the next one comes first; the test answers it |
 
 The world warms at the change of the year (`0x4702fc`), before the civs' turns, so its news comes first.
 

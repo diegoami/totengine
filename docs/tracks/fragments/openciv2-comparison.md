@@ -18,7 +18,7 @@ No original game ran, and nothing was read in `civ2.bak` for this. Sound could n
 | 2 | **The opponents you get first do not talk** | the Francs' emissary came in the first turns | the same start plays against ToTEngine's own players, who send nobody. "The original's AI" is behind Options and called experimental; with it the Francs came at once, too | incomplete | seen | small: a choice of the owner's |
 | 3 | **You cannot send an emissary in a scenario** | F3 has "Send Emissary" to every civilization | F3 has "Offer Peace", for one of four enemies, and says that nobody receives emissaries. An ordinary game against the original's AI has the talks | missing | seen; the ordinary game read | large |
 | 4 | **Objectives are not marked** | "OBJECTIVEx3" in the city's title and beside its name in Find City | F9 counts them, but the city window and Find City do not say which they are | missing | seen | small |
-| 5 | **The right mouse button does nothing** | shows the square and all units on it | no answer, in both versions of the program | missing | seen; desktop read | small |
+| 5 | **The right mouse button does nothing** | marks the square, centres on it and tells all units on it, also in the middle of moving | no answer, in both versions of the program | missing | seen; desktop read | small |
 | 6 | **A larger window shows no more land** | at 1920 x 1080 about three times the land | the same land, larger, with a black saw edge on all four sides | poor | seen | medium |
 | 7 | **Choosing what to build** | pictures, cost in shields, turns, help; begins at the present item | names and turns; begins at the first line, does not mark the present item, no cost, no help | incomplete | seen | medium |
 | 8 | **The city's figures** | a face for each citizen, rows of food, shields and trade, corruption, support | one face for all 15 citizens, and net figures | incomplete | seen | medium |
@@ -77,6 +77,48 @@ Each was seen; the place in the code is where I would look first.
 | City names | words under the city, in the owner's colour | plates in the owner's colour with the number of units; they hide land and units | a matter of taste |
 | News of a turn | a box for each, one after the other | a list at the side with places to click | better here |
 
+### 2b. The map's controls, one by one
+
+Tried in both at 1280 x 800 in The Fall of Rome, except where it says *read*. Dragging the map and zooming at the pointer with the wheel are being built (session `claude/map-mouse`),
+battles too (`claude/battles`).
+
+| Control | OpenCiv2 | ToTEngine | Better | What to change |
+|---|---|---|---|---|
+| Left click on ground, a unit waiting | centres there; the unit stays active | next to the unit: it moves there. Farther: "not adjacent", nothing else | OpenCiv2 | centre on a far square instead of refusing |
+| Left click on ground, viewing | centres there (that click came while a unit was active again) | marks the square, the map stays | taste | none |
+| Left click on an own unit | activates it and centres on it | the same | equal | none |
+| Left click on an own city | opens the city | opens a list of its units; the city needs a double click | OpenCiv2 | one click opens the city |
+| Double click | not needed | opens the own city. If a single click came just before, the list of units came instead | OpenCiv2 | goes with the line above |
+| Left click on a foreign unit or city, not adjacent | centres there | "not adjacent" | OpenCiv2 | as on ground |
+| Right click | marks the square, centres, tells its units, goes to viewing | nothing | OpenCiv2 | the same as OpenCiv2 |
+| Middle click | centres there | nothing | OpenCiv2 | small gain |
+| Drag, left, quick | Go To with the active unit | a click at the place of release: "not adjacent". Next to the unit it would move it there (*read*) | OpenCiv2 | being built; a drag must never count as a click |
+| Drag, left, held 0.4 s | Go To; no line seen while dragging | Go To; no line of its own | equal | draw the way while dragging |
+| Drag, right | no dragging: a right click where it ends | nothing | - | being built |
+| Drag, middle | moves the map | nothing | OpenCiv2 | being built |
+| Wheel | alone nothing; with Ctrl zooms | nothing | OpenCiv2 | being built |
+| Pointer at the edge of the map | nothing in one second | nothing in one second | equal | none |
+| Arrows and number keys, a unit waiting | move it | move it | equal | none |
+| Arrow keys, viewing | move the mark, the map stays while the mark is in sight | scroll the map one square; the mark stays behind | taste | say it in "Keys"; hold a key to go on scrolling (ours ignores a held key, *read*) |
+| Number keys, viewing | move the mark | move the mark | equal | none |
+| C | the marked square, or the active unit | always the active unit, and it stands well left of the middle | OpenCiv2 | two faults, 1 and 2 above |
+| Zoom keys Z, X and the four with Shift and Ctrl | the same steps, about the middle of the map | the same, about a point left of the middle | OpenCiv2 | goes with the fault of the middle |
+| Zoom buttons | two at the top of the map | none; in the menu View | OpenCiv2 | the wheel will do |
+| World map, click | goes there; a frame shows the part in view | the same | equal; OpenCiv2's is larger and shows land and sea, ours shows whose the land is | a larger one on wide screens |
+| World map, drag | goes there | goes to the place of release | equal | let the map follow while dragging |
+| World map, right click | opens a second small map window | nothing | taste | none |
+| The arrows < and > | none | go through things of the top bar | - | they go, as decided |
+| V | changes; back to moving it centres on the unit | changes; the map stays | equal | none |
+| **The next unit** | the map **stays** when the unit is in sight, and centres only when it is not | the map **jumps to every next unit**, in one step, also when it stood in full view | OpenCiv2, clearly | stay while the unit is well inside the picture |
+| Go To by key | G: list of cities, All Players | the same, and "Pick on map" | ToTEngine | none |
+| The line of a Go To | Shift with the pointer resting: a white line | with "Path preview" on in Settings: the way with numbers of turns, but it needs a rest of half a second | ToTEngine's is the better one, but nobody finds it | on from the start |
+| Shapes of the pointer | one arrow, also while a button was held | one arrow | equal | another shape while Go To waits for a square |
+| The others' turn | the map follows their moves; a click on the world map and Z had no effect that I could see | click on the world map and arrow keys work; with "Show enemy moves" the map then goes on to the next move | ToTEngine | none |
+| Hidden terrain, grid | T and Ctrl+G | the same | equal | none |
+| Speed | units slide; the picture follows at once | each click or key took about 0.1 second to its new picture, on this machine; own units jump | equal | slide one's own units too |
+
+**What a player would feel most, in this order:** the map that jumps at each next unit; a far click that is refused instead of centring; the right button; C and the middle; one click for a city.
+
 ### 3. The city window
 
 | Matter | OpenCiv2 | ToTEngine | Kind |
@@ -100,7 +142,7 @@ Each was seen; the place in the code is where I would look first.
 | Before an attack | a ship with moves left attacked at once | always asks; a tired unit is told its strength, as "10/15" | a matter of taste; the words are poor |
 | After a victory | a box when a unit becomes a veteran | a line in the list | a matter of taste |
 | Orders that do not fit | grey in the menu | refused in a small line at the bottom, or in a box: two ways for the same thing | poor |
-| Go To | not tried | a list of cities, the whole world's on demand, "Pick on map" | there |
+| Go To | G opens the list of cities | a list of cities, the whole world's on demand, "Pick on map" | there |
 | Home city (H) outside a city | the menu says "Go Home To Nearest City" | the unit goes; the line says "goto-set", the menu still "Set Home City" | poor |
 | Unload with a unit on land | grey | "unloaded -" | poor |
 
@@ -163,8 +205,8 @@ Seen there: a battleship's page with "Can see units two spaces away" and a link 
 |---|---|---|---|
 | Keys | those of the menus | nearly the same ones, and "?" shows them all | better here |
 | Typing in a list | not compared | "Roma" typed in Find City finds nothing; 146 cities, twelve to a page | poor |
-| Wheel | with Ctrl zooms the map (*read*) | turns lists; nothing over the map | missing |
-| Dragging | Go To (*read*) | Go To (*read*) | not tried |
+| Wheel | with Ctrl zooms the map | turns lists; nothing over the map | missing |
+| Dragging | see the map's controls | see the map's controls | |
 | Boxes | as large as their words | often a large empty box for one line, over the map: name of a city, saving, two cities to go to | poor |
 | Letters | dark grey on light grey, small at 1920 x 1080 without scaling | light on dark, they grow with the window | better here |
 | Speed | a turn is long when all moves are shown | 1 second to begin The Fall of Rome, 2 seconds for a round | better here |
@@ -179,7 +221,7 @@ From its documents, `EXTRAS.md`, `HD-GRAPHICS.md`, `BOTS.md` and others (*read*,
 | Production changed by a click in City Status | yes, with 40 cities it saves much time |
 | Shift and right button: all units of one kind on the square go together | yes, the best of all for large armies |
 | Cost and upkeep in the list of production (seen) | yes, see 7 |
-| Ctrl over a square tells of the city and units; Shift shows the way | ours has both, but hidden under Settings and off; better on, or on a key |
+| Ctrl over a square tells of the city and units (nothing came when I tried it once); Shift shows the way (seen) | ours has both, but hidden under Settings and off; better on, or on a key |
 | The next unit is the nearest one; units of one square one after the other | yes |
 | A unit on Go To does not stop beside a foreign one | perhaps, as a choice |
 | Selected simple messages pass by themselves | not needed: ours has the list |

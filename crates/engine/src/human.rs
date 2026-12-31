@@ -2981,6 +2981,17 @@ impl HumanSession {
         Ok(self.game.world.incite_quote(unit.slot, city.slot))
     }
 
+    /// What an attack of the own `unit` on the units at `to`, a square beside it, is likely to come to; `None` where it
+    /// would not attack there ([`crate::forecast`]).
+    pub fn preview_battle(
+        &self,
+        unit: Entity,
+        to: (u16, u16),
+    ) -> Option<crate::forecast::Forecast> {
+        self.unit(unit).ok()?;
+        self.game.world.forecast(&self.game.rules, unit.slot, to)
+    }
+
     /// The Caravan Options menu the own `unit`'s Go To stopped at
     /// ([`crate::goto`]): the city, the items and the city's tile, or `None`.
     pub fn preview_goto_gate(&self, unit: Entity) -> Result<Option<GotoGate>, &'static str> {

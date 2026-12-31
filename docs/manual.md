@@ -250,7 +250,9 @@ switches all sounds off.
 clients keep them for you. Without **Always wait at end of turn** a turn ends by itself after your last unit has moved.
 **Show enemy moves** takes the map to each foreign unit that moves in your sight while the others play, and frames its
 square; **No pause after enemy moves** and **Fast piece slide** make that quicker, and the latter your own units and the
-battles too. **Show battles blow by blow** is ours: without it a battle is only told at its square. **Tutorial help** gives a beginner a
+battles too. Three are
+ours: without **Show battles blow by blow** a battle is only told at its square, **Show the odds before an attack** has the
+panel beside an enemy, and **Ask before every attack** asks where the original does not. **Tutorial help** gives a beginner a
 lesson when it is of use, each once in a game. **Civilopedia for Advances** opens the page of each advance you gain. Not
 there yet: the original's Instant advice.
 
@@ -295,8 +297,8 @@ that waits for its order; the city window has them all.
   Moving in either mode; the selected unit's sprite blinks.
 - Move with the numeric keypad (**7 8 9 / 4 6 / 1 2 3**, Num Lock on or
   off) or the cursor arrows. Clicking adjacent terrain also moves.
-  Enemy attacks and city occupation ask for confirmation before they
-  resolve.
+  A step onto an enemy attacks at once, and one into an undefended enemy city takes it. A box asks only
+  where the original does: before a tired unit fights, and before a treaty is broken.
 - With one of your units selected in **Moving**, the info panel shows the
   original's unit block: its icon with a health bar, **Moves:** to its
   right, the order (NONE, Fortifying, Fortified, Sentry or Go To), your unit's
@@ -543,7 +545,7 @@ that waits for its order; the city window has them all.
   by its attack. A Submarine cannot attack units on land or in a port, only
   at sea (in games begun with this version). Only Helicopters, like land units, can take an
   undefended city; other aircraft and ships cannot. Moving onto
-  an enemy unit asks *Confirm air attack?*.
+  an enemy unit attacks it.
 - Damaged units heal at the start of your turn if they did not move the
   turn before: a little anywhere, more on a fortress or near your cities,
   twice as much in a city, and completely in a city with Barracks (land
@@ -553,6 +555,11 @@ that waits for its order; the city window has them all.
   it spends away from a city, but never its last hit point.
 - As in the original, a unit beaten outside a city, fortress or airbase
   takes every unit on its square with it.
+- **The odds before an attack** (ours; Civilization II has none): rest the pointer on an enemy beside your selected unit, or
+  go to it with the keys while you look around. A panel tells the chance to win, what each side fights with, every modifier
+  by name, green where it helps you, and how much the winner is likely to keep; the bars show the health before and after.
+  Whether an enemy is fortified cannot be seen, so a second figure says what it would change. Nobody knows who stands in a
+  foreign city: there it gives no figure. **Game Options** turns the panel off.
 - **Watching a battle**: your own attacks, attacks on you and battles in your sight are shown round by round, as they were
   fought: the bar over the shield of whoever is hit grows shorter. Then it stands at the square for some seconds who won,
   how many hit points the winner has left, what fell with the loser and whether the winner is a veteran now. The messages

@@ -6,7 +6,7 @@ use engine::player::OrderResult;
 use std::sync::Arc;
 
 /// The fixture's rules, whose unit 5 attacks as well as others defend.
-fn fixture() -> Fixture {
+pub(super) fn fixture() -> Fixture {
     let f = Fixture::new();
     let rules = f.rules_root().join("Rules.txt");
     let words = fs::read_to_string(&rules).unwrap();
@@ -17,7 +17,7 @@ fn fixture() -> Fixture {
 }
 
 /// Land all around, own units in the middle, and civ 2's one square to the east, at war.
-fn scene(c: &mut Client, own: &[u8], foes: &[u8]) -> ((u16, u16), Vec<Entity>) {
+pub(super) fn scene(c: &mut Client, own: &[u8], foes: &[u8]) -> ((u16, u16), Vec<Entity>) {
     start(c);
     let land: Vec<(i32, i32)> = (-5..=5)
         .flat_map(|y| (-8..=8).map(move |x| (x, y)))
@@ -65,7 +65,7 @@ fn luck(c: &mut Client, seed: u32) {
     session.edit_world_for_tests(|w, _| w.combat_rng = engine::combat::CrtRand::new(seed));
 }
 
-fn words(draws: &[Draw]) -> String {
+pub(super) fn words(draws: &[Draw]) -> String {
     let line = |d: &Draw| match d {
         Draw::Words { parts, .. } => Some(parts.iter().map(|p| p.text.as_str()).collect()),
         _ => None,

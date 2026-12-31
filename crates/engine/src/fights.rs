@@ -177,14 +177,14 @@ impl WorldState {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::campaign::AiPolicy;
     use crate::human::{Command, Decision, HumanSession, Request};
     use crate::newgame::NewGameConfig;
 
     /// Grassland; the person's units at (10, 10), the other's at (12, 10), and no city.
-    fn session(seed: u64, own: &[u8], foes: &[u8]) -> HumanSession {
+    pub(crate) fn session(seed: u64, own: &[u8], foes: &[u8]) -> HumanSession {
         let rules = tot_kit::parse_rules(
             &format!(
                 "{}\n{}",

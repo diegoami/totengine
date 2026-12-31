@@ -29,6 +29,7 @@ mod minister;
 mod moves;
 mod music;
 mod news;
+mod odds;
 mod options;
 mod paths;
 mod result;
@@ -1116,6 +1117,8 @@ pub struct Client {
     /// The other civ's move that is on the screen ([`moves`]).
     shown_move: Option<moves::Shown>,
     battles: battles::Battles,
+    /// The original's question before the attack that the box asks about.
+    incident_asked: Option<(Command, ending::Question)>,
     /// The civ that hears the person's emissary.
     audience_with: Option<u8>,
     /// The turn that is saved, or was there when the game was opened.
@@ -1262,6 +1265,7 @@ impl Client {
             pages_due: Default::default(),
             shown_move: None,
             battles: Default::default(),
+            incident_asked: None,
             audience_with: None,
             saved_turn: None,
             foreign: None,
@@ -4772,6 +4776,7 @@ impl Client {
         // The diplomatic-incident question a treaty with the civ raises (#564,
         // `treatymove`): an alliance refuses, any other treaty asks.
         let mut question = None;
+        self.incident_asked = None;
         let step = self
             .loaded
             .as_ref()
@@ -4797,12 +4802,18 @@ impl Client {
                         Command::Occupy { unit, city } => Command::OccupySure { unit, city },
                         _ => Command::MoveSure { unit, to },
                     };
+                    let native = self.incident_box(key, step.other);
+                    self.incident_asked = native.map(|q| (command, q));
                     question = Some(incident_question(key, act));
                 }
                 engine::incident::Gate::Free => {}
             }
         }
-        if enemy || capture.is_some() || question.is_some() || self.enhancements.confirm_moves {
+        // The original attacks at once (owner, 2026-12-31: "Needing confirmation for every attack is too much"). It asks
+        // before a treaty is broken and before a tired unit fights.
+        let tired = enemy && self.is_tired(v.observation.movement_parts, u.moves_left);
+        let ours = self.options.ask_attacks && (enemy || capture.is_some());
+        if ours || tired || question.is_some() || self.enhancements.confirm_moves {
             self.open(Modal::Confirm {
                 command,
                 revision: v.revision,
@@ -6844,6 +6855,7 @@ impl Client {
         }
         if !self.watching() {
             self.mark_draw(draws, v);
+            self.forecast_at_the_cursor(draws, v);
         }
         let cursor = if self.moving { None } else { self.inspect };
         if let Some((x, y)) = cursor {

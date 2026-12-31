@@ -34,9 +34,22 @@ Owner, 2026-12-31: "When I do a ground attack there is no animation, I am not ev
 - Without the installation's pictures simple shapes stand for the explosion and the cloud.
 - An own unit slides to the next square in 160 ms (48 fast). A Go To over several squares does not slide.
 
+## Before an attack
+
+- **No question of ours** (owner, 2026-12-31). What stays is the original's `@FATIGUE` (`0x54e2b7`) and the boxes before a treaty is
+  broken (`@ANNOYPEACE`, `@ANNOYCEASE`, `@ANNOYVASSAL`, `@ANNOY`), with their words and answers where the installation has them.
+- **The odds** are ours, `crates/engine/src/forecast.rs` and `client/odds.rs`. The strengths are not computed a second time: the
+  battle's own code notes each modifier while it computes them. The chance is that of its rounds, computed from the numbers of
+  `rand() % n`, the hit points and the firepowers, and compared with 20,000 fights for each of seven pairs of strengths and
+  with 4,000 real battles for each of four states of a world. The computers and the programs' seats do not get it.
+- It takes each draw as independent of the one before, which the original's generator is only nearly.
+- **Not told**: anything about a foreign city's garrison, the same words for an empty one; and that a unit is fortified: the
+  second figure stands there whether it is or not. In a game with scripts it says that they may decide otherwise.
+- Only for the eight squares beside the unit. None for a nuclear missile.
+
 ## Checks
 
-`engine::fights`, `client/tests/battles.rs`, `client/desktop.rs`, `tools/check_browser_paint.cjs` (what a key and a click do in
+`engine::fights`, `engine::forecast`, `client/tests/battles.rs`, `client/tests/odds.rs`, `client/desktop.rs`, `tools/check_browser_paint.cjs` (what a key and a click do in
 the page, and that the others wait).
 
 ## Registry texts
@@ -44,4 +57,6 @@ the page, and that the others wait).
 ### `CHANGELOG.md` (Unreleased)
 
 - **You see your battles.** When you attack, are attacked, or a battle happens in your sight, the attacker moves toward the enemy, and round by round the bar of whoever is hit grows shorter under an explosion, until one falls. Then for some seconds it stands at the square who won, how much is left of the winner, what fell with the loser and whether the winner is a veteran now; the same stands in the messages. Aircraft, missiles, ships and bombardment too, and a nuclear strike has its cloud. A click, Esc, Enter or the space bar skips a battle and gives no order. "Show battles blow by blow" in Game Options leaves only the words.
+- **An attack goes ahead at once.** Our own question before every attack, and before an undefended city is taken, is gone. Only what the original asks is asked, in its words and in a small box beside the unit: whether a tired unit shall fight, and whether a treaty shall be broken. "Ask before every attack" in Game Options brings the old way back.
+- **The odds before an attack**, an addition of ours: rest the pointer on an enemy beside your selected unit, or go there with the keys, and a small panel tells the chance to win, both strengths, every modifier by name with its per cent, and what the winner is likely to keep. It stands in the boxes that ask too. What you cannot see it does not tell: who defends a city, and whether a unit is fortified. "Show the odds before an attack" in Game Options turns it off.
 - **Your own units slide to the next square**; "Fast piece slide" makes that and the battles quicker.

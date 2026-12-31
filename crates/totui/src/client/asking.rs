@@ -23,14 +23,31 @@ struct Asking {
     choices: usize,
     /// Buttons stand below them.
     foot: bool,
+    /// Narrower before an attack, near the two units, and with what it is likely to come to.
+    wide: f64,
+    attack: Option<((u16, u16), (u16, u16))>,
+    forecast: Option<engine::forecast::Forecast>,
+    /// The answers are too long to stand beside each other.
+    below: bool,
 }
 
 impl Asking {
     fn height(&self) -> f64 {
         let words = LINE * self.lines.len() as f64 + CHOICE_H * self.choices as f64;
-        TITLE_H + words + if self.foot { 14. + BUTTON_H } else { 0. } + EDGE
+        let rows = if self.below { 2. } else { 1. };
+        let foot = if self.foot { 14. + BUTTON_H * rows } else { 0. };
+        TITLE_H + words + self.odds_height() + foot + EDGE
     }
 }
+
+impl Asking {
+    fn odds_height(&self) -> f64 {
+        self.forecast.as_ref().map_or(0., odds::height)
+    }
+}
+
+/// So wide is the box before an attack.
+const NARROW: f64 = 340.;
 
 impl Client {
     /// The box is one of these.
@@ -79,6 +96,7 @@ impl Client {
         if !self.asks() {
             return None;
         }
+        let question;
         let (title, words): (&str, Vec<String>) = match self.modal.as_ref()? {
             // Its lines are broken for a narrower box.
             Modal::Ransom { question: q, .. } => {
@@ -96,8 +114,18 @@ impl Client {
                 let effects = CAPTURE_EFFECTS.iter().filter(|_| captures);
                 let effects = effects.map(ToString::to_string);
                 // A short question is the title itself.
-                let tired = self.fatigue().into_iter().flat_map(|q| q.text);
-                (label, effects.chain(tired).collect())
+                let tired = self.fatigue();
+                let treaty = self.incident();
+                let named = treaty.or(tired.as_ref()).filter(|q| !q.title.is_empty());
+                let ours = treaty.is_none() && matches!(command, Command::MoveSure { .. });
+                let label = match named {
+                    Some(q) if !ours => q.title.clone(),
+                    _ => label.clone(),
+                };
+                let treaty = treaty.into_iter().flat_map(|q| q.text.clone());
+                let tired = tired.into_iter().flat_map(|q| q.text);
+                question = label;
+                (&question, effects.chain(treaty).chain(tired).collect())
             }
             Modal::Notice { title, lines } => (title, lines.clone()),
             Modal::Reading(r) => {
@@ -136,7 +164,9 @@ impl Client {
             _ => return None,
         };
         let names = self.known_names();
-        let room = WIDE - 2. * EDGE;
+        let attack = self.attack_asked();
+        let wide = if attack.is_some() { NARROW } else { WIDE };
+        let room = wide - 2. * EDGE;
         let mut lines = Vec::new();
         let mut title = title.to_string();
         if style::letters_width(&title, style::TYPE_TITLE) * 1.06 > room {
@@ -157,12 +187,27 @@ impl Client {
             Some(Modal::Audience(asked)) => asked.rows(self.page),
             _ => 0,
         };
+        // As wide as half the box, less the edges: a button's words are not drawn narrower.
+        let half = (room - 10.) / 2. - 16.;
+        let answers = self.attack_answers();
+        let long = |l: &String| style::letters_width(l, style::TYPE_BODY) * 1.12 > half;
         Some(Asking {
             title,
             lines,
             choices,
+            wide,
+            attack,
+            forecast: attack.and_then(|(_, to)| self.forecast(to)),
+            below: answers.is_some_and(|a| long(&a.0) || long(&a.1)),
             foot: !matches!(&self.modal, Some(Modal::Audience(asked)) if asked.pages() == 1),
         })
+    }
+
+    /// The original's answers before an attack that breaks a treaty or that a tired unit makes: yes and no.
+    fn attack_answers(&self) -> Option<(String, String)> {
+        let tired = self.fatigue();
+        let q = self.incident().or(tired.as_ref())?;
+        Some((format!("{} [Enter]", q.yes), format!("{} [Esc]", q.no)))
     }
 
     /// The places the player must see to answer: the unit that waits, a city that is threatened.
@@ -191,6 +236,10 @@ impl Client {
     /// Left, top, width and height on the stage.
     fn asking_rect(&self, asking: &Asking) -> (f64, f64, f64, f64) {
         let high = asking.height();
+        if let Some((from, to)) = asking.attack.filter(|_| !self.city_open) {
+            let (x, y) = self.beside(from, to, (asking.wide, high));
+            return (x.floor(), y.floor(), asking.wide, high);
+        }
         let middle = (
             ((self.stage_w - WIDE) / 2.).floor(),
             ((768. - high) / 2.).floor(),
@@ -238,9 +287,11 @@ impl Client {
             style::TYPE_TITLE,
             style::TEXT_BRIGHT,
         ));
+        // Each narrower where a face is wider than it was measured.
+        let under = y + TITLE_H + LINE * asking.lines.len() as f64;
         for (i, line) in asking.lines.into_iter().enumerate() {
             let y = y + TITLE_H + LINE * i as f64;
-            if let [one] = line.as_slice() {
+            if let ([one], None) = (line.as_slice(), asking.attack) {
                 let words = text(x + EDGE, y, &one.text, style::TYPE_BODY, &one.color);
                 draws.push(words);
                 continue;
@@ -253,6 +304,16 @@ impl Client {
                 edge: false,
                 parts: line,
             });
+        }
+        if let Some(f) = &asking.forecast {
+            draws.push(rect(
+                x + EDGE,
+                under + 1.,
+                w - 2. * EDGE,
+                1.,
+                style::GOLD_DIM,
+            ));
+            self.forecast_draw(draws, f, (x + 4., under, w - 8.));
         }
         true
     }
@@ -279,11 +340,11 @@ impl Client {
                 _ => false,
             })
             .collect();
-        if let Some(q) = self.fatigue() {
+        if let Some((yes, no)) = self.attack_answers() {
             for b in &mut answers {
                 b.label = match b.action {
-                    Action::Accept => format!("{} [Enter]", q.yes),
-                    _ => format!("{} [Esc]", q.no),
+                    Action::Accept => yes.clone(),
+                    _ => no.clone(),
                 };
             }
         }
@@ -292,6 +353,13 @@ impl Client {
         for (i, b) in answers.iter_mut().enumerate() {
             b.x = x - self.dx() + EDGE + i as f64 * (wide + 10.);
             (b.y, b.w, b.h) = (y + h - EDGE - BUTTON_H + 4., wide, BUTTON_H);
+        }
+        if asking.below {
+            let all = answers.len();
+            for (i, b) in answers.iter_mut().enumerate() {
+                (b.x, b.w) = (x - self.dx() + EDGE, w - 2. * EDGE);
+                (b.y, b.h) = (b.y - (all - 1 - i) as f64 * BUTTON_H, BUTTON_H - 4.);
+            }
         }
         let under = y + TITLE_H + LINE * asking.lines.len() as f64 + 4.;
         let choices = chosen.into_iter().take(asking.choices).enumerate();

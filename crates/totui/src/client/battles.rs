@@ -476,7 +476,7 @@ impl Client {
     }
 
     /// The middle of a square on the ground, in the copy of the map nearest to the window's middle.
-    fn middle(&self, at: (u16, u16)) -> (f64, f64) {
+    pub(super) fn middle(&self, at: (u16, u16)) -> (f64, f64) {
         let (_, (x, y)) = split(at);
         let px = self.pan.0 + f64::from(x) * 32. * self.zoom;
         let py = self.pan.1 + f64::from(y) * 16. * self.zoom;

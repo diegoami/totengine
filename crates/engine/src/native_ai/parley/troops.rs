@@ -157,7 +157,8 @@ impl WorldState {
 
     /// The civ's turn to speak to the person (`0x529e81`). `signed`: a treaty of the two is of the last turn (`0x65a360`).
     pub(in super::super) fn address(&mut self, rules: &Rules, civ: u8, person: u8, signed: bool) {
-        if self.speaks_of_troops() {
+        // Other bots' civs age their treaties here too ([`super::super::mixed`]), but it is the original's that speak.
+        if self.speaks_of_troops() && self.runs_native_production(civ) {
             let mut copy = self.clone();
             if copy.count_troops(rules, civ, person).cities != 0 {
                 self.await_talk(person, civ, Cause::Address { signed });
@@ -342,7 +343,8 @@ impl Parley<'_, '_, '_> {
 
     /// `0x453b85..0x453c17`: in a talk without a treaty the civ asks for it, too.
     pub(super) fn please_withdraw(&mut self) {
-        if !self.w.speaks_of_troops() || self.word() & (PEACE | ALLIANCE) != 0 {
+        let silent = !self.w.speaks_of_troops() || self.w.is_anothers(self.civ);
+        if silent || self.word() & (PEACE | ALLIANCE) != 0 {
             return;
         }
         let near = self.w.count_troops(self.rules, self.civ, self.person);

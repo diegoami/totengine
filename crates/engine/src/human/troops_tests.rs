@@ -235,3 +235,36 @@ fn an_envoy_is_sent_home() {
         assert_eq!(w.diplomacy[1][usize::from(civ)] & 0x2004, 4);
     }
 }
+
+/// In a game with several kinds of players only the civs of the original's AI speak, whatever stands near the others' cities,
+/// and only their envoys can be sent home.
+#[test]
+fn another_bots_civ_says_nothing_of_troops() {
+    let (mut s, civ, _) = begin(3, 0);
+    for anothers in [false, true] {
+        s.edit_world_for_tests(|w, rules| {
+            let mut w = w.clone();
+            if anothers {
+                let ai = w.native_ai.as_mut().unwrap();
+                (ai.civs, ai.others) = (ai.civs & !(1 << civ), 1 << civ);
+            }
+            let mut before = w.clone();
+            w.relations_step(rules, civ);
+            let waiting = &w.native_ai.as_ref().unwrap().waiting;
+            let speaks = |m: &crate::native_ai::parley::Meeting| {
+                matches!(m.cause, crate::native_ai::parley::Cause::Address { .. })
+            };
+            assert_eq!(waiting.iter().any(speaks), !anothers, "{waiting:?}");
+            // Its mood still moves, as in a game without this rule.
+            if anothers {
+                assert_eq!(w.clone().count_troops(rules, civ, 1).units, 3);
+                before.corrections &= !TROOPS;
+                let was = before.ai_state.attitudes[usize::from(civ)][1];
+                before.relations_step(rules, civ);
+                let mood = before.ai_state.attitudes[usize::from(civ)][1];
+                assert_ne!(mood, was);
+                assert_eq!(w.ai_state.attitudes[usize::from(civ)][1], mood);
+            }
+        });
+    }
+}

@@ -8,5 +8,10 @@
   "nobody speaks",
   "                self.await_talk(person, civ, Cause::Address { signed });\n                return;\n",
   ""
+ ],
+ [
+  "other bots' civs speak, too",
+  " && self.runs_native_production(civ) {",
+  " {"
  ]
 ]

@@ -171,6 +171,7 @@ impl Client {
     pub(super) fn open_science(&mut self) -> Result<(), String> {
         self.route_view()?;
         self.open(Modal::Science);
+        self.status = "PageUp and PageDown turn the list of advances; Esc closes.".into();
         Ok(())
     }
 
@@ -319,6 +320,7 @@ impl Client {
                 self.pedia_accept()?;
                 Ok(Some(false))
             }
+            Modal::Report { family, .. } if !ledger::has_cities(*family) => Ok(Some(true)),
             Modal::Report { .. } => {
                 self.report_open_city()?;
                 Ok(Some(false))

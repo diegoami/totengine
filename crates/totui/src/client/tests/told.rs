@@ -110,19 +110,28 @@ fn the_box_has_the_troubles_and_an_end() {
 #[test]
 fn reports_have_names_for_numbers_and_the_wonders_of_all() {
     let f = Fixture::new();
-    let c = playing(&f);
+    let mut c = playing(&f);
     let own = c.view().unwrap().observation.civ;
     let name = |c: &Client, civ| c.loaded.as_ref().unwrap().session.names_of(civ).plural;
     let mine = format!("{} (you)", name(&c, own));
     let table = |c: &Client, family| c.report_table(family).unwrap();
     let ranked = table(&c, ReportFamily::RankedCities);
-    assert_eq!(ranked.rows[0].cells[2], mine);
+    assert_eq!(ledger::said(&ranked.rows[0].cells[2]), mine);
+    // The table of all is the second page.
+    c.second_page = true;
     let score = table(&c, ReportFamily::Score);
-    assert!(score.rows.iter().any(|r| r.cells[0] == mine));
-    assert!(score.rows.iter().all(|r| r.cells[0].parse::<u8>().is_err()));
+    c.second_page = false;
+    assert!(score.rows.iter().any(|r| ledger::said(&r.cells[0]) == mine));
+    assert!(score
+        .rows
+        .iter()
+        .all(|r| ledger::said(&r.cells[0]).parse::<u8>().is_err()));
     let best = table(&c, ReportFamily::Demographics);
-    assert!(best.rows.iter().all(|r| r.cells[3].parse::<u8>().is_err()));
+    assert!(best
+        .rows
+        .iter()
+        .all(|r| ledger::said(&r.cells[3]).parse::<u8>().is_err()));
     let none = table(&c, ReportFamily::Wonders);
     assert!(none.rows.is_empty());
-    assert_eq!(none.footer, ["Nobody has built a wonder yet."]);
+    assert_eq!(none.footer, ["None yet"]);
 }

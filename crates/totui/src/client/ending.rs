@@ -387,7 +387,21 @@ impl Client {
         score: &Score,
     ) {
         lines.push((true, self.label(343, "CIVILIZATION SCORE")));
-        // Zero lines are left out, except citizens, achievements and barbarians.
+        for (name, value) in self.score_parts(score) {
+            lines.push((false, format!("{name}  {value}")));
+        }
+        let last = if score.is_bonus() {
+            self.label(408, "Bonus Score")
+        } else {
+            self.label(407, "Total Score")
+        };
+        lines.push((false, format!("{last}  {}", score.final_score())));
+        self.rating_lines(lines, difficulty, leader, score);
+    }
+
+    /// The parts of a score that the window names. Zero lines are left out, except citizens, achievements and barbarians.
+    pub(super) fn score_parts(&self, score: &Score) -> Vec<(String, i32)> {
+        let mut parts = Vec::new();
         for (value, always, index, ours) in [
             (score.citizens, true, Some(403), "Citizens"),
             (score.achievements, true, Some(404), "Achievements"),
@@ -401,16 +415,11 @@ impl Client {
         ] {
             if always || value != 0 {
                 let name = index.map_or_else(|| ours.into(), |i| self.label(i, ours));
-                lines.push((false, format!("{name}  {value}")));
+                let name = name.trim().trim_end_matches(':');
+                parts.push((name.to_string(), value));
             }
         }
-        let last = if score.is_bonus() {
-            self.label(408, "Bonus Score")
-        } else {
-            self.label(407, "Total Score")
-        };
-        lines.push((false, format!("{last}  {}", score.final_score())));
-        self.rating_lines(lines, difficulty, leader, score);
+        parts
     }
 
     /// The rating window's lines (`0x42c848`).

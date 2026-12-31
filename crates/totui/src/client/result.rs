@@ -351,6 +351,42 @@ impl Client {
         lines.push((false, format!("{total}: {}", result.score.final_score())));
     }
 
+    /// The score window's lines where objectives decide (`0x42b98f..0x42bc93`), each with its kind: the objectives, what each
+    /// outcome needs, and which it would be now.
+    pub(super) fn score_by_objectives(&self, o: &ObjectiveScore) -> Vec<(u8, String)> {
+        let adjective = |civ: i16| {
+            let session = self.loaded.as_ref().map(|l| &l.session);
+            let names = session.zip(u8::try_from(civ).ok());
+            let names = names.map(|(s, civ)| s.names_of(civ));
+            names.map_or(String::new(), |n| adjective_of(&n.plural, &n.adjective))
+        };
+        let whose = adjective(o.deciding_civ());
+        let objectives = self.label(434, "Objectives");
+        let total = self.label(433, "Total Objectives");
+        let mut lines = vec![
+            (0, format!("{total}: {}", o.total)),
+            (0, format!("{whose} {objectives}: {}", o.deciding)),
+        ];
+        if o.deciding_civ() != i16::from(o.seat) {
+            let own = adjective(i16::from(o.seat));
+            lines.push((0, format!("{own} {objectives}: {}", o.own)));
+        }
+        let t = &o.thresholds;
+        for (label, ours, threshold) in [
+            (435, "Decisive Victory", t.decisive_victory),
+            (436, "Marginal Victory", t.marginal_victory),
+            (438, "Marginal Defeat", t.marginal_defeat),
+            (439, "Decisive Defeat", t.decisive_defeat),
+        ] {
+            let label = self.label(label, ours);
+            lines.push((1, format!("{whose} {label}: {threshold}")));
+        }
+        let verdict = o.deciding_verdict();
+        let label = self.label(435 + verdict.rank(), verdict.name());
+        lines.push((2, format!("{whose} {label}")));
+        lines
+    }
+
     /// The objectives and the points without what they would mean.
     fn counted_lines(
         &self,

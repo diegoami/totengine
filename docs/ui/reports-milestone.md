@@ -6,6 +6,10 @@ the engine computes and verifies, shared by the browser and desktop clients.
 
 ## Admitted families
 
+> **2026-12-31:** the ten windows were rebuilt after the original's. What they show now and what is proven of it stands in
+> [the fragment](../tracks/fragments/report-windows.md); F8 and F11 replay the original's routines. The table below is the
+> state of v0.19.0, and so is the section on the Defense Minister: the casualties have a page of their own.
+
 | Family | Key | Columns | Source |
 | --- | --- | --- | --- |
 | City status | F1 | city, size, food surplus, shields, science, tax, luxury, build item, shields stored/required, turns | `engine::human::city_status` from the filtered `HumanView` (city economy, production view) |

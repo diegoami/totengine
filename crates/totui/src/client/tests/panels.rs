@@ -96,14 +96,19 @@ fn assert_sound(c: &Client, whose: &str) {
         let mut rest = keys[i + 1..].iter();
         assert!(rest.all(|q| apart(place, (q.x, q.y, q.w, q.h))), "{whose}");
     }
-    let last = keys.last().unwrap();
-    assert!(
+    let ends = |k: &&Button| {
         matches!(
-            last.action,
+            k.action,
             Action::End | Action::Choice | Action::Work | Action::Menu(0)
-        ),
-        "{whose}: the key of the turn is always there"
-    );
+        )
+    };
+    let count = keys.iter().filter(ends).count();
+    assert_eq!(count, 1, "{whose}: the key of the turn is always there");
+    let (x, y, w, h) = c.panels().crowd;
+    let cut = |(place, words): &(Place, String)| {
+        words.ends_with('…') && within(*place, (x, y, w, h)) && c.stage_w > 1300.
+    };
+    assert!(!things.iter().any(|t| cut(t)), "{whose}: the key is cut");
 }
 
 /// Every state on every size.
@@ -170,8 +175,13 @@ fn everything_has_its_place_in_every_phase() {
     c.modal = None;
     look(&mut c, "a choice");
     assert!(said(&c).contains(&"A choice waits for you".to_string()));
-    let key_of = |c: &Client| c.panel_buttons(&c.view().unwrap()).pop().unwrap();
-    c.action(key_of(&c).action).unwrap();
+    let of = |b: &Button| !matches!(b.action, Action::Unit(_) | Action::PediaLink(..));
+    let key_of = |c: &Client, v: &HumanView| {
+        let mut all = c.panel_buttons(v).into_iter();
+        all.find(of).unwrap()
+    };
+    let action = key_of(&c, &c.view().unwrap()).action;
+    c.action(action).unwrap();
     assert!(matches!(c.modal, Some(Modal::Name)));
     // The words of the other phases, on the view as it would be.
     c.modal = None;
@@ -186,7 +196,7 @@ fn everything_has_its_place_in_every_phase() {
         (Phase::GameOver, "Save, load or a new game"),
     ] {
         v.phase = phase;
-        assert_eq!(c.panel_buttons(&v).pop().unwrap().label, words);
+        assert_eq!(key_of(&c, &v).label, words);
         let mut draws = Vec::new();
         c.panels_draw(&mut draws, &v);
         let has = |d: &Draw| matches!(d, Draw::Text { text, .. } if text == words);
@@ -306,7 +316,9 @@ fn the_names_open_their_pages() {
     start(&mut c);
     for at in 0..2 {
         let before = (c.active, c.moving, c.pan, c.checkpoint());
-        let k = c.panel_buttons(&c.view().unwrap()).swap_remove(at);
+        let mut links = c.panel_buttons(&c.view().unwrap());
+        links.retain(|k| matches!(k.action, Action::PediaLink(..)));
+        let k = links.swap_remove(at);
         let name = k
             .label
             .strip_prefix("Civilopedia: ")

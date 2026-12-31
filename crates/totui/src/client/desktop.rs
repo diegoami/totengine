@@ -595,8 +595,10 @@ impl Painter<'_> {
                 if let Some(t) = texts.get(&cache_key) {
                     let q = t.query();
                     // On whole device pixels.
-                    let whole = |v: f64| (v as f32 * sharp).round() / sharp;
-                    let (w, h) = (q.width as f32 / sharp, q.height as f32 / sharp);
+                    let whole = |v: f64| ((v as f32 * sharp).round() + 0.01) / sharp;
+                    // A hair too small, and a column goes missing: the upright of a plus, which is then a minus.
+                    let stage = f64::from(sharp);
+                    let (w, h) = (stage_of(q.width, stage), stage_of(q.height, stage));
                     // The middle of the line stays where it is.
                     let y = y + f64::from(size) * f64::from(1. - face) / 2.;
                     canvas.copy_f(t, None, FRect::new(whole(x), whole(y), w, h))?;

@@ -925,13 +925,15 @@ impl Client {
         };
         draws.push(rect(kx + 1., ky + 1., kw - 2., kh - 2., ground));
         draws.push(rect(kx + 1., ky + 1., kw - 2., 1., style::BAND_LIGHT));
-        let words = ledger::cut(&words, SMALL, kw - 8.);
-        let wide = ledger::width(&words, SMALL);
+        let fits = |size: &u32| ledger::width(&words, *size) <= kw - 8.;
+        let size = [SMALL, FINE].into_iter().find(fits).unwrap_or(FINE);
+        let words = ledger::cut(&words, size, kw - 8.);
+        let wide = ledger::width(&words, size);
         draws.push(text(
             kx + (kw - wide) / 2.,
-            ky + 5.,
+            ky + 5. + f64::from(SMALL - size) / 2.,
             &words,
-            SMALL,
+            size,
             style::MENU_TEXT,
         ));
     }
@@ -984,8 +986,7 @@ impl Client {
     pub(super) fn panel_buttons(&self, v: &HumanView) -> Vec<Button> {
         let at = self.told_square(v);
         let units = at.map(|at| self.crowd(v, at)).unwrap_or_default();
-        let links = at.map(|at| self.page_links(v, at, units.first()));
-        let mut out = links.unwrap_or_default();
+        let mut out = Vec::new();
         let places = self.crowd_places(units.len());
         let more = units.len() > places.len();
         let shown = if more {
@@ -1028,6 +1029,11 @@ impl Client {
             label,
             action,
         });
+        // The last, so that Enter does not begin with one of them.
+        out.extend(
+            at.map(|at| self.page_links(v, at, units.first()))
+                .unwrap_or_default(),
+        );
         out
     }
 

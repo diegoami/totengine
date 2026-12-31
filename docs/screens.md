@@ -1,6 +1,6 @@
 # The original's windows and ours
 
-Every window of the original beside what the clients have. 2026-12-28; a table only, nothing is built from it yet.
+Every window of the original beside what the clients have. 2026-12-28; corrected on 2026-12-31 where the client showed something else ([comparison with OpenCiv2](tracks/fragments/openciv2-comparison.md)).
 
 **How it was made.** The original: its menus (`Menu.txt`), the words of its windows (`Labels.txt`, numbers in brackets), its 610 boxes
 that both stand in `Game.txt` and are named in the program, and for some windows the caller in `civ2.bak` (*static*). Nobody has compared them
@@ -24,7 +24,7 @@ and cheats, and some are done in our own words. "None found" means that a search
 | City: automatic production (`AUTOMODE`, `ADVICE`) | an advisor chooses | none | missing |
 | **City Status F1** | cities as pictures with food, shields, trade and what they build | the same on the original's picture, with more figures, sortable | there |
 | **Defense Minister F2** (344–363) | statistics by unit type with pictures and abilities; a page of casualties, one's own and those that an embassy tells of | the same, and the support | there |
-| Foreign Minister F3 (141–158, 336; `REPORTFOREIGN`, `INTELLCITY`) | our power and reputation; each civ in contact with its leader's title and name, attitude, treaty, treasury, and at the two lowest levels its army; an audience | the same but the size of the armies; the attitude where the computer civs have moods, not in a scenario yet. The intelligence report is words alone | there |
+| Foreign Minister F3 (141–158, 336; `REPORTFOREIGN`, `INTELLCITY`) | our power and reputation; each civ in contact with its leader's title and name, attitude, treaty, treasury, and at the two lowest levels its army; an audience | the same but the size of the armies; the attitude where the original's AI plays, in scenarios too. The intelligence report is words alone | there |
 | Attitude F4 (337) | each city with the faces of its citizens | the same, and in figures | there |
 | Trade F5 (338, 364–369) | trade by city, the cost of each kind of building, the totals; on demand who supplies and demands a commodity | the same; supply and demand by city, not by commodity | there |
 | Science F6 (374–379) | the project with its flasks, turns to a discovery, all advances with their icons, the goal | the same, and what can be taken up next. The original's second colour for the advances one was first to discover is not there: the engine does not keep who was first | there |
@@ -41,7 +41,7 @@ and cheats, and some are done in our own words. "None found" means that a search
 | The panel of the unit | moves, home, terrain, stack | the same; the stack's units with picture and order, and a list of all | there |
 | Audience (`DIPLOMACYMENU`, `FAVORMENU`, `GIFTMENU`) | one asks for one: alliance, peace, tribute, withdrawal, exchange, maps, gifts of gold, advances and units | the same against the original's opponents in an ordinary game, without the exchange of maps; elsewhere the offer of peace | like it, but maps |
 | Historians (`HISTORIANS`, `HISTORYRANK`, `0x4705ef`) | now and then the civs in order of wealth, power ... | none | missing |
-| End of the game: rating, hall of fame (420–422, 450) | the rating with a title, the table of past games | our own last screen with objectives and points; no hall of fame | lacking |
+| End of the game: rating, hall of fame (420–422, 450) | the rating with a title, the table of past games | our own last screen with objectives and points, after retiring also the rating with its title; no hall of fame | lacking |
 | Archaeologists after one's defeat (`ARCHAEOLOGISTS3`) | a scene | none | missing |
 | Films of wonders and events | AVI | none (docs/sounds.md) | missing |
 | **Throne room** (`0x43e790`) | | | **never**: the routine leaves at its first step (`0x43e7b5`) |
@@ -81,7 +81,7 @@ The original has a box for each; most can be switched off (`MESSAGEOPTIONS`).
 | Game | Game Profile; three of the four Graphic Options, which mean nothing here; two of the City Report Options (invalid build instructions, "Zoom-to-City"); of the 11 Game Options one, instant advice |
 | Kingdom, View, Orders | nothing but Arrange Windows and the two Layouts |
 | Advisors | Chat with Kings (network), Casualty Timeline |
-| World | Spaceships |
+| World | nothing (Spaceships are there) |
 | Cheat, Map, editors | all of it. The editor makes scenarios and does not play them |
 | Network games, hot seat, mail | all of it |
 

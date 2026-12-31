@@ -52,7 +52,8 @@ def meddled(player, how, seed):
             if r.get("ok") and action == "buy":
                 self.bought.add(what["city"])
             if r.get("ok") and action == "end_turn":
-                self.orders_today, self.moment, self.bought = 0, chance.randint(5, 120), set()
+                # Early or late: what is bought comes at a day's end.
+                self.orders_today, self.moment, self.bought = 0, chance.randint(5, max(self.orders_today, 6)), set()
             return r
 
         def wait(self, *types):

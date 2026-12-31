@@ -671,13 +671,16 @@ fn a_yes_to_all_of_a_sort_is_for_that_and_for_today() {
     until_it_asks(&mut c);
     assert!(turn(&c) > day);
     // On the new day the same sorts are asked for again.
+    let today = &c.together.as_ref().unwrap().today;
+    let yesterday: Vec<_> = today.iter().map(|(_, sort)| *sort).collect();
     let mut again = 0;
     while !c.proposes_the_end() {
-        again += usize::from(waiting(&c).sort().is_some());
+        let sort = waiting(&c).sort();
+        again += usize::from(sort.is_some_and(|s| yesterday.contains(&s)));
         yes(&mut c);
         until_it_asks(&mut c);
     }
-    assert!(again > 1, "{again}");
+    assert!(again > 0, "{yesterday:?}");
 }
 
 /// However the client ends, what the person has said and ordered is in the file.

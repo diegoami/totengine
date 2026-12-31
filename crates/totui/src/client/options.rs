@@ -5,7 +5,7 @@
 use super::*;
 
 const FORMAT: &str = "totengine-game-options 1";
-const ROW: f64 = 29.;
+const ROW: f64 = 27.;
 const TOP: f64 = 158.;
 /// Under the rows: the two pages that belong to them, then what the framed row does.
 const PAGES: f64 = 484.;
@@ -20,6 +20,7 @@ pub(super) enum GameOption {
     ShowEnemies,
     NoPause,
     FastSlide,
+    Battles,
     Tutorial,
     MouseMove,
     EnterClosesCity,
@@ -28,7 +29,7 @@ pub(super) enum GameOption {
 }
 
 /// Each with its row in the original's box, our words for it and what it does.
-const ROWS: [(GameOption, usize, &str, &str); 11] = [
+const ROWS: [(GameOption, usize, &str, &str); 12] = [
     (
         GameOption::Sound,
         0,
@@ -72,6 +73,12 @@ const ROWS: [(GameOption, usize, &str, &str); 11] = [
         "A unit that is shown is quicker on its way to the next square.",
     ),
     (
+        GameOption::Battles,
+        OURS,
+        "Show battles blow by blow.",
+        "Off: only what came of a battle is said at its square. A key or click skips one.",
+    ),
+    (
         GameOption::Tutorial,
         8,
         "Tutorial help.",
@@ -100,6 +107,8 @@ const ROWS: [(GameOption, usize, &str, &str); 11] = [
 /// Rows from here on are those of the Graphic Options. Three have no meaning here: the clients have still pictures of units
 /// and terrain, and talk in small boxes over the map instead of a diplomacy screen.
 const GRAPHIC: usize = 100;
+/// The original has no such option.
+const OURS: usize = 1000;
 
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -130,6 +139,8 @@ pub(super) struct GameOptions {
     pub(super) no_pause: bool,
     #[serde(default)]
     pub(super) fast_slide: bool,
+    #[serde(default = "on")]
+    pub(super) battles: bool,
     #[serde(default)]
     pub(super) tutorial: bool,
     #[serde(default)]
@@ -175,6 +186,7 @@ impl GameOptions {
                 show_enemies: false,
                 no_pause: false,
                 fast_slide: false,
+                battles: true,
                 tutorial: false,
                 pedia_for_advances: false,
             })
@@ -200,6 +212,7 @@ impl GameOptions {
             GameOption::ShowEnemies => &mut self.show_enemies,
             GameOption::NoPause => &mut self.no_pause,
             GameOption::FastSlide => &mut self.fast_slide,
+            GameOption::Battles => &mut self.battles,
             GameOption::Tutorial => &mut self.tutorial,
             GameOption::MouseMove => &mut self.mouse_move,
             GameOption::EnterClosesCity => &mut self.enter_closes_city,
@@ -219,6 +232,7 @@ impl Client {
             GameOption::ShowEnemies => o.show_enemies,
             GameOption::NoPause => o.no_pause,
             GameOption::FastSlide => o.fast_slide,
+            GameOption::Battles => o.battles,
             GameOption::Tutorial => o.tutorial,
             GameOption::MouseMove => o.mouse_move,
             GameOption::EnterClosesCity => o.enter_closes_city,

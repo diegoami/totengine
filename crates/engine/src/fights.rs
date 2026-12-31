@@ -42,6 +42,8 @@ pub struct Fight {
     pub promoted: bool,
     /// Everybody that fell, the beaten one first: type and civ.
     pub fell: Vec<(u8, u8)>,
+    /// The attacker stood where the person did not see it.
+    pub hidden: bool,
     /// A nuclear missile; `Some(false)` was turned back.
     pub nuclear: Option<bool>,
 }
@@ -49,6 +51,9 @@ pub struct Fight {
 /// The note of a world whose session asked for it.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Notes {
+    /// Who looks on.
+    pub(crate) person: u8,
+    pub(crate) hidden: bool,
     /// The rounds of the battle that is being fought.
     pub(crate) blows: Vec<Blow>,
     pub(crate) fights: Vec<Fight>,
@@ -79,11 +84,25 @@ impl WorldState {
         }
     }
 
+    /// A battle begins.
+    pub(crate) fn note_attacker(&mut self, unit: usize) {
+        let Some(person) = self.fight_notes.as_ref().map(|n| n.person) else {
+            return;
+        };
+        let u = &self.units[unit];
+        let hidden = u.owner != person && !self.sees_now(person, u.x, u.y);
+        if let Some(notes) = &mut self.fight_notes {
+            notes.blows.clear();
+            notes.hidden = hidden;
+        }
+    }
+
     pub(crate) fn note_battle(&mut self, rules: &Rules, attacker: usize, b: &Battle) {
         let Some(notes) = &mut self.fight_notes else {
             return;
         };
         let blows = std::mem::take(&mut notes.blows);
+        let hidden = notes.hidden;
         // Its place, where it still stands.
         let there = self.units.iter().position(|u| u.id == b.defender.id);
         let defender = self.side(rules, there.unwrap_or(usize::MAX), &b.defender);
@@ -121,6 +140,7 @@ impl WorldState {
             promoted: !nobody && b.outcome.winner_promoted && !old && !spent,
             fell,
             nuclear: None,
+            hidden,
             attacker,
             defender: Some(defender),
         });
@@ -138,14 +158,16 @@ impl WorldState {
             promoted: false,
             fell: fell.map(|u| (u.type_id, u.owner)).collect(),
             nuclear: Some(worked),
+            hidden: self.fight_notes.as_ref().is_some_and(|n| n.hidden),
             attacker,
             defender: None,
         });
     }
 
     /// The missile before it flies, if anybody wants to know.
-    pub(crate) fn striker(&self, rules: &Rules, unit: usize) -> Option<Side> {
+    pub(crate) fn striker(&mut self, rules: &Rules, unit: usize) -> Option<Side> {
         self.fight_notes.as_ref()?;
+        self.note_attacker(unit);
         Some(self.side(rules, unit, &self.units[unit]))
     }
 }

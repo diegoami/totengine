@@ -1002,9 +1002,7 @@ impl crate::WorldState {
             .native_ai
             .as_mut()
             .is_some_and(|ai| std::mem::take(&mut ai.surprise));
-        if let Some(notes) = &mut self.fight_notes {
-            notes.blows.clear();
-        }
+        self.note_attacker(attacker_idx);
         let battle = self.fight(rules, attacker_idx, x, y, surprise);
         if let Some(battle) = &battle {
             self.note_battle(rules, attacker_idx, battle);

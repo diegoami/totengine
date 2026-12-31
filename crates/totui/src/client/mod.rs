@@ -3,6 +3,7 @@ mod asking;
 mod atlas;
 mod audience;
 mod autosave;
+mod battles;
 mod brief;
 pub mod browser;
 mod chrome;
@@ -60,6 +61,7 @@ use engine::player::CityName;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use city_panels::CityPanel;
 
@@ -305,6 +307,11 @@ pub struct Frame {
     /// Milliseconds until a watched game's next picture is due; a tick before does nothing.
     #[serde(skip_serializing_if = "is_zero")]
     pub wait: u32,
+    /// A battle or a step that the adapter plays by itself, and how much of it is over.
+    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "shared")]
+    pub play: Option<Arc<battles::Play>>,
+    #[serde(skip_serializing_if = "is_zero")]
+    pub gone: u32,
     /// Map tooltips (#284), when enabled: each client shows a tip's draws
     /// after the pointer rests inside its hit area. Built from the filtered
     /// view only; showing one never sends input.
@@ -326,6 +333,12 @@ pub struct Frame {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub music: Option<music::Piece>,
     pub music_volume: u8,
+}
+fn shared<S: serde::Serializer>(
+    play: &Option<Arc<battles::Play>>,
+    to: S,
+) -> Result<S::Ok, S::Error> {
+    play.as_deref().serialize(to)
 }
 fn is_zero(wait: &u32) -> bool {
     *wait == 0
@@ -1102,6 +1115,7 @@ pub struct Client {
     pages_due: std::collections::VecDeque<usize>,
     /// The other civ's move that is on the screen ([`moves`]).
     shown_move: Option<moves::Shown>,
+    battles: battles::Battles,
     /// The civ that hears the person's emissary.
     audience_with: Option<u8>,
     /// The turn that is saved, or was there when the game was opened.
@@ -1247,6 +1261,7 @@ impl Client {
             known_before: None,
             pages_due: Default::default(),
             shown_move: None,
+            battles: Default::default(),
             audience_with: None,
             saved_turn: None,
             foreign: None,
@@ -1580,6 +1595,7 @@ impl Client {
     }
     fn reset_notices(&mut self) {
         (self.ordered_on, self.shown_move) = (None, None);
+        self.end_the_play();
         self.tutor = Default::default();
         self.known_before = None;
         self.pages_due.clear();
@@ -2185,6 +2201,17 @@ impl Client {
             })?;
         }
         let v = loaded.session.view();
+        let walker = match &command {
+            Command::Move { unit, .. }
+            | Command::MoveSure { unit, .. }
+            | Command::GoTo { unit, .. }
+            | Command::LongMove { unit, .. }
+            | Command::Occupy { unit, .. }
+            | Command::OccupySure { unit, .. }
+            | Command::Landfall { unit, .. } => Some(unit.slot),
+            _ => None,
+        };
+        let stood = walker.and_then(|slot| self.stands_at(slot));
         let fighters = self.who_fights(&command, &v);
         let loaded = self.loaded.as_mut().ok_or("Start a game first")?;
         let submitted = loaded.session.submit(Request {
@@ -2214,6 +2241,9 @@ impl Client {
         };
         let outcome = result.result.clone();
         self.hear_order(outcome.as_ref(), fighters);
+        if let Some(slot) = walker {
+            self.has_stepped(slot, stood);
+        }
         self.status = result
             .result
             .map_or_else(|| "Decision ready".into(), |r| r.to_string());
@@ -2407,6 +2437,7 @@ impl Client {
             // A window can resize at any time; never stale (#321).
             self.stage_w = f64::from(width.clamp(WIDTH, MAX_WIDTH));
             self.fullscreen = fullscreen;
+            self.stage_anew();
             self.revision += 1;
             self.receipts.insert(id, (revision, input));
             return Ok(());
@@ -2417,6 +2448,10 @@ impl Client {
         let was_overlay = self.modal.is_some() || self.city_open;
         if !matches!(input, Input::DoubleClick { .. }) {
             self.pending_city_click = None;
+        }
+        let look = self.look_before();
+        if !matches!(input, Input::Focus { .. }) {
+            self.end_the_play();
         }
         let result = self.handle(input.clone(), id);
         self.tell_of_unit();
@@ -2446,6 +2481,7 @@ impl Client {
         self.autosave();
         self.sync_watch();
         self.listen();
+        self.show_battles(look);
         self.revision += 1;
         // A watched game ticks for hours; a tick sent twice does no harm there.
         if !(self.watching() && matches!(input, Input::Tick)) {
@@ -5879,6 +5915,8 @@ impl Client {
                 watching: false,
                 film: false,
                 wait: 0,
+                play: None,
+                gone: 0,
                 tips: Vec::new(),
                 route: Vec::new(),
                 sounds: Vec::new(),
@@ -6428,6 +6466,7 @@ impl Client {
         // An open box or the city window has the place; the band says the same.
         // Where the moves are shown it would cover them.
         let covers = self.modal.is_none() && !self.city_open && !self.options.show_enemies;
+        let covers = covers && self.staging().is_none();
         if advancing && !watching && covers {
             let start = draws.len();
             style::modal(&mut draws, 212., 360., 460., 52., self.loaded.is_some());
@@ -6458,6 +6497,7 @@ impl Client {
                 style::GOLD,
             ));
         }
+        let (play, gone) = self.playing().unzip();
         let (tips, route) = view
             .as_ref()
             .map_or_else(Default::default, |v| self.map_tips(v));
@@ -6484,6 +6524,8 @@ impl Client {
                 true => self.watch_wait(),
                 false => self.move_wait(),
             },
+            play,
+            gone: gone.unwrap_or(0),
             tips,
             route,
             sounds: self.cues(),

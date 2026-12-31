@@ -64,7 +64,10 @@ impl HumanSession {
     pub fn tell_fights(&mut self, tell: bool) {
         let notes = &mut self.game.world.fight_notes;
         if tell != notes.is_some() {
-            *notes = tell.then(Default::default);
+            *notes = tell.then(|| crate::fights::Notes {
+                person: self.human,
+                ..Default::default()
+            });
             self.fights.clear();
         }
     }

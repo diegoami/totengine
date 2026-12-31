@@ -1,4 +1,5 @@
 //! Native SDL presentation: direct calls to the shared controller; no HTTP.
+use super::battles::{Play, Press};
 use super::{map_drag_press, stage_width, Client, Draw, Input, HEIGHT, WIDTH};
 use sdl2::{
     event::{Event, WindowEvent},
@@ -9,6 +10,7 @@ use sdl2::{
 };
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 /// Input may continue within the received dialog/city, but must never follow a
@@ -330,6 +332,74 @@ fn letters<'t>(
     Ok(())
 }
 
+/// So long after a battle was skipped its keys are still those of a person who means the battle; `play.js` has the same.
+const PLAY_GRACE: Duration = Duration::from_millis(300);
+
+/// The battle or step that goes on by itself.
+#[derive(Default)]
+struct Playing {
+    now: Option<(Arc<Play>, Instant)>,
+    /// The number of the last one that is over.
+    over: u64,
+    skipped: Option<Instant>,
+}
+impl Playing {
+    /// Each is played once, however often its frame comes.
+    fn take(&mut self, play: Option<Arc<Play>>, gone: u32) {
+        let play = play.filter(|p| p.serial != self.over);
+        self.now = play.map(|play| match &self.now {
+            Some((old, begun)) if old.serial == play.serial => (play, *begun),
+            _ => {
+                let gone = Duration::from_millis(gone.into());
+                let now = Instant::now();
+                (play, now.checked_sub(gone).unwrap_or(now))
+            }
+        });
+    }
+    fn gone(&self) -> Option<(&Arc<Play>, u32)> {
+        let (play, begun) = self.now.as_ref()?;
+        let gone = u32::try_from(begun.elapsed().as_millis()).unwrap_or(u32::MAX);
+        Some((play, gone))
+    }
+    fn in_a_scene(&self) -> bool {
+        self.gone().is_some_and(|(p, ms)| ms < p.scenes_ms())
+    }
+    fn holds(&self) -> bool {
+        self.in_a_scene() && self.now.as_ref().is_some_and(|n| n.0.holds)
+    }
+    fn end(&mut self) {
+        if let Some((play, _)) = self.now.take() {
+            self.over = play.serial;
+        }
+    }
+    /// Whether a key, or a click (`None`), is spent on the battle.
+    fn press(&mut self, key: Option<&str>) -> bool {
+        let skips = key.is_none_or(|k| matches!(k, "Escape" | "Enter" | " "));
+        if skips && self.skipped.is_some_and(|at| at.elapsed() < PLAY_GRACE) {
+            return true;
+        }
+        let Some((play, ms)) = self.gone() else {
+            return false;
+        };
+        match play.press(ms, key) {
+            Press::Passes => false,
+            Press::Ends => {
+                self.end();
+                false
+            }
+            Press::Skips(to) => {
+                let to = Duration::from_millis(to.into());
+                let now = Instant::now();
+                self.skipped = Some(now);
+                if let Some(n) = &mut self.now {
+                    n.1 = now.checked_sub(to).unwrap_or(now);
+                }
+                true
+            }
+        }
+    }
+}
+
 /// So many pictures are kept as textures; the next frame makes those it needs anew.
 const PICTURES_KEPT: usize = 8192;
 
@@ -402,6 +472,9 @@ pub fn run(mut client: Client) -> Result<(), String> {
     // map drag (#623, `map_drag_press`). The press: when, Shift, clicks.
     let mut shift_held = false;
     let mut press: Option<(Instant, bool, u8)> = None;
+    let mut playing = Playing::default();
+    // The press was one on a battle.
+    let mut press_skips = false;
     // Map tooltips (#284) show once the pointer has rested this long; any
     // click or key restarts the wait, so a tip never hides what was clicked.
     let mut rested_since = Instant::now();
@@ -528,6 +601,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     // double-scaled every click at non-1x sizes (#292).
                     pointer = (x, y);
                     press = Some((Instant::now(), shift_held, clicks));
+                    press_skips = playing.holds();
                     None
                 }
                 Event::MouseButtonUp {
@@ -660,12 +734,22 @@ pub fn run(mut client: Client) -> Result<(), String> {
                 }
                 _ => None,
             };
-            if let Some(input) = input {
+            let spent = match &input {
+                Some(Input::Key { key }) => playing.press(Some(key)),
+                Some(Input::Click { .. } | Input::DoubleClick { .. } | Input::Drag { .. }) => {
+                    playing.press(None) || std::mem::take(&mut press_skips)
+                }
+                _ => false,
+            };
+            if let Some(input) = input.filter(|_| !spent) {
                 id += 1;
                 let _ = batch.submit(&mut client, id, revision, input);
             }
         }
-        if client.frame().phase == "Opponents" && client.frame().advancing {
+        // What the events have brought is played before the others go on.
+        let brought = client.frame();
+        playing.take(brought.play, brought.gone);
+        if brought.phase == "Opponents" && brought.advancing && !playing.in_a_scene() {
             id += 1;
             let _ = client.input(client.frame().revision, id, Input::Tick);
         }
@@ -673,6 +757,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
             break;
         }
         let frame = client.frame();
+        playing.take(frame.play.clone(), frame.gone);
         let why = speaker.hear(&frame.sounds, frame.drums.as_ref(), frame.volume, |name| {
             client.sound(name)
         });
@@ -719,8 +804,15 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     .map(|data| (PathBuf::from(p).with_extension("painted.json"), data))
             });
         let revision = frame.revision;
-        let mut draws = super::atlas::together(frame.draws);
+        let shows = playing.gone().and_then(|(play, ms)| {
+            let (under, over) = play.at(ms)?;
+            Some((under.map(<[Draw]>::to_vec), over.to_vec(), play.clip))
+        });
+        let (under, over, clip) = shows.map_or((None, Vec::new(), None), |s| (s.0, s.1, Some(s.2)));
+        let in_a_scene = under.is_some();
+        let mut draws = super::atlas::together(under.unwrap_or(frame.draws));
         if pointer_inside
+            && !in_a_scene
             && client.focused
             && rested_since.elapsed().as_millis() >= super::TIP_DELAY_MS
         {
@@ -730,7 +822,12 @@ pub fn run(mut client: Client) -> Result<(), String> {
                 draws.extend(super::tip_draws(&frame.route, tip));
             }
         }
-        for draw in draws {
+        let clip = clip.map(|(x, y, w, h)| Rect::new(x as i32, y as i32, w as u32, h as u32));
+        let under = draws.len();
+        for (n, draw) in draws.into_iter().chain(over).enumerate() {
+            if n == under {
+                canvas.set_clip_rect(clip);
+            }
             if matches!(&draw, Draw::UnitSprite { blink: true, .. })
                 && !(animation_start.elapsed().as_millis() / 500).is_multiple_of(2)
             {
@@ -925,6 +1022,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
                 }
             }
         }
+        canvas.set_clip_rect(None);
         if let Some(entry) = client.frame().entry {
             if entry.id == editor.field && client.focused {
                 let offset = editor.value[..editor.cursor]

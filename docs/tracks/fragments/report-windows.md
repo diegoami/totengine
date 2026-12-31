@@ -28,13 +28,25 @@ F1 to F9 and F11 in both clients, after the original's. They only show: no rule,
 | F11: all thirteen lines, their ranks, whose the best is and when it is told | `0x429d77`, `0x429b15`, `0x42fc04` | *native*, 400 whole windows, `tools/report_windows_check.py demographics` |
 | F9: which lines there are, by objectives and without | `0x42b78e` | *static*; the score itself `0x486a80` is native already (`engine::victory`) |
 
-The Rust kernels of F8 and F11 (`crates/engine/src/demographics.rs`) were spoilt in 32 ways, one at a time; the replays caught each.
+The Rust kernels of F8 and F11 (`crates/engine/src/demographics.rs`) were spoilt in 32 ways, one at a time; the replays caught each. The list
+is `docs/evidence/mutations/demographics.json`, with two more for what follows.
 In the probe a city's totals come from the case. That the engine works a city out as the original does is checked elsewhere
 (`docs/evidence/README.md`, happiness, finance, pollution), not by these vectors. The original's F8 reads the moods stored with
 each city; ours works them out anew.
 
 The question of The Fall of Rome, turn 0: Mediolanum (size 10, a wonder) is fifth and not Ravenna (12, none), by the ten points of
 the wonder. `the_first_five_and_the_objectives_of_rome` holds it.
+
+**F11 against OpenCiv2, the same game, West Romans** (2026-12-31). Two figures were ours to mend, and both are now the same as there:
+
+- *Productivity 52 (second), not 49.* The original adds the city's trade `0x653850` (`0x42a012`). That total still has what corruption
+  takes: its writers only set it and add the routes, and every other reader subtracts `0x653800` itself (*static*). The replayed
+  windows could not show it, for the probe gives that total as a number. Ours took the trade after corruption.
+- *Land 1,004,000 to the Byzantines' 1,120,000, not 933,000 to 1,176,000.* The file's owner nibbles count 933 and 1,176. But a civ's
+  turn starts with its cities (`0x4725c8` calls `0x4709d1`), and each tile given to a citizen becomes the city's unless a city or a
+  unit stands on it (`0x4c23a5`; *static*). So the player never sees the file's count. In our first round the cities are worked at its
+  end, which is a matter of rules and stays; F11 counts the land as it is after the person's pass.
+  `demographics_of_the_fall_of_rome` holds both.
 
 What the clients do differently: a lost wonder is dim and struck through, for red may be somebody's own colour; bright places of
 the pictures are drawn together so that letters read easily. F9's page of all civs is ours, and tells the figures of others only through an embassy.

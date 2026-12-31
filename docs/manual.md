@@ -249,7 +249,10 @@ switches all sounds off.
 **Game Options** (menu Game) has the original's choices; the line below them tells what the framed one does, and both
 clients keep them for you. Without **Always wait at end of turn** a turn ends by itself after your last unit has moved.
 **Show enemy moves** takes the map to each foreign unit that moves in your sight while the others play, and frames its
-square; **No pause after enemy moves** and **Fast piece slide** make that quicker. **Tutorial help** gives a beginner a
+square; **No pause after enemy moves** and **Fast piece slide** make that quicker, and the latter your own units and the
+battles too. Three are
+ours: without **Show battles blow by blow** a battle is only told at its square, **Show the odds before an attack** has the
+panel beside an enemy, and **Ask before every attack** asks where the original does not. **Tutorial help** gives a beginner a
 lesson when it is of use, each once in a game. **Civilopedia for Advances** opens the page of each advance you gain. Not
 there yet: the original's Instant advice.
 
@@ -294,8 +297,8 @@ that waits for its order; the city window has them all.
   Moving in either mode; the selected unit's sprite blinks.
 - Move with the numeric keypad (**7 8 9 / 4 6 / 1 2 3**, Num Lock on or
   off) or the cursor arrows. Clicking adjacent terrain also moves.
-  Enemy attacks and city occupation ask for confirmation before they
-  resolve.
+  A step onto an enemy attacks at once, and one into an undefended enemy city takes it. A box asks only
+  where the original does: before a tired unit fights, and before a treaty is broken.
 - With one of your units selected in **Moving**, the info panel shows the
   original's unit block: its icon with a health bar, **Moves:** to its
   right, the order (NONE, Fortifying, Fortified, Sentry or Go To), your unit's
@@ -520,7 +523,7 @@ that waits for its order; the city window has them all.
   sleeping there. Landfall is only offered on land with no city and no
   enemy units.
 - Ships fight: steer one into enemy ships at sea, into enemy units on the
-  shore or into an enemy city's defenders, and confirm the attack, whether
+  shore or into an enemy city's defenders, whether
   or not it carries units. A ship cannot take an undefended city. When a
   ship goes down its cargo goes with it. A Trireme that ends its move at
   sea with no land next to it may sink with everything on its tile; the
@@ -542,7 +545,7 @@ that waits for its order; the city window has them all.
   by its attack. A Submarine cannot attack units on land or in a port, only
   at sea (in games begun with this version). Only Helicopters, like land units, can take an
   undefended city; other aircraft and ships cannot. Moving onto
-  an enemy unit asks *Confirm air attack?*.
+  an enemy unit attacks it.
 - Every unit sees the eight squares round it. Units with extended sight, such as
   aircraft and most warships, see two squares far: aircraft everywhere, ships at
   sea, land units on land.
@@ -559,6 +562,17 @@ that waits for its order; the city window has them all.
   it spends away from a city, but never its last hit point.
 - As in the original, a unit beaten outside a city, fortress or airbase
   takes every unit on its square with it.
+- **The odds before an attack** (ours; Civilization II has none): rest the pointer on an enemy beside your selected unit, or
+  go to it with the keys while you look around. A panel tells the chance to win, what each side fights with, every modifier
+  by name, green where it helps you, and how much the winner is likely to keep; the bars show the health before and after.
+  Whether an enemy is fortified cannot be seen, so a second figure says what it would change. Nobody knows who stands in a
+  foreign city: there it gives no figure. **Game Options** turns the panel off.
+- **Watching a battle**: your own attacks, attacks on you and battles in your sight are shown round by round, as they were
+  fought: the bar over the shield of whoever is hit grows shorter. Then it stands at the square for some seconds who won,
+  how many hit points the winner has left, what fell with the loser and whether the winner is a veteran now. The messages
+  of the turn keep it. A click, **Esc**, **Enter** or the space bar skips the battle and is no order; any other key ends it
+  and does what it always does. If something else has opened meanwhile, every key only skips. The others wait until a battle
+  in their turn is over, whether or not **Show enemy moves** is on.
 - **What changes a battle**, as in the original:
   - A **paratrooper** that attacks in the turn of its drop attacks with half
     more strength.

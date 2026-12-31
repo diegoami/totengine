@@ -54,7 +54,14 @@ fn look_at_lists(c: &mut Client, whose: &str) {
     for (i, &city) in v.cities.iter().enumerate().take(8) {
         let width = [1024, 1792][i % 2];
         let fullscreen = false;
-        input(c, Input::Display { width, fullscreen });
+        input(
+            c,
+            Input::Display {
+                width,
+                fullscreen,
+                tall: 768.,
+            },
+        );
         c.modal = None;
         c.action(Action::Production(city)).unwrap();
         let rows = c.current_choices();

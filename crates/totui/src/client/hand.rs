@@ -436,7 +436,7 @@ impl Client {
         // From wherever it is now it can go towards the world, never further away.
         let room = |(low, high): (f64, f64), at: f64| ((low - at).min(0.), (high - at).max(0.));
         let width = f64::from(o.w2) * 32. * self.zoom;
-        let whole = (o.wraps && width < map.2).then(|| (map.0 + (map.2 - width) / 2., width));
+        let whole = (o.wraps && width < map.2).then_some((map.0 + (map.2 - width) / 2., width));
         Some(Hand {
             map,
             over,

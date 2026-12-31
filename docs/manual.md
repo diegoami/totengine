@@ -770,6 +770,52 @@ round do not pollute at all.
   blue lead to their pages: click them, or go to them with **Tab** and press **Enter**. **Esc** comes back, page by page.
   **Left** and **Right** go to the page before and the next. The list is in alphabetical order; **O** puts it in the order of
   the rules. The open demo has no original text and shows the figures alone.
+
+![ToTEngine today — the F6 science advisor: the running project, the goal setter and the available and known advances](manual/screenshots/science.png)
+
+![ToTEngine today — the Shift+T rates dialog with the government's per-share limit, locks, and the treasury and science effect preview](manual/screenshots/rates.png)
+
+![ToTEngine today — the F1 city status report with the report switcher, one row per city and sorting](manual/screenshots/report-cities.png)
+
+### The spaceship
+
+When the Apollo Program has been built, by anybody, and you know the
+advances your rules ask for, your cities can build the parts of a
+spaceship. A structural joins the ship at once. Of a component or a module
+you are asked at your next turn which kind it is: propulsion or fuel;
+habitation, life support or solar panels. **World > Spaceship** shows what
+the ship has, how long its flight takes and its chance of success. Once
+there is a chance, the same box launches it: choose *Launch the spaceship*
+and press Enter. No part can be added after that, and from the first launch
+of the game on every turn is a year. If your capital falls and no other city
+takes its place, the ship is lost.
+
+The first ship to reach Alpha Centauri ends the game; you may play on.
+Its colonists count in the score by the ship's chance. In some scenarios,
+The Lost Colony among them, something else happens on arrival and the game
+goes on.
+
+The original's AI (`original-units-1`) builds a spaceship too. It launches when
+a part is finished and its ship is good enough, or would arrive before
+yours. While your ship is ahead of its own it learns faster, spends more gold
+on parts and is harder to talk to; on the two highest levels a launch of yours
+turns the computer players against you. The other opponents build no ships.
+Games begun with an older version have none, or only yours. Nor has a game
+begun with **Bloodlust**, or a scenario whose author left the race out, as The
+Fall of Rome.
+
+### Questions and boxes
+
+A box opens only where you are asked something, or where you have just done
+something that needs a word. It is as large as its words and stands at a corner
+of the map, clear of the unit or city it is about, with the answers right below.
+Lists and forms (research, production, rates, reports) keep their window. When a
+question must be answered before you go on, as a ransom or an emissary's demand,
+the **Game** menu opens over it (a click, or **F10**) to save or load; a saved
+game asks it again.
+
+### Messages and help
+
 - **?** (or **Game > Keys**) shows the keyboard help with every
   supported original key and the ToTEngine additions.
 - **Messages** (World menu) lists every notice of the session, newest

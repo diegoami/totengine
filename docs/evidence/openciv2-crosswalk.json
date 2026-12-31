@@ -2105,13 +2105,16 @@
       "title": "Advisors, reports and history",
       "totengine": {
         "basis": "power and statistics replay native vectors; coverage matrix lists F1, F4, F5, F7, F8, F9 and F11 and F6 done, F2 and F3 partial, F12, the Casualty Timeline and Chat with Kings missing",
-        "difference_note": "report rows are the engine's own views over ToT-decoded statistics; the original report formulas of either game were not decoded",
+        "difference_note": "Demographics and the Top Five replay whole windows and choices of ToT's unpatched civ2.bak; the other report rows are the engine's own views over ToT-decoded statistics; MGE was never compared",
         "evidence": [
           "docs/evidence/README.md#Runtime city statistics and power ranking (#79/#83/#89)",
           "docs/evidence/city-statistics.json",
           "docs/evidence/client-reports-route-v1.json",
+          "docs/evidence/demographics-vectors.txt",
           "docs/evidence/diplomacy-peace.json",
-          "docs/evidence/power.json"
+          "docs/evidence/power.json",
+          "docs/evidence/report-windows.json",
+          "docs/evidence/top-five-vectors.txt"
         ],
         "evidence_quality": "install-backed-test",
         "implementation": "partial",
@@ -2121,6 +2124,7 @@
           610
         ],
         "modules": [
+          "crates/engine/src/demographics.rs",
           "crates/engine/src/human/diplomacy.rs",
           "crates/engine/src/human/reports.rs",
           "crates/engine/src/power.rs",

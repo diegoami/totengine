@@ -27,9 +27,9 @@ and cheats, and some are done in our own words. "None found" means that a search
 | Trade F5 (338, 364–369) | trade by city, the cost of each kind of building, the totals; on demand who supplies and demands a commodity | the same; supply and demand by city, not by commodity | there |
 | Science F6 (374–379) | the project with its flasks, turns to a discovery, all advances with their icons, the goal | the same, and what can be taken up next. The original's second colour for the advances one was first to discover is not there: the engine does not keep who was first | there |
 | Wonders F7 (`WONDERS`) | all wonders by age with picture, city and owner, also those lost; it says nothing of those out of date (`0x427ecb`, *static*: no question about an advance in it) | the same | there |
-| Top five F8 (348) | the five with their owners' names and their wonders | the same, but only how many wonders | there |
-| **Score F9** (411–422) | citizens, achievements, wonders, objectives; the total | a table of all civs | lacking |
-| **Demographics F11** (381–411) | 13 lines: approval, population, income, land area, literacy, disease, pollution, life expectancy ... with the rank | five lines of our own choice | lacking |
+| Top five F8 (341) | the five with their owners' names, their citizens and wonders as pictures; chosen by size, mood and wonders (`0x42954b`, *native*) | the same | there |
+| **Score F9** (403–411, 433–439) | citizens and wonders as pictures, each part of the score, the total; by objectives how many there are, whose, what each outcome needs and which it would be now | the same; a second page of ours compares all civs | there |
+| **Demographics F11** (373–402) | 13 lines with the rank, and the best other where an embassy tells (`0x429d77`, *native*) | the same | there |
 | Spaceships F12 (`SPACESHIPS`, 206–221) | the ship as a picture and in figures, its parts, the launch, everybody's ship | the same, without the films | there |
 | Casualty Timeline Ctrl+D | the losses of all over time | none | missing |
 | Tax rate | rates with their effect | the same, with locks | there |
@@ -89,7 +89,7 @@ The original has a box for each; most can be switched off (`MESSAGEOPTIONS`).
 6. **Before the attack**, the question to a tired unit, and promotion: done with 5.
 7. **Autosave each turn, City Report Options**: done with 5.
 8. **An audience of one's own**: exchange, gifts, alliance, tribute. Large, and it touches rules: how a computer civ answers must be read in the program first. Plan: `docs/tracks/audience-plan.md`.
-9. Demographics as in the original; the city's waste and corruption; the map of supported units.
+9. Demographics as in the original: done (`docs/tracks/fragments/report-windows.md`); the city's waste and corruption; the map of supported units.
 10. Historians, rating and hall of fame.
 11. Films, automatic production, archaeologists.
 

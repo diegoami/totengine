@@ -23,8 +23,20 @@ F1 to F9 and F11 in both clients, after the original's. They only show: no rule,
 | F2: the abilities in their order and the bit of each; the casualties of others where an embassy, Marco Polo or the United Nations tells of them | `0x425349..0x42556b`, `0x425654..0x4256e2` | *static* |
 | F3: title, name and people of every civ in contact, the treaty's word, gold with an embassy | `0x427493..0x4276c8` | *static* |
 | F4: men and women by turns through the happy, content and unhappy, then the specialists; the age of the faces (Automobile with Electronics, Industrialization, Invention with Philosophy); gold for a city that could celebrate, red in disorder | `0x423f69`, `0x43ab23`, `0x424638..0x4246d7` | *static* |
+| F8: the five with the most points, size and happy less unhappy citizens and ten for each wonder; of equals the earlier slot; below nothing is no place | `0x42954b..0x4296db` | *native*, 600 worlds, `tools/report_windows_check.py top-five` |
+| F11: all thirteen lines, their ranks, whose the best is and when it is told | `0x429d77`, `0x429b15`, `0x42fc04` | *native*, 400 whole windows, `tools/report_windows_check.py demographics` |
+| F9: which lines there are, by objectives and without | `0x42b78e` | *static*; the score itself `0x486a80` is native already (`engine::victory`) |
 
-What the clients do differently: a civ that is dead or was never met has no column among the casualties; the original asks for the
+The Rust kernels of F8 and F11 (`crates/engine/src/demographics.rs`) were spoilt in 32 ways, one at a time; the replays caught each.
+In the probe a city's totals come from the case. That the engine works a city out as the original does is checked elsewhere
+(`docs/evidence/README.md`, happiness, finance, pollution), not by these vectors. The original's F8 reads the moods stored with
+each city; ours works them out anew.
+
+The question of The Fall of Rome, turn 0: Mediolanum (size 10, a wonder) is fifth and not Ravenna (12, none), by the ten points of
+the wonder. `the_first_five_and_the_objectives_of_rome` holds it.
+
+What the clients do differently: F9's page of all civs is ours, and tells the figures of others only through an embassy.
+A civ that is dead or was never met has no column among the casualties; the original asks for the
 embassy alone. The original names the size of others' armies at the two lowest levels (`0x4276d2`); ours does not.
 
 Nobody has seen the original's windows for this: no original game ran.

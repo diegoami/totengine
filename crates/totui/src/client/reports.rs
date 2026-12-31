@@ -91,6 +91,9 @@ fn number(n: impl std::fmt::Display) -> Cell {
 
 /// Stable sort by one column; equal keys keep their ascending city-slot order.
 pub(super) fn sort_table(t: &mut Table, sort: usize, descending: bool) {
+    if t.rows.is_empty() {
+        return;
+    }
     let col = sort.min(t.headers.len().saturating_sub(1));
     t.rows.sort_by(|a, b| {
         let o = a.keys[col].cmp(&b.keys[col]);
@@ -170,115 +173,10 @@ impl Client {
             // Asked of the world, never of one civ.
             Report::Wonders(_) => return None,
             Report::WorldWonders(rows) => self.world_wonders(rows, own, &cities),
-            Report::RankedCities(rows) => Table {
-                headers: heads(&["Rank", "City", "Civ", "Size", "Wonders"]),
-                columns: layout(&[70., 270., 276., 100., 140.]),
-                row_h: 26.,
-                footer: vec![
-                    "The world's five largest cities. Public in the original: foreign cities are listed too.".into(),
-                    "No drill-down here; open your own cities from City status.".into(),
-                ],
-                side: Vec::new(),
-                rows: rows
-                    .into_iter()
-                    .map(|r| {
-                        let civ = whose(r.civ);
-                        TableRow {
-                            cells: vec![
-                                number(r.rank),
-                                cell(&r.name),
-                                cell(&civ),
-                                number(r.size),
-                                number(r.wonders),
-                            ],
-                            keys: vec![
-                                num_key(i64::from(r.rank)),
-                                text_key(&r.name),
-                                text_key(&civ),
-                                num_key(i64::from(r.size)),
-                                num_key(i64::from(r.wonders)),
-                            ],
-                            city: None,
-                            warn: false,
-                            ..Default::default()
-                        }
-                    })
-                    .collect(),
-            },
-            Report::Score { rows, scenario } => Table {
-                headers: heads(&["Civ", "Score", "Adv", "Pop", "Gold"]),
-                columns: layout(&[316., 130., 120., 140., 150.]),
-                row_h: 26.,
-                footer: vec![
-                    if scenario {
-                        "Scenario objectives mode: scores count scenario objectives and wonders.".into()
-                    } else {
-                        "Standard score = 3×advances + 8×population + treasury÷32 (the engine's native power score).".into()
-                    },
-                    "Shown for every living civilization, as in the original score report.".into(),
-                ],
-                side: Vec::new(),
-                rows: rows
-                    .into_iter()
-                    .map(|r| {
-                        let civ = whose(r.civ);
-                        TableRow {
-                            cells: vec![
-                                cell(&civ),
-                                number(r.score),
-                                number(r.advances),
-                                number(r.population),
-                                number(r.treasury),
-                            ],
-                            keys: vec![
-                                text_key(&civ),
-                                num_key(i64::from(r.score)),
-                                num_key(i64::from(r.advances)),
-                                num_key(i64::from(r.population)),
-                                num_key(i64::from(r.treasury)),
-                            ],
-                            city: None,
-                            warn: false,
-                            ..Default::default()
-                        }
-                    })
-                    .collect(),
-            },
-            Report::Demographics(rows) => Table {
-                headers: heads(&["Category", "You", "Best", "Best civ", "Rank"]),
-                columns: layout(&[226., 160., 160., 220., 90.]),
-                row_h: 26.,
-                footer: vec![
-                    "Your value, the best living civilization's value and your rank among them.".into(),
-                    "Categories and layout are ours; the original F11 was only inspected at a coarse level.".into(),
-                ],
-                side: Vec::new(),
-                rows: rows
-                    .into_iter()
-                    .map(|r| {
-                        let best_civ = whose(r.best_civ);
-                        TableRow {
-                            cells: vec![
-                                cell(r.category),
-                                number(r.own),
-                                number(r.best),
-                                cell(&best_civ),
-                                cell(&format!("#{}", r.rank)),
-                            ],
-                            keys: vec![
-                                text_key(r.category),
-                                num_key(r.own),
-                                num_key(r.best),
-                                text_key(&best_civ),
-                                num_key(i64::from(r.rank)),
-                            ],
-                            city: None,
-                            warn: false,
-                            ..Default::default()
-                        }
-                    })
-                    .collect(),
-            },
+            Report::RankedCities(rows) => self.top_five(rows, &whose),
+            Report::Score { .. } if !self.second_page => self.own_score(),
+            Report::Score { rows, .. } => self.powers(rows, &whose),
+            Report::Demographics(rows) => self.demographics(&rows, &whose),
         })
     }
 
@@ -352,9 +250,9 @@ impl Client {
         let (sort, descending) = match column {
             // A header click: the same column flips direction.
             Some(c) if c == sort => (c, !descending),
-            Some(c) => (c.min(columns - 1), false),
+            Some(c) => (c.min(columns.saturating_sub(1)), false),
             // `S`: next column.
-            None => ((sort + 1) % columns, false),
+            None => ((sort + 1) % columns.max(1), false),
         };
         self.modal = Some(Modal::Report {
             family,
@@ -369,6 +267,7 @@ impl Client {
     fn other_page(&self, family: ReportFamily) -> Option<String> {
         let (first, second) = match family {
             ReportFamily::Defense => ((0x158, "Statistics"), (0x159, "Casualties")),
+            ReportFamily::Score => ((usize::MAX, "Own Score"), (usize::MAX, "All Civilizations")),
             ReportFamily::Trade => ((0x16c, "City Trade"), (0x16f, "Supply and Demand")),
             _ => return None,
         };
@@ -392,6 +291,7 @@ impl Client {
             selected: 0,
         });
         self.report_select(0);
+        self.focus_button = self.buttons().len().saturating_sub(2);
     }
 
     /// A tab, or its key: from one report to another.
@@ -479,7 +379,7 @@ impl Client {
         let Some(t) = self.report_table(*family) else {
             return Vec::new();
         };
-        let sorted = (*sort).min(t.headers.len() - 1);
+        let sorted = (*sort).min(t.headers.len().saturating_sub(1));
         let mark = if *descending { " v" } else { " ^" };
         let header = |(c, (h, (x, w))): (usize, (&String, &(f64, f64)))| {
             let mark = if c == sorted { mark } else { "" };
@@ -514,7 +414,7 @@ impl Client {
         };
         let (left, per_page) = (ledger::LEFT, t.per_page());
         let (page, pages) = (selected / per_page, t.rows.len().div_ceil(per_page).max(1));
-        if t.rows.is_empty() {
+        if t.rows.is_empty() && t.side.is_empty() {
             let (y, s) = (ledger::ROW_Y + 12., "Nothing to report yet.");
             ledger::say_centred(draws, y, s, style::TYPE_BODY, style::TEXT_BRIGHT);
         }
@@ -564,6 +464,9 @@ impl Client {
         let all = t.rows.iter().filter(|r| !r.heading).count();
         let before = t.rows.iter().take(selected + 1);
         let here = before.filter(|r| !r.heading).count();
+        if all == 0 {
+            return;
+        }
         let words = format!("Row {here}/{all} · page {}/{pages}", page + 1);
         let x = left + ledger::WIDE - ledger::width(&words, style::TYPE_SMALL);
         draws.push(text(x, 131., &words, style::TYPE_SMALL, style::TEXT));
@@ -862,48 +765,40 @@ impl Client {
         }
     }
 
-    /// Whose faces a civ's citizens have: 0 ancient, 1 renaissance, 2 industrial, 3 modern (`0x43ab23`).
-    fn age_of_faces(techs: &[u8]) -> u8 {
-        let knows = |a: usize| techs.get(a / 8).is_some_and(|b| b >> (a % 8) & 1 != 0);
-        match () {
-            _ if knows(24) && knows(5) => 3,
-            _ if knows(37) => 2,
-            _ if knows(38) && knows(60) => 1,
-            _ => 0,
+    /// The faces of a city's citizens in `room`: men and women by turns through the happy, the content and the unhappy, then
+    /// the specialists (`0x423f69`). Nothing where the pictures are missing.
+    fn faces(
+        &self,
+        age: u8,
+        [happy, content, unhappy]: [i32; 3],
+        special: [i32; 3],
+        room: f64,
+    ) -> Cell {
+        if !self.has_picture("face-0-0") {
+            return Cell::new();
         }
+        let columns = face_columns([happy, content, unhappy], special);
+        let step = (room - 40.) / (columns.len().max(2) - 1) as f64;
+        let step = step.min(28.);
+        let face = |(i, column): (usize, &usize)| {
+            let sprite = format!("face-{age}-{column}");
+            picture_at((i as f64 * step).floor(), 0., &sprite, 27., 30.)
+        };
+        columns.iter().enumerate().map(face).collect()
     }
 
     fn attitude_table(&self, rows: Vec<engine::human::AttitudeRow>) -> Table {
         const FACES: f64 = 432.;
         let age = self
             .view()
-            .map_or(0, |v| Self::age_of_faces(&v.observation.techs));
-        let drawn = self.has_picture("face-0-0");
+            .map_or(0, |v| engine::city_look::age_of_faces(&v.observation.techs));
         let one = |r: engine::human::AttitudeRow| {
-            // Men and women by turns through the happy, the content and the unhappy, then the specialists (`0x423f69`).
-            let mut columns = Vec::new();
-            for (n, first) in [(r.happy, 0), (r.content, 2), (r.unhappy, 4)] {
-                for _ in 0..n {
-                    columns.push(first + columns.len() % 2);
-                }
+            let specialists = [r.entertainers, r.tax_collectors, r.scientists];
+            let moods = [r.happy, r.content, r.unhappy];
+            let mut faces = self.faces(age, moods, specialists, FACES);
+            if faces.is_empty() {
+                faces = cell("(faces come from your installation)");
             }
-            for (n, column) in [
-                (r.entertainers, 8),
-                (r.tax_collectors, 9),
-                (r.scientists, 10),
-            ] {
-                columns.extend(std::iter::repeat_n(column, n.max(0) as usize));
-            }
-            let step = (FACES - 40.) / (columns.len().max(2) - 1) as f64;
-            let step = step.min(28.);
-            let face = |(i, column): (usize, &usize)| {
-                let sprite = format!("face-{age}-{column}");
-                picture_at((i as f64 * step).floor(), 0., &sprite, 27., 30.)
-            };
-            let faces: Cell = match drawn {
-                true => columns.iter().enumerate().map(face).collect(),
-                false => cell("(faces come from your installation)"),
-            };
             let special = r.entertainers + r.tax_collectors + r.scientists;
             let mut city = self.city_cell(r.city.slot, &r.name);
             // Gold where the city could celebrate, as in the original (`0x424638..0x424695`).
@@ -964,18 +859,18 @@ impl Client {
         let one = |r: engine::human::TradeRow| TableRow {
             cells: vec![
                 self.city_cell(r.city.slot, &r.name),
-                number(r.trade),
                 number(r.taxes),
                 number(r.science),
                 number(r.luxuries),
+                number(r.trade),
                 number(r.upkeep),
             ],
             keys: vec![
                 text_key(&r.name),
-                num_key(i64::from(r.trade)),
                 num_key(i64::from(r.taxes)),
                 num_key(i64::from(r.science)),
                 num_key(i64::from(r.luxuries)),
+                num_key(i64::from(r.trade)),
                 num_key(i64::from(r.upkeep)),
             ],
             city: Some(r.city),
@@ -1018,8 +913,8 @@ impl Client {
             _ => String::new(),
         };
         Table {
-            headers: heads(&["City", "Trade", "Tax", "Sci", "Lux", "Upkeep"]),
-            columns: layout(&[186., 56., 52., 52., 52., 64.]),
+            headers: heads(&["City", "Tax", "Sci", "Lux", "Trade", "Upkeep"]),
+            columns: layout(&[186., 52., 52., 52., 56., 64.]),
             row_h: 39.,
             rows: rows.into_iter().map(one).collect(),
             footer: vec![
@@ -1081,6 +976,389 @@ impl Client {
                 true => "In brackets what a trade route carries already.".into(),
                 false => "What your cities supply and demand is known with Trade.".into(),
             }],
+            side: Vec::new(),
+        }
+    }
+
+    /// The five cities that count most (`0x42954b`), with their citizens and their wonders.
+    fn top_five(
+        &self,
+        rows: Vec<engine::human::RankedCityRow>,
+        whose: &dyn Fn(u8) -> String,
+    ) -> Table {
+        const FACES: f64 = 240.;
+        const WONDERS: f64 = 172.;
+        let own = self.view().map(|v| v.observation.civ);
+        let cities = self.view().map(|v| v.cities).unwrap_or_default();
+        let one = |r: engine::human::RankedCityRow| {
+            let letters = watch::letters(r.civ);
+            let sprite = self.city_sprite(r.civ, r.size, r.at, r.size > 7);
+            let city = vec![
+                picture_at(0., 0., &sprite, 64., 48.),
+                words_at(72., 0., &r.name, style::TYPE_BODY, letters),
+            ];
+            let civ = whose(r.civ);
+            let special: i32 = r.specialists.iter().sum();
+            let content = (i32::from(r.size) - r.happy - r.unhappy - special).max(0);
+            let moods = [r.happy, content, r.unhappy];
+            let mut faces = self.faces(r.faces, moods, r.specialists, FACES);
+            if faces.is_empty() {
+                faces = cell(&format!("{} happy, {} unhappy", r.happy, r.unhappy));
+            }
+            // As large as there is room for all of them.
+            let (w, h, across) = match r.wonders.len() {
+                0..=6 => (50., 28., 3),
+                7..=15 => (29., 16., 5),
+                _ => (15., 8., 9),
+            };
+            let down = r.wonders.len().div_ceil(across) as f64;
+            let wonder = |(i, id): (usize, &u8)| {
+                let x = (i % across) as f64 * (w + 3.);
+                let y = ((i / across) as f64 - (down - 1.) / 2.) * (h + 3.);
+                picture_at(x, y, &format!("improvement-{}", id + 40), w, h)
+            };
+            let mut wonders: Cell = r.wonders.iter().enumerate().map(wonder).collect();
+            if !self.has_picture("improvement-40") && !wonders.is_empty() {
+                wonders = number(r.wonders.len());
+            }
+            let mine = own == Some(r.civ);
+            let entity = cities.iter().find(|e| mine && e.slot == r.slot);
+            TableRow {
+                cells: vec![
+                    vec![words_at(
+                        4.,
+                        0.,
+                        &format!("{}.", r.rank),
+                        style::TYPE_BODY,
+                        letters,
+                    )],
+                    city,
+                    vec![words_at(0., 0., &civ, style::TYPE_BODY, letters)],
+                    vec![words_at(
+                        0.,
+                        0.,
+                        &r.size.to_string(),
+                        style::TYPE_BODY,
+                        letters,
+                    )],
+                    faces,
+                    wonders,
+                ],
+                keys: vec![
+                    num_key(i64::from(r.rank)),
+                    text_key(&r.name),
+                    text_key(&civ),
+                    num_key(i64::from(r.size)),
+                    num_key(i64::from(r.happy - r.unhappy)),
+                    num_key(r.wonders.len() as i64),
+                ],
+                city: entity.copied(),
+                frame: Some(watch::color(r.civ)),
+                ..Default::default()
+            }
+        };
+        Table {
+            headers: heads(&["No.", "City", "Civilization", "Size", "Citizens", "Wonders"]),
+            columns: layout(&[44., 200., 154., 46., FACES, WONDERS]),
+            row_h: 78.,
+            rows: rows.into_iter().map(one).collect(),
+            footer: vec![
+                "A city counts its size, more with happy and less with unhappy citizens, and ten for each wonder.".into(),
+                "The cities of all are listed, as in the original. A click or Enter opens one of your own.".into(),
+            ],
+            side: Vec::new(),
+        }
+    }
+
+    /// The person's own score (`0x42b78e`): what makes it up, or by objectives where those decide.
+    fn own_score(&self) -> Table {
+        const LINE: f64 = 24.;
+        let mut side: Vec<(f64, f64, f64, Cell)> = Vec::new();
+        let (left, room) = (24., ledger::WIDE - 48.);
+        let mut y = ledger::HEAD_Y + 16.;
+        let say = |side: &mut Vec<_>, y: f64, words: &str, size: u32, color: &'static str| {
+            let words = ledger::cut(words, size, room);
+            let x = left + (room - ledger::width(&words, size)) / 2.;
+            side.push((
+                x.round(),
+                y,
+                room,
+                vec![words_at(0., 0., &words, size, color)],
+            ));
+        };
+        let standing = self
+            .loaded
+            .as_ref()
+            .map(|l| l.session.standing(result::installed_rule(&self.home)));
+        let mut footer = Vec::new();
+        if let Some(standing) = standing {
+            let score = &standing.score;
+            let scenario = self
+                .loaded
+                .as_ref()
+                .is_some_and(|l| l.session.scenario_origin().is_some());
+            if standing.complete {
+                let words = self.label(0x1c9, "SCORING COMPLETE");
+                say(
+                    &mut side,
+                    y + 40.,
+                    &words,
+                    style::TYPE_TITLE,
+                    style::TEXT_BRIGHT,
+                );
+            } else if let Some(o) = &standing.objectives {
+                for (kind, words) in self.score_by_objectives(o) {
+                    let (size, color, step) = match kind {
+                        0 => (style::TYPE_BODY, style::TEXT, LINE),
+                        1 => (style::TYPE_BODY, "#a8c8ff", LINE),
+                        _ => (style::TYPE_TITLE, style::GOLD, 34.),
+                    };
+                    y += step;
+                    say(&mut side, y, &words, size, color);
+                    // A little apart from what stands above.
+                    if kind == 2 {
+                        y += 8.;
+                    }
+                }
+            } else {
+                y = self.score_people(&mut side, left, room);
+                for (words, value) in self.score_parts(score) {
+                    y += LINE;
+                    let color = if value < 0 { style::WARN } else { style::TEXT };
+                    say(
+                        &mut side,
+                        y,
+                        &format!("{words}: {value}"),
+                        style::TYPE_BODY,
+                        color,
+                    );
+                }
+            }
+            if !standing.complete {
+                let (label, ours) = match score.is_bonus() {
+                    true => (0x198, "Bonus Score"),
+                    false => (0x197, "Total Score"),
+                };
+                let mut words = format!("{}: {}", self.label(label, ours), score.final_score());
+                if scenario {
+                    words += &format!("   {}", self.label(0x1a2, "SCENARIO"));
+                }
+                say(
+                    &mut side,
+                    y + 36.,
+                    &words,
+                    style::TYPE_TITLE,
+                    style::TEXT_BRIGHT,
+                );
+            }
+            footer.push("The score as it stands now. The other page compares all civilizations by their power.".into());
+        }
+        Table {
+            headers: Vec::new(),
+            columns: Vec::new(),
+            row_h: LINE,
+            rows: Vec::new(),
+            footer,
+            side,
+        }
+    }
+
+    /// All civs in play by the power that the computer players weigh. What makes it up is told where the original would tell
+    /// it: of oneself, and where one has an embassy.
+    fn powers(&self, rows: Vec<engine::human::ScoreRow>, whose: &dyn Fn(u8) -> String) -> Table {
+        let own = self.view().map(|v| v.observation.civ);
+        let known = self
+            .loaded
+            .as_ref()
+            .map(|l| l.session.foreign_report().civs);
+        let known = known.unwrap_or_default();
+        let rule = engine::victory::ObjectiveCountRule::Original;
+        let session = self.loaded.as_ref().map(|l| &l.session);
+        let by_objectives = session.is_some_and(|s| s.standing(rule).objectives.is_some());
+        let one = |r: engine::human::ScoreRow| {
+            let told =
+                own == Some(r.civ) || known.iter().any(|c| c.civ == r.civ && c.known.is_some());
+            let civ = whose(r.civ);
+            let said = |s: &str, color| vec![words_at(0., 0., s, style::TYPE_BODY, color)];
+            let figure = |n: i32| match told {
+                true => said(&n.to_string(), style::TEXT),
+                false => said("–", style::TEXT_DIM),
+            };
+            let key = |n: i32| num_key(if told { n.into() } else { i64::MIN });
+            let figures = [r.score, r.advances, r.population, r.treasury];
+            let name = said(&civ, watch::letters(r.civ));
+            TableRow {
+                cells: std::iter::once(name).chain(figures.map(figure)).collect(),
+                keys: std::iter::once(text_key(&civ))
+                    .chain(figures.map(key))
+                    .collect(),
+                ..Default::default()
+            }
+        };
+        Table {
+            headers: heads(&["Civilization", "Power", "Advances", "Population", "Gold"]),
+            columns: layout(&[316., 130., 130., 140., 140.]),
+            row_h: 30.,
+            rows: rows.into_iter().map(one).collect(),
+            footer: vec![
+                match by_objectives {
+                    true => "The power by which the computer players weigh each other: two for each objective.".into(),
+                    false => "The power by which the computer players weigh each other: advances, population and gold.".into(),
+                },
+                "The figures of others are known through an embassy. This page is ours; the original shows your own score alone.".into(),
+            ],
+            side: Vec::new(),
+        }
+    }
+
+    /// All citizens city by city and the own wonders, down to where the figures begin.
+    fn score_people(&self, side: &mut Vec<(f64, f64, f64, Cell)>, left: f64, room: f64) -> f64 {
+        const STEP: f64 = 20.;
+        const DOWN: f64 = 20.;
+        const LINES: usize = 5;
+        let Some(l) = &self.loaded else {
+            return ledger::ROW_Y;
+        };
+        let mut y = ledger::HEAD_Y + 18.;
+        let age = self
+            .view()
+            .map_or(0, |v| engine::city_look::age_of_faces(&v.observation.techs));
+        if self.has_picture("face-0-0") {
+            let Report::Attitude(cities) = l.session.any_report(ReportFamily::Attitude) else {
+                return y;
+            };
+            let all = cities.iter().flat_map(|r| {
+                let specialists = [r.entertainers, r.tax_collectors, r.scientists];
+                face_columns([r.happy, r.content, r.unhappy], specialists)
+            });
+            let across = ((room - 40.) / STEP) as usize;
+            let all: Vec<usize> = all.collect();
+            for line in all.chunks(across).take(LINES) {
+                let face = |(i, column): (usize, &usize)| {
+                    let sprite = format!("face-{age}-{column}");
+                    picture_at(i as f64 * STEP, 0., &sprite, 27., 30.)
+                };
+                side.push((left, y, room, line.iter().enumerate().map(face).collect()));
+                y += DOWN;
+            }
+            y += 14.;
+        }
+        let own = self.view().map(|v| v.observation.civ);
+        let Report::WorldWonders(wonders) = l.session.any_report(ReportFamily::Wonders) else {
+            return y;
+        };
+        let mine = wonders
+            .iter()
+            .filter(|w| w.city.as_ref().map(|c| c.2) == own);
+        let mine: Vec<_> = mine.collect();
+        const EACH: f64 = 200.;
+        for line in mine.chunks(4) {
+            for (i, w) in line.iter().enumerate() {
+                let name = self.item_name(-(w.wonder as i8 + 40));
+                let sprite = format!("improvement-{}", w.wonder + 40);
+                let mut cell = vec![words_at(42., 0., &name, style::TYPE_SMALL, style::TEXT)];
+                if self.has_picture(&sprite) {
+                    cell.push(picture_at(0., 0., &sprite, 36., 20.));
+                }
+                side.push((left + i as f64 * EACH, y, EACH - 6., cell));
+            }
+            y += 23.;
+        }
+        y
+    }
+
+    /// The thirteen lines of the original (`0x429d77`): the own figure, the rank, and whose the best is where an embassy tells.
+    fn demographics(
+        &self,
+        rows: &[engine::demographics::Shown; 13],
+        whose: &dyn Fn(u8) -> String,
+    ) -> Table {
+        use engine::demographics::Line;
+        const RANKS: [&str; 8] = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"];
+        let ours = [
+            "Approval Rating:",
+            "Population:",
+            "GNP:",
+            "Mfg. Goods:",
+            "Land Area:",
+            "Literacy:",
+            "Disease:",
+            "Pollution:",
+            "Life Expectancy:",
+            "Family Size:",
+            "Military Service:",
+            "Annual Income:",
+            "Productivity:",
+        ];
+        let digits = |n: i32, zeros: &str| match n {
+            0 => "0".to_string(),
+            n => {
+                let sign = if n < 0 { "-" } else { "" };
+                let whole = format!("{}{zeros}", n.unsigned_abs()).parse().unwrap_or(0);
+                format!("{sign}{}", chrome::group_digits(whole))
+            }
+        };
+        let label = |index: usize, ours: &str| self.label(index, ours).trim().to_string();
+        // What stands behind a figure; the best one's is shorter, as in the original.
+        let worded = |line: Line, n: i32, best: bool| match line {
+            Line::Approval | Line::Literacy | Line::Disease => format!("{n}%"),
+            Line::Population => digits(n, "0000"),
+            Line::Gnp if best => format!("{}M$", digits(n, "")),
+            Line::Gnp => format!("{} {} $", digits(n, ""), label(0x188, "million")),
+            Line::Goods => format!("{} {}", digits(n, ""), label(0x182, "Mtons")),
+            Line::Land => format!("{} {}", digits(n, "000"), label(0x183, "sq. miles")),
+            Line::Pollution => format!("{} {}", digits(n, "0"), label(0x184, "tons")),
+            Line::LifeExpectancy | Line::MilitaryService => {
+                format!("{n} {}", label(0x185, "years"))
+            }
+            Line::FamilySize if best => format!("{n} {}", label(0x187, "children")),
+            Line::FamilySize => {
+                let sign = if n < 0 { "-" } else { "" };
+                let n = n.unsigned_abs();
+                format!("{sign}{}.{} {}", n / 10, n % 10, label(0x187, "children"))
+            }
+            Line::Income => format!("{} $ {}", digits(n, ""), label(0x189, "per capita")),
+            Line::Productivity => digits(n, ""),
+        };
+        let own = self.view().map(|v| v.observation.civ).unwrap_or(0);
+        let one = |(i, r): (usize, &engine::demographics::Shown)| {
+            let name = label(0x175 + i, ours[i]);
+            let rank = usize::from(r.rank);
+            let first = rank == 1;
+            let place = label(0x189 + rank, RANKS[rank.clamp(1, 8) - 1]);
+            let (best, color, by) = match r.best {
+                Some((civ, n)) => {
+                    let words = format!("{}: {}", whose(civ), worded(r.line, n, true));
+                    (words, watch::letters(civ), i64::from(civ))
+                }
+                None if first => (String::new(), style::TEXT, 0),
+                None => (label(0x91, "No Embassy"), style::TEXT_DIM, 8),
+            };
+            let said = |s: &str, color| vec![words_at(0., 0., s, style::TYPE_BODY, color)];
+            TableRow {
+                cells: vec![
+                    said(name.trim_end_matches(':'), style::TEXT_BRIGHT),
+                    said(&worded(r.line, r.own, false), watch::letters(own)),
+                    said(&place, if first { style::GOLD } else { style::TEXT }),
+                    said(&best, color),
+                ],
+                keys: vec![
+                    num_key(i as i64),
+                    num_key(i64::from(r.own)),
+                    num_key(i64::from(r.rank)),
+                    num_key(by),
+                ],
+                ..Default::default()
+            }
+        };
+        Table {
+            headers: heads(&["Category", "You", "Rank", "The best"]),
+            columns: layout(&[226., 236., 74., 320.]),
+            row_h: 30.,
+            rows: rows.iter().enumerate().map(one).collect(),
+            footer: vec![
+                "Your rank among the civilizations in play. Whose the best is, an embassy there tells.".into(),
+            ],
             side: Vec::new(),
         }
     }
@@ -1154,6 +1432,20 @@ impl Client {
             rows: rows.into_iter().map(one).collect(),
         }
     }
+}
+
+/// The place of each face in its row of the sheet.
+fn face_columns(moods: [i32; 3], specialists: [i32; 3]) -> Vec<usize> {
+    let mut columns = Vec::new();
+    for (n, first) in moods.into_iter().zip([0, 2, 4]) {
+        for _ in 0..n {
+            columns.push(first + columns.len() % 2);
+        }
+    }
+    for (n, column) in specialists.into_iter().zip([8, 9, 10]) {
+        columns.extend(std::iter::repeat_n(column, n.max(0) as usize));
+    }
+    columns
 }
 
 /// The red of what is lost.

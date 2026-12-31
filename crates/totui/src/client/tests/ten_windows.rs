@@ -339,3 +339,57 @@ fn the_losses_of_others_need_an_embassy() {
     key(&mut c, "v");
     assert!(!c.second_page);
 }
+
+/// The Fall of Rome at its start: the fifth of the top five is the smaller city with a wonder, and the score window says how
+/// the objectives stand.
+#[test]
+fn the_first_five_and_the_objectives_of_rome() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    c.action(Action::Report(ReportFamily::RankedCities))
+        .unwrap();
+    let five = c.report_table(ReportFamily::RankedCities).unwrap();
+    let names = five.rows.iter().map(|r| ledger::said(&r.cells[1]));
+    let names: Vec<String> = names.collect();
+    assert_eq!(
+        names,
+        [
+            "Roma",
+            "Carthago",
+            "Constantinople",
+            "Memphis",
+            "Mediolanum"
+        ]
+    );
+    assert_eq!(ledger::said(&five.rows[4].cells[3]), "10");
+    // Enter opens a city of one's own; another's has nothing to open.
+    assert!(five.rows[0].city.is_some() && five.rows[2].city.is_none());
+    key(&mut c, "Enter");
+    assert!(c.city_open);
+    key(&mut c, "Escape");
+    key(&mut c, "F9");
+    let said = texts_of(&c);
+    for line in [
+        "Total Objectives: 100",
+        "West Roman Objectives: 35",
+        "West Roman Decisive Victory: 42",
+        "West Roman Marginal Victory: 37",
+        "West Roman Marginal Defeat: 31",
+        "West Roman Decisive Defeat: 26",
+        "West Roman Stalemate",
+    ] {
+        assert!(said.contains(&line.to_string()), "{line}: {said:?}");
+    }
+    // On the other page nobody's gold is told without an embassy.
+    key(&mut c, "v");
+    let known = c.loaded.as_ref().unwrap().session.foreign_report().civs;
+    let known = 1 + known.iter().filter(|k| k.known.is_some()).count();
+    let all = c.report_table(ReportFamily::Score).unwrap();
+    let told = all.rows.iter().filter(|r| ledger::said(&r.cells[4]) != "–");
+    assert_eq!(told.count(), known);
+    assert!(all.rows.len() > known);
+    key(&mut c, "Enter");
+    assert!(c.modal.is_none());
+}

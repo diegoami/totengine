@@ -4365,8 +4365,7 @@ fn reports_open_switch_sort_drill_down_and_return_without_mutation() {
     // Defense has no city to open.
     key(&mut c, "F2");
     key(&mut c, "Enter");
-    assert!(c.status.contains("no city"), "{}", c.status);
-    key(&mut c, "Escape");
+    assert!(c.modal.is_none() && !c.city_open, "{}", c.status);
     // The toolbar button opens the same report; none of this changed the game.
     button(&mut c, "City Status");
     assert!(matches!(

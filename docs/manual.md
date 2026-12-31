@@ -681,6 +681,12 @@ round do not pollute at all.
   and demand; its first page has, beside the cities, what each kind of building costs.
 - **F4 Attitude** shows a face for each citizen: the happy, the content and the unhappy,
   then the specialists. A city in gold could celebrate, one in orange is in disorder.
+- **F8** has the five cities that count most: their size, more with happy and less with
+  unhappy citizens, and ten for each wonder. **F9** is your score with its parts; in a
+  scenario with objectives it says how many you hold, what each victory and defeat
+  needs, and which it would be now. **V** compares all civilizations. **F11** has the
+  original's thirteen figures of your people, your rank in each, and whose the best is
+  if you have an embassy there.
 - **F7 Wonders** has all wonders of the world that stand or stood, by their age,
   each in the colour of its owner; lost ones are red. As in the original, wonders
   whose effect has ended are not marked.

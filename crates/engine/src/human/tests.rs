@@ -1662,7 +1662,10 @@ fn public_reports_list_every_civilization_and_stay_inert() {
         (rows[0].rank, rows[0].name.as_str(), rows[0].civ),
         (1, "Metropolis", 1)
     );
-    assert!(rows.windows(2).all(|w| w[0].size >= w[1].size));
+    // Size, happy and unhappy citizens and ten for each wonder: the original's order (`crate::demographics`).
+    let points =
+        |r: &RankedCityRow| i32::from(r.size) + r.happy - r.unhappy + 10 * r.wonders.len() as i32;
+    assert!(rows.windows(2).all(|w| points(&w[0]) >= points(&w[1])));
     assert!(rows
         .iter()
         .enumerate()
@@ -1687,22 +1690,21 @@ fn public_reports_list_every_civilization_and_stay_inert() {
     let own = rows.iter().find(|r| r.civ == 1).unwrap();
     assert_eq!(own.advances, i32::from(s.game.world.research[1].acquired));
 
-    // F11: five categories with this civilization's value, the best civ and rank.
+    // F11: the original's thirteen lines. Another's figure needs an embassy, of which there is none.
     let Report::Demographics(rows) = s.any_report(ReportFamily::Demographics) else {
         panic!()
     };
-    assert_eq!(
-        rows.iter().map(|r| r.category).collect::<Vec<_>>(),
-        ["Population", "Cities", "Military", "Advances", "Treasury"]
-    );
-    let cities = rows.iter().find(|r| r.category == "Cities").unwrap();
-    assert_eq!(cities.own, 1);
-    let military = rows.iter().find(|r| r.category == "Military").unwrap();
-    assert_eq!(military.own, 0, "the founder was consumed");
+    use crate::demographics::{Line, LINES};
+    assert_eq!(rows.map(|r| r.line), LINES);
+    let figure = |line| rows.iter().find(|r| r.line == line).unwrap().own;
+    let city = &s.game.world.cities[s.view().cities[0].slot];
+    let size = i32::from(city.size);
+    assert_eq!(figure(Line::Population), size * (size + 1) / 2);
+    assert_eq!(figure(Line::MilitaryService), 0, "the founder was consumed");
+    let living = (1u8..8).filter(|c| s.game.world.ai_state.alive_mask & (1 << c) != 0);
+    let living = living.count() as u8;
     for r in &rows {
-        assert!(r.rank >= 1);
-        assert!(r.best_civ >= 1 && r.best_civ <= 7);
-        assert!(r.own <= r.best || r.best_civ == 1);
+        assert!((1..=living).contains(&r.rank) && r.best.is_none(), "{r:?}");
     }
 
     // Public reports are as inert as the own-civilization ones.

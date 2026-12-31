@@ -210,6 +210,12 @@ pub(super) fn draw_cell(draws: &mut Vec<Draw>, x: f64, y: f64, room: f64, cell: 
     }
 }
 
+/// Whether the rows of a report lead to cities.
+pub(super) fn has_cities(family: ReportFamily) -> bool {
+    use ReportFamily::{Defense, Demographics, Score};
+    !matches!(family, Defense | Score | Demographics)
+}
+
 impl Client {
     pub(super) fn page_open(&self) -> Option<Page> {
         self.modal.as_ref().and_then(Page::of)
@@ -250,7 +256,7 @@ impl Client {
                 240.,
                 36.,
                 match page {
-                    Page::Of(_) => "Open city [Enter]".into(),
+                    Page::Of(family) if has_cities(family) => "Open city [Enter]".into(),
                     _ => "Close [Enter]".into(),
                 },
                 Action::Accept,

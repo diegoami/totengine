@@ -4994,6 +4994,8 @@ mod watch;
 pub use watch::{Sight, Standing, WatchStep};
 
 mod finds;
+mod panel;
+pub use panel::{GroundLook, Stance};
 mod foreign;
 mod seen;
 pub use finds::Find;

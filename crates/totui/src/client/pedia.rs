@@ -12,7 +12,7 @@ use super::ledger::{self, say, LEFT, WIDE as WINDOW_WIDE};
 use super::style;
 use super::*;
 
-const SECTIONS: [(&str, &str); 7] = [
+pub(super) const SECTIONS: [(&str, &str); 7] = [
     ("ADVANCE", "Advances"),
     ("IMPROVEMENT", "Improvements"),
     ("WONDER", "Wonders"),

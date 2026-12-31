@@ -168,10 +168,10 @@ fn a_ground_past_the_eleventh_has_its_name() {
         c.moving = moving;
         c.inspect = Some((x, y));
         let mut draws = Vec::new();
-        c.info_panel_draw(&mut draws, &v, (0., 0., 900., 130.));
+        c.panels_draw(&mut draws, &v);
         let named = draws
             .iter()
-            .any(|d| matches!(d, Draw::Text { text, .. } if text.contains("(Ground 13")));
+            .any(|d| matches!(d, Draw::Text { text, .. } if text.starts_with("Ground 13")));
         assert!(named, "moving: {moving}");
     }
 }

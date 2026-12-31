@@ -20,15 +20,6 @@ pub(super) fn moves_text(left: u32, parts: u32) -> String {
     }
 }
 
-/// The figure the original's panel appends to `Moves:` for a unit whose type
-/// has a range (#564): ` (N)`, N the whole moves it can still fly before its
-/// fuel runs out. Empty for every other unit.
-pub(super) fn fuel_text(fuel: &[(usize, i32)], unit: usize) -> String {
-    fuel.iter()
-        .find(|(slot, _)| *slot == unit)
-        .map_or_else(String::new, |(_, n)| format!(" ({n})"))
-}
-
 /// A ground as the Rules name it.
 pub(super) fn ground_name(rules: &tot_kit::Rules, terrain: u8) -> String {
     let names = rules.ground_names();

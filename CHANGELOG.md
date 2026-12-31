@@ -12,6 +12,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- The words of the desktop client stood three to four pixels too low in their buttons, tabs and rows; they stand where the browser puts them now.
+- The line at the bottom no longer runs into the list of events.
+- The Orders menu says "Join City" to settlers in a city only, as in the original; a soldier there reads "Build New City", in grey.
 - **You can build ships and aircraft.** The list of production left them out, although the game had long known them; only the computer players built any. Ships are offered in cities by open water, as in the original.
 - **Productivity and land in Demographics (F11)**: productivity counts trade before corruption, as in the original, and your land has the tiles that your cities work from the first turn on. In The Fall of Rome the West Romans begin with 52 and 1,004,000, where it said 49 and 933,000.
 - **Reports open while a choice is still to be made**, as that of the next advance. The menus Advisors and World seemed dead then: they said why only in the line at the bottom.
@@ -40,6 +43,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Clients
 
+- **The top bar tells much more, first of all the strength of the unit in hand**: attack and defence as they are where it stands, with the ground, a river, walls, its experience and its orders counted in, and every part of them where the pointer rests; its moves, health, firepower, abilities, order, home, fuel, the way of its Go To and what it carries, beside a larger picture. Then the ground with what it yields and adds to the defence and whose land it is, and all units of the square as pictures, to take in hand by a click. Your realm has the income of a turn and the turns to the next advance, and in scenarios the objectives held, what the next better result needs and the turns left. The overview is larger. The names of the unit and the ground open their pages of the Civilopedia. Of foreign units it says only what one can see.
+- **"End turn" is always in the top bar** and says how many units still wait.
 - **A new start screen.** The game you played last stands large above, with the picture of its scenario, your side, the date and the objectives you hold: **Continue** goes on, **Begin anew** starts it again. Below stand your scenarios as cards with their pictures and their own names, those played last first; type to search. New Game, Load, Watch and Options stand at the top right. What the first form asked for is under Options, and the boxes of a new game are as large as their words, each with a picture. Without an installation the screen asks for its folder. All of it works with the keys alone.
 - **Scenarios begin against the original's AI.** It negotiates, sends emissaries and may see the whole map, as in the original. ToTEngine's own opponents are one click away under the scenario's options, and what you choose is offered again next time. Where the original's AI cannot play a scenario, ToTEngine's own takes its place and the page says why. New worlds and watched games are as before.
 - **Saving proposes a name** from your side and the date and shows what is saved already. **Loading** names each game's scenario, side, date and when it was saved, the newest first; games of another version are shown and not offered.

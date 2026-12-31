@@ -487,8 +487,8 @@ fn a_persons_game_is_recorded_and_shown_again() {
     };
     choice.next_companion();
     c.start_scenario_with(&choice, 26207).unwrap();
-    let (mut middle, mut boxes) = (None, Vec::new());
-    for n in 0..400_000 {
+    let (mut middle, mut boxes, mut taken) = (None, Vec::new(), 0);
+    for _ in 0..400_000 {
         let over = c.loaded.as_ref().unwrap().session.deadline().is_some();
         if let Some(modal) = &c.modal {
             if let Modal::Notice { title, lines } = modal {
@@ -505,10 +505,12 @@ fn a_persons_game_is_recorded_and_shown_again() {
             continue;
         }
         let v = c.view().unwrap();
-        if v.observation.turn == 1 && v.phase == Phase::Human && middle.is_none() && n % 50 == 0 {
+        let second = v.observation.turn == 1 && v.phase == Phase::Human;
+        if second && taken == 5 && middle.is_none() {
             middle = Some(c.record_for_tests().1);
         }
         if c.yes_for_tests() {
+            taken += u32::from(second);
             continue;
         }
         c.shown_move = None;

@@ -282,13 +282,22 @@ fn a_whole_game_of_proposals_is_the_programs_own() {
     assert_eq!(written["board"], own["board"]);
     assert_eq!(written["together"]["turns"].as_array().unwrap().len(), 112);
     let mut boxes = Vec::new();
-    for _ in 0..60 {
+    for _ in 0..5000 {
         if let Some(Modal::Notice { title, lines }) = &c.modal {
             boxes.push((*title, lines.concat()));
         }
-        key(&mut c, "Escape");
-        if c.modal.is_none() {
+        if boxes
+            .last()
+            .is_some_and(|b| b.0 == "The record of this game")
+        {
             break;
+        }
+        if c.modal.is_some() {
+            key(&mut c, "Escape");
+        } else {
+            // The others' last moves are still under way.
+            c.shown_move = None;
+            send(&mut c, Input::Tick);
         }
     }
     let told = boxes.iter().find(|b| b.0 == "The record of this game");

@@ -1,6 +1,7 @@
 # Advisor mode: the computer proposes, the person decides
 
-Status: **design, not built** (owner's request of 2026-12-31). Working name "Advisor".
+Status: **design, being built** (owner's request of 2026-12-31). Working name "Advisor". The owner's order of work: first an
+easy choice among the AIs and programs that have won a scenario, or at least know something about it.
 
 ## What it is
 
@@ -18,6 +19,29 @@ end out of reach of every enemy in sight, and production where the city builds n
 one: attacks, purchases, sales, disbanding, treaties and war, research, taxes, government, founding a city, caravans and
 Diplomats that are used up, a move that leaves a city without a guard.
 
+## Who knows this scenario
+
+The scenario's page has a list **Who knows this scenario**, made from one checked-in table (`docs/play/players.json`), best first.
+
+| Kind | Examples | Watch | Plays for me | Advises me | Read or see |
+| --- | --- | --- | --- | --- | --- |
+| Player program (`tools/player`) | Fall of Rome, Falklands, Hannibal's road: 21 to 24 of 24 won | yes | yes | yes | its plan |
+| Custom AI (`character-1`) | the same three | yes | no | where it does not use the original's AI: Hannibal | its note |
+| A won game (`*.orders`) | Babylon by hand, Hannibal by hand | the game itself | no | no | its diary |
+| Knowledge without a win | Alexander, Caesar, Independence, Napoléon | no | the programs yes | the programs yes | plan and diary |
+| ToTEngine's own AI | every scenario | yes | yes | yes | |
+
+Each row says for which side it is, its record in one line ("won 24 of 24"), at which levels, against whom and on which
+build it was measured, and what it can be used for. A record of an older build is called that. What never won says so.
+The sides that somebody knows are marked where the side is chosen.
+
+**A player program is the best adviser there is.** It speaks the seat's protocol (`docs/play/protocol.md`), in which nothing
+goes out that the seat does not see, and gives ordinary orders one after another. In a game with an adviser the client runs
+the program beside itself and holds each order as a proposal until the person says yes. "No" is answered as a refusal. When
+the person has played by hand and gives control back, the program looks at the board again and begins its day anew.
+A program gives one order at a time: further choices come from other programs of the same side and from `builtin-2`.
+Only programs of the table are ever started, never anything a scenario brings. They need Python 3; without it the row says so.
+
 ## On the screen
 
 - The side panel shows the proposals; the messages stay below. On the map the first is a solid arrow, the others are
@@ -30,7 +54,7 @@ Diplomats that are used up, a move that leaves a city without a guard.
 
 ## Where the proposals come from
 
-- **The adviser is `builtin-2`'s judgement.** It decides from `Observation`, thus from what the person's civ sees.
+- **A player program where one knows the side** (above), else `builtin-2`'s judgement. `builtin-2` decides from `Observation`, thus from what the person's civ sees.
 - **Not the original's AI** (`native_ai`): it reads the whole world (decision 0003). Its proposals would betray what
   stands in the fog. The same holds for characters played by it.
 - `Player::act` gives one order. New is a read-only call that gives **several candidates with their reasons** for one unit:
@@ -49,10 +73,10 @@ recordings replay without the adviser. Saves hold no plan: after loading, it is 
 
 ## Slices
 
-1. **Ask me, land units**: candidates and reasons in the engine, panel, arrows, keys, both clients.
-2. **Safe ones and Whole turn**, with the stops.
-3. **Cities**: production and purchases, then research and taxes.
-4. **Ships, aircraft, Settlers**, and per scenario what the adviser should want (objectives, order of cities).
+1. **Who knows this scenario**: the table, the list on the scenario's page, watching, plans and won games to read and see.
+2. **Programs at the person's side**: play for me, advise me (yes, no, by hand, back again), with the stops.
+3. **Several choices** for land units from `builtin-2`, with reasons, arrows and "Do the safe ones"; this is what scenarios without a program get.
+4. **Whole turn** as a list; cities; ships, aircraft and Settlers.
 
 ## Tests that decide
 

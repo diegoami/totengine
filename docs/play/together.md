@@ -6,7 +6,7 @@ the next version of the program is made from what you did otherwise. For now one
 ## Play
 
 1. The program needs **Python 3**. Under WSL and on Linux it is there: `python3 --version` shows it.
-2. Open **The Fall of Rome** (`FallRome/ROMFALL.scn`) as always and choose the **West Romans**.
+2. On the start screen click **Fall of the Roman Empire** and choose the **West Romans**.
 3. Click **Play with: nobody**. It becomes **Play with: the West Roman program**. How often that has won stands below it, with the
    conditions. The choice also sets the original's AI as your opponent, because the program was measured against that; the options have others.
 4. **Begin**.

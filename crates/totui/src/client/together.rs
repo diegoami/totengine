@@ -908,7 +908,8 @@ impl Client {
         let edge = (96. * self.zoom).min(mw / 4.).min(mh / 4.);
         let well = (mx + edge..mx + mw - edge).contains(&x)
             && (my + edge..my + mh - edge).contains(&y)
-            && map == self.map_shown;
+            && map == self.map_shown
+            && !self.on_the_card(x, y);
         if !well {
             let (x, y) = self.show_map_of(at);
             self.center_on(x, y);

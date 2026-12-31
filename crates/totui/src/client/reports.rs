@@ -3,34 +3,56 @@
 //! report views; sorting, selection and paging are presentation only, and
 //! opening a report never submits a command. An own-city row drills into the
 //! city workspace and Esc returns to the same report, sort and selection.
+use super::ledger::{self, cell, figure, picture_at, words_at, Cell};
 use super::style;
 use super::*;
 use engine::human::{Report, ReportFamily};
 
-const PAGE_ROWS: usize = 12;
-const TABLE_X: f64 = 212.;
-// Two tab rows (152, 182) sit above the table (#283: eight tabs on one row
-// overflowed the 600 px dialog).
-const HEADER_Y: f64 = 216.;
-const ROW_Y: f64 = 244.;
-const ROW_H: f64 = 25.;
-
 /// A sort value: numbers compare numerically, text case-insensitively.
 type SortKey = (i64, String);
 
+#[derive(Default)]
 pub(super) struct TableRow {
-    pub cells: Vec<String>,
+    pub cells: Vec<Cell>,
     pub keys: Vec<SortKey>,
     pub city: Option<Entity>,
+    /// The whole row in the colour of a warning.
     pub warn: bool,
+    /// A line around the row in this colour, as the original has it of the wonders.
+    pub frame: Option<&'static str>,
+    /// The heading over this row and its neighbours while the rows stand in their first order.
+    pub group: Option<String>,
+    /// Such a heading itself: nothing to select.
+    pub heading: bool,
 }
 
 pub(super) struct Table {
     pub headers: Vec<&'static str>,
     /// Left edge and width of each column, relative to the table origin.
     pub columns: Vec<(f64, f64)>,
+    pub row_h: f64,
     pub rows: Vec<TableRow>,
     pub footer: Vec<String>,
+}
+
+impl Table {
+    fn per_page(&self) -> usize {
+        (((ledger::ROWS_END - ledger::ROW_Y) / self.row_h) as usize).max(1)
+    }
+
+    /// The nearest row to `at` that is no heading, further on in the direction `by` if it can be.
+    fn settle(&self, at: usize, by: isize) -> usize {
+        let good = |i: &usize| self.rows.get(*i).is_some_and(|r| !r.heading);
+        let at = at.min(self.rows.len().saturating_sub(1));
+        let down = || (at..self.rows.len()).find(good);
+        let up = || (0..=at).rev().find(good);
+        let found = if by < 0 {
+            up().or_else(down)
+        } else {
+            down().or_else(up)
+        };
+        found.unwrap_or(0)
+    }
 }
 
 fn layout(widths: &[f64]) -> Vec<(f64, f64)> {
@@ -53,12 +75,8 @@ fn num_key(n: i64) -> SortKey {
     (n, String::new())
 }
 
-fn clip(s: &str, max: usize) -> String {
-    if s.chars().count() <= max {
-        s.into()
-    } else {
-        format!("{}…", s.chars().take(max - 1).collect::<String>())
-    }
+fn number(n: impl std::fmt::Display) -> Cell {
+    cell(&n.to_string())
 }
 
 /// Stable sort by one column; equal keys keep their ascending city-slot order.
@@ -72,19 +90,23 @@ pub(super) fn sort_table(t: &mut Table, sort: usize, descending: bool) {
             o
         }
     });
-}
-
-pub(super) fn family_label(f: ReportFamily) -> &'static str {
-    match f {
-        ReportFamily::CityStatus => "Status [F1]",
-        ReportFamily::Defense => "Defense [F2]",
-        ReportFamily::Trade => "Trade [F5]",
-        ReportFamily::Attitude => "Mood [F4]",
-        ReportFamily::Wonders => "Wonders [F7]",
-        ReportFamily::RankedCities => "Ranked [F8]",
-        ReportFamily::Score => "Score [F9]",
-        ReportFamily::Demographics => "Demog [F11]",
+    if col > 0 {
+        return;
     }
+    let mut last = None;
+    let mut with = Vec::new();
+    for row in std::mem::take(&mut t.rows) {
+        if row.group.is_some() && row.group != last {
+            last = row.group.clone();
+            with.push(TableRow {
+                group: last.clone(),
+                heading: true,
+                ..Default::default()
+            });
+        }
+        with.push(row);
+    }
+    t.rows = with;
 }
 
 impl Client {
@@ -125,54 +147,11 @@ impl Client {
             }
         };
         Some(match report {
-            Report::CityStatus(rows) => Table {
-                headers: vec![
-                    "City", "Sz", "Food", "Shld", "Sci", "Tax", "Lux", "Build", "Prog", "Turns",
-                ],
-                columns: layout(&[118., 34., 48., 52., 40., 40., 40., 108., 62., 56.]),
-                footer: vec![
-                    "Orange rows are in disorder. Prog is shields stored / required.".into(),
-                ],
-                rows: rows
-                    .into_iter()
-                    .map(|r| {
-                        let build = self.item_name(r.item);
-                        let required = r.required.map_or("–".into(), |n| n.to_string());
-                        let turns = r.turns.map_or("–".into(), |n| n.to_string());
-                        TableRow {
-                            cells: vec![
-                                clip(&r.name, 15),
-                                r.size.to_string(),
-                                format!("{:+}", r.food_surplus),
-                                r.shields.to_string(),
-                                r.science.to_string(),
-                                r.taxes.to_string(),
-                                r.luxuries.to_string(),
-                                clip(&build, 13),
-                                format!("{}/{required}", r.stored),
-                                turns,
-                            ],
-                            keys: vec![
-                                text_key(&r.name),
-                                num_key(i64::from(r.size)),
-                                num_key(i64::from(r.food_surplus)),
-                                num_key(i64::from(r.shields)),
-                                num_key(i64::from(r.science)),
-                                num_key(i64::from(r.taxes)),
-                                num_key(i64::from(r.luxuries)),
-                                text_key(&build),
-                                num_key(i64::from(r.stored)),
-                                num_key(r.turns.map_or(i64::MAX, i64::from)),
-                            ],
-                            city: Some(r.city),
-                            warn: r.disorder,
-                        }
-                    })
-                    .collect(),
-            },
+            Report::CityStatus(rows) => self.city_status(rows),
             Report::Defense(rows) => Table {
                 headers: vec!["Unit", "A", "D", "HP", "FP", "Mv", "Active", "Building"],
-                columns: layout(&[170., 36., 36., 44., 44., 44., 84., 100.]),
+                columns: layout(&[290., 60., 60., 70., 70., 70., 110., 126.]),
+                row_h: 26.,
                 footer: {
                     let support = l.session.defense_support();
                     vec![
@@ -194,14 +173,14 @@ impl Client {
                         let name = self.item_name(r.unit_type as i8);
                         TableRow {
                             cells: vec![
-                                clip(&name, 20),
-                                r.attack.to_string(),
-                                r.defense.to_string(),
-                                r.hits.to_string(),
-                                r.firepower.to_string(),
-                                r.moves.to_string(),
-                                r.active.to_string(),
-                                r.building.to_string(),
+                                cell(&name),
+                                number(r.attack),
+                                number(r.defense),
+                                number(r.hits),
+                                number(r.firepower),
+                                number(r.moves),
+                                number(r.active),
+                                number(r.building),
                             ],
                             keys: vec![
                                 text_key(&name),
@@ -215,13 +194,15 @@ impl Client {
                             ],
                             city: None,
                             warn: false,
+                            ..Default::default()
                         }
                     })
                     .collect(),
             },
             Report::Trade { rows, totals } => Table {
                 headers: vec!["City", "Tax", "Sci", "Lux", "Upkeep", "Impr"],
-                columns: layout(&[150., 70., 70., 70., 90., 80.]),
+                columns: layout(&[256., 110., 110., 110., 140., 130.]),
+                row_h: 26.,
                 footer: vec![
                     format!(
                         "Total: taxes +{} · upkeep −{} · net {:+} per turn · science {} · luxury {}",
@@ -240,12 +221,12 @@ impl Client {
                     .into_iter()
                     .map(|r| TableRow {
                         cells: vec![
-                            clip(&r.name, 18),
-                            r.taxes.to_string(),
-                            r.science.to_string(),
-                            r.luxuries.to_string(),
-                            r.upkeep.to_string(),
-                            r.improvements.to_string(),
+                            cell(&r.name),
+                            number(r.taxes),
+                            number(r.science),
+                            number(r.luxuries),
+                            number(r.upkeep),
+                            number(r.improvements),
                         ],
                         keys: vec![
                             text_key(&r.name),
@@ -257,12 +238,14 @@ impl Client {
                         ],
                         city: Some(r.city),
                         warn: false,
+                        ..Default::default()
                     })
                     .collect(),
             },
             Report::Attitude(rows) => Table {
                 headers: vec!["City", "Sz", "Happy", "Cont", "Unhap", "Ent", "Tax", "Sci"],
-                columns: layout(&[140., 34., 62., 56., 64., 46., 46., 46.]),
+                columns: layout(&[256., 60., 90., 90., 100., 80., 90., 90.]),
+                row_h: 26.,
                 footer: vec![
                     "Citizens per city: Happy, Content, Unhappy, and specialists (Ent = entertainers, Tax = tax collectors, Sci = scientists).".into(),
                     "Orange rows are in disorder.".into(),
@@ -271,14 +254,14 @@ impl Client {
                     .into_iter()
                     .map(|r| TableRow {
                         cells: vec![
-                            clip(&r.name, 18),
-                            r.size.to_string(),
-                            r.happy.to_string(),
-                            r.content.to_string(),
-                            r.unhappy.to_string(),
-                            r.entertainers.to_string(),
-                            r.tax_collectors.to_string(),
-                            r.scientists.to_string(),
+                            cell(&r.name),
+                            number(r.size),
+                            number(r.happy),
+                            number(r.content),
+                            number(r.unhappy),
+                            number(r.entertainers),
+                            number(r.tax_collectors),
+                            number(r.scientists),
                         ],
                         keys: vec![
                             text_key(&r.name),
@@ -292,52 +275,17 @@ impl Client {
                         ],
                         city: Some(r.city),
                         warn: r.disorder,
+                        ..Default::default()
                     })
                     .collect(),
             },
-            Report::Wonders(rows) => Table {
-                headers: vec!["Wonder", "City"],
-                columns: layout(&[260., 200.]),
-                footer: Vec::new(),
-                rows: rows
-                    .into_iter()
-                    .map(|r| TableRow {
-                        cells: vec![clip(&r.name, 30), clip(&r.city_name, 24)],
-                        keys: vec![text_key(&r.name), text_key(&r.city_name)],
-                        city: Some(r.city),
-                        warn: false,
-                    })
-                    .collect(),
-            },
-            Report::WorldWonders(rows) => Table {
-                headers: vec!["Wonder", "City", "Civ"],
-                columns: layout(&[230., 180., 170.]),
-                footer: vec![if rows.is_empty() {
-                    "Nobody has built a wonder yet.".into()
-                } else {
-                    "All wonders of the world that stand or stood. Enter opens a city of your own.".into()
-                }],
-                rows: rows
-                    .into_iter()
-                    .map(|r| {
-                        let name = self.item_name(-(r.wonder as i8 + 40));
-                        let (city, civ) = match &r.city {
-                            Some((_, city, civ)) => (city.clone(), whose(*civ)),
-                            None => ("lost".into(), String::new()),
-                        };
-                        let own = r.city.as_ref().filter(|c| c.2 == own);
-                        TableRow {
-                            cells: vec![clip(&name, 27), clip(&city, 21), clip(&civ, 20)],
-                            keys: vec![text_key(&name), text_key(&city), text_key(&civ)],
-                            city: own.and_then(|c| cities.iter().find(|e| e.slot == c.0).copied()),
-                            warn: r.city.is_none(),
-                        }
-                    })
-                    .collect(),
-            },
+            // Asked of the world, never of one civ.
+            Report::Wonders(_) => return None,
+            Report::WorldWonders(rows) => self.world_wonders(rows, own, &cities),
             Report::RankedCities(rows) => Table {
                 headers: vec!["Rank", "City", "Civ", "Size", "Wonders"],
-                columns: layout(&[52., 168., 190., 56., 90.]),
+                columns: layout(&[70., 270., 276., 100., 140.]),
+                row_h: 26.,
                 footer: vec![
                     "The world's five largest cities. Public in the original: foreign cities are listed too.".into(),
                     "No drill-down here; open your own cities from City status.".into(),
@@ -348,11 +296,11 @@ impl Client {
                         let civ = whose(r.civ);
                         TableRow {
                             cells: vec![
-                                r.rank.to_string(),
-                                clip(&r.name, 19),
-                                clip(&civ, 22),
-                                r.size.to_string(),
-                                r.wonders.to_string(),
+                                number(r.rank),
+                                cell(&r.name),
+                                cell(&civ),
+                                number(r.size),
+                                number(r.wonders),
                             ],
                             keys: vec![
                                 num_key(i64::from(r.rank)),
@@ -363,13 +311,15 @@ impl Client {
                             ],
                             city: None,
                             warn: false,
+                            ..Default::default()
                         }
                     })
                     .collect(),
             },
             Report::Score { rows, scenario } => Table {
                 headers: vec!["Civ", "Score", "Adv", "Pop", "Gold"],
-                columns: layout(&[200., 96., 80., 104., 110.]),
+                columns: layout(&[316., 130., 120., 140., 150.]),
+                row_h: 26.,
                 footer: vec![
                     if scenario {
                         "Scenario objectives mode: scores count scenario objectives and wonders.".into()
@@ -384,11 +334,11 @@ impl Client {
                         let civ = whose(r.civ);
                         TableRow {
                             cells: vec![
-                                clip(&civ, 24),
-                                r.score.to_string(),
-                                r.advances.to_string(),
-                                r.population.to_string(),
-                                r.treasury.to_string(),
+                                cell(&civ),
+                                number(r.score),
+                                number(r.advances),
+                                number(r.population),
+                                number(r.treasury),
                             ],
                             keys: vec![
                                 text_key(&civ),
@@ -399,13 +349,15 @@ impl Client {
                             ],
                             city: None,
                             warn: false,
+                            ..Default::default()
                         }
                     })
                     .collect(),
             },
             Report::Demographics(rows) => Table {
                 headers: vec!["Category", "You", "Best", "Best civ", "Rank"],
-                columns: layout(&[130., 86., 86., 200., 60.]),
+                columns: layout(&[226., 160., 160., 220., 90.]),
+                row_h: 26.,
                 footer: vec![
                     "Your value, the best living civilization's value and your rank among them.".into(),
                     "Categories and layout are ours; the original F11 was only inspected at a coarse level.".into(),
@@ -416,11 +368,11 @@ impl Client {
                         let best_civ = whose(r.best_civ);
                         TableRow {
                             cells: vec![
-                                r.category.into(),
-                                r.own.to_string(),
-                                r.best.to_string(),
-                                clip(&best_civ, 24),
-                                format!("#{}", r.rank),
+                                cell(r.category),
+                                number(r.own),
+                                number(r.best),
+                                cell(&best_civ),
+                                cell(&format!("#{}", r.rank)),
                             ],
                             keys: vec![
                                 text_key(r.category),
@@ -431,6 +383,7 @@ impl Client {
                             ],
                             city: None,
                             warn: false,
+                            ..Default::default()
                         }
                     })
                     .collect(),
@@ -464,35 +417,32 @@ impl Client {
             descending: false,
             selected: 0,
         });
-        self.focus_report_accept();
+        self.report_select(0);
         self.status = "Report: Up/Down select, S sorts, Enter opens a city, Esc closes.".into();
         Ok(())
     }
 
-    /// Enter opens the selected city unless a tab or header was focused with Tab.
-    fn focus_report_accept(&mut self) {
-        self.focus_button = self.buttons().len().saturating_sub(2);
-    }
-
-    fn report_rows(&self) -> usize {
-        match &self.modal {
-            Some(Modal::Report {
-                family,
-                sort,
-                descending,
-                ..
-            }) => self
-                .sorted_report(*family, *sort, *descending)
-                .map_or(0, |t| t.rows.len()),
-            _ => 0,
-        }
+    /// The open report's table as it is sorted.
+    fn open_table(&self) -> Option<Table> {
+        let Some(Modal::Report {
+            family,
+            sort,
+            descending,
+            ..
+        }) = &self.modal
+        else {
+            return None;
+        };
+        self.sorted_report(*family, *sort, *descending)
     }
 
     pub(super) fn report_select(&mut self, delta: isize) {
-        let rows = self.report_rows();
+        let Some(table) = self.open_table() else {
+            return;
+        };
         if let Some(Modal::Report { selected, .. }) = &mut self.modal {
-            let max = rows.saturating_sub(1) as isize;
-            *selected = (*selected as isize + delta).clamp(0, max) as usize;
+            let at = selected.saturating_add_signed(delta);
+            *selected = table.settle(at, delta);
         }
     }
 
@@ -501,7 +451,7 @@ impl Client {
             family,
             sort,
             descending,
-            selected,
+            ..
         }) = self.modal.clone()
         else {
             return;
@@ -514,42 +464,47 @@ impl Client {
             // `S`: next column.
             None => ((sort + 1) % columns, false),
         };
-        let _ = selected;
         self.modal = Some(Modal::Report {
             family,
             sort,
             descending,
             selected: 0,
         });
+        self.report_select(0);
     }
 
-    pub(super) fn report_family(&mut self, family: ReportFamily) {
-        if matches!(self.modal, Some(Modal::Report { .. })) {
-            self.open(Modal::Report {
-                family,
-                sort: 0,
-                descending: false,
-                selected: 0,
-            });
-            self.focus_report_accept();
+    /// A tab, or its key: from one report to another.
+    pub(super) fn report_family(&mut self, family: ReportFamily) -> Result<(), String> {
+        match self.page_open() {
+            Some(_) => self.open_report(family),
+            None => Ok(()),
         }
     }
 
+    /// A click on a row opens its city, as in the original; a row without one is only selected.
     pub(super) fn report_click(&mut self, x: f64, y: f64) -> Result<(), String> {
-        if !(TABLE_X..TABLE_X + 600.).contains(&x) || y < ROW_Y {
-            return Ok(());
-        }
-        let row = ((y - ROW_Y) / ROW_H) as usize;
-        let Some(Modal::Report { selected, .. }) = &self.modal else {
+        let Some(table) = self.open_table() else {
             return Ok(());
         };
-        let index = *selected / PAGE_ROWS * PAGE_ROWS + row;
-        if row < PAGE_ROWS && index < self.report_rows() {
-            if let Some(Modal::Report { selected, .. }) = &mut self.modal {
-                *selected = index;
-            }
+        let across = ledger::LEFT..ledger::LEFT + ledger::WIDE;
+        if !across.contains(&x) || y < ledger::ROW_Y {
+            return Ok(());
         }
-        Ok(())
+        let (row, pages) = (
+            ((y - ledger::ROW_Y) / table.row_h) as usize,
+            table.per_page(),
+        );
+        let Some(Modal::Report { selected, .. }) = &mut self.modal else {
+            return Ok(());
+        };
+        let index = *selected / pages * pages + row;
+        let hit = table.rows.get(index).filter(|r| row < pages && !r.heading);
+        let Some(hit) = hit else { return Ok(()) };
+        *selected = index;
+        match hit.city {
+            Some(_) => self.report_open_city(),
+            None => Ok(()),
+        }
     }
 
     /// Enter on a city row: open the workspace; `Esc` there returns here.
@@ -586,10 +541,10 @@ impl Client {
     pub(super) fn report_return_after_city(&mut self) {
         if let Some(modal) = self.report_return.take() {
             self.open(modal);
-            self.focus_report_accept();
         }
     }
 
+    /// The headers of the columns; a click sorts by one.
     pub(super) fn report_buttons(&self) -> Vec<Button> {
         let Some(Modal::Report {
             family,
@@ -600,145 +555,261 @@ impl Client {
         else {
             return Vec::new();
         };
-        let mut b = Vec::new();
-        for (i, f) in [
-            ReportFamily::CityStatus,
-            ReportFamily::Defense,
-            ReportFamily::Attitude,
-            ReportFamily::Trade,
-            ReportFamily::Wonders,
-            ReportFamily::RankedCities,
-            ReportFamily::Score,
-            ReportFamily::Demographics,
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            b.push(Button {
-                x: TABLE_X + (i % 4) as f64 * 150.,
-                y: 152. + (i / 4) as f64 * 30.,
-                w: 146.,
-                h: 28.,
-                label: family_label(f).into(),
-                action: Action::ReportFamily(f),
-            });
-        }
-        if let Some(t) = self.report_table(*family) {
-            for (c, (h, (x, w))) in t.headers.iter().zip(&t.columns).enumerate() {
-                let mark = if c == (*sort).min(t.headers.len() - 1) {
-                    if *descending {
-                        " v"
-                    } else {
-                        " ^"
-                    }
-                } else {
-                    ""
-                };
-                b.push(Button {
-                    x: TABLE_X + x,
-                    y: HEADER_Y,
-                    w: w - 2.,
-                    h: 24.,
-                    label: format!("{h}{mark}"),
-                    action: Action::ReportSort(c),
-                });
-            }
-        }
-        b
+        let Some(t) = self.report_table(*family) else {
+            return Vec::new();
+        };
+        let sorted = (*sort).min(t.headers.len() - 1);
+        let mark = if *descending { " v" } else { " ^" };
+        let header = |(c, (h, (x, w))): (usize, (&&str, &(f64, f64)))| Button {
+            x: ledger::LEFT + x,
+            y: ledger::HEAD_Y,
+            w: w - 2.,
+            h: 24.,
+            label: format!("{h}{}", if c == sorted { mark } else { "" }),
+            action: Action::ReportSort(c),
+        };
+        t.headers
+            .iter()
+            .zip(&t.columns)
+            .enumerate()
+            .map(header)
+            .collect()
     }
 
     pub(super) fn report_draws(&self, draws: &mut Vec<Draw>) {
-        let Some(Modal::Report {
-            family,
-            sort,
-            descending,
-            selected,
-        }) = &self.modal
-        else {
+        let Some(Modal::Report { selected, .. }) = &self.modal else {
             return;
         };
-        let Some(t) = self.sorted_report(*family, *sort, *descending) else {
+        let Some(t) = self.open_table() else {
             return;
         };
-        let page = selected / PAGE_ROWS;
-        let pages = t.rows.len().div_ceil(PAGE_ROWS).max(1);
+        let (left, per_page) = (ledger::LEFT, t.per_page());
+        let (page, pages) = (selected / per_page, t.rows.len().div_ceil(per_page).max(1));
         if t.rows.is_empty() {
-            draws.push(text(
-                TABLE_X,
-                ROW_Y + 8.,
-                "Nothing to report yet.",
-                style::TYPE_BODY,
-                style::TEXT,
-            ));
+            let (y, s) = (ledger::ROW_Y + 12., "Nothing to report yet.");
+            ledger::say_centred(draws, y, s, style::TYPE_BODY, style::TEXT_BRIGHT);
         }
-        for (i, row) in t
+        let shown = t
             .rows
             .iter()
             .enumerate()
-            .skip(page * PAGE_ROWS)
-            .take(PAGE_ROWS)
-        {
-            let y = ROW_Y + (i - page * PAGE_ROWS) as f64 * ROW_H;
+            .skip(page * per_page)
+            .take(per_page);
+        for (i, row) in shown {
+            let top = ledger::ROW_Y + (i - page * per_page) as f64 * t.row_h;
+            let middle = top + t.row_h / 2.;
+            if row.heading {
+                let words = row.group.as_deref().unwrap_or_default();
+                let (y, size) = (middle - 10., style::TYPE_BODY);
+                ledger::say_centred(draws, y, words, size, style::TEXT_BRIGHT);
+                continue;
+            }
+            let place = (left, top + 1., ledger::WIDE, t.row_h - 2.);
+            if let Some(color) = row.frame {
+                ledger::outline(draws, place, color);
+            }
             if i == *selected {
-                draws.push(rect(TABLE_X - 4., y - 2., 608., ROW_H - 1., style::SELECT));
+                let inside = (place.0 + 1., place.1 + 1., place.2 - 2., place.3 - 2.);
+                ledger::outline(draws, inside, style::TEXT_BRIGHT);
             }
-            let color = if row.warn { style::WARN } else { style::TEXT };
-            for (cell, (x, _)) in row.cells.iter().zip(&t.columns) {
-                draws.push(text(
-                    TABLE_X + x + 4.,
-                    y + 3.,
-                    cell,
-                    style::TYPE_SMALL,
-                    color,
-                ));
+            for (cell, (x, w)) in row.cells.iter().zip(&t.columns) {
+                let mut cell = cell.clone();
+                if row.warn {
+                    for piece in &mut cell {
+                        if let ledger::Look::Words(_, _, color) = &mut piece.look {
+                            *color = style::WARN;
+                        }
+                    }
+                }
+                ledger::draw_cell(draws, left + x + 6., middle, w - 10., &cell);
             }
         }
-        let foot_y = ROW_Y + PAGE_ROWS as f64 * ROW_H + 8.;
         for (i, line) in t.footer.iter().enumerate() {
-            draws.push(text(
-                TABLE_X,
-                foot_y + i as f64 * 18.,
-                line,
-                style::TYPE_SMALL,
-                style::TEXT_DIM,
-            ));
+            let at = (left + 6., ledger::FOOT_Y + i as f64 * ledger::FOOT_STEP);
+            let room = ledger::WIDE - 12.;
+            ledger::say(draws, at, line, style::TYPE_SMALL, style::TEXT_DIM, room);
         }
-        draws.push(text(
-            TABLE_X + 470.,
-            132.,
-            &format!(
-                "Row {}/{} · page {}/{}",
-                (*selected + 1).min(t.rows.len()),
-                t.rows.len(),
-                page + 1,
-                pages
-            ),
-            style::TYPE_SMALL,
-            style::TEXT,
-        ));
+        let all = t.rows.iter().filter(|r| !r.heading).count();
+        let before = t.rows.iter().take(selected + 1);
+        let here = before.filter(|r| !r.heading).count();
+        let words = format!("Row {here}/{all} · page {}/{pages}", page + 1);
+        let x = left + ledger::WIDE - ledger::width(&words, style::TYPE_SMALL);
+        draws.push(text(x, 131., &words, style::TYPE_SMALL, style::TEXT));
     }
 
     /// Keys that exist only inside a report; `None` leaves the key to the generic code.
     pub(super) fn report_key(&mut self, key: &str) -> Option<Result<(), String>> {
-        if !matches!(self.modal, Some(Modal::Report { .. })) {
+        let here = self.page_open()?;
+        if let Some((_, _, to)) = ledger::PAGES.iter().find(|p| p.0 == key) {
+            return Some(self.action(to.action()));
+        }
+        if !matches!(here, ledger::Page::Of(_)) {
             return None;
         }
+        let page = self.open_table().map_or(1, |t| t.per_page()) as isize;
         match key {
             "ArrowDown" => self.report_select(1),
             "ArrowUp" => self.report_select(-1),
-            "PageDown" => self.report_select(PAGE_ROWS as isize),
-            "PageUp" => self.report_select(-(PAGE_ROWS as isize)),
+            "PageDown" => self.report_select(page),
+            "PageUp" => self.report_select(-page),
             "s" => self.report_sort(None),
-            "F1" => self.report_family(ReportFamily::CityStatus),
-            "F2" => self.report_family(ReportFamily::Defense),
-            "F4" => self.report_family(ReportFamily::Attitude),
-            "F5" => self.report_family(ReportFamily::Trade),
-            "F7" => self.report_family(ReportFamily::Wonders),
-            "F8" => self.report_family(ReportFamily::RankedCities),
-            "F9" => self.report_family(ReportFamily::Score),
-            "F11" => self.report_family(ReportFamily::Demographics),
             _ => return None,
         }
         Some(Ok(()))
     }
+
+    /// The city itself, as it stands on the map.
+    fn city_cell(&self, slot: usize, name: &str) -> Cell {
+        let v = self.view();
+        let city = v
+            .as_ref()
+            .and_then(|v| v.observation.cities.iter().find(|c| c.index == slot));
+        let mut out = vec![words_at(58., 0., name, style::TYPE_SMALL, style::TEXT)];
+        if let Some(c) = city {
+            let sprite = self.city_sprite(c.owner, c.size, (c.x, c.y), c.size > 7);
+            out.push(picture_at(0., 0., &sprite, 48., 36.));
+        }
+        out
+    }
+
+    /// What is in production: its picture and its name. Units and wonders in the colours the original gives them.
+    fn item_cell(&self, item: i8) -> (Cell, String) {
+        let name = self.item_name(item);
+        let (sprite, w, h, color) = match engine::scripts::unit_in_item(item) {
+            Some(unit) => (format!("unit-{unit}"), 34., 34., "#e8b4a0"),
+            None => {
+                let id = -i32::from(item);
+                let color = if id > 38 { "#a8c8ff" } else { style::TEXT };
+                (format!("improvement-{id}"), 36., 20., color)
+            }
+        };
+        let mut out = vec![words_at(42., 0., &name, style::TYPE_SMALL, color)];
+        if self.has_picture(&sprite) {
+            out.push(picture_at(18. - w / 2., 0., &sprite, w, h));
+        }
+        (out, name)
+    }
+
+    fn city_status(&self, rows: Vec<engine::human::CityStatusRow>) -> Table {
+        let one = |r: engine::human::CityStatusRow| {
+            let (build, name) = self.item_cell(r.item);
+            let required = r.required.map_or("–".into(), |n| n.to_string());
+            let turns = r.turns.map_or("–".into(), |n| n.to_string());
+            TableRow {
+                cells: vec![
+                    self.city_cell(r.city.slot, &r.name),
+                    number(r.size),
+                    figure(&format!("{:+}", r.food_surplus), "yield-food"),
+                    figure(&r.shields.to_string(), "yield-shield"),
+                    figure(&r.trade.to_string(), "yield-trade"),
+                    number(r.science),
+                    number(r.taxes),
+                    number(r.luxuries),
+                    build,
+                    cell(&format!("{}/{required}", r.stored)),
+                    cell(&turns),
+                ],
+                keys: vec![
+                    text_key(&r.name),
+                    num_key(i64::from(r.size)),
+                    num_key(i64::from(r.food_surplus)),
+                    num_key(i64::from(r.shields)),
+                    num_key(i64::from(r.trade)),
+                    num_key(i64::from(r.science)),
+                    num_key(i64::from(r.taxes)),
+                    num_key(i64::from(r.luxuries)),
+                    text_key(&name),
+                    num_key(i64::from(r.stored)),
+                    num_key(r.turns.map_or(i64::MAX, i64::from)),
+                ],
+                city: Some(r.city),
+                warn: r.disorder,
+                ..Default::default()
+            }
+        };
+        Table {
+            headers: vec![
+                "City", "Size", "Food", "Shields", "Trade", "Sci", "Tax", "Lux", "Building",
+                "Progress", "Turns",
+            ],
+            columns: layout(&[186., 46., 58., 66., 62., 46., 46., 46., 172., 76., 52.]),
+            row_h: 39.,
+            footer: vec![
+                "Food is what is left over. Orange rows are in disorder. A click or Enter opens the city.".into(),
+            ],
+            rows: rows.into_iter().map(one).collect(),
+        }
+    }
+
+    /// The four headings of `Game.txt` `@WONDERS`; seven wonders stand under each (`0x427fb1`, `0x4281c2`).
+    fn wonder_age(&self, age: usize) -> String {
+        let ours = ["Ancient", "Renaissance", "Industrial", "Modern"];
+        let native = self
+            .game_box("WONDERS")
+            .and_then(|b| b.text.get(age).cloned());
+        let native = native.filter(|n| !n.trim().is_empty());
+        native.unwrap_or_else(|| format!("{} Wonders", ours[age.min(3)]))
+    }
+
+    fn world_wonders(
+        &self,
+        rows: Vec<engine::human::WorldWonderRow>,
+        own: u8,
+        cities: &[Entity],
+    ) -> Table {
+        let people = |civ: u8| match self.loaded.as_ref() {
+            Some(l) => l.session.names_of(civ).plural,
+            None => String::new(),
+        };
+        let one = |r: engine::human::WorldWonderRow| {
+            let id = usize::from(r.wonder);
+            let name = self.item_name(-(r.wonder as i8 + 40));
+            // One that is lost has the barbarians' red (`0x4282ce`).
+            let (city, civ, letters, color) = match &r.city {
+                Some((_, city, civ)) => {
+                    let mut people = people(*civ);
+                    if *civ == own {
+                        people += " (you)";
+                    }
+                    let letters = watch::letters(*civ);
+                    (city.clone(), people, letters, watch::color(*civ))
+                }
+                None => {
+                    let lost = self.label(0xac, "Lost");
+                    (lost, String::new(), LOST, LOST)
+                }
+            };
+            let said = |s: &str| vec![words_at(0., 0., s, style::TYPE_BODY, letters)];
+            let mut wonder = vec![words_at(66., 0., &name, style::TYPE_BODY, letters)];
+            let sprite = format!("improvement-{}", id + 40);
+            if self.has_picture(&sprite) {
+                wonder.push(picture_at(4., 0., &sprite, 54., 30.));
+            }
+            let mine = r.city.as_ref().filter(|c| c.2 == own);
+            TableRow {
+                cells: vec![wonder, said(&city), said(&civ)],
+                keys: vec![num_key(id as i64), text_key(&city), text_key(&civ)],
+                city: mine.and_then(|c| cities.iter().find(|e| e.slot == c.0).copied()),
+                frame: Some(color),
+                group: Some(self.wonder_age(id / 7)),
+                ..Default::default()
+            }
+        };
+        Table {
+            headers: vec!["Wonder", "City", "Civilization"],
+            columns: layout(&[400., 220., 236.]),
+            row_h: 39.,
+            footer: vec![match rows.is_empty() {
+                true => self.label(0x125, "None yet"),
+                false => {
+                    "All wonders that stand or stood. A click or Enter opens a city of your own."
+                        .into()
+                }
+            }],
+            rows: rows.into_iter().map(one).collect(),
+        }
+    }
 }
+
+/// The red of what is lost.
+const LOST: &str = "#ff6a5a";

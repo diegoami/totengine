@@ -14,6 +14,8 @@ pub struct Atlas {
     pub sprites: BTreeMap<String, Sprite>,
     /// The terrains with a picture over their ground, as `overlay-<terrain>-<n>`, and how many there are.
     pub(super) overlays: BTreeMap<u8, u32>,
+    /// The pictures behind the reports, drawn from the file when they are asked for.
+    pub(super) backdrops: crate::resources::backdrops::Backdrops,
 }
 
 /// The upper left corners of a tile's quarters, by the neighbour they lie towards: north-east, south-east, south-west,
@@ -188,6 +190,8 @@ fn overlays(rules: &tot_kit::Rules) -> BTreeMap<u8, Overlay> {
     };
     section.rows.iter().filter_map(read).collect()
 }
+/// The name of a picture behind a report begins so, its number follows.
+pub(super) const BACKDROP: &str = "backdrop-";
 /// Improvements 1..=39 and wonders 40..=67.
 pub(super) const IMPROVEMENT_PICTURES: u32 = 68;
 /// The first wonder's row in `@IMPROVE`.
@@ -540,6 +544,27 @@ impl Atlas {
                 Mask::default(),
             )?;
         }
+        // The advances' icons by kind and age (`0x43c7f1..0x43c897`), and all faces of `People`, a row for each age
+        // (`0x43cc25`). A scenario's own sheets may end before them.
+        for (kind, epoch) in (0..5).flat_map(|k| (0..4).map(move |e| (k, e))) {
+            let (x, y) = (343 + 37 * kind, 211 + 21 * epoch);
+            let rect = Rect { x, y, w: 36, h: 20 };
+            let _ = add(
+                format!("advance-{kind}-{epoch}"),
+                "icons",
+                rect,
+                Mask::default(),
+            );
+        }
+        for (age, column) in (0..4).flat_map(|a| (0..11).map(move |c| (a, c))) {
+            let (x, y) = (2 + 28 * column, 6 + 31 * age);
+            let rect = Rect { x, y, w: 27, h: 30 };
+            let mask = Mask {
+                keyed: true,
+                ..Default::default()
+            };
+            let _ = add(format!("face-{age}-{column}"), "people", rect, mask);
+        }
         for size in 0..2 {
             add(
                 format!("city-{size}"),
@@ -694,7 +719,11 @@ impl Atlas {
         let cut = |rect, mask| resources.crop("terrain1", rect, mask);
         edges(cut, terrains(&resources.rules), &mut sprites)?;
         let overlays = overlays.into_iter().map(|(t, o)| (t, o.count)).collect();
-        Ok(Self { sprites, overlays })
+        Ok(Self {
+            sprites,
+            overlays,
+            backdrops: resources.backdrops.clone(),
+        })
     }
 }
 
@@ -739,6 +768,15 @@ impl Atlas {
     /// on it, a place for each quarter: put together once and drawn as one picture. `terrain-2-1+river-3+road-1` are the
     /// pictures of a tile one over the other ([`together`]); those that the sheets lack are left out.
     pub fn picture(&self, name: &str) -> Option<Cow<'_, Sprite>> {
+        if let Some(report) = name.strip_prefix(BACKDROP) {
+            let gif = self.backdrops.get(&report.parse().ok()?)?;
+            let picture = crate::resources::backdrops::draw(gif, super::ledger::PICTURE_SIZE)?;
+            return Some(Cow::Owned(Sprite {
+                w: picture.width(),
+                h: picture.height(),
+                rgba: picture.into_raw(),
+            }));
+        }
         if let Some((whole, part)) = name.split_once('@') {
             return self.part(whole, part).map(Cow::Owned);
         }
@@ -908,7 +946,11 @@ mod tests {
         }
         edges(|rect, mask| crop(&sheet, rect, mask), grounds, &mut sprites).unwrap();
         let overlays = BTreeMap::new();
-        Some(Atlas { sprites, overlays })
+        Some(Atlas {
+            sprites,
+            overlays,
+            backdrops: Default::default(),
+        })
     }
 
     /// What the probe hashes: the pictures one over the other on a surface of `0x1234`, in 15-bit colour.
@@ -1073,7 +1115,11 @@ mod tests {
             ("dark-3".to_string(), plain([3, 3, 3, 255], 48)),
         ]);
         let overlays = BTreeMap::new();
-        let atlas = Atlas { sprites, overlays };
+        let atlas = Atlas {
+            sprites,
+            overlays,
+            backdrops: Default::default(),
+        };
         // These sheets have no ground 9.
         let tile = atlas.picture("terrain-9-0+river-3+road-1+dark-3").unwrap();
         let at = |x: usize| tile.rgba[4 * x];

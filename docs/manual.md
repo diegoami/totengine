@@ -659,16 +659,25 @@ round do not pollute at all.
 
 - **Research** (Advisors menu) opens the required research choice when a
   project completes — selecting explicitly is required, as in the
-  original. **F6 Science** shows the running project, lets you set a
-  long-term goal, and lists the advances you know. The first civilization to
+  original. **F6 Science** shows the running project with the flasks gathered so far,
+  how often a discovery comes at this rate, and lets you set a long-term goal. All
+  advances you know stand there with the icon of their kind; PageUp, PageDown or the
+  wheel turns the list. The first civilization to
   discover Philosophy gets another advance at once: you choose it, then your next
   project.
 - **Shift+T** opens the tax/science rates dialog with the government's
   limits; **Shift+R** starts a revolution. The government chooser and
   the rate review afterwards are required dialogs — they cannot be
   dismissed without an answer.
-- **F1, F2, F4, F5 and F7** open your civilization's reports (city
-  status, defense, attitude/mood, trade, wonders). They are read-only.
+- **F1 to F9 and F11** open the reports, each on the original's own dark picture if
+  you have an installation. The tabs at the top, or the same keys, lead from one to
+  another. A click on a column's head sorts by it, a second click turns the order
+  round, and **S** takes the next column. The arrow keys, PageUp, PageDown and the
+  wheel move through the rows; a click on a city or Enter opens it, and Esc there
+  leads back. They only show and change nothing.
+- **F7 Wonders** has all wonders of the world that stand or stood, by their age,
+  each in the colour of its owner; lost ones are red. As in the original, wonders
+  whose effect has ended are not marked.
 - **Civilopedia** shows your installation's own reference text by
   category. It needs a ToT installation; the Open demo has no
   Civilopedia text.

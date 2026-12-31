@@ -5,7 +5,7 @@ use super::reading::Reading;
 use super::*;
 use engine::human::{ContactRelationship, ForeignCiv, Intelligence, KnownContact};
 
-const TOP: f64 = 200.;
+const TOP: f64 = 224.;
 const ROW: f64 = 44.;
 /// `Labels.txt`: what the reputation and the power are called (`0x4272b2`, `0x427274`), and that there is no embassy
 /// (`0x427699`).
@@ -100,14 +100,14 @@ impl Client {
             let (civ, y) = (contact.civilization, TOP - 4. + i as f64 * ROW);
             if self.foreign_civ(civ).is_some_and(|c| c.known.is_some()) {
                 let look = Action::Intelligence(civ);
-                buttons.push((586., y, "Intelligence".into(), look));
+                buttons.push((698., y, "Intelligence".into(), look));
             }
             let received = self.loaded.as_ref().map(|l| l.session.audience(civ));
             if ready(&v) && received == Some(Ok(())) {
                 let send = Action::SendEmissary(civ);
-                buttons.push((702., y, "Send Emissary".into(), send));
+                buttons.push((816., y, "Send Emissary".into(), send));
             } else if ready(&v) && contact.peace_talks_available {
-                buttons.push((702., y, "Offer Peace".into(), Action::BeginTalks(civ)));
+                buttons.push((816., y, "Offer Peace".into(), Action::BeginTalks(civ)));
             }
         }
         buttons
@@ -115,27 +115,45 @@ impl Client {
 
     pub(super) fn minister_draws(&self, v: &HumanView, draws: &mut Vec<Draw>) {
         if let Some(words) = self.standing() {
-            draws.push(text(212., 164., &words, style::TYPE_BODY, style::TEXT));
+            draws.push(text(
+                ledger::LEFT + 8.,
+                190.,
+                &words,
+                style::TYPE_BODY,
+                style::TEXT,
+            ));
         }
         if let Some(why) = self.no_emissary(v) {
-            draws.push(text(212., 566., why, style::TYPE_SMALL, style::TEXT_DIM));
+            draws.push(text(
+                ledger::LEFT + 8.,
+                640.,
+                why,
+                style::TYPE_SMALL,
+                style::TEXT_DIM,
+            ));
         }
         if v.contacts.is_empty() {
             let none = self.game_box("NOFOREIGN").map(|b| b.text.join(" "));
             let none = none.unwrap_or_else(|| "No known contacts.".into());
-            draws.push(text(212., TOP, &none, style::TYPE_BODY, style::TEXT));
+            draws.push(text(
+                ledger::LEFT + 8.,
+                TOP,
+                &none,
+                style::TYPE_BODY,
+                style::TEXT,
+            ));
         }
         for (row, contact) in v.contacts.iter().enumerate() {
             let y = TOP + row as f64 * ROW;
             draws.push(text(
-                212.,
+                ledger::LEFT + 8.,
                 y,
                 &contact.name,
                 style::TYPE_BODY,
                 style::TEXT_BRIGHT,
             ));
             let words = treaty(contact);
-            draws.push(text(492., y, words, style::TYPE_SMALL, style::TEXT));
+            draws.push(text(560., y, words, style::TYPE_SMALL, style::TEXT));
             let Some(civ) = self.foreign_civ(contact.civilization) else {
                 continue;
             };
@@ -151,7 +169,7 @@ impl Client {
             let words: Vec<String> = self.mood_word(civ).into_iter().chain([tells]).collect();
             let words = words.join(" · ");
             draws.push(text(
-                212.,
+                ledger::LEFT + 8.,
                 y + 20.,
                 &words,
                 style::TYPE_SMALL,

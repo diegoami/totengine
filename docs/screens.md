@@ -20,12 +20,12 @@ and cheats, and some are done in our own words. "None found" means that a search
 | City: change production (177–179, 354) | each item with its turns; units with attack, defence, moves and hit points; help for the item | the same, without the help | there |
 | City: a change of kind (`PRODCHANGE`) | asks before shields are lost | the same, and how many | there |
 | City: automatic production (`AUTOMODE`, `ADVICE`) | an advisor chooses | none | missing |
-| **City Status F1** | cities with food, shields, trade and what they build | the same and more, sortable | there |
+| **City Status F1** | cities as pictures with food, shields, trade and what they build | the same on the original's picture, with more figures, sortable | there |
 | **Defense Minister F2** (352–355) | statistics by unit type; a page of casualties | statistics; no casualties, the engine keeps none | lacking |
 | Foreign Minister F3 (145–158, 336; `REPORTFOREIGN`, `INTELLCITY`) | our power and reputation; each civ with embassy, attitude, treaty, government, treasury, advances, cities; an audience | the same but the audience (8 below); the attitude where the computer civs have moods, not in a scenario yet | there |
 | Attitude F4, Trade F5 | the mood of each city; trade, upkeep, supply and demand | tables; no supply and demand there, but in the city | there |
-| Science F6 (374–379) | advances, goal, turns to the next | the same | there |
-| Wonders F7 (`WONDERS`) | all wonders, in whose city, also those lost; those out of date by name | the same, but not which are out of date | there |
+| Science F6 (374–379) | the project with its flasks, turns to a discovery, all advances with their icons, the goal | the same, and what can be taken up next. The original's second colour for the advances one was first to discover is not there: the engine does not keep who was first | there |
+| Wonders F7 (`WONDERS`) | all wonders by age with picture, city and owner, also those lost; it says nothing of those out of date (`0x427ecb`, *static*: no question about an advance in it) | the same | there |
 | Top five F8 (348) | the five with their owners' names and their wonders | the same, but only how many wonders | there |
 | **Score F9** (411–422) | citizens, achievements, wonders, objectives; the total | a table of all civs | lacking |
 | **Demographics F11** (381–411) | 13 lines: approval, population, income, land area, literacy, disease, pollution, life expectancy ... with the rank | five lines of our own choice | lacking |

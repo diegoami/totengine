@@ -40,6 +40,8 @@ pub struct CityStatusRow {
     pub size: u16,
     pub food_surplus: i32,
     pub shields: i32,
+    /// Before it is divided up and the buildings add to it.
+    pub trade: i32,
     pub science: i32,
     pub taxes: i32,
     pub luxuries: i32,
@@ -215,6 +217,7 @@ pub fn city_status(view: &HumanView) -> Vec<CityStatusRow> {
             size: city.size,
             food_surplus: e.food_surplus,
             shields: e.net_shields,
+            trade: city.output.map_or(0, |o| o.trade),
             science: e.finance.science,
             taxes: e.finance.taxes,
             luxuries: e.finance.luxuries,

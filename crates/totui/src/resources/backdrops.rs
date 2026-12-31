@@ -1,0 +1,96 @@
+//! The dark pictures behind the reports: the resources 50 to 59 of the installation's `Tiles.dll`. The original opens each
+//! report with a number and loads the picture 49 above it (`civ2.bak` `0x420eec`; *native*,
+//! `docs/evidence/report-windows.json`). The file is read with bounds; without it, or where a picture is missing or
+//! damaged, the report stands on the plain stone.
+use super::{decode, ship_picture::gifs};
+use image::{imageops, RgbaImage};
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+/// The pictures as they lie in the file, by the number of their report.
+pub type Backdrops = BTreeMap<u32, Arc<[u8]>>;
+
+const BEFORE_THE_FIRST: u32 = 49;
+const REPORTS: std::ops::RangeInclusive<u32> = 1..=10;
+/// The largest side of a picture here; those of the game are 601 x 425 at most.
+const LARGEST: u32 = 2048;
+/// How bright a picture may be on the whole, for light letters on it. Most of the game's are darker as they are.
+const BRIGHTEST: u64 = 46;
+
+pub fn of(library: &[u8]) -> Backdrops {
+    let Some(found) = gifs(library) else {
+        return Backdrops::new();
+    };
+    let one = |n: u32| Some((n, Arc::from(*found.get(&(n + BEFORE_THE_FIRST))?)));
+    REPORTS.filter_map(one).collect()
+}
+
+/// The middle of the picture in the shape of `room`, no brighter than letters allow.
+pub fn draw(gif: &[u8], room: (f64, f64)) -> Option<RgbaImage> {
+    let whole = decode(gif).ok()?;
+    let (w, h) = whole.dimensions();
+    if w < 16 || h < 16 || w.max(h) > LARGEST {
+        return None;
+    }
+    let shape = room.0 / room.1;
+    let wide = (f64::from(h) * shape).round().clamp(1., f64::from(w)) as u32;
+    let high = (f64::from(w) / shape).round().clamp(1., f64::from(h)) as u32;
+    let mut out = imageops::crop_imm(&whole, (w - wide) / 2, (h - high) / 2, wide, high).to_image();
+    let light = |p: &image::Rgba<u8>| p.0[..3].iter().map(|&c| u64::from(c)).sum::<u64>() / 3;
+    let mean = out.pixels().map(light).sum::<u64>() / u64::from(wide * high);
+    for p in out.pixels_mut() {
+        if mean > BRIGHTEST {
+            for c in &mut p.0[..3] {
+                *c = (u64::from(*c) * BRIGHTEST / mean) as u8;
+            }
+        }
+        p[3] = 255;
+    }
+    Some(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_damaged_library_gives_no_pictures() {
+        assert!(of(b"").is_empty());
+        assert!(of(&[0xff; 4096]).is_empty());
+        assert!(draw(b"GIF89a", (600., 400.)).is_none());
+        let Some(home) = std::env::var_os("CIVTOT_HOME") else {
+            return;
+        };
+        let whole = std::fs::read(std::path::Path::new(&home).join("Tiles.dll")).unwrap();
+        assert_eq!(of(&whole).len(), 10);
+        // Cut short anywhere, and with every byte of its directories spoilt in turn: an answer, never a panic.
+        for end in (0..whole.len()).step_by(whole.len() / 200) {
+            let _ = of(&whole[..end]);
+        }
+        let start = whole.windows(5).position(|w| w == b".rsrc").unwrap();
+        let mut spoilt = whole.clone();
+        for at in start..start + 40 {
+            spoilt[at] ^= 0xff;
+            let _ = of(&spoilt);
+            spoilt[at] ^= 0xff;
+        }
+    }
+
+    #[test]
+    fn the_pictures_have_the_shape_of_their_window_and_are_dark() {
+        let Some(home) = std::env::var_os("CIVTOT_HOME") else {
+            return;
+        };
+        let whole = std::fs::read(std::path::Path::new(&home).join("Tiles.dll")).unwrap();
+        for gif in of(&whole).values() {
+            let picture = draw(gif, (856., 518.)).unwrap();
+            let (w, h) = picture.dimensions();
+            assert!((f64::from(w) / f64::from(h) - 856. / 518.).abs() < 0.01);
+            let all: u64 = picture
+                .pixels()
+                .map(|p| u64::from(p[0]) + u64::from(p[1]) + u64::from(p[2]))
+                .sum();
+            assert!(all / 3 / u64::from(w * h) <= BRIGHTEST);
+        }
+    }
+}

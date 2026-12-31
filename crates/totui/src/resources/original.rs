@@ -311,6 +311,7 @@ impl OriginalCapture {
             labels: Some(labels),
             map_names: Vec::new(),
             told_pictures: BTreeMap::new(),
+            backdrops: Default::default(),
         };
         let mut identity = format!(
             "{}dependency-set {}\npresentation {}\n",

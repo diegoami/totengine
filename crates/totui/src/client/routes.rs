@@ -267,6 +267,7 @@ impl Client {
     pub(super) fn open_science(&mut self) -> Result<(), String> {
         self.route_view()?;
         self.open(Modal::Science);
+        self.status = "PageUp and PageDown turn the list of advances; Esc closes.".into();
         Ok(())
     }
 

@@ -765,7 +765,7 @@ fn a_long_name_has_room_over_the_reports() {
     c.action(Action::Report(ReportFamily::CityStatus)).unwrap();
     let head = texts_of(&c)
         .into_iter()
-        .find(|t| t.starts_with("Reports · "));
+        .find(|t| t.starts_with("City Status · "));
     let head = head.unwrap();
     assert!(head.ends_with(" · West Romans"), "{head}");
 }

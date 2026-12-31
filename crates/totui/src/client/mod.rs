@@ -24,6 +24,7 @@ mod levels;
 mod maps;
 mod marks;
 mod minister;
+mod moves;
 mod music;
 mod news;
 mod options;
@@ -1087,6 +1088,8 @@ pub struct Client {
     recruits: valor::Recruits,
     /// The turn in which a unit of the person's has had an order last ([`options`]).
     ordered_on: Option<i16>,
+    /// The other civ's move that is on the screen ([`moves`]).
+    shown_move: Option<moves::Shown>,
     /// The civ that hears the person's emissary.
     audience_with: Option<u8>,
     /// The turn that is saved, or was there when the game was opened.
@@ -1226,6 +1229,7 @@ impl Client {
             pedia_words: Default::default(),
             recruits: Default::default(),
             ordered_on: None,
+            shown_move: None,
             audience_with: None,
             saved_turn: None,
             foreign: None,
@@ -1553,6 +1557,7 @@ impl Client {
         (lines, (24., 112., 400., h))
     }
     fn reset_notices(&mut self) {
+        (self.ordered_on, self.shown_move) = (None, None);
         self.notice_log.clear();
         self.chronicle = watch::Chronicle::default();
         self.recruits.clear();
@@ -2463,10 +2468,10 @@ impl Client {
                 Ok(())
             }
             Input::Tick => {
-                if !self.opponent_work_running() {
+                if !self.opponent_work_running() || self.shows_a_move() {
                     return Ok(());
                 }
-                if let Some(l) = self.loaded.as_mut() {
+                if let Some(l) = self.loaded.as_ref() {
                     if l.session.phase() == Phase::Opponents {
                         // The original's AI takes one item for each visit of a unit, some hundreds a
                         // round and a fraction of a millisecond each.
@@ -2474,10 +2479,11 @@ impl Client {
                             AiPolicy::OriginalUnits1 => 256,
                             _ => 16,
                         };
-                        l.session.advance(items);
+                        self.advance_to_a_move(items);
                         self.refresh();
                         if self.view().is_some_and(|v| v.phase != Phase::Opponents) {
                             self.advancing = false;
+                            self.shown_move = None;
                             self.schedule_turn_from_inspection();
                             self.status=match self.view().unwrap().phase {Phase::Human=>"Your turn. Choose actions or resolve the required choice.",Phase::Eliminated=>"Your civilization has no units or cities. Load a checkpoint or start a new game.",Phase::TurnLimit=>"Turn limit reached. Save a checkpoint to preserve this game.",Phase::GameOver=>"Game over. You can save a checkpoint, load a game or start a new game.",Phase::Opponents=>"Opponents playing"}.into();
                             let ended = self.loaded.as_ref().and_then(|l| l.session.gave_up());
@@ -6383,7 +6389,9 @@ impl Client {
             self.opponent_work_running()
         };
         // An open box or the city window has the place; the band says the same.
-        if advancing && !watching && self.modal.is_none() && !self.city_open {
+        // Where the moves are shown it would cover them.
+        let covers = self.modal.is_none() && !self.city_open && !self.options.show_enemies;
+        if advancing && !watching && covers {
             let start = draws.len();
             style::modal(&mut draws, 212., 360., 460., 52., self.loaded.is_some());
             draws.push(text(
@@ -6435,7 +6443,10 @@ impl Client {
             fullscreen: self.fullscreen,
             watching,
             film: self.filming(),
-            wait: if watching { self.watch_wait() } else { 0 },
+            wait: match watching {
+                true => self.watch_wait(),
+                false => self.move_wait(),
+            },
             tips,
             route,
             sounds: self.cues(),

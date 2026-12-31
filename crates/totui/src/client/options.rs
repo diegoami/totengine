@@ -17,12 +17,15 @@ pub(super) enum GameOption {
     Music,
     WaitAtEnd,
     Autosave,
+    ShowEnemies,
+    NoPause,
+    FastSlide,
     MouseMove,
     EnterClosesCity,
 }
 
 /// Each with its row in the original's box, our words for it and what it does.
-const ROWS: [(GameOption, usize, &str, &str); 6] = [
+const ROWS: [(GameOption, usize, &str, &str); 9] = [
     (
         GameOption::Sound,
         0,
@@ -46,6 +49,24 @@ const ROWS: [(GameOption, usize, &str, &str); 6] = [
         3,
         "Autosave each turn.",
         "This turn and the one before, in two files of their own: \"….auto\" in the list of saves.",
+    ),
+    (
+        GameOption::ShowEnemies,
+        4,
+        "Show enemy moves.",
+        "The map goes to each foreign unit that moves in your sight while the others play.",
+    ),
+    (
+        GameOption::NoPause,
+        5,
+        "No pause after enemy moves.",
+        "The next move follows at once; for moves that are shown.",
+    ),
+    (
+        GameOption::FastSlide,
+        6,
+        "Fast piece slide.",
+        "A unit that is shown is quicker on its way to the next square.",
     ),
     (
         GameOption::MouseMove,
@@ -84,6 +105,12 @@ pub(super) struct GameOptions {
     pub(super) silent: u16,
     #[serde(default = "on")]
     pub(super) wait_at_end: bool,
+    #[serde(default)]
+    pub(super) show_enemies: bool,
+    #[serde(default)]
+    pub(super) no_pause: bool,
+    #[serde(default)]
+    pub(super) fast_slide: bool,
 }
 
 /// Below the sounds, which it is behind.
@@ -122,6 +149,9 @@ impl GameOptions {
                 autosave: true,
                 silent: 0,
                 wait_at_end: true,
+                show_enemies: false,
+                no_pause: false,
+                fast_slide: false,
             })
     }
 
@@ -142,6 +172,9 @@ impl GameOptions {
             GameOption::Music => &mut self.music,
             GameOption::WaitAtEnd => &mut self.wait_at_end,
             GameOption::Autosave => &mut self.autosave,
+            GameOption::ShowEnemies => &mut self.show_enemies,
+            GameOption::NoPause => &mut self.no_pause,
+            GameOption::FastSlide => &mut self.fast_slide,
             GameOption::MouseMove => &mut self.mouse_move,
             GameOption::EnterClosesCity => &mut self.enter_closes_city,
         }
@@ -156,6 +189,9 @@ impl Client {
             GameOption::Music => o.music,
             GameOption::WaitAtEnd => o.wait_at_end,
             GameOption::Autosave => o.autosave,
+            GameOption::ShowEnemies => o.show_enemies,
+            GameOption::NoPause => o.no_pause,
+            GameOption::FastSlide => o.fast_slide,
             GameOption::MouseMove => o.mouse_move,
             GameOption::EnterClosesCity => o.enter_closes_city,
         }

@@ -617,6 +617,8 @@ impl Parley<'_, '_, '_> {
 
     /// `0x44d658..0x44d812`: the units of the civ on land within two squares of a city of the person's go to its own city
     /// nearest to them. Whether there were any.
+    ///
+    /// **Engine policy:** on all maps; the original looks at the one the player has before them (`0x6762f8`).
     fn send_troops_home(&mut self) -> bool {
         let mut any = false;
         for unit in 0..self.w.units.len() {
@@ -625,7 +627,6 @@ impl Parley<'_, '_, '_> {
             if u.id == 0
                 || u.owner != self.civ
                 || self.rules.unit_role(u.type_id.into()).unwrap_or(0) > 5
-                || !crate::several_maps::same_map(at.1, 0)
                 || self.w.on_ocean(at)
             {
                 continue;

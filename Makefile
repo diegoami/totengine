@@ -60,6 +60,7 @@ test: rust
 	python3 -m py_compile tools/ai_land_whole_check.py tools/ai_settler_whole_check.py tools/ai_settler_dispatch_check.py tools/ai_settler_founding_check.py
 	python3 -m py_compile tools/ai_caravan_whole_check.py
 	python3 -m py_compile tools/ai_diplomat_whole_check.py
+	python3 -m py_compile tools/barbarian_prowl_check.py
 	python3 -m py_compile tools/ai_work_notes_check.py tools/ai_work_site_check.py tools/ai_work_scratch_check.py tools/ai_purchase_gate_check.py
 	bash tools/golden.sh check
 

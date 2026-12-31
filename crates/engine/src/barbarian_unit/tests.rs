@@ -2,7 +2,7 @@ use super::*;
 use std::collections::{BTreeMap, VecDeque};
 
 /// `(domain, moves, attack, defence, hold, role, type byte +0x24)` as the probe has them.
-const KINDS: [(usize, [i32; 7]); 12] = [
+const KINDS: [(usize, [i32; 7]); 20] = [
     (2, [0, 1, 1, 1, 0, 1, 0]),
     (3, [0, 1, 1, 2, 0, 1, 0]),
     (4, [0, 1, 4, 1, 0, 0, 0]),
@@ -15,7 +15,63 @@ const KINDS: [(usize, [i32; 7]); 12] = [
     (32, [2, 3, 1, 1, 2, 4, 0]),
     (35, [2, 5, 2, 2, 4, 4, 0]),
     (36, [2, 5, 4, 2, 0, 2, 0]),
+    (26, [1, 6, 8, 2, 0, 0, 0]),
+    (27, [1, 10, 4, 3, 0, 3, 0]),
+    (28, [1, 8, 12, 1, 0, 0, 0]),
+    (29, [1, 6, 10, 3, 0, 0, 0]),
+    (44, [1, 12, 18, 0, 0, 0, 0]),
+    (45, [1, 16, 99, 0, 0, 0, 0]),
+    (40, [2, 3, 10, 2, 0, 2, 0]),
+    (42, [2, 5, 1, 9, 8, 4, 0]),
 ];
+
+/// `(range, hit points, firepower, price)` of `tools/barbarian_prowl_check.py`; others have none, 1, 1 and 3.
+const MORE: [(usize, [i32; 4]); 13] = [
+    (26, [1, 2, 1, 8]),
+    (27, [1, 2, 2, 6]),
+    (28, [2, 2, 2, 12]),
+    (29, [0, 2, 2, 10]),
+    (44, [1, 1, 3, 6]),
+    (45, [1, 1, 1, 16]),
+    (36, [0, 3, 1, 6]),
+    (40, [0, 3, 2, 6]),
+    (42, [0, 4, 2, 16]),
+    (32, [0, 1, 1, 4]),
+    (35, [0, 3, 1, 5]),
+    (19, [0, 2, 1, 5]),
+    (9, [0, 2, 1, 5]),
+];
+
+/// The probe's rules for the prowlers.
+fn prowl_rules(barred: &str) -> Rules {
+    const COVER: [i32; 11] = [2, 2, 2, 4, 6, 2, 2, 3, 3, 3, 2];
+    let mut rules = rules(barred);
+    for (id, row) in rules
+        .sections
+        .get_mut("UNITS")
+        .unwrap()
+        .rows
+        .iter_mut()
+        .enumerate()
+    {
+        let [range, hits, fire, price] = MORE
+            .iter()
+            .find(|m| m.0 == id)
+            .map_or([0, 1, 1, 3], |m| m.1);
+        (row[4], row[9]) = (range.to_string(), price.to_string());
+        (row[7], row[8]) = (format!("{hits}h"), format!("{fire}f"));
+        match id {
+            44 | 45 => row[13] = "001000000000000".into(),
+            40 => row[13] = "000000000001000".into(),
+            _ => {}
+        }
+    }
+    let grounds = &mut rules.sections.get_mut("TERRAIN").unwrap().rows;
+    for (row, cover) in grounds.iter_mut().zip(COVER) {
+        row[2] = cover.to_string();
+    }
+    rules
+}
 
 /// The probe's rules; `barred` are the terrains nobody may enter.
 fn rules(barred: &str) -> Rules {
@@ -143,6 +199,89 @@ fn world(f: &[&str]) -> WorldState {
     w
 }
 
+/// Aircraft, missiles and warships without a hold: whole visits, with every draw (`tools/barbarian_prowl_check.py`).
+#[test]
+fn native_barbarian_prowl_vectors() {
+    let mut seen = BTreeMap::<String, usize>::new();
+    let text = include_str!("../../../../docs/evidence/barbarian-prowl-vectors.txt");
+    for line in text.lines().filter(|l| !l.starts_with('#')) {
+        let f: Vec<&str> = line.split(' ').collect();
+        let env: Vec<i32> = numbers(f[7]);
+        let mut w = world(&f);
+        let mover = rows(f[1])[0].clone();
+        w.units[0].work = mover[6] as u8;
+        w.corrections = PROWLERS;
+        for (u, v) in w.units.iter_mut().zip(f[16].bytes()) {
+            u.veteran = v == b'1';
+        }
+        w.difficulty = f[17].parse().unwrap();
+        let memory = Memory {
+            last: mover[5] as i8,
+            wait: mover[6] as u8,
+        };
+        let mut oracle = Recorded {
+            draws: numbers::<i32>(f[9]).into(),
+            more: 0,
+            way: env[5] as i8,
+            reach: env[7] as u8,
+        };
+        let plan = w.barbarian_plan(&prowl_rules(f[8]), 0, memory, &mut oracle);
+        assert_eq!(
+            (oracle.draws.len(), oracle.more),
+            (0, 0),
+            "{plan:?}\n{line}"
+        );
+        let (answer, unit, log) = (f[11], numbers::<i32>(f[12]), f[13]);
+        let named = |name: &str| log.split('+').any(|e| e.split(':').next() == Some(name));
+        let end = match plan.end {
+            End::Removed { .. } => "disband",
+            End::Pillage => "pillage",
+            End::Home => "home",
+            End::Orders => "orders",
+            End::Ransom(_) if env[1] != 0 => "orders",
+            End::Ransom(_) => "ransom",
+            End::Land { .. } | End::Cross { .. } => unreachable!("neither ship nor way"),
+        };
+        for name in ["disband", "pillage", "ransom", "home"] {
+            assert_eq!(end == name, named(name), "{name} {plan:?}\n{line}");
+        }
+        let hunts = plan.orders == ORDERS_GOTO && mover[7] != 0xC;
+        *seen
+            .entry(format!(
+                "{} {end}{}",
+                mover[0],
+                if hunts { " hunts" } else { "" }
+            ))
+            .or_default() += 1;
+        if end == "disband" || end == "ransom" && answer == "1" {
+            continue;
+        }
+        let to = plan.goto.unwrap();
+        let whole = 3 * KINDS.iter().find(|k| k.0 == mover[0] as usize).unwrap().1[1];
+        assert_eq!(
+            unit[1] >= whole,
+            plan.spent || mover[4] >= whole,
+            "{plan:?}\n{line}"
+        );
+        let ours = [
+            i32::from(plan.orders),
+            i32::from(plan.memory.last),
+            i32::from(to.0 as i16),
+            i32::from(to.1 as i16),
+        ];
+        assert_eq!(
+            ours,
+            [unit[0], unit[2], unit[5], unit[6]],
+            "{plan:?}\n{line}"
+        );
+    }
+    eprintln!("{seen:?}");
+    assert!(
+        seen["28 orders hunts"] > 10 && seen["40 orders hunts"] > 200,
+        "{seen:?}"
+    );
+}
+
 #[test]
 fn native_barbarian_unit_vectors() {
     let mut seen = BTreeMap::<String, usize>::new();
@@ -181,6 +320,7 @@ fn native_barbarian_unit_vectors() {
             End::Pillage => "pillage",
             End::Land { .. } => "land",
             End::Cross { .. } => unreachable!("one map"),
+            End::Home => unreachable!("nobody flies"),
             End::Orders => "orders",
             End::Ransom(_) if network => "orders",
             End::Ransom(_) => "ransom",
@@ -229,6 +369,53 @@ fn native_barbarian_unit_vectors() {
     }
     eprintln!("{seen:?}");
     assert!(seen["paid"] > 100 && seen["land"] > 40, "{seen:?}");
+}
+
+/// The same positions played on in the engine: a turn of the unit ends, it goes to its prey, fights or flies home, and
+/// without the correction it rests.
+#[test]
+fn prowlers_act_in_play() {
+    let text = include_str!("../../../../docs/evidence/barbarian-prowl-vectors.txt");
+    let (mut moved, mut fought, mut landed) = (0, 0, 0);
+    for line in text.lines().filter(|l| !l.starts_with('#')).step_by(2) {
+        let f: Vec<&str> = line.split(' ').collect();
+        let rules = prowl_rules(f[8]);
+        for corrections in [0, PROWLERS] {
+            let mut w = world(&f);
+            (w.corrections, w.units[0].orders) = (corrections, ORDERS_NONE);
+            w.units[0].work = 0;
+            let start = (w.units[0].x, w.units[0].y);
+            let foes = |w: &WorldState| {
+                let foes = w.units.iter().filter(|u| u.id != 0 && u.owner != 0);
+                (
+                    foes.clone().count(),
+                    foes.map(|u| u32::from(u.damage)).sum::<u32>(),
+                )
+            };
+            let before = foes(&w);
+            let mut visits = 0;
+            while w.units[0].id == 100 && w.units[0].moves_left > 0 {
+                visits += 1;
+                assert!(visits < 60, "it never ends: {line}");
+                if w.visit_barbarian(&rules, None, 0) == crate::barbarian_turn::Visit::Asks {
+                    break;
+                }
+            }
+            let u = &w.units[0];
+            let there = u.id == 100;
+            if corrections == 0 {
+                assert!(!there || (u.x, u.y) == start, "{line}");
+                assert_eq!(foes(&w), before);
+                continue;
+            }
+            moved += usize::from(there && (u.x, u.y) != start);
+            fought += usize::from(foes(&w) != before || !there);
+            let own = w.city_at(u.x, u.y).is_some_and(|c| w.cities[c].owner == 0);
+            landed += usize::from(there && own && (u.x, u.y) != start);
+        }
+    }
+    eprintln!("{moved} moved, {fought} fought or fell, {landed} came home");
+    assert!(moved > 100 && fought > 100 && landed > 5);
 }
 
 /// Both answers from one position: what the payment takes, and which barbarians it removes.

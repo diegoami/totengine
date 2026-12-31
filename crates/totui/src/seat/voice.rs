@@ -636,7 +636,7 @@ impl Ear<'_> {
                 yes_no("accept", "refuse"),
                 json!({"default": 0, "section": key, "civ": civ, "gold": gold, "about": format!("{about:?}")}),
             ),
-            // Only in games without a scenario, which has no seat here.
+            // An emissary that the person has sent.
             Decision::Audience {
                 civ, key, choices, ..
             } => (

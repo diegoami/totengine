@@ -1,5 +1,5 @@
 [
- ["always in view", "        if self.corrections & FAR_SIGHT == 0 || me.owner == civ ||", "        if true || me.owner == civ ||"],
+ ["always in view", "        if self.corrections & FAR_SIGHT == 0 || me.owner == civ {", "        if true || me.owner == civ {"],
  ["found by everybody", "(!alone || flags(u) & FINDS_SUBMARINES != 0)", "true"],
  ["company does not help", "(!alone || flags(u) & FINDS_SUBMARINES != 0)", "(flags(u) & FINDS_SUBMARINES != 0)"],
  ["never kept in mind", "                self.find_submarine(unit, civ);\n", ""],

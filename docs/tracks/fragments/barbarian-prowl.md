@@ -8,7 +8,7 @@ They rested. Now they do what `0x50b725` (aircraft and missiles) and `0x50c6d0` 
 * A **warship** hunts an enemy within five steps that it can beat, at sea or on the shore of its sea.
 * Whoever finds nothing goes on with the common routine, over land in the air and at sea in a ship. After an aircraft has looked, that routine counts the distance to the barbarians' own nearest city, for the original keeps one number for both.
 
-Native: 3,000 whole visits, every draw included, 3,000 equal (`barbarian_prowl_check.py`). The way home `0x4a3a6f` is recorded there and is the engine's proven `go_home` in play. In play: 1,500 of the same positions, each a whole turn of the unit; without the correction all rest.
+Native: 4,000 whole visits, every draw included, 4,000 equal (`barbarian_prowl_check.py`). The way home `0x4a3a6f` is recorded there and is the engine's proven `go_home` in play. In play: 2,000 of the same positions, each a whole turn of the unit; without the correction all rest.
 
 An aircraft of the barbarians demands a ransom for an empty city too, as in the original, but only a helicopter can take it by the engine's rules; the turn of any other ends there.
 
@@ -26,7 +26,7 @@ A person is told of their attacks like of all others (`fights.rs`); a submarine 
 
 **docs/evidence/README.md**
 
-> [`barbarian-prowl.json`](barbarian-prowl.json) and [`barbarian-prowl-vectors.txt`](barbarian-prowl-vectors.txt) (`tools/barbarian_prowl_check.py`): 3,000 visits of barbarian aircraft, missiles and warships; replayed by `native_barbarian_prowl_vectors`.
+> [`barbarian-prowl.json`](barbarian-prowl.json) and [`barbarian-prowl-vectors.txt`](barbarian-prowl-vectors.txt) (`tools/barbarian_prowl_check.py`): 4,000 visits of barbarian aircraft, missiles and warships; replayed by `native_barbarian_prowl_vectors`.
 
 **docs/evidence/mutations/README.md**
 

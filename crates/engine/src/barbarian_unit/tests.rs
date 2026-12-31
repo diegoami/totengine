@@ -2,7 +2,7 @@ use super::*;
 use std::collections::{BTreeMap, VecDeque};
 
 /// `(domain, moves, attack, defence, hold, role, type byte +0x24)` as the probe has them.
-const KINDS: [(usize, [i32; 7]); 19] = [
+const KINDS: [(usize, [i32; 7]); 20] = [
     (2, [0, 1, 1, 1, 0, 1, 0]),
     (3, [0, 1, 1, 2, 0, 1, 0]),
     (4, [0, 1, 4, 1, 0, 0, 0]),
@@ -15,6 +15,7 @@ const KINDS: [(usize, [i32; 7]); 19] = [
     (32, [2, 3, 1, 1, 2, 4, 0]),
     (35, [2, 5, 2, 2, 4, 4, 0]),
     (36, [2, 5, 4, 2, 0, 2, 0]),
+    (26, [1, 6, 8, 2, 0, 0, 0]),
     (27, [1, 10, 4, 3, 0, 3, 0]),
     (28, [1, 8, 12, 1, 0, 0, 0]),
     (29, [1, 6, 10, 3, 0, 0, 0]),
@@ -25,7 +26,8 @@ const KINDS: [(usize, [i32; 7]); 19] = [
 ];
 
 /// `(range, hit points, firepower, price)` of `tools/barbarian_prowl_check.py`; others have none, 1, 1 and 3.
-const MORE: [(usize, [i32; 4]); 12] = [
+const MORE: [(usize, [i32; 4]); 13] = [
+    (26, [1, 2, 1, 8]),
     (27, [1, 2, 2, 6]),
     (28, [2, 2, 2, 12]),
     (29, [0, 2, 2, 10]),

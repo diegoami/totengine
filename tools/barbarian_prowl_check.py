@@ -22,15 +22,15 @@ import barbarian_unit_check as visit  # noqa: E402
 EVIDENCE = Path(__file__).resolve().parent.parent / "docs/evidence"
 VECTORS, REPORT = EVIDENCE / "barbarian-prowl-vectors.txt", EVIDENCE / "barbarian-prowl.json"
 AIR, SHIPS, HOME, RAND = 0x50B725, 0x50C6D0, 0x4A3A6F, 0x5B11D0
-visit.KINDS.update({27: (1, 10, 4, 3, 0, 3, 0), 28: (1, 8, 12, 1, 0, 0, 0), 29: (1, 6, 10, 3, 0, 0, 0), 44: (1, 12, 18, 0, 0, 0, 0),
+visit.KINDS.update({26: (1, 6, 8, 2, 0, 0, 0), 27: (1, 10, 4, 3, 0, 3, 0), 28: (1, 8, 12, 1, 0, 0, 0), 29: (1, 6, 10, 3, 0, 0, 0), 44: (1, 12, 18, 0, 0, 0, 0),
                     45: (1, 16, 99, 0, 0, 0, 0), 40: (2, 3, 10, 2, 0, 2, 0), 42: (2, 5, 1, 9, 8, 4, 0)})
 MISSILES, SUBMARINES = (44, 45), (40,)
 # type: (range, hit points, firepower, price)
-MORE = {27: (1, 20, 2, 6), 28: (2, 20, 2, 12), 29: (0, 20, 2, 10), 44: (1, 10, 3, 6), 45: (1, 10, 1, 16), 36: (0, 30, 1, 6), 40: (0, 30, 2, 6),
+MORE = {26: (1, 20, 1, 8), 27: (1, 20, 2, 6), 28: (2, 20, 2, 12), 29: (0, 20, 2, 10), 44: (1, 10, 3, 6), 45: (1, 10, 1, 16), 36: (0, 30, 1, 6), 40: (0, 30, 2, 6),
         42: (0, 40, 2, 16), 32: (0, 10, 1, 4), 35: (0, 30, 1, 5), 19: (0, 20, 1, 5), 9: (0, 20, 1, 5)}
 PLAIN = (0, 10, 1, 3)
 DEFENCES = (2, 2, 2, 4, 6, 2, 2, 3, 3, 3, 2)
-COUNT = 3000
+COUNT, RAIDS = 3000, 1000
 
 
 class Original(visit.Original):
@@ -70,7 +70,7 @@ class Original(visit.Original):
 
 
 def context(rng):
-    kind = rng.choice((27, 27, 28, 28, 28, 29, 44, 45, 36, 36, 40, 40))
+    kind = rng.choice((26, 27, 27, 28, 28, 28, 29, 44, 45, 36, 36, 40, 40))
     afloat = visit.KINDS[kind][0] == 2
     while True:
         c = visit.random_case(rng)
@@ -110,11 +110,64 @@ def context(rng):
     return c
 
 
+def raid(rng):
+    """A bomber between garrisoned cities of others, some of its own land and some with barbarians beside them, and often with an own city as far as its
+    fuel lasts."""
+    while True:
+        c = context(rng)
+        mover = c["units"][0]
+        if mover["type"] in (26, 28):
+            break
+    at, whole = mover["at"], 3 * visit.KINDS[mover["type"]][1]
+    mover.update(orders=0xFF, wait=rng.choice((0, 0, 1)) if mover["type"] == 28 else 0)
+    c["units"], c["cities"] = [mover], []
+    for t in c["tiles"]:
+        t[1] &= ~0xC3
+    c["tiles"][visit.tile(at)][1] |= 1
+
+    def place(steps):
+        for _ in range(20):
+            dx = rng.randrange(-2 * steps, 2 * steps + 1)
+            dy = rng.choice((-1, 1)) * (2 * steps - abs(dx))
+            to = ((at[0] + dx) % visit.W, at[1] + dy)
+            if 2 <= to[1] < visit.H - 2 and to not in {k["at"] for k in c["cities"]} | {u["at"] for u in c["units"]}:
+                return to
+        return None
+
+    def add(kind, owner, to):
+        c["units"].append({"type": kind, "owner": owner, "at": to, "spent": 0, "last": -1, "wait": 0, "orders": 0xFF, "veteran": False})
+        t = c["tiles"][visit.tile(to)]
+        t[1], t[3] = t[1] | 1, owner
+
+    def city(to, owner):
+        t = c["tiles"][visit.tile(to)]
+        t[0], t[1], t[2], t[3] = 2, t[1] | 2, rng.choice((1, 1, 3)), owner
+        c["cities"].append({"at": to, "owner": owner, "size": rng.choice((3, 5, 6, 8, 9))})
+
+    for _ in range(rng.choice((2, 3, 4))):
+        to = place(rng.choice((1, 2, 3, 4)))
+        if to:
+            owner = rng.randrange(1, 8)
+            city(to, owner)
+            for _ in range(rng.choice((0, 1, 1, 2, 3))):
+                add(3, owner, to)
+            beside = [t for t in visit.around(to) if t not in {k["at"] for k in c["cities"]} | {u["at"] for u in c["units"]}]
+            if beside and rng.random() < 0.3:
+                add(4, 0, rng.choice(beside))
+    home = rng.choice((1, 2, 3, 4))
+    to = place(home) if rng.random() < 0.7 else None
+    if to:
+        city(to, 0)
+    left = 3 * home + rng.randrange(3) if to and rng.random() < 0.6 else rng.randrange(3, whole + 1)
+    mover["spent"] = whole - min(left, whole)
+    return c
+
+
 def build():
     binary = (Path(os.environ["CIVTOT_HOME"]) / "civ2.bak").read_bytes()
     o, rng, lines, tally = Original(binary), random.Random("barbarian prowl"), [], collections.Counter()
-    for _ in range(COUNT):
-        c = context(rng)
+    for number in range(COUNT + RAIDS):
+        c = context(rng) if number < COUNT else raid(rng)
         outcome = o.visit(c)
         veterans = "".join(str(int(u["veteran"])) for u in c["units"])
         lines.append(f"{visit.encode(c, outcome, o)} {veterans} {c['difficulty']}")

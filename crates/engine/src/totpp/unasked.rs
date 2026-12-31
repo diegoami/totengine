@@ -43,7 +43,7 @@ mod tests {
         let (mut battles, mut passes) = ([0, 0], [0, 0]);
         for line in part("pikemen") {
             let (differs, case) = line.split_once(' ').unwrap();
-            crate::combat::tests::replay_modifiers(case, None, UNASKED).unwrap();
+            crate::combat::tests::replay_modifiers(case, None, UNASKED, "10").unwrap();
             battles[usize::from(differs == "1")] += 1;
         }
         for line in part("warm") {

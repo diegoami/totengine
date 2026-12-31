@@ -1269,7 +1269,7 @@ impl WorldState {
         let mut seen = vec![false; self.map.terrain.len()];
         let mut spot = |x: i32, y: i32| {
             if y >= 0 && w2 != 0 {
-                if let Some(i) = self.map.stored_index(x.rem_euclid(w2) as u16, y as u16) {
+                if let Some(i) = self.map.stored_index(self.column(x) as u16, y as u16) {
                     seen[i] = true;
                 }
             }
@@ -1310,8 +1310,9 @@ impl WorldState {
 
     pub(crate) fn sees_now(&self, civ: u8, x: u16, y: u16) -> bool {
         let w2 = 2 * self.map.stored_w as i32;
+        let flat = !self.wraps() && self.corrections & crate::movement::FLAT_EDGES != 0;
         let d =
-            |a: (u16, u16)| diamond_distance(w2, false, a.0 as i32, a.1 as i32, x as i32, y as i32);
+            |a: (u16, u16)| diamond_distance(w2, flat, a.0 as i32, a.1 as i32, x as i32, y as i32);
         self.units
             .iter()
             .any(|u| u.id != 0 && u.owner == civ && d((u.x, u.y)) <= 1)
@@ -1319,7 +1320,7 @@ impl WorldState {
                 c.city_id != 0
                     && (c.owner & 0x0F) as u8 == civ
                     && (0..21).any(|k| {
-                        (c.x as i32 + RADIUS_DX[k]).rem_euclid(w2.max(1)) == x as i32
+                        self.column(c.x as i32 + RADIUS_DX[k]) == x as i32
                             && c.y as i32 + RADIUS_DY[k] == y as i32
                     })
             })
@@ -2308,6 +2309,8 @@ pub struct Game {
     pub(crate) filed_resources: crate::scripts::Resources,
     /// The original's end conditions ([`crate::victory`]).
     pub(crate) end: crate::victory::EndState,
+    /// What each civ knew of a flat world over its edge as the game began ([`crate::movement::FLAT_EDGES`]).
+    pub(crate) over_the_edge: [Vec<usize>; 8],
     /// The world was made here, not read from a file.
     pub(crate) generated: bool,
     /// The civs whose players have yet to hear of the rules that scripts have changed (bit n = civ n).
@@ -2344,9 +2347,10 @@ impl Game {
     ) -> Result<Game, String> {
         let mut world = crate::newgame::generate_for(config, &rules, human)?;
         world.start_turn(&rules);
-        for c in 1..8 {
-            world.reveal(c);
-        }
+        let over_the_edge = std::array::from_fn(|c| match c {
+            0 => Vec::new(),
+            _ => world.reveal_first(c as u8),
+        });
         let canonical_rules = tot_kit::emit_rules(&rules);
         let (header, setup) = match human {
             Some(civ) => (
@@ -2378,6 +2382,7 @@ impl Game {
             begins: 0,
             filed_resources: Vec::new(),
             generated: true,
+            over_the_edge,
             log,
         })
     }
@@ -2422,9 +2427,10 @@ impl Game {
         let sav = tot_kit::parse_sav(save).map_err(|e| e.to_string())?;
         let mut world = crate::boot(&sav, seed);
         world.start_turn(&rules);
-        for c in 1..8 {
-            world.reveal(c);
-        }
+        let over_the_edge = std::array::from_fn(|c| match c {
+            0 => Vec::new(),
+            _ => world.reveal_first(c as u8),
+        });
         let log = format!(
             "totengine-orderlog 1\nseed {seed}\nsave {} {} {:016x}\n",
             save_name.replace(' ', "_"),
@@ -2448,6 +2454,7 @@ impl Game {
             begins: 0,
             filed_resources: Vec::new(),
             generated: false,
+            over_the_edge,
             log,
         })
     }
@@ -2541,11 +2548,10 @@ impl Game {
                 }
             }
         }
-        if refresh_sight {
-            for c in 1..8 {
-                world.reveal(c);
-            }
-        }
+        let over_the_edge = std::array::from_fn(|c| match c {
+            1.. if refresh_sight => world.reveal_first(c as u8),
+            _ => Vec::new(),
+        });
         // SCENARIOLOADED (#328): the original evaluates it once in its
         // game-start routine (civ2.bak 0x4639bf → 0x4d3285, no @AND gate).
         // Replay rebuilds the session from here, so it fires once per game.
@@ -2585,6 +2591,7 @@ impl Game {
                 deadline: None,
                 // Of an older edition's file the conversion made them.
                 generated: false,
+                over_the_edge,
                 filed_resources: (sav.maps.iter())
                     .map(|map| map.resources.clone().map(std::sync::Arc::new))
                     .collect(),
@@ -2823,6 +2830,7 @@ impl Game {
                 crate::file_sets::FILES_CHANGE,
             )
             | when(self.generated, crate::newgame::AS_ORIGINAL)
+            | when(!self.world.wraps(), crate::movement::FLAT_EDGES)
             | when(self.is_filed_otherwise(), crate::filed::AS_FILED)
             | when(
                 self.who_begins().is_some(),
@@ -2850,6 +2858,13 @@ impl Game {
         }
         if corrections & crate::newgame::AS_ORIGINAL != 0 {
             crate::newgame::begin_as_original(&mut self.world, &mut self.rules);
+        }
+        if corrections & crate::movement::FLAT_EDGES != 0 {
+            for (civ, tiles) in self.over_the_edge.iter().enumerate() {
+                for &i in tiles {
+                    self.world.map.visible[i] &= !(1 << civ);
+                }
+            }
         }
         if corrections & crate::movement::ROAD_STEPS != 0 {
             self.world.count_in_road_steps(&self.rules);
@@ -3434,9 +3449,12 @@ Knights, nil, 0, 2., 0, 4a, 2d, 1h, 1f, 4, 0, 1, Chv, 000000000000000\n\
     #[test]
     fn the_two_sight_rules_agree_on_every_tile() {
         let mut compared = 0;
-        for (seed, width, height, flat) in
-            [(1, 40, 30, false), (2, 50, 80, true), (3, 32, 24, false)]
-        {
+        for (seed, width, height, flat, apart) in [
+            (1, 40, 30, false, false),
+            (2, 50, 80, true, false),
+            (2, 50, 80, true, true),
+            (3, 32, 24, false, false),
+        ] {
             let config = crate::newgame::NewGameConfig {
                 gameplay_seed: seed,
                 civilizations: 5,
@@ -3452,6 +3470,9 @@ Knights, nil, 0, 2., 0, 4a, 2d, 1h, 1f, 4, 0, 1, Chv, 000000000000000\n\
             let mut w = Game::generated(config, rules).unwrap().world;
             if flat {
                 w.game_flags |= 0x8000;
+                if apart {
+                    w.corrections |= crate::movement::FLAT_EDGES;
+                }
             }
             let (w2, h) = (2 * w.map.stored_w as u16, w.map.stored_h as u16);
             // Units of every civ on the edges, in the corners and inside, a dead one, and cities.

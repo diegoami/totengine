@@ -11930,7 +11930,55 @@ mod new_game {
         );
     }
 
-    /// The one custom feature that is here, off unless it is chosen for this game.
+    /// The other custom features, and a world of one's own size: refused outside the original's bounds, and left again by
+    /// choosing a row.
+    #[test]
+    fn a_game_has_its_own_size_and_custom_features() {
+        let f = Fixture::new();
+        let mut c = open(&f, "New game");
+        button(&mut c, "Custom");
+        assert_eq!(step(&c), Step::OwnSize);
+        assert_eq!(c.entry, "50x80");
+        for wrong in ["", "60", "19x90", "251x40", "30x30", "101x100", "50x50x50"] {
+            c.entry = wrong.into();
+            key(&mut c, "Enter");
+            assert_eq!(step(&c), Step::OwnSize, "{wrong}");
+        }
+        c.entry = "30 x 40".into();
+        key(&mut c, "Enter");
+        assert_eq!(step(&c), Step::Difficulty);
+        key(&mut c, "Escape");
+        assert_eq!(c.entry, "30x40");
+        key(&mut c, "Escape");
+        assert!(c.buttons().iter().any(|b| b.label == "Custom 30x40"));
+        assert!(c.buttons().iter().all(|b| !b.label.starts_with('●')));
+        // A row takes its place, and the box is gone from the way.
+        key(&mut c, "ArrowUp");
+        assert!(c.buttons().iter().any(|b| b.label == "Custom"));
+        key(&mut c, "Enter");
+        assert_eq!(step(&c), Step::Difficulty);
+        key(&mut c, "Escape");
+        button(&mut c, "Custom");
+        c.entry = "30x40".into();
+        walk_to(&mut c, Step::Barbarians);
+        for feature in [
+            "Simplified Combat: off",
+            "Flat World: off",
+            "Don't Restart Eliminated Players: off",
+        ] {
+            button(&mut c, feature);
+        }
+        finish(&mut c);
+        let line = setup_line(&c);
+        assert!(line.starts_with("setup 2 2 60 40 47 "), "{line}");
+        assert!(
+            line.ends_with(" combat=simple world=flat restart=0"),
+            "{line}"
+        );
+        assert!(!c.view().unwrap().observation.wraps);
+    }
+
+    /// The race is there unless it is left out for this game.
     #[test]
     fn a_game_can_leave_the_space_race_out() {
         let f = Fixture::new();
@@ -12464,7 +12512,10 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
         const MOOD_AS_ORIGINAL: u64 = 1073741824;
         // Its file leaves the space race out, and only this keeps the parts out of its cities.
         const SPACESHIP: u64 = 4294967296;
+        // Its world is flat.
+        const FLAT_EDGES: u64 = 137438953472;
         let which = 7733277
+            | FLAT_EDGES
             | SHIPS_AS_ORIGINAL
             | MOOD_AS_ORIGINAL
             | SPACESHIP

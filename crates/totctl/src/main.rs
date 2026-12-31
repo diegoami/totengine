@@ -41,7 +41,7 @@ fn main() -> ExitCode {
         _ => {
             eprintln!(
                 "usage: {prog} worldgen <out.mp> [--seed S] [--width W] [--height H] [--land-percent P]\n\
-                        {prog} campaign <Rules.txt> [--policy ai-v1|builtin-1|original-units-1] [--turns N] [--seed S] [--civs C] [--difficulty D] [--width W] [--height H] [--land-percent P] [--barbarians 0..3] [--tribes on|off] [--tribe 0..20 [--female on|off] [--city-style 0..3] [--leader-name NAME]] [--land-form|--climate|--temperature|--age -1|0|1] [--bloodlust on|off] [--checkpoint OUT] [--resume FILE] [--log OUT] [--stream OUT] [--record OUT.totrec [--record-every K]]\n\
+                        {prog} campaign <Rules.txt> [--policy ai-v1|builtin-1|original-units-1] [--turns N] [--seed S] [--civs C] [--difficulty D] [--width W] [--height H] [--land-percent P] [--barbarians 0..3] [--tribes on|off] [--tribe 0..20 [--female on|off] [--city-style 0..3] [--leader-name NAME]] [--land-form|--climate|--temperature|--age -1|0|1] [--bloodlust|--simplified-combat|--flat-world|--restart-eliminated on|off] [--checkpoint OUT] [--resume FILE] [--log OUT] [--stream OUT] [--record OUT.totrec [--record-every K]]\n\
                         {prog} experiment check <manifest.json> | run <manifest.json> --out <new-folder>\n\
                         \x20                        — validate or run a headless experiment manifest (#203)\n\
                         {prog} experiment resume <manifest.json> --out <folder> | compare <a.totrec> <b.totrec> | report <folder> [--json] [--stall-rounds N]\n\
@@ -675,6 +675,15 @@ pub(crate) struct Choices {
     /// `true` leaves the space race out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bloodlust: Option<bool>,
+    /// `true`: one round decides a battle, and nobody stays wounded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub simplified_combat: Option<bool>,
+    /// `true`: the east and the west of the world do not meet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flat_world: Option<bool>,
+    /// `false`: a destroyed civilization's place stays empty.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub restart_eliminated: Option<bool>,
 }
 
 impl Choices {
@@ -712,7 +721,10 @@ impl Choices {
             options.tribes = Tribes::Player(player);
         }
         options.bloodlust = self.bloodlust.unwrap_or(options.bloodlust);
+        options.simple_combat = self.simplified_combat.unwrap_or(options.simple_combat);
+        options.no_restart = self.restart_eliminated.map_or(options.no_restart, |r| !r);
         let shape = &mut options.shape;
+        shape.flat = self.flat_world.unwrap_or(shape.flat);
         shape.form = self.land_form.unwrap_or(shape.form);
         shape.climate = self.climate.unwrap_or(shape.climate);
         shape.temperature = self.temperature.unwrap_or(shape.temperature);
@@ -801,6 +813,13 @@ fn cmd_campaign(args: &[String]) -> ExitCode {
                 "--climate" => choices.climate = Some(value.parse().map_err(|_| bad())?),
                 "--temperature" => choices.temperature = Some(value.parse().map_err(|_| bad())?),
                 "--bloodlust" => choices.bloodlust = Some(on_off(value).ok_or_else(bad)?),
+                "--simplified-combat" => {
+                    choices.simplified_combat = Some(on_off(value).ok_or_else(bad)?);
+                }
+                "--flat-world" => choices.flat_world = Some(on_off(value).ok_or_else(bad)?),
+                "--restart-eliminated" => {
+                    choices.restart_eliminated = Some(on_off(value).ok_or_else(bad)?);
+                }
                 "--age" => choices.age = Some(value.parse().map_err(|_| bad())?),
                 _ => return Err(format!("unknown campaign option {key}")),
             }
@@ -816,6 +835,9 @@ fn cmd_campaign(args: &[String]) -> ExitCode {
                 "--temperature",
                 "--age",
                 "--bloodlust",
+                "--simplified-combat",
+                "--flat-world",
+                "--restart-eliminated",
             ]
             .contains(&key)
             {

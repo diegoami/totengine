@@ -1,11 +1,13 @@
 mod asking;
 mod audience;
+mod battles;
 mod emissary;
 mod facts;
 mod jump;
 mod maps;
 mod marks;
 mod music;
+mod odds;
 mod on_the_ground;
 mod options;
 mod own_list;
@@ -1869,7 +1871,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
         fs::write(out, serde_json::to_string_pretty(&measured).unwrap() + "\n").unwrap();
     }
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../docs/evidence/client-atlas-v12.json"
+        "../../../../docs/evidence/client-atlas-v13.json"
     ))
     .unwrap();
     // Different owned installs remain supported; this evidence binds the reference install.
@@ -1878,7 +1880,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
     }
     assert_eq!(
         atlas.sprites.len(),
-        452 + resources.rules.unit_names().len().min(80)
+        460 + resources.rules.unit_names().len().min(80)
     );
 }
 
@@ -8035,6 +8037,8 @@ fn ships_land_unload_and_attack_through_the_shared_ui() {
     use engine::player::OrderResult;
     let f = ship_fixture();
     let mut c = f.client();
+    // The box of ours, for whoever wants it.
+    c.options.ask_attacks = true;
     start(&mut c);
     let human = c.view().unwrap().observation.civ;
     let enemy = if human == 1 { 2 } else { 1 };
@@ -8223,6 +8227,8 @@ fn battle_missile_from_ocean_reports_the_outcome_in_the_shared_client() {
     fs::write(&path, rules).unwrap();
     for intercepted in [false, true] {
         let mut c = f.client();
+        // The box of ours, for whoever wants it.
+        c.options.ask_attacks = true;
         start(&mut c);
         let human = c.view().unwrap().observation.civ;
         let enemy = if human == 1 { 2 } else { 1 };
@@ -8299,6 +8305,8 @@ fn a_helicopter_captures_an_undefended_city_but_a_fighter_may_not() {
         );
     fs::write(&path, rules).unwrap();
     let mut c = f.client();
+    // The box of ours, for whoever wants it.
+    c.options.ask_attacks = true;
     start(&mut c);
     let human = c.view().unwrap().observation.civ;
     let enemy = if human == 1 { 2 } else { 1 };

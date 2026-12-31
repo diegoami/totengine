@@ -62,7 +62,8 @@ The original has a box for each; most can be switched off (`MESSAGEOPTIONS`).
 | Production moved on to a later unit (`UPGRADED`) | none found | missing |
 | Another civ learns an advance (`CIVADVANCE`) | none | missing |
 | A new order can be given now (`NEWFORTRESS`, `NEWRAILROAD` ...) | none | missing |
-| A unit is promoted (`PROMOTED`) | in the list, with its place to click | there |
+| A unit is promoted (`PROMOTED`) | in the list, with its place to click, and at the square after the battle | there |
+| A battle (`0x541425`) | round by round on the map, then what happened at its square, then in the messages; [battles](tracks/fragments/battles.md) | there |
 | A tired unit is to attack (`FATIGUE`) | asked in the attack's own box | there |
 | Enemies land near a city (`LANDING`) | none found | missing |
 | "Withdraw your troops" (`ADMIRECITY`, `INTRUDERS`) | none, as the manual says | missing |

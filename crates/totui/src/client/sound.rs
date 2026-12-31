@@ -31,7 +31,7 @@ const SAMPLES_KEPT: usize = 24 * 1024 * 1024;
 pub(super) const TONE: &str = "test tone";
 
 /// The end of a fight is heard after its noise, and between them the gun, once for each time here. The original has it with
-/// each explosion that it draws; these clients draw none, so the times are ours.
+/// each explosion that it draws; here a battle has its own lengths ([`super::battles`]), so the times are ours.
 const AFTER: u32 = 1200;
 const GUN: [u32; 2] = [300, 750];
 

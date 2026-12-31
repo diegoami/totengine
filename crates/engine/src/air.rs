@@ -332,6 +332,7 @@ impl WorldState {
         // (*static*, `0x1001239c`, `0x100123bc`).
         let refused = self.nuclear_interceptor(civ, x, y).is_none()
             && !self.scripts_allow(crate::scripts::Hook::UseNuclearWeapon { unit, at: (x, y) });
+        let striker = self.striker(rules, unit);
         let blast = if refused {
             crate::nuclear::Blast {
                 refused,
@@ -342,6 +343,9 @@ impl WorldState {
         };
         if (blast.intercepted_by.is_some() || refused) && self.units[unit].id == id {
             self.remove_land_unit(unit);
+        }
+        if let Some(striker) = striker {
+            self.note_strike(striker, (x, y), &blast);
         }
         blast
     }

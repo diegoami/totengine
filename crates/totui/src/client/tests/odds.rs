@@ -146,6 +146,7 @@ fn the_odds_stand_beside_the_enemy() {
     assert_eq!(c.active, Some(placed[0]));
     // Switched off.
     c.options.battle_odds = false;
+    c.enhancements.hide_path = true;
     assert!(c.forecast(foe).is_none() && c.frame().tips.is_empty());
     (c.moving, c.inspect) = (false, Some(foe));
     assert!(!words(&c.frame().draws).contains("strength"));
@@ -191,4 +192,54 @@ fn a_city_keeps_its_garrison_to_itself() {
     }
     assert!(told[0].starts_with("The defender is unknown"), "{told:?}");
     assert_eq!(told[0], told[1]);
+}
+
+/// Whatever the size of the window and the map, and however near its edge the two stand.
+#[test]
+fn the_odds_and_the_question_never_cover_the_two() {
+    let f = fixture();
+    for (width, tall) in [(1024, 768.), (1365, 768.), (1365, 1080.), (1792, 1440.)] {
+        for level in [0.5, 1., 2.] {
+            for (dx, dy) in [
+                (0., 0.),
+                (-0.4, -0.35),
+                (0.4, 0.4),
+                (-0.4, 0.4),
+                (0.38, -0.35),
+            ] {
+                let mut c = f.client();
+                let (at, placed) = scene(&mut c, &[5], &[3]);
+                let fullscreen = false;
+                let i = Input::Display {
+                    width,
+                    fullscreen,
+                    tall,
+                };
+                input(&mut c, i);
+                c.zoom_to(level, c.anchor());
+                c.center_on(at.0, at.1);
+                let (_, _, mw, mh) = c.map_rect();
+                c.pan = (c.pan.0 + dx * mw, c.pan.1 + dy * mh);
+                let foe = (at.0 + 2, at.1);
+                let said = format!("{width} {tall} {level} {dx} {dy}");
+                let (px, py) = c.middle(foe);
+                let tips = c.frame().tips;
+                let tip = crate::client::tip_at(&tips, px, py).expect("a panel");
+                let Some(Draw::Rect { x, y, w, h, .. }) = tip.draws.first() else {
+                    panic!()
+                };
+                let panel = (*x, *y, *w, *h);
+                assert!(!covers(&c, at, panel), "{said}: {panel:?}");
+                assert!(panel.0 >= 0. && panel.0 + panel.2 <= c.stage_w && panel.1 >= 0.);
+                assert!(panel.1 + panel.3 <= 768., "{said}: {panel:?}");
+                // The question before a tired unit attacks.
+                left(&mut c, placed[0], 1);
+                c.moving = true;
+                key(&mut c, "6");
+                let rect = c.asking_rect_for_tests().expect("it is asked");
+                assert!(!covers(&c, at, rect), "{said}: {rect:?}");
+                assert!(rect.0 >= 0. && rect.0 + rect.2 <= c.stage_w && rect.1 + rect.3 <= 768.);
+            }
+        }
+    }
 }

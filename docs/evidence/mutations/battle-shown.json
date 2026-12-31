@@ -1,0 +1,13 @@
+[
+ ["the notes are of others only", "u.owner != person && !self", "u.owner == person && !self"],
+ ["old blows stay", "notes.blows.clear();", ""],
+ ["who fell stands", "stands: self.units.get(slot).is_some_and(|u| u.id == unit.id)", "stands: true"],
+ ["the winner's losses are the loser's", "true => (&attacker, b.outcome.attacker_damage)", "true => (&attacker, b.outcome.defender_damage)"],
+ ["the defender's losses are the attacker's", "false => (&defender, b.outcome.defender_damage)", "false => (&defender, b.outcome.attacker_damage)"],
+ ["a stack falls alone", "std::iter::once(&b.killed).chain(&b.also_killed)", "std::iter::once(&b.killed)"],
+ ["the wrong one is promoted to be told", "!nobody && b.outcome.winner_promoted && !old && !spent", "false"],
+ ["a veteran is promoted again", " && !old && !spent", " && !spent"],
+ ["the side that won is turned about", ".then_some(won)", ".then_some(!won)"],
+ ["the battle lies at the attacker's square", "at: (b.defender.x, b.defender.y),", "at: (b.attacker.x, b.attacker.y),"],
+ ["nobody notes a battle", "self.note_fight(Fight {\n            at: (b", "let _ = (Fight {\n            at: (b"]
+]

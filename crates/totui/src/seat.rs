@@ -636,4 +636,25 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn a_record_names_who_played_whom() {
+        use engine::campaign::AiPolicy::{Character1, OriginalUnits1};
+        let record = |policy: &str, characters: Value| {
+            let game = serde_json::json!({
+                "scenario": "a.scn", "civ": 1, "seed": 2, "policy": policy, "orders": [], "characters": characters,
+            });
+            Recorded::parse(&game.to_string()).map(|r| (r.opponents, r.characters))
+        };
+        let odd = LineUp::from(OriginalUnits1).with(6, Character1);
+        let mark = "00000000000000ab";
+        let line = "original-units-1,6=character-1";
+        assert_eq!(record(line, mark.into()), Ok((odd, Some(0xab))));
+        let all = LineUp::from(OriginalUnits1);
+        assert_eq!(record("original-units-1", Value::Null), Ok((all, None)));
+        assert!(record("nobody", Value::Null).is_err());
+        for wrong in [Value::from("ab"), 171.into(), "x0000000000000ab".into()] {
+            assert!(record(line, wrong.clone()).is_err(), "{wrong}");
+        }
+    }
 }

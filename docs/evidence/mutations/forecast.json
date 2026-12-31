@@ -1,0 +1,22 @@
+[
+ ["a roll of one draws", "(32768, 1, 0)", "(32767, 1, 0)"],
+ ["the lower numbers come no more often", "(whole + 1, more, whole)", "(whole, more, whole)"],
+ ["equal numbers win", "times * below(m, k)", "times * below(m, k + 1)"],
+ ["the second roll is left out", "first * (1. - higher(s.defense, s.attack))", "first"],
+ ["equal numbers lose the second roll", "(1. - higher(s.defense, s.attack))", "higher(s.attack, s.defense)"],
+ ["nobody armed and the attacker wins", "return (0., 0., f64::from(d));", "return (1., 0., f64::from(d));"],
+ ["the last hit is a whole one", "(points + fire - 1) / fire", "points / fire"],
+ ["firepowers changed about", "(needs(d, fire_a), needs(a, fire_d))", "(needs(d, fire_d), needs(a, fire_a))"],
+ ["the last blow is forgotten", "won += now * p;", "won += now;"],
+ ["the winner keeps all", "f64::from(a - hurt as i32 * fire_d)", "f64::from(a)"],
+ ["the defender keeps all", "f64::from(d - k as i32 * fire_a)", "f64::from(d)"],
+ ["a unit without a move left is asked for", "let refused = att.moves_left == 0\n            || ", "let refused = "],
+ ["a city tells", "if let Some(city) = self.city_at(at.0, at.1) {", "if let Some(city) = self.city_at(at.0, at.1).filter(|_| att.owner > 7) {"],
+ ["its orders are known", "orders: crate::unit_orders::NONE,", "orders: u.orders,"],
+ ["nothing is said of a fortified one", "(dug_in != chance).then_some(dug_in)", "None"],
+ ["the stack counts the beaten one", "true => there.len() - 1,", "true => there.len(),"],
+ ["a surprise is counted", "Some(false), &mut log)", "Some(true), &mut log)"],
+ ["the odds without the move left", "at, Some(false), &mut log", "at, None, &mut log"],
+ ["damage is left out", "(most, most - hurt)", "(most, most)"],
+ ["a modifier in tenths", "f64::from(self.after - self.before) * 100.", "f64::from(self.after - self.before) * 10."]
+]

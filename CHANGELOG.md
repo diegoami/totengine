@@ -45,6 +45,17 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **An attack goes ahead at once.** Our own question before every attack, and before an undefended city is taken, is gone. Only what the original asks is asked, in its words and in a small box beside the unit: whether a tired unit shall fight, and whether a treaty shall be broken. "Ask before every attack" in Game Options brings the old way back.
 - **The odds before an attack**, an addition of ours: rest the pointer on an enemy beside your selected unit, or go there with the keys, and a small panel tells the chance to win, both strengths, every modifier by name with its per cent, and what the winner is likely to keep. It stands in the boxes that ask too. What you cannot see it does not tell: who defends a city, and whether a unit is fortified. "Show the odds before an attack" in Game Options turns it off.
 - **Your own units slide to the next square**; "Fast piece slide" makes that and the battles quicker.
+- **The mouse moves the map**: drag it with the right or the middle button, or with the left one from anywhere but the selected unit; the wheel zooms where the pointer is, with Shift it moves the map, and a drag on the round overview takes the view along. In play, in Viewing Pieces, beside an open box and in watched games. The original's Go To by dragging now begins on the selected unit; before, it began anywhere.
+- **The right button** marks a square, centres it and lists every unit seen on it with its picture, order, home and strength; a click takes one of yours in hand. The middle button centres.
+- **One click opens your city**; beside a waiting unit it is the unit's step into it, as in the original. A click on a far square centres it instead of being refused.
+- **A larger window shows more land**, not the same land larger, and the map is drawn up to the edges of its window, with parts of tiles.
+- The map stays when the next unit stands well inside of it. C centres the marked square in Viewing Pieces, centring means the middle of the visible map, and the zoom keys keep that middle.
+- A Go To's way and its number of turns are shown from the start; the switch stays under Settings.
+- **Scroll bars** at the map's right and lower edge show which part of the world is in view, to drag and to click; on a round world the lower one goes round. Alt and the wheel move the map up and down.
+- **The top bar and the side bar can be made larger or smaller** by dragging their borders; a double click gives the usual size back. Both clients keep the sizes.
+- **The map alone** (Shift+H, or View): both bars go away, and one line below the map keeps the waiting unit, the news and the end of the turn.
+- Dragging the map on the desktop is about twice as fast.
+- In the desktop client's text fields the cursor stands behind the last letter with every font.
 - **More Game Options**: let a turn end by itself after the last unit, watch the others' moves in your sight on the map (with or without a pause, slow or fast), lessons for beginners, and the Civilopedia's page for each new advance.
 - **More choices for a new game**: Simplified Combat, Flat World and Don't Restart Eliminated Players, and a world of your own size (Custom: 20 to 250 each way, 1,000 to 10,000 squares).
 

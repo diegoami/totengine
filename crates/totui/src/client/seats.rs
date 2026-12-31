@@ -66,14 +66,14 @@ pub(super) fn said(lineup: &LineUp, civs: &[(u8, String)]) -> String {
     groups.sort_by_key(|g| std::cmp::Reverse(g.1.len()));
     let mut groups = groups.into_iter();
     let Some((most, _)) = groups.next() else {
-        return "Nobody plays against you".into();
+        return "Against you: nobody".into();
     };
     let name = watch::bot_name(most);
-    let rest = groups.map(|(bot, who)| format!("{} {}", watch::bot_name(bot), who.join(", ")));
+    let rest = groups.map(|(bot, who)| format!("{}: {}", who.join(", "), watch::bot_name(bot)));
     let rest: Vec<String> = rest.collect();
     match rest.is_empty() {
-        true => format!("Against you plays {name}"),
-        false => format!("Against you plays {name}; but {}", rest.join("; ")),
+        true => format!("Against you: {name}"),
+        false => format!("Against you: {name}; but {}", rest.join("; ")),
     }
 }
 
@@ -135,19 +135,15 @@ impl ScenarioChoice {
         let none = |civ: &u8| self.characters >> civ & 1 == 0;
         let gone = (1..8).filter(|c| earlier.of(*c) == AiPolicy::Character1 && none(c));
         let seats = gone.fold(earlier, |all, civ| all.with(civ, AiPolicy::OriginalUnits1));
-        match self.one_of_two(seats) {
+        // Whole, with the seat this person has now: a mixture is there again for another side.
+        let two = [AiPolicy::OriginalUnits1, AiPolicy::BuiltIn1];
+        match seats.alike().filter(|bot| two.contains(bot)) {
             Some(bot) => {
                 (self.seats, self.wants) = (None, bot);
                 self.settle();
             }
             None => self.seats = Some(seats),
         }
-    }
-
-    /// The bot of all others, where it is one of the two that the button of the opponents has.
-    fn one_of_two(&self, seats: LineUp) -> Option<AiPolicy> {
-        let two = [AiPolicy::OriginalUnits1, AiPolicy::BuiltIn1];
-        (seats.against(self.own_civ()).alike()).filter(|bot| two.contains(bot))
     }
 }
 

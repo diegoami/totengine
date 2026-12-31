@@ -92,10 +92,11 @@ pub(super) fn height(f: &Forecast) -> f64 {
 fn foot(o: &Odds) -> Vec<String> {
     let mut out = Vec::new();
     if let Some(chance) = o.if_fortified {
-        out.push(format!(
-            "{} if it is fortified, which we cannot see.",
-            in_per_cent(chance)
-        ));
+        let figure = match in_per_cent(chance) {
+            few if few.starts_with("under") => format!("Only {few}"),
+            most => most.replace("over", "Over"),
+        };
+        out.push(format!("{figure} if it is fortified, which we cannot see."));
     }
     if o.stack > 0 {
         let units = if o.stack == 1 { "unit" } else { "units" };
@@ -266,28 +267,38 @@ impl Client {
         // Both units with their shields.
         let (left, right) = (a.0.min(b.0) - 34. * z, a.0.max(b.0) + 34. * z);
         let (top, bottom) = (a.1.min(b.1) - 50. * z, a.1.max(b.1) + 18. * z);
-        let within = |x: f64, y: f64| {
-            (
-                x.clamp(mx + 6., (mx + mw - w - 6.).max(mx + 6.)),
-                y.clamp(my + 6., (my + mh - h - 6.).max(my + 6.)),
-            )
-        };
         let (cx, cy) = ((left + right) / 2. - w / 2., (top + bottom) / 2. - h / 2.);
-        let places = [
-            within(right + 8., cy),
-            within(left - 8. - w, cy),
-            within(cx, bottom + 8.),
-            within(cx, top - 8. - h),
-        ];
+        let places = |(mx, my, mw, mh): (f64, f64, f64, f64)| {
+            let within = |x: f64, y: f64| {
+                (
+                    x.clamp(mx + 6., (mx + mw - w - 6.).max(mx + 6.)),
+                    y.clamp(my + 6., (my + mh - h - 6.).max(my + 6.)),
+                )
+            };
+            [
+                within(right + 8., cy),
+                within(left - 8. - w, cy),
+                within(cx, bottom + 8.),
+                within(cx, top - 8. - h),
+            ]
+        };
         let covers = |&(x, y): &(f64, f64)| {
             let across = (x + w).min(right) - x.max(left);
             let down = (y + h).min(bottom) - y.max(top);
             across.max(0.) * down.max(0.)
         };
-        let least = places
-            .into_iter()
-            .min_by(|a, b| covers(a).total_cmp(&covers(b)));
-        least.unwrap_or((mx, my))
+        let least = |places: [(f64, f64); 4]| {
+            let mut places = places.into_iter();
+            let first = places.next().unwrap_or((mx, my));
+            places.fold(first, |a, b| if covers(&b) < covers(&a) { b } else { a })
+        };
+        let on_the_map = least(places((mx, my, mw, mh)));
+        if covers(&on_the_map) <= 0. {
+            return on_the_map;
+        }
+        // Where the map is too small for that, over the bars around it rather than over the two.
+        let top = chrome::MENU_H;
+        least(places((0., top, self.stage_w, 768. - top)))
     }
 
     /// The panel alone, near the square `at`.
@@ -402,5 +413,35 @@ mod tests {
         assert_eq!(signed(&m), "+50 % terrain");
         let less = Modifier { after: 8, ..m };
         assert_eq!(signed(&less), "−50 % terrain");
+    }
+
+    #[test]
+    fn a_line_begins_with_a_large_letter() {
+        let side = Contender {
+            slot: 0,
+            kind: 5,
+            owner: 1,
+            strength: 16,
+            firepower: 1,
+            hit_points: 10,
+            now: 10,
+            keeps: 4.,
+        };
+        for (chance, says) in [
+            (0.001, "Only under 1 % if"),
+            (0.999, "Over 99 % if"),
+            (0.4, "40 % if"),
+        ] {
+            let odds = Odds {
+                attacker: side.clone(),
+                defender: side.clone(),
+                modifiers: Default::default(),
+                chance: 0.5,
+                if_fortified: Some(chance),
+                stack: 0,
+                scripts: false,
+            };
+            assert!(foot(&odds)[0].starts_with(says), "{:?}", foot(&odds));
+        }
     }
 }

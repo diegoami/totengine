@@ -25,8 +25,16 @@ fn laid_out(c: &mut Client, what: &str) {
     for width in WIDTHS {
         let id = c.receipts.len() as u64 + 1;
         let fullscreen = false;
-        c.input(c.revision, id, Input::Display { width, fullscreen })
-            .unwrap();
+        c.input(
+            c.revision,
+            id,
+            Input::Display {
+                width,
+                fullscreen,
+                tall: 768.,
+            },
+        )
+        .unwrap();
         let what = format!("{what}, {width} wide");
         assert_no_overlaps(c, &what);
         let frame = c.frame();
@@ -496,6 +504,16 @@ fn every_installed_scenario_has_a_card_a_page_and_a_place_as_the_last_game() {
             panic!("{}: {}", s.title, c.status);
         };
         assert_eq!(choice.files.len() > 1, s.starts.len() > 1);
+        // The card and the page say the same of it.
+        let civs = choice.preflight.civs.iter().map(|c| c.name.trim());
+        assert!(
+            civs.eq(s.sides.iter().map(|n| n.trim())),
+            "{}: {:?}",
+            s.title,
+            s.sides
+        );
+        let dates = s.dates.as_ref().map(|(from, to)| format!("{from} to {to}"));
+        assert_eq!(choice.date, dates, "{}", s.title);
         assert!(shows(&c, &s.title) || s.title.len() > 40, "{}", s.title);
         assert_eq!(focused(&c), "Begin [Enter]");
         key(&mut c, "Escape");

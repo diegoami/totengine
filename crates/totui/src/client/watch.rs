@@ -365,10 +365,20 @@ impl Client {
     }
 
     fn set_level(&mut self, level: i32) {
+        self.set_level_at(level, self.anchor());
+    }
+
+    /// So many levels nearer; what is at that place stays there, where the end of the map allows it.
+    pub(super) fn zoom_level(&mut self, by: i32, at: (f64, f64)) {
+        if let Some(level) = self.watch.as_ref().map(|w| w.level as i32) {
+            self.set_level_at(level + by, at);
+        }
+    }
+
+    fn set_level_at(&mut self, level: i32, (ax, ay): (f64, f64)) {
         let Some(w) = self.watch.as_mut() else { return };
         w.level = level.clamp(0, LEVELS.len() as i32 - 1) as usize;
         let zoom = w.zoom();
-        let (ax, ay) = self.anchor();
         let k = zoom / self.zoom;
         self.pan = (ax - (ax - self.pan.0) * k, ay - (ay - self.pan.1) * k);
         self.zoom = zoom;
@@ -377,8 +387,11 @@ impl Client {
     }
 
     /// Whole device pixels, or the pictures blur.
-    fn snap_pan(&mut self) {
-        let pixels = self.watch.as_ref().map_or(1., |w| w.pixels);
+    pub(super) fn snap_pan(&mut self) {
+        let pixels = match &self.watch {
+            Some(w) if self.watching() => w.pixels,
+            _ => self.land,
+        };
         self.pan.0 = (self.pan.0 * pixels).round() / pixels;
         self.pan.1 = (self.pan.1 * pixels).round() / pixels;
     }
@@ -598,7 +611,7 @@ impl Client {
     }
 
     /// What was in the middle of the map stays there when the map's window changes.
-    fn keep_the_middle(&mut self, before: (f64, f64)) {
+    pub(super) fn keep_the_middle(&mut self, before: (f64, f64)) {
         let now = self.anchor();
         self.pan.0 += now.0 - before.0;
         self.pan.1 += now.1 - before.1;

@@ -1,5 +1,6 @@
 mod asking;
 mod audience;
+mod bars;
 mod battles;
 mod by_name;
 mod city_window;
@@ -7,6 +8,7 @@ mod emissary;
 mod facts;
 mod gallery;
 mod great;
+mod hand;
 mod jump;
 mod maps;
 mod marks;
@@ -619,6 +621,8 @@ fn ready(c: &mut Client) {
         if c.view().unwrap().phase != Phase::Opponents {
             return;
         }
+        let f = c.frame();
+        assert_eq!(c.ticks(), f.phase == "Opponents" && f.advancing);
         input(c, Input::Tick);
     }
     panic!("no human turn")
@@ -2194,7 +2198,8 @@ fn original_bindings_activation_mouse_stacking_and_blink_are_inert_or_validated(
         .unwrap();
     let origin = (u.x, u.y);
     // Click the visible upper half of the unit, above its ground diamond.
-    input(&mut c, Input::Click { x: 380., y: 350. });
+    let (ax, ay) = c.anchor();
+    input(&mut c, Input::Click { x: ax, y: ay - 40. });
     assert_eq!(c.inspect, Some(origin));
     let label = stack_key(&c, entity);
     button(&mut c, &label);
@@ -2247,6 +2252,7 @@ fn original_bindings_activation_mouse_stacking_and_blink_are_inert_or_validated(
     assert!(c.moving);
     assert!(c.modal.is_none());
     key(&mut c, "c");
+    let (ax, ay) = c.anchor();
     let v = c.view().unwrap();
     let selected = c.active.unwrap();
     let u = v
@@ -2279,8 +2285,8 @@ fn original_bindings_activation_mouse_stacking_and_blink_are_inert_or_validated(
     input(
         &mut c,
         Input::Click {
-            x: 380. + f64::from(dx) * 32.,
-            y: 390. + f64::from(dy) * 16.,
+            x: ax + f64::from(dx) * 32.,
+            y: ay + f64::from(dy) * 16.,
         },
     );
     assert_eq!(c.status, "moved");
@@ -2505,14 +2511,12 @@ fn mouse_switches_different_units_and_stack_selection_never_spends_moves() {
     let a = units[0];
     let b = units[1];
     let before = c.checkpoint().unwrap();
-    let p = point(&c, a, -20.);
-    click_point(&mut c, p);
-    assert!(
-        matches!(c.modal, Some(Modal::Units { .. })),
-        "a stack needs explicit selection"
-    );
-    c.choice = Some(b.slot as i32);
-    key(&mut c, "Enter");
+    // Both stand in the city, which a click opens; the right button has its units.
+    let (x, y) = point(&c, a, -20.);
+    input(&mut c, Input::RightClick { x, y });
+    let choose = |b: &Button, e: Entity| matches!(b.action, Action::Unit(u) if u == e);
+    let row = c.buttons().into_iter().find(|r| choose(r, b)).unwrap();
+    click_point(&mut c, (row.x + 9., row.y + 9.));
     assert_eq!(c.active, Some(b));
     assert!(c.moving);
     assert_eq!(
@@ -2555,8 +2559,10 @@ fn mouse_switches_different_units_and_stack_selection_never_spends_moves() {
     }
     // Snapshot identities, not just slots, survive across a stack chooser.
     c.action(Action::Unit(a)).unwrap();
-    let p = point(&c, a, -20.);
-    click_point(&mut c, p);
+    let (x, y) = point(&c, a, -20.);
+    input(&mut c, Input::RightClick { x, y });
+    let row = c.buttons().into_iter().find(|r| choose(r, a)).unwrap();
+    click_point(&mut c, (row.x + 9., row.y + 9.));
     assert_eq!(c.active, Some(a));
     assert_eq!(c.checkpoint().unwrap(), baseline);
 }
@@ -3370,128 +3376,37 @@ fn checkpoint_load_defaults_to_info_only_after_leaving_city_workspace() {
 }
 
 #[test]
-fn city_double_click_is_bound_to_an_inert_own_city_click() {
+fn one_click_opens_an_own_city_and_a_second_is_no_click_in_its_window() {
     let f = Fixture::new();
     let mut c = f.client();
     start(&mut c);
     founding(&mut c);
     let city = c.view().unwrap().observation.cities[0].clone();
-    c.pan = (
-        380. - f64::from(city.x) * 32.,
-        390. - f64::from(city.y) * 16.,
-    );
+    let there = |c: &mut Client| {
+        c.pan = (
+            380. - f64::from(city.x) * 32.,
+            390. - f64::from(city.y) * 16.,
+        );
+    };
     let before = c.checkpoint().unwrap();
-    let first = c.receipts.len() as u64 + 1;
-    input(&mut c, Input::Click { x: 380., y: 370. });
-    assert_eq!(
-        c.frame().city_click,
-        Some(first),
-        "city roof and base share the rendered sprite hit area"
-    );
-    assert!(c.status.contains("double-click"));
-    assert_eq!(
-        before,
-        c.checkpoint().unwrap(),
-        "first city inspection is read-only"
-    );
-    input(
-        &mut c,
-        Input::DoubleClick {
-            x: 380.,
-            y: 370.,
-            first_click: first + 999,
-        },
-    );
-    assert!(!c.city_open);
-    assert_eq!(c.frame().city_click, None);
-    input(
-        &mut c,
-        Input::DoubleClick {
-            x: 380.,
-            y: 370.,
-            first_click: first,
-        },
-    );
-    assert!(
-        !c.city_open,
-        "invalid second click consumes the first gesture"
-    );
-    let first = c.receipts.len() as u64 + 1;
-    input(&mut c, Input::Click { x: 380., y: 370. });
-    input(
-        &mut c,
-        Input::DoubleClick {
-            x: 480.,
-            y: 370.,
-            first_click: first,
-        },
-    );
-    assert_eq!(c.frame().city_click, None);
-    input(
-        &mut c,
-        Input::DoubleClick {
-            x: 380.,
-            y: 370.,
-            first_click: first,
-        },
-    );
-    assert!(
-        !c.city_open,
-        "an out-of-range second click cannot be repaired"
-    );
-    let first = c.receipts.len() as u64 + 1;
-    input(&mut c, Input::Click { x: 380., y: 370. });
-    key(&mut c, "v");
-    input(
-        &mut c,
-        Input::DoubleClick {
-            x: 380.,
-            y: 370.,
-            first_click: first,
-        },
-    );
-    assert!(!c.city_open, "intervening input invalidates the gesture");
-    let first = c.receipts.len() as u64 + 1;
-    input(&mut c, Input::Click { x: 380., y: 370. });
-    input(
-        &mut c,
-        Input::DoubleClick {
-            x: 380.,
-            y: 370.,
-            first_click: first,
-        },
-    );
-    assert!(c.city_open);
-    assert_eq!(c.city.unwrap().slot, city.index);
-    assert_eq!(before, c.checkpoint().unwrap(), "opening is read-only");
-    input(
-        &mut c,
-        Input::DoubleClick {
-            x: 500.,
-            y: 300.,
-            first_click: first,
-        },
-    );
-    assert_eq!(
-        before,
-        c.checkpoint().unwrap(),
-        "a repeated double click cannot turn into a worker edit"
-    );
-    key(&mut c, "Escape");
-    let first = c.receipts.len() as u64 + 1;
-    input(&mut c, Input::Click { x: 380., y: 370. });
-    input(&mut c, Input::Focus { focused: false });
-    input(&mut c, Input::Focus { focused: true });
-    input(
-        &mut c,
-        Input::DoubleClick {
-            x: 380.,
-            y: 370.,
-            first_click: first,
-        },
-    );
-    assert!(!c.city_open);
-    assert_eq!(before, c.checkpoint().unwrap());
+    // Its roof and its ground.
+    for y in [370., 390.] {
+        there(&mut c);
+        let first = c.receipts.len() as u64 + 1;
+        input(&mut c, Input::Click { x: 380., y });
+        assert!(c.city_open, "{}", c.status);
+        assert_eq!(c.city.unwrap().slot, city.index);
+        assert_eq!(c.frame().city_click, Some(first));
+        for (x, first_click) in [(380., first), (500., first), (380., first + 999)] {
+            let y = 300.;
+            input(&mut c, Input::DoubleClick { x, y, first_click });
+            assert!(c.city_open);
+        }
+        assert_eq!(before, c.checkpoint().unwrap(), "opening is read-only");
+        key(&mut c, "Escape");
+        assert!(!c.city_open);
+    }
+    there(&mut c);
     button(&mut c, "Choose production");
     let at = c
         .current_choices()
@@ -3521,26 +3436,15 @@ fn city_double_click_is_bound_to_an_inert_own_city_click() {
         390. - f64::from(city.y) * 16.,
     );
     let before = c.checkpoint().unwrap();
-    let first = c.receipts.len() as u64 + 1;
+    key(&mut c, "Escape");
+    c.moving = false;
     input(&mut c, Input::Click { x: 380., y: 370. });
-    assert!(
-        matches!(c.modal, Some(Modal::Units { .. })),
-        "first garrison click keeps explicit stack choice"
-    );
-    input(
-        &mut c,
-        Input::DoubleClick {
-            x: 380.,
-            y: 370.,
-            first_click: first,
-        },
-    );
     assert!(c.city_open && c.modal.is_none());
     assert_eq!(before, c.checkpoint().unwrap());
 }
 
 #[test]
-fn moving_unit_cannot_enter_an_empty_own_city_by_inspection_click() {
+fn a_click_on_an_own_city_beside_the_waiting_unit_is_its_step() {
     let f = Fixture::new();
     let mut c = f.client();
     build_pair(&mut c);
@@ -3563,33 +3467,25 @@ fn moving_unit_cannot_enter_an_empty_own_city_by_inspection_click() {
         c.pan.0 + f64::from(city.x) * 32. * c.zoom,
         c.pan.1 + f64::from(city.y) * 16. * c.zoom,
     );
-    click_point(&mut c, city_point);
-    assert!(c.frame().city_click.is_some());
-    assert_eq!(c.active, Some(actor));
-    assert_eq!(
-        before,
-        c.checkpoint().unwrap(),
-        "city click cannot spend the ready external unit"
-    );
-    // Countercheck: this same unit can really enter that city through the
-    // accepted keyboard path. Removing the own-city mouse guard fails above.
+    // Viewing, or with the mouse not to move units, the click opens the city.
+    for (moving, mouse_move) in [(false, true), (true, false)] {
+        (c.moving, c.options.mouse_move) = (moving, mouse_move);
+        click_point(&mut c, city_point);
+        assert!(c.city_open);
+        key(&mut c, "Escape");
+        assert_eq!(before, c.checkpoint().unwrap());
+    }
+    (c.moving, c.options.mouse_move) = (true, true);
+    c.active = Some(actor);
     let u = unit_at(&c, actor);
-    let (dx, dy) = (
-        i32::from(city.x) - i32::from(u.x),
-        i32::from(city.y) - i32::from(u.y),
-    );
-    let digit = match (dx, dy) {
-        (-1, -1) => "7",
-        (0, -2) => "8",
-        (1, -1) => "9",
-        (-2, 0) => "4",
-        (2, 0) => "6",
-        (-1, 1) => "1",
-        (0, 2) => "2",
-        (1, 1) => "3",
-        _ => panic!("external unit must be adjacent"),
-    };
-    key(&mut c, digit);
+    assert!(adjacent(
+        &c.view().unwrap().observation,
+        (u.x, u.y),
+        (city.x, city.y)
+    ));
+    // As the original's direction pointer does (static `0x40e3b6`).
+    click_point(&mut c, city_point);
+    assert!(!c.city_open);
     assert_eq!(
         (unit_at(&c, actor).x, unit_at(&c, actor).y),
         (city.x, city.y)
@@ -5221,8 +5117,9 @@ fn map_tooltips_are_opt_in_describe_the_filtered_view_and_never_touch_the_game()
     let f = Fixture::new();
     let mut c = f.client();
     start(&mut c);
-    // Off by default: the frame carries no tips and serializes none.
+    // Off by default: without the path of a waiting unit the frame carries no tips and serializes none.
     assert!(!c.enhancements.map_tooltips);
+    c.enhancements.hide_path = true;
     assert!(c.frame().tips.is_empty());
     assert!(!serde_json::to_string(&c.frame())
         .unwrap()
@@ -5275,7 +5172,8 @@ fn map_tooltips_are_opt_in_describe_the_filtered_view_and_never_touch_the_game()
     for t in &frame.tips {
         for d in &t.draws {
             if let Draw::Rect { x, y, w, h, .. } = d {
-                assert!(*x >= 12. && x + w <= 752. && *y >= 100. && y + h <= 680.);
+                let (mx, my, mw, mh) = c.map_rect();
+                assert!(*x >= mx - 1. && x + w <= mx + mw && *y >= my && y + h <= my + mh);
             }
         }
     }
@@ -5321,18 +5219,25 @@ fn map_tooltips_are_opt_in_describe_the_filtered_view_and_never_touch_the_game()
 }
 
 #[test]
-fn path_preview_is_opt_in_knowledge_bounded_and_never_touches_the_game() {
+fn path_preview_is_on_from_the_start_knowledge_bounded_and_never_touches_the_game() {
     use super::paths::{logical, plan, stored};
     let f = Fixture::new();
     let mut c = f.client();
     start(&mut c);
-    assert!(!c.enhancements.path_preview);
+    // It is on from the start (owner, 2026-12-31); switched off it stays so, in the file too.
+    assert!(!c.enhancements.hide_path);
+    c.toggle_enhancement(Enhancement::PathPreview);
+    assert!(
+        storage::load_enhancements(&f.saves()).hide_path,
+        "{}",
+        c.status
+    );
     assert!(c.frame().route.is_empty());
     let before = c.checkpoint().unwrap();
     let revision = c.revision;
     button(&mut c, "Settings");
     button(&mut c, "[ ] Path preview with turn counts");
-    assert!(c.enhancements.path_preview && !c.enhancements.map_tooltips);
+    assert!(!c.enhancements.hide_path && !c.enhancements.map_tooltips);
     key(&mut c, "Escape");
     let v = c.view().unwrap();
     let o = v.observation.clone();
@@ -5520,7 +5425,7 @@ fn path_preview_is_opt_in_knowledge_bounded_and_never_touches_the_game() {
         c.revision > revision,
         "only the settings toggles changed it"
     );
-    assert!(storage::load_enhancements(&f.saves()).path_preview);
+    assert!(!storage::load_enhancements(&f.saves()).hide_path);
 }
 
 #[test]
@@ -6083,7 +5988,11 @@ fn wide_stage_widens_the_map_centres_windows_and_toggles_full_screen() {
         c.input(
             c.revision.saturating_sub(3),
             id,
-            Input::Display { width, fullscreen },
+            Input::Display {
+                width,
+                fullscreen,
+                tall: 768.,
+            },
         )
         .unwrap();
     };
@@ -6107,7 +6016,10 @@ fn wide_stage_widens_the_map_centres_windows_and_toggles_full_screen() {
     // The map takes the extra width less the side column (#337); the side
     // column stays at the right edge below the band.
     let (mx, _, mw, _) = c.map_rect();
-    assert_eq!((mx, mw), (20., 1365. - 232. - 8. - 8. - 20.));
+    assert_eq!(
+        (mx, mw),
+        (20., 1365. - 232. - 8. - 8. - 20. - crate::client::bars::BAR)
+    );
     assert!(c.on_map(860., 300.));
     assert!(!c.on_map(1130., 300.), "the side column is not map");
     assert_eq!(c.side_x(), Some(1365. - 232. - 8.));
@@ -6128,7 +6040,8 @@ fn wide_stage_widens_the_map_centres_windows_and_toggles_full_screen() {
     if c.active.is_none() {
         let city = c.view().unwrap().observation.cities[0].clone();
         let px = c.pan.0 + f64::from(city.x) * 32. * c.zoom;
-        assert_eq!(px, 380. + (c.map_rect().2 - chrome::MAP.2) / 2.);
+        // On a whole pixel.
+        assert!((px - 20. - c.map_rect().2 / 2.).abs() <= 0.5);
     }
     // Dialogs keep their layout, centred: Help's Close sits 170 px right.
     key(&mut c, "?");
@@ -7592,6 +7505,7 @@ fn wide_stage_moves_messages_into_a_side_column() {
             Input::Display {
                 width,
                 fullscreen: true,
+                tall: 768.,
             },
         )
         .unwrap();
@@ -7639,7 +7553,7 @@ fn wide_stage_moves_messages_into_a_side_column() {
     for width in [1024, 1228] {
         display(&mut c, width);
         assert_eq!(c.side_x(), None, "{width}");
-        assert_eq!(c.map_rect().2, 984. + f64::from(width) - 1024.);
+        assert_eq!(c.map_rect().2, chrome::MAP.2 + f64::from(width) - 1024.);
         assert!(c.notice_overlay(), "{width}");
         let (mx, _, mw, _) = c.map_rect();
         assert_eq!(
@@ -12601,6 +12515,8 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
             continue;
         }
         let mut c = Client::new(home.display().to_string(), f.0.join("opening-saves"));
+        // The original's AI has corrections of its own besides.
+        c.scenario_opponents = Some(AiPolicy::BuiltIn1);
         c.pick_scenario(path).unwrap();
         let Some(Modal::ScenarioStart(choice)) = c.modal.clone() else {
             panic!("preflight: {}", c.status);

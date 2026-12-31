@@ -163,7 +163,7 @@ impl Client {
     fn who_plays_them(&self) -> Option<String> {
         let seats = self.loaded.as_ref()?.session.seats();
         let bot = seats.alike()?;
-        Some(format!("Against you plays {}.", watch::bot_name(bot)))
+        Some(format!("Against you: {}.", watch::bot_name(bot)))
     }
 
     /// Who plays this civ, where each has a computer player of its own.

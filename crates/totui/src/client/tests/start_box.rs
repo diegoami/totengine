@@ -109,7 +109,7 @@ fn the_scenario_its_authors_words_and_the_button_come_first() {
 
     // The other pages, and back with Enter and with Escape.
     button(&mut c, "What is different here");
-    assert!(says(&c, HANNIBAL) && says(&c, "ToTEngine's own AI"));
+    assert!(says(&c, HANNIBAL) && says(&c, "plays from the plans in the file"));
     assert!(!says(&c, "HASTRIGGERED"));
     key(&mut c, "Escape");
     assert_eq!(choice(&c).page, Page::Front);

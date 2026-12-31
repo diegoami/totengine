@@ -94,8 +94,8 @@ pub(super) fn next_file(chosen: Option<usize>, of: usize) -> Option<usize> {
 }
 
 impl ScenarioChoice {
-    /// Who plays every civ when the scenario is watched: the person's choice, else the original's
-    /// AI where it can. A person who plays gets it only by choosing it.
+    /// Who plays every civ when the scenario is watched and nobody has chosen otherwise: the original's AI where it can,
+    /// for a saved game of the original's too, against which a person begins with ToTEngine's own.
     pub(super) fn bot(&self) -> AiPolicy {
         if self.offers_original() && !self.picked {
             AiPolicy::OriginalUnits1
@@ -575,7 +575,7 @@ impl Client {
         }
         let before = self.scenario_seats.clone();
         self.scenario_seats.retain(|s| s.0 != choice.path);
-        if let Some(seats) = choice.seats.map(|_| choice.lineup()) {
+        if let Some(seats) = choice.seats {
             self.scenario_seats.insert(0, (choice.path.clone(), seats));
             self.scenario_seats.truncate(storage::MOST_SEATS);
         }

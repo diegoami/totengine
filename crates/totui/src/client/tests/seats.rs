@@ -1,4 +1,4 @@
-//! A bot for each seat of a watched scenario, from the start box to the legend.
+//! A bot for each seat of a scenario, watched or played, from the start box to the legend.
 use super::super::seats::Choice;
 use super::*;
 use engine::lineup::LineUp;
@@ -27,13 +27,33 @@ fn lineup(c: &Client) -> LineUp {
     }
 }
 
+fn own_civ(c: &Client) -> u8 {
+    match &c.modal {
+        Some(Modal::ScenarioStart(choice)) => choice.own_civ(),
+        _ => panic!("no preflight: {}", c.status),
+    }
+}
+
+/// Chooses to play this civ.
+fn play_as(c: &mut Client, civ: u8) {
+    let at = match &c.modal {
+        Some(Modal::ScenarioStart(choice)) => {
+            choice.preflight.civs.iter().position(|s| s.civ == civ)
+        }
+        _ => None,
+    };
+    c.action(Action::ScenarioCiv(at.unwrap())).unwrap();
+}
+
 fn shows(c: &Client, words: &str) -> bool {
     let draws = c.frame().draws;
-    let mut texts = draws.iter().filter_map(|d| match d {
+    let texts = draws.iter().filter_map(|d| match d {
         Draw::Text { text, .. } => Some(text.as_str()),
         _ => None,
     });
-    texts.any(|t| t.contains(words))
+    // A sentence may run over several lines.
+    let texts: Vec<&str> = texts.collect();
+    texts.join(" ").contains(words)
 }
 
 #[test]
@@ -54,16 +74,25 @@ fn each_civ_gets_its_own_bot_in_the_start_box() {
         .with(3, BuiltIn1)
         .with(7, BuiltIn1);
     assert_eq!(lineup(&c), odd);
+    // The person's own place says so.
+    assert!(shows(&c, "you") && shows(&c, "Done [Enter]") && !shows(&c, "Watch [Enter]"));
     c.action(Action::Seats(Choice::Civ(7))).unwrap();
     assert_eq!(lineup(&c), odd.with(7, BuiltIn2));
     c.action(Action::Seats(Choice::Civ(7))).unwrap();
     assert_eq!(lineup(&c), LineUp::from(OriginalUnits1).with(3, BuiltIn1));
 
-    // Back keeps it; the person's own opponents are one policy, and choosing them chooses for all.
-    key(&mut c, "Escape");
-    key(&mut c, "Escape");
+    // Back keeps it, for playing and watching alike, and the first page names them.
+    key(&mut c, "Enter");
     assert!(shows(&c, "Watch: each civ with its own bot"));
-    assert!(shows(&c, "Begin"));
+    assert!(shows(&c, "Begin") && shows(&c, "opponents each its own AI"));
+    assert!(shows(
+        &c,
+        "Against you: the original's AI; but Francs: ToTEngine's own AI."
+    ));
+    assert_no_overlaps(&c, "the first page with a mixture");
+    // The opponents' button goes from a mixture to one for all, and then to the other.
+    button(&mut c, "Opponents: each its own AI");
+    assert_eq!(lineup(&c), OriginalUnits1.into());
     button(&mut c, "Opponents: the original's AI");
     assert_eq!(lineup(&c), BuiltIn1.into());
     button(&mut c, "Opponents: built-in");
@@ -71,11 +100,12 @@ fn each_civ_gets_its_own_bot_in_the_start_box() {
     button(&mut c, "Who plays whom");
     button(&mut c, "All: ToTEngine's own AI");
     assert_eq!(lineup(&c), BuiltIn1.into());
-    // A person who plays is not touched by any of this.
+    // It is the same for the person who plays.
     let Some(Modal::ScenarioStart(choice)) = &c.modal else {
         panic!("{}", c.status);
     };
-    assert_eq!(choice.policy, OriginalUnits1);
+    assert_eq!(choice.policy, BuiltIn1);
+    assert_eq!(choice.against(), BuiltIn1.into());
 }
 
 #[test]
@@ -88,6 +118,7 @@ fn a_mixed_game_is_watched_with_signs_in_the_legend() {
     c.action(Action::Seats(Choice::Civ(3))).unwrap();
     c.seed = "7".into();
     key(&mut c, "Enter");
+    c.action(Action::WatchScenario).unwrap();
     assert!(c.watching(), "{}", c.status);
     let bots = "● the original's AI · ○ ToTEngine's own AI";
     assert!(c.status.contains(bots) && c.status.contains("seed 7"));
@@ -104,6 +135,8 @@ fn a_mixed_game_is_watched_with_signs_in_the_legend() {
 
     // One bot for all: no signs.
     c.pick_scenario(FILE).unwrap();
+    assert_eq!(lineup(&c), odd, "kept for this scenario");
+    c.action(Action::Opponents).unwrap();
     c.action(Action::WatchScenario).unwrap();
     assert!(c.status.contains("the original's AI plays every civ"));
     assert_eq!((signs(&c, "●"), signs(&c, "○")), (0, 0));
@@ -182,6 +215,15 @@ fn a_character_is_a_bot_of_its_own() {
     // The original's AI plays them all until somebody chooses a character.
     assert_eq!(lineup(&c), OriginalUnits1.into());
     button(&mut c, "Who plays whom");
+    // Nobody plays the person's own civ, so its character is not offered.
+    let own = own_civ(&c);
+    if has(own) {
+        assert!(!shows(&c, "character"));
+        c.action(Action::Seats(Choice::Characters)).unwrap();
+        assert_eq!(lineup(&c), OriginalUnits1.into());
+    }
+    c.action(Action::Seats(Choice::Civ(own))).unwrap();
+    assert!(shows(&c, "Watch [Enter]") && !shows(&c, "Done [Enter]"));
     assert_no_overlaps(&c, "who plays whom, with characters");
     assert!(shows(&c, "It is not the original's AI."));
     assert!(shows(&c, "the original's AI, and a plan of ours"));
@@ -191,6 +233,11 @@ fn a_character_is_a_bot_of_its_own() {
             false => &[BuiltIn1, BuiltIn2, OriginalUnits1],
         };
         for bot in round {
+            // After the last of them the place is the person's again.
+            if civ == own && *bot == OriginalUnits1 {
+                c.action(Action::Seats(Choice::Civ(civ))).unwrap();
+                assert!(shows(&c, "you"));
+            }
             c.action(Action::Seats(Choice::Civ(civ))).unwrap();
             assert_eq!(lineup(&c).of(civ), *bot, "civ {civ}");
         }
@@ -234,6 +281,10 @@ fn hannibal_has_a_character() {
         return;
     };
     button(&mut c, "Who plays whom");
+    // The Carthaginians are whom one plays first, and have no character then.
+    assert_eq!(own_civ(&c), 6);
+    assert!(!shows(&c, "character"));
+    c.action(Action::Seats(Choice::Civ(6))).unwrap();
     assert_no_overlaps(&c, "who plays whom in Hannibal");
     assert!(shows(&c, "ToTEngine's own army with the plan of the"));
     assert!(shows(&c, "It is not the original's AI."));
@@ -241,4 +292,151 @@ fn hannibal_has_a_character() {
     button(&mut c, "◊ All characters");
     assert!(shows(&c, "◊ Carthaginians, our character"));
     assert_eq!(lineup(&c), LineUp::from(OriginalUnits1).with(6, Character1));
+}
+
+fn session(c: &Client) -> &HumanSession {
+    &c.loaded.as_ref().unwrap().session
+}
+
+/// Rome against Carthage's character: chosen, begun, told of, saved, loaded, and there again the next time.
+#[test]
+fn a_person_plays_against_a_character() {
+    let scratch = tempfile::tempdir().unwrap();
+    let hannibal = "Scenario/Hannibal/Hannibal.scn";
+    let Some(mut c) = start_box_of(hannibal, scratch.path()) else {
+        return;
+    };
+    play_as(&mut c, 1);
+    button(&mut c, "Who plays whom");
+    button(&mut c, "◊ All characters");
+    assert!(shows(&c, "◊ Carthaginians, our character") && shows(&c, "you"));
+    assert_no_overlaps(&c, "who plays against Rome");
+    key(&mut c, "Enter");
+    let against = "Against you: the original's AI; but Carthaginians: a ToTEngine character.";
+    assert!(shows(&c, against));
+    key(&mut c, "Enter");
+    assert!(c.loaded.is_some() && !c.watching(), "{}", c.status);
+    assert!(
+        c.status
+            .contains("against ● the original's AI · ◊ a ToTEngine character"),
+        "{}",
+        c.status
+    );
+    let odd = LineUp::from(OriginalUnits1).with(6, Character1);
+    assert_eq!(session(&c).seats(), odd);
+    assert_eq!(session(&c).player_of(6), Some(Character1));
+    let text = c.checkpoint().unwrap();
+    let mark = session(&c).sheet_mark().unwrap();
+    assert!(text.contains(&format!(
+        "policy original-units-1,6=character-1 sheet {mark:016x}\n"
+    )));
+    assert_eq!(c.about_this_game().unwrap().opponents, odd.to_string());
+    c.action(Action::Save).unwrap();
+    c.save_game().unwrap();
+    let name = c.last.as_ref().and_then(|l| l.save.clone()).unwrap();
+    // Another program of the same saves.
+    let mut later = seeded_client(c.home.clone(), scratch.path().join("saves"));
+    later.load_game(&name).unwrap();
+    assert_eq!(session(&later).seats(), odd);
+    assert_eq!(later.checkpoint().unwrap(), text);
+    later.pick_scenario(hannibal).unwrap();
+    play_as(&mut later, 1);
+    assert_eq!(lineup(&later), odd);
+    // As Carthage its character is nobody's, and as Rome it is there again.
+    play_as(&mut later, 6);
+    assert_eq!(lineup(&later), OriginalUnits1.into());
+    assert!(!shows(&later, "Against you"));
+    play_as(&mut later, 1);
+    assert_eq!(lineup(&later), odd);
+    // The same for all is not kept, but forgets the mixture.
+    button(&mut later, "Opponents: each its own AI");
+    later.start_box_page(brief::Page::Front);
+    later.action(Action::Accept).unwrap();
+    assert_eq!(session(&later).seats(), OriginalUnits1.into());
+    assert!(later.scenario_seats.is_empty());
+}
+
+/// The Foreign Minister says who plays whom he has met.
+#[test]
+fn the_minister_names_the_players() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = start_box(scratch.path()) else {
+        return;
+    };
+    play_as(&mut c, 1);
+    button(&mut c, "Who plays whom");
+    c.action(Action::Seats(Choice::Civ(2))).unwrap();
+    for _ in 0..2 {
+        c.action(Action::Seats(Choice::Civ(5))).unwrap();
+    }
+    key(&mut c, "Enter");
+    key(&mut c, "Enter");
+    let odd = LineUp::from(OriginalUnits1)
+        .with(2, BuiltIn1)
+        .with(5, BuiltIn2);
+    assert_eq!(session(&c).seats(), odd, "{}", c.status);
+    let l = c.loaded.as_mut().unwrap();
+    l.session.edit_world_for_tests(|w, _| {
+        for civ in [2, 3, 5] {
+            w.diplomacy[1][civ] |= 1;
+            w.diplomacy[civ][1] |= 1;
+        }
+    });
+    c.modal = None;
+    c.open_minister();
+    for words in [
+        "○ ToTEngine's own AI",
+        "● the original's AI",
+        "□ ToTEngine's new AI",
+    ] {
+        assert!(shows(&c, words), "{words}");
+    }
+    assert!(shows(&c, "those of the original's AI may come to you"));
+    assert!(!shows(&c, "Against you"));
+    // One for all is said once.
+    c.pick_scenario(FILE).unwrap();
+    c.action(Action::Opponents).unwrap();
+    c.action(Action::Accept).unwrap();
+    assert_eq!(session(&c).seats(), OriginalUnits1.into());
+    c.modal = None;
+    c.open_minister();
+    assert!(shows(&c, "Against you: the original's AI."));
+}
+
+/// A line-up somebody has written into the file of choices is taken as far as the scenario has it.
+#[test]
+fn an_earlier_line_up_is_taken_as_far_as_it_goes() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = start_box(scratch.path()) else {
+        return;
+    };
+    play_as(&mut c, 2);
+    let Some(Modal::ScenarioStart(choice)) = &mut c.modal else {
+        panic!("{}", c.status);
+    };
+    choice.take_seats(LineUp::from(Character1));
+    assert_eq!(
+        choice.against(),
+        LineUp::from(OriginalUnits1).with(1, Character1)
+    );
+    // One for all is the button's.
+    choice.take_seats(BuiltIn1.into());
+    assert_eq!((choice.seats, choice.wants), (None, BuiltIn1));
+    // As this side all are alike; as another they are not.
+    choice.take_seats(LineUp::from(BuiltIn1).with(2, BuiltIn2));
+    assert_eq!(choice.one_for_all(), Some(BuiltIn1));
+    choice.civ = 0;
+    assert_eq!(choice.one_for_all(), None);
+    choice.take_seats(BuiltIn2.into());
+    assert_eq!(choice.one_for_all(), Some(BuiltIn2));
+    assert!(shows(&c, "opponents ToTEngine's new AI"));
+    let kept = |line: &str| vec![("a.scn".to_string(), line.to_string())];
+    assert_eq!(storage::seats_of(&kept("nobody")), []);
+    let one = LineUp::from(BuiltIn1);
+    assert_eq!(
+        storage::seats_of(&kept("builtin-1")),
+        [("a.scn".to_string(), one)]
+    );
+    let many: Vec<_> = (0..80).flat_map(|_| kept("builtin-1")).collect();
+    assert_eq!(storage::seats_of(&many).len(), storage::MOST_SEATS);
 }

@@ -136,6 +136,10 @@ mod tests {
             assert_eq!(inland.can_build_by_rules(&rules, 1, 0, 1), !refused);
             assert_eq!(order(&w, 1), set);
         }
+        // One that is under way is finished: the city's own step does not ask (`0x4c6210`).
+        (inland.cities[0].building, inland.cities[0].shield_box) = (1, 900);
+        let built = inland.production_step(&rules, 0);
+        assert!(matches!(built, Some(crate::production::Built::Unit(_))));
         // The original looks once, when the city is founded.
         w.cities[0].flags = 0;
         assert!(!w.reaches_open_water(0));

@@ -49,7 +49,23 @@ What a city finishes or buys in the last turn before a deadline is not built any
 
 ## Tests
 
-`scripts/round/tests.rs`: the events, then the person's cities, then the orders; the civs before the player; the deadline; a save at the first orders; a resumed turn.
+`scripts/round/tests.rs`: the events, then the person's cities, then the orders; the civs before the player; the deadline; a save at the first orders; a resumed turn; The Fall of Rome with one computer player for all and with four different ones.
+
+### Expectations of older tests that changed
+
+| Test | Old | New |
+|---|---|---|
+| `lua-host`, `a_round_has_the_order_of_the_original` | in the round the scenario begins on, the city's shields do not change ("false") | they do ("true") |
+| `lua-host`, `a_new_turn_begins_anew` | the unit is built in turn 2 | in turn 1 |
+| `totui`, `a_polluted_turn_opens_one_box_and_logs_every_notice_in_order` | pollution, meltdown, warming; the box: disorder, meltdown, warming | warming, pollution, meltdown; the box: warming, disorder, meltdown |
+| `totui`, `the_turns_news_is_listed_and_opens_no_box` | pollution, meltdown, warming | warming, pollution, meltdown |
+| `totui`, `the_pollution_notices_read_the_installs_words` | the fear of warming in the turn the test pollutes the land | one turn later: the test does it after that turn's city work, and the round's close counts what the cities polluted before it |
+
+The world warms at the change of the year (`0x4702fc`), before the civs' turns, so its news comes first.
+
+`totui`, `everything_has_its_place_in_every_installed_scenario` found an older fault: the science panel took the science of a quote of the rates, the Science Advisor its own sum, and they differ from the second turn on (Roman Civil Wars, old order: 124 and 120). The panel now takes the Advisor's sum.
+
+`engine`, `person_against_ai`: two games of fixed seeds leave the new bit out, as they do two older ones, for their seeds were chosen for the talks that come up. What they check is the same.
 
 ## Texts for the shared registries
 
@@ -57,7 +73,9 @@ What a city finishes or buys in the last turn before a deadline is not built any
 
 > Each civilization's cities are worked as its turn begins, as in the original, and no longer all at the round's end. A scenario therefore begins with your cities already worked once, and what you buy in its last turn is not built any more; the game says so.
 
-**AGENTS.md**, bits of `corrections`: 1099511627776 is `scripts::CITIES_FIRST`; the next free one is 2199023255552 (2^41).
+> Fixed: the science panel and the Science Advisor name the same science a turn.
+
+**AGENTS.md**, bits of `corrections`: 1099511627776 is `scripts::CITIES_FIRST`; the next free one stands in `ships-on-the-shore.md`.
 
 **docs/evidence/mutations/README.md**
 

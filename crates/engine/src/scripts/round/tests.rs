@@ -3,7 +3,9 @@ use super::CITIES_FIRST;
 use crate::campaign::AiPolicy;
 use crate::events::EventEngine;
 use crate::first_round::PLAYER_BEGINS;
-use crate::human::{Command, Decision, HumanSession, Phase, Request};
+use crate::human::difficulty_tests::{Files, RESOURCES};
+use crate::human::{Command, Decision, HumanSession, Phase, Request, ScenarioStart};
+use crate::lineup::LineUp;
 use crate::turn::WORKED;
 use tot_kit::Rules;
 
@@ -174,4 +176,35 @@ fn a_resumed_turn_is_not_worked_again() {
     assert_eq!(worked(), []);
     end_turn(&mut s);
     assert_eq!(worked(), [(1, 2), (2, 0), (2, 1)]);
+}
+
+/// Whoever plays the others, one computer player for all or another in each seat, the cities of each are worked once a round,
+/// at the civ's own turn: The Fall of Rome.
+#[test]
+fn a_mixed_line_up_is_worked_in_the_same_order() {
+    let Some(f) = Files::of("FallRome/ROMFALL.scn") else {
+        return;
+    };
+    let mixed = LineUp::from(AiPolicy::OriginalUnits1)
+        .with(2, AiPolicy::BuiltIn2)
+        .with(4, AiPolicy::AiV1)
+        .with(6, AiPolicy::BuiltIn1);
+    for seats in [mixed, AiPolicy::OriginalUnits1.into()] {
+        WORKED.take();
+        let start = ScenarioStart::default();
+        let mut s = HumanSession::scenario_begun(f.input(), 1, seats, 7, RESOURCES, start).unwrap();
+        s.ask_corrections_but(!CITIES_FIRST).unwrap();
+        if s.may_run_opening_events() {
+            send(&mut s, Command::OpeningEvents);
+        }
+        let first = s.view().observation.turn;
+        assert_eq!(worked(), [(first, 1)]);
+        for turn in first..first + 2 {
+            end_turn(&mut s);
+            let round = (2..8)
+                .map(|civ| (turn, civ))
+                .chain([(turn + 1, 0), (turn + 1, 1)]);
+            assert_eq!(worked(), round.collect::<Vec<_>>(), "{seats:?}");
+        }
+    }
 }

@@ -5109,7 +5109,7 @@ use seen::Sights;
 #[cfg(test)]
 mod advance_tests;
 #[cfg(test)]
-mod difficulty_tests;
+pub(crate) mod difficulty_tests;
 mod dispatch;
 #[cfg(test)]
 mod seats_tests;

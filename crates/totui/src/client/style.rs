@@ -76,6 +76,8 @@ pub const TEXT_FIELD: &str = "#f4eedb";
 pub const WARN: &str = "#ffba8a";
 /// Reference links (Civilopedia entries).
 pub const LINK: &str = "#4e9ac4";
+/// The same on a dark picture.
+pub const LINK_BRIGHT: &str = "#9fd2f2";
 /// The bottom status bar.
 pub const STATUS_BG: &str = "#3b4034";
 /// Near-black inset surfaces (map surround frames, city tile badges).

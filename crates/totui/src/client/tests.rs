@@ -16,6 +16,7 @@ mod odds;
 mod on_the_ground;
 mod options;
 mod own_list;
+mod pedia;
 mod production;
 mod replay;
 mod reports_and_saves;
@@ -4588,7 +4589,10 @@ fn civilopedia_browses_reads_and_returns_without_touching_the_game() {
     assert!(!matches!(c.modal, Some(Modal::Pedia { section: 0, .. })));
     button(&mut c, "Concepts");
     assert!(matches!(c.modal, Some(Modal::Pedia { section: 6, .. })));
-    assert!(!shown(&c, "Govts"), "only categories with entries appear");
+    assert!(
+        !shown(&c, "Governments"),
+        "only categories with entries appear"
+    );
     key(&mut c, "ArrowDown");
     key(&mut c, "Enter");
     assert!(matches!(

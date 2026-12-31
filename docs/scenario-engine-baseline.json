@@ -14,7 +14,7 @@
     "crates/engine/src/human/checkpoint.rs": "f47c52255bd3b5ea7dd186b770481730e46036c6d5ca49f9e094a02690508a71",
     "crates/engine/src/lib.rs": "30dc95d3339753bfca8b7d85c5be222079b8a5b90cbaa4d10ac1c12a0a0758aa",
     "crates/tot-kit/src/rules.rs": "0442c8a63237dc07b115bb0a4847b5a40df16cfdbe281da12d540240eac733da",
-    "crates/totui/src/client/mod.rs": "67dda5da24af4b7bc3663eff1ff48ccae68ccd6a97f6197992f6fcc9b225ee01",
+    "crates/totui/src/client/mod.rs": "28703e663ff6590cbebb8da1f0d298dc508dc121790a67b586d67c1a3ba2dfe1",
     "crates/totui/src/resources.rs": "354523eeb7d889f0529770ec14cdd3f67d38fd3f481378c3f94fda16cfe755be",
     "crates/lua-host/src/lib.rs": "3d9a956b9ae7e33f39dc05a859250bf1163481915503e7eb0f15ec942da2dd5a",
     "crates/engine/src/human/initializer.rs": "07a5545f5a0e1dd24fed4649cf7defcbcf9820d1c82859d738e24340f9038856",
@@ -40,7 +40,7 @@
     "crates/totui/src/client/chrome.rs": "a8c460e9c16f3a2e65b84fa3810cdd9e8676f93873bf76c34d3c502aebfff414",
     "crates/totui/src/client/desktop.rs": "04012375d0558ac894b869bb8aaae59c2a6b6a48ca9bcc43f34779ec222ddc3d",
     "crates/totui/src/client/play.js": "60428c216a13c245d4bc8846d1e706e7606c57ecb4c16d0fd9290608124f96d4",
-    "crates/totui/src/client/pedia.rs": "23b425ac47afbb51db82385b8e0e8111fae568704da1d26703e0ac025b94787a",
+    "crates/totui/src/client/pedia.rs": "d9ad63d27dfbcced977e295f810006ac0fdc8dfef034652327247e3821d0dd07",
     "crates/engine/src/movement.rs": "295ffc935ae2646cd53f77ef83d0722fccdb095f7465113657a8dd1104b628bf",
     "crates/engine/src/scenario/opponent_founding.rs": "937010ec715c0560c2287b852bd2754c976b3af76c808739a67ed44923647212"
   },
@@ -814,6 +814,14 @@
         "crates/totui/src/client/chrome.rs"
       ],
       "finding": "A new order and command, last in the text of orders and checkpoints: no older game has them and all read as before. The computers never give it. No trigger or action coverage, event path, existing rule, checksum, checkpoint field or scenario admission changed."
+    },
+    {
+      "change": "The Civilopedia with pictures and links",
+      "files": [
+        "crates/totui/src/client/mod.rs",
+        "crates/totui/src/client/pedia.rs"
+      ],
+      "finding": "Client only: the pages name things as links, the window is that of the reports, and one more picture of Tiles.dll is read outside the resource identity. No engine code, order, rule, checksum, checkpoint field or scenario admission changed."
     }
   ]
 }

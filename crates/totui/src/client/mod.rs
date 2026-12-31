@@ -866,6 +866,9 @@ enum Action {
     Retire,
     Science,
     Pedia,
+    /// The page of a thing, by its category and its number in the Rules.
+    PediaLink(usize, usize),
+    PediaOrder,
     PediaSection(usize),
     PediaFor,
     Report(ReportFamily),
@@ -1118,6 +1121,8 @@ pub struct Client {
     news: Vec<String>,
     /// The installation's `Pedia.txt`, read when the Civilopedia opens.
     pedia_words: facts::Words,
+    /// Its lists in the order of the Rules, not of the alphabet.
+    pedia_by_rules: bool,
     recruits: valor::Recruits,
     /// The turn in which a unit of the person's has had an order last ([`options`]).
     ordered_on: Option<i16>,
@@ -1277,6 +1282,7 @@ impl Client {
             stage_pixels: 1.,
             news: Vec::new(),
             pedia_words: Default::default(),
+            pedia_by_rules: false,
             recruits: Default::default(),
             ordered_on: None,
             tutor: Default::default(),
@@ -2792,6 +2798,8 @@ impl Client {
                             | Action::ClearGoal
                             | Action::Page(1)
                             | Action::PediaSection(_)
+                            | Action::PediaLink(..)
+                            | Action::PediaOrder
                             | Action::BeginTalks(_)
                             | Action::ReplyToTalks(..)
                             | Action::Say(_)
@@ -3244,6 +3252,8 @@ impl Client {
             Action::Report(family) => self.open_report(family)?,
             Action::Pedia => self.open_pedia()?,
             Action::PediaSection(i) => self.pedia_section(i),
+            Action::PediaLink(section, id) => self.pedia_link(section, id)?,
+            Action::PediaOrder => self.pedia_order(),
             Action::PediaFor if matches!(self.modal, Some(Modal::Production { .. })) => {
                 self.pedia_for_item()?;
             }
@@ -5638,6 +5648,11 @@ impl Client {
                         } if back.modal.is_none() => "Close [Enter]",
                         Modal::Pedia {
                             back: Some(back), ..
+                        } if matches!(back.modal, Some(Modal::Pedia { .. })) => {
+                            "To the page before [Enter]"
+                        }
+                        Modal::Pedia {
+                            back: Some(back), ..
                         } if matches!(back.modal, Some(Modal::Production { .. })) => {
                             "Back to the list [Enter]"
                         }
@@ -5733,12 +5748,26 @@ impl Client {
                         | Modal::CityReports
                         | Modal::Options
                         | Modal::Report { .. }
-                        | Modal::Pedia { .. } => "Close [Esc]",
+                        | Modal::Pedia { reading: false, .. } => "Close [Esc]",
+                        Modal::Pedia { .. } => "Back [Esc]",
                         _ => "Cancel [Esc]",
                     }
                     .into(),
                     Action::Cancel,
                 );
+            }
+            // The Civilopedia has the window of the reports.
+            if matches!(modal, Modal::Pedia { .. }) {
+                for b in &mut b {
+                    match b.action {
+                        Action::Accept => (b.x, b.y, b.h) = (ledger::LEFT, ledger::KEYS_Y, 36.),
+                        Action::Cancel => {
+                            let x = ledger::LEFT + ledger::WIDE - 240.;
+                            (b.x, b.y, b.h) = (x, ledger::KEYS_Y, 36.);
+                        }
+                        _ => (),
+                    }
+                }
             }
             return self.asking_buttons(b);
         }
@@ -6134,6 +6163,7 @@ impl Client {
             };
             let (x, y, w, h) = match page {
                 Some(_) => ledger::WINDOW,
+                None if matches!(modal, Modal::Pedia { .. }) => ledger::WINDOW,
                 None => (x, y, w, h),
             };
             style::modal(&mut draws, x, y, w, h, self.loaded.is_some());
@@ -6234,6 +6264,7 @@ impl Client {
             let typed = format!("You typed: {} · Backspace takes a letter back", self.typed);
             let (left, top) = match modal {
                 Modal::Production { .. } => (production::LEFT, production::DOWN.0 + 20.),
+                Modal::Pedia { .. } => (ledger::LEFT, ledger::TITLE_Y),
                 _ => (212., 125.),
             };
             match page {
@@ -6385,6 +6416,13 @@ impl Client {
                     ] {
                         draws.push(rect(rx, ry, rw, rh, style::GOLD));
                     }
+                }
+                continue;
+            }
+            // The page has drawn its links itself.
+            if matches!(b.action, Action::PediaLink(..)) {
+                if i == self.focus_button {
+                    ledger::outline(&mut draws, (b.x, b.y, b.w, b.h), style::GOLD);
                 }
                 continue;
             }

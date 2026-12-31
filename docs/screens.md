@@ -35,7 +35,7 @@ and cheats, and some are done in our own words. "None found" means that a search
 | Tax rate | rates with their effect | the same, with locks | there |
 | Find City | the list, with "OBJECTIVE" at a city that counts (`0x40bc28`, *static*) | the same, and whose the city is | there |
 | Research, goal, government | the choice, with help for each (`HELPON`) | the choice; help for research alone | there |
-| Civilopedia (128–141, 667–678) | the text and the figures: cost, attack, defence, moves, what it needs, what it allows, what a ground yields | the same, by the Rules in force; no pictures there | there |
+| Civilopedia (128–141, 667–678) | the text and the figures: cost, attack, defence, moves, what it needs, what it allows, what a ground yields | the same, by the Rules in force, with pictures and links from page to page | there |
 | The panel of the unit | moves, home, terrain, stack | the same; the stack's units with picture and order, and a list of all | there |
 | Audience (`DIPLOMACYMENU`, `FAVORMENU`, `GIFTMENU`) | one asks for one: alliance, peace, tribute, withdrawal, exchange, maps, gifts of gold, advances and units | the same against the original's opponents in an ordinary game, without the exchange of maps; elsewhere the offer of peace | like it, but maps |
 | Historians (`HISTORIANS`, `HISTORYRANK`, `0x4705ef`) | now and then the civs in order of wealth, power ... | none | missing |

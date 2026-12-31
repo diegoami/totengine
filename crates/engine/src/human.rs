@@ -665,6 +665,8 @@ pub struct HumanSession {
     policy: crate::campaign::AiPolicy,
     /// Who plays each other civ ([`crate::lineup`]); recorded in checkpoints. The person's own seat is nobody's.
     seats: LineUp,
+    /// The characters among them that an army of ours plays, a bit each.
+    our_armies: u8,
     /// What the characters among them go by, for a checkpoint to find the same again.
     sheet: Option<u64>,
     /// The engine seed the opponents were made with, and the civs living when the session began:
@@ -2131,13 +2133,15 @@ impl HumanSession {
         }
         let opponents: Vec<u8> = opponents.into_iter().filter(|&c| c != human).collect();
         // Told apart from its own before anything is played; a person's civ is neither.
-        let others = seats.others() & !(1 << human);
+        // A character with an army of ours is ours too: the original's AI gives none of its orders.
+        let others = (seats.others() | game.world.cast.our_armies()) & !(1 << human);
         if !opponents.is_empty() && seats.has_the_originals() && others != 0 {
             game.world.others_play(others);
         }
         for civ in opponents {
             game.players[usize::from(civ)] = Some(seats.of(civ).player_in(&game, seed, civ)?);
         }
+        let our_armies = game.world.cast.our_armies();
         let sheet = game.world.cast.digest();
         let sheet = sheet.map(|cast| crate::player::fnv64(cast.as_bytes()));
         // A resumed save starts from the player's saved knowledge (#197):
@@ -2202,6 +2206,7 @@ impl HumanSession {
             human,
             policy,
             seats,
+            our_armies,
             sheet,
             revision: 0,
             // The original's loader restarts the civ loop at the player
@@ -2456,8 +2461,21 @@ impl HumanSession {
     fn policy_of(&self, civ: u8) -> crate::campaign::AiPolicy {
         match &self.watch {
             Some(watch) => watch.lineup.of(civ),
-            None => self.seats.of(civ),
+            None => match self.seats.of(civ) {
+                AiPolicy::Character1 if self.is_an_heir(civ) => match self.our_armies >> civ & 1 {
+                    0 => AiPolicy::OriginalUnits1,
+                    _ => AiPolicy::BuiltIn2,
+                },
+                bot => bot,
+            },
         }
+    }
+
+    /// Whether a character's civ is another than the one it was written for: a new tribe has only the AI under it.
+    fn is_an_heir(&self, civ: u8) -> bool {
+        self.game.restarts(civ) > 0
+            || !self.initial_living.contains(&civ)
+            || !self.game.world.cast.has(civ)
     }
 
     /// The players keep the tables of the rules, which a correction may have changed.
@@ -4832,6 +4850,10 @@ impl HumanSession {
             || !self.game.world.living_civs().contains(&civ)
         {
             return;
+        }
+        if self.watch.is_none() && self.game.world.cast.has(civ) {
+            // The settings are another civ's.
+            self.game.world.cast.forget(civ);
         }
         self.game.players[c] = self
             .policy_of(civ)

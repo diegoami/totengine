@@ -195,3 +195,28 @@ fn a_world_of_ones_own_has_one_player_for_all() {
         assert!(refused.is_err_and(|why| why.contains("only in scenarios")));
     }
 }
+
+/// A character is written for one civ: another in its place has only the AI under it.
+#[test]
+fn an_heir_has_no_character() {
+    for (path, human, civ, under) in [(HANNIBAL, 1, 6, BuiltIn2), (ROME, 5, 1, OriginalUnits1)] {
+        let Some(f) = Files::of(path) else { continue };
+        let mut s = begin(
+            &f,
+            human,
+            LineUp::from(OriginalUnits1).with(civ, Character1),
+        )
+        .unwrap();
+        // Carthage's army is ours, and the original's AI has no word in it.
+        let ours = s.game.world.native_ai.as_ref().unwrap().others;
+        assert_eq!(ours, if under == BuiltIn2 { 1 << civ } else { 0 }, "{path}");
+        let mark = s.sheet_mark();
+        assert_eq!(s.player_of(civ), Some(Character1));
+        s.rebirth_for_tests(civ);
+        assert_eq!(s.player_of(civ), Some(under), "{path}");
+        assert!(s.game.players[usize::from(civ)].is_some());
+        assert!(!s.game.world.cast.has(civ));
+        // The mark is that of the game's beginning, and a checkpoint finds it again.
+        assert_eq!(s.sheet_mark(), mark);
+    }
+}

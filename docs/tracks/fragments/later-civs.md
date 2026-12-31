@@ -6,7 +6,8 @@ Research, 2026-12-31. Nothing was built, started or compared on screen. "Today" 
 
 **How far the sources go.** Most web pages could not be opened from the research machine. The claims with a link
 rest on a web search's summary of that page, not on a reading of it; only Unciv's change list was opened, in part.
-A **†** marks what comes from general knowledge of the games and was not checked. Which game had a feature *first*
+Where a search drew on several patch notes and did not say which one holds a claim (Civilization VII), the link
+is one of them. A **†** marks what comes from general knowledge of the games and was not checked. Which game had a feature *first*
 is mostly †.
 
 The panel with the odds of an attack (Civilization V) is being built already and is not counted below.

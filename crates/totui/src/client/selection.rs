@@ -26,16 +26,9 @@ impl Client {
         self.schedule_unit(None, !focused);
     }
 
-    /// Keep a ready actor, otherwise advance after its slot. Explicit end-turn
-    /// remains the owner's default; selection itself never submits an order.
-    pub(super) fn schedule_unit(&mut self, after: Option<Entity>, new_turn: bool) {
-        let Some(v) = self.whole_view() else { return };
-        if v.phase != Phase::Human || v.decision.is_some() || self.long_move().is_some() {
-            self.moving = false;
-            return;
-        }
-        let ready: Vec<_> = v
-            .units
+    /// The person's units that wait for an order: they can still move, and neither rest by one nor work by themselves.
+    pub(super) fn ready_units(&self, v: &HumanView) -> Vec<Entity> {
+        v.units
             .iter()
             .copied()
             .filter(|e| {
@@ -49,7 +42,18 @@ impl Client {
                         .iter()
                         .all(|&(i, o)| i != e.slot || engine::unit_orders::awaits_orders(o))
             })
-            .collect();
+            .collect()
+    }
+
+    /// Keep a ready actor, otherwise advance after its slot. Explicit end-turn
+    /// remains the owner's default; selection itself never submits an order.
+    pub(super) fn schedule_unit(&mut self, after: Option<Entity>, new_turn: bool) {
+        let Some(v) = self.whole_view() else { return };
+        if v.phase != Phase::Human || v.decision.is_some() || self.long_move().is_some() {
+            self.moving = false;
+            return;
+        }
+        let ready = self.ready_units(&v);
         let old = self.active;
         if new_turn || !self.active.is_some_and(|e| ready.contains(&e)) {
             let next = after

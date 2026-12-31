@@ -1,0 +1,13 @@
+[
+ ["a fighter never turns back", "            1 => self.plan.orders != ORDERS_GOTO && whole >> 1 >= left && moves == home,", "            1 => false,"],
+ ["a bomber never turns back", "            2 => range / 2 <= aloft && moves >= home,", "            2 => false,"],
+ ["farther", "const HUNT: i32 = 5;", "const HUNT: i32 = 6;"],
+ ["veterans like others", "if u.veteran { 3 } else { 2 }", "2"],
+ ["no cover", "3 * ((defence * cover) >> 1)", "3 * defence"],
+ ["the first of equals", "            if score <= best.0 {", "            if score < best.0 {"],
+ ["persons like others", "            if !self.human(u.owner) {\n                score *= 2;", "            if false {\n                score *= 2;"],
+ ["the garrison does not count", " - 25 * garrison", ""],
+ ["its own land does not count", "                worth += 40;", "                worth += 0;"],
+ ["missiles by price alone", "            worth += (price * draw) >> 1;", "            let _ = draw;"],
+ ["ships see over land", "self.landmass(at) == sea || self.beside(at).any(|t| self.landmass(t) == sea)", "true"]
+]

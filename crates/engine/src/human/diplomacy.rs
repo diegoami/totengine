@@ -59,7 +59,7 @@ impl HumanSession {
         contacts
     }
 
-    fn talks_forbidden(&self, other: u8) -> bool {
+    pub(super) fn talks_forbidden(&self, other: u8) -> bool {
         let world = &self.game.world;
         let hook = crate::scripts::Hook::Negotiation {
             talker: self.human,

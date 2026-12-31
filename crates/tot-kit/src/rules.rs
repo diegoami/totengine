@@ -345,6 +345,17 @@ impl Rules {
             .and_then(|f| f.trim().parse().ok())
     }
 
+    /// Whether each unit type has the ability flag `bit`, by [`Rules::unit_flags`]. The table is looked up once and the text
+    /// of a type without the flag is not read through: for whoever asks about every unit on the map.
+    pub fn types_with_flag(&self, bit: u32) -> impl Fn(u8) -> bool + '_ {
+        let rows = self.section("UNITS").map_or(&[][..], |s| &s.rows);
+        move |id| {
+            let flags = rows.get(usize::from(id)).and_then(|r| r.get(13));
+            let digit = flags.and_then(|f| f.trim().bytes().rev().nth(bit as usize));
+            digit == Some(b'1') && self.unit_flags(id.into()).is_some()
+        }
+    }
+
     /// Unit movement rate (row field 3, written `N.` — trailing dot
     /// stripped). Column identified 2026-11-02 by cross-checking classic
     /// Civ2 values across ~25 units in the global Rules.txt: Trireme 3,
@@ -1016,6 +1027,13 @@ mod tests {
         assert_eq!(r.unit_flags(0), Some(0x2)); // live type record +4 = 2
         assert_eq!(r.unit_flags(1), Some(0x4001));
         assert_eq!(r.unit_flags(2), None);
+        for bit in 0..16 {
+            let has = r.types_with_flag(bit);
+            for id in 0..4u8 {
+                let flags = r.unit_flags(id.into()).unwrap_or(0);
+                assert_eq!(has(id), flags >> bit & 1 == 1, "{id} {bit}");
+            }
+        }
         assert_eq!(r.unit_attack(0), Some(5));
         assert_eq!(r.unit_defense(0), Some(3));
     }

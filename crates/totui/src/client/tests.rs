@@ -12570,6 +12570,8 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
             | FLAT_EDGES
             // It has units with extended sight, and submarines.
             | 274877906944
+            // It has ships without a hold, which barbarians may sail.
+            | 549755813888
             | SHIPS_AS_ORIGINAL
             | MOOD_AS_ORIGINAL
             | SPACESHIP

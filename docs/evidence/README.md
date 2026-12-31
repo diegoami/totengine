@@ -11674,3 +11674,7 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 
 [`client-atlas-v14.json`](client-atlas-v14.json) adds nine 14 x 14 crops of `Icons` to v13, whose sprites are byte-identical in it: hunger, shortage and corruption at (1, 290), (16, 290) and (31, 290), food, shield and trade below them at y = 305, luxury, tax and science at y = 320. The tests read v14.
 What was read in `civ2.bak` of that window (*static*, nothing executed): the rows of icons `0x4df300..0x4e0d20`, the citizens' faces `0x4dd28b..0x4dd573`, the box of food `0x4e281d..0x4e2a2b`, and "OBJECTIVE" in its title `0x4ea91e..0x4ea98e` counted by `0x42fe1c`. The boxes with a picture: `0x4c558f` with its eleven callers, pictures 70 to 77 of `Tiles.dll`. The list of production `0x4ec213..0x4ec639` and the new city's window `0x547be4..0x547c04`. Tables: [`city-window.md`](../tracks/fragments/city-window.md).
+
+## Barbarian aircraft, missiles and warships
+
+[`barbarian-prowl.json`](barbarian-prowl.json) and [`barbarian-prowl-vectors.txt`](barbarian-prowl-vectors.txt) (`tools/barbarian_prowl_check.py`): 4,000 whole visits, native, every draw included; replayed by `native_barbarian_prowl_vectors`.

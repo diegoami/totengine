@@ -15,7 +15,7 @@ A submarine that a civ has seen stays in view until it moves (`found_submarines`
 
 **Left as they were:** a submarine in a city is shown wherever the city's tile is in sight, and so is one within a city's radius but beyond its neighbours when another unit heads its stack.
 
-**Open:** barbarian aircraft (`0x50b725`) and submarines (`0x50c6d0`) still rest.
+The barbarians' aircraft and warships, the issue's last point: `barbarian-prowl.md`.
 
 ## Texts for the shared registries
 

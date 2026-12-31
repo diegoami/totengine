@@ -3,7 +3,12 @@
 The program beside a person without any game: a client of paper says what the engine would.
 """
 import copy
+import importlib
+import inspect
 import json
+import os
+import re
+import sys
 import unittest
 
 from beside import MOST_IN_VAIN, beside
@@ -49,7 +54,7 @@ class Paper:
             self.lines.append({**result, "error": word, **({"refused": True} if word == "no" else {})})
         elif word:
             self.turn = word["turn"]
-            self.lines += [{"type": "again", "count": 1, "paid": word["paid"]}, board(self.turn)]
+            self.lines += [{"type": "again", "count": 1, "paid": word["paid"], "draft": word.get("draft", False)}, board(self.turn)]
 
     def readline(self):
         return json.dumps(self.lines.pop(0)) + "\n" if self.lines else ""
@@ -182,10 +187,85 @@ class BesideTest(unittest.TestCase):
                 super().__init__(*a, **k)
 
         p = beside(Lists)("a.scn", 1, 1, program=Paper())
-        before = copy.deepcopy(p.morning)
+        before = copy.deepcopy(p.beside_morning)
         p.sent["envoys"].append(2)
-        self.assertEqual(p.morning, before)
+        self.assertEqual(p.beside_morning, before)
+
+
+class Listener(Walker):
+    """It knows from the news how far the story has come."""
+
+    story = ()
+
+    def act(self, action, **what):
+        r = super().act(action, **what)
+        self.hear(r.get("messages") or [])
+        return r
+
+    def hear(self, messages):
+        self.story += tuple(m["text"] for m in messages if m["section"] == "EVENT")
+
+
+class News(unittest.TestCase):
+    def told(self, turn):
+        """The person plays by hand, and an event comes with what he does."""
+        client = Paper("yes", again(turn))
+        write = client.write
+
+        def with_news(line):
+            write(line)
+            if client.lines and client.lines[-1]["type"] == "turn" and len(client.asked) == 2 and not with_news.done:
+                client.lines[-1]["messages"].append({"section": "EVENT", "text": "Part 2"})
+                with_news.done = True
+
+        with_news.done = False
+        client.write = with_news
+        p = beside(Listener)("s", 1, 1, program=client)
+        with self.assertRaises(Over):
+            p.through()
+        return p.story
+
+    def test_what_the_news_of_the_day_told_is_kept(self):
+        self.assertEqual(self.told(1), ("Part 2",))
+
+    def test_also_when_the_person_has_ended_the_turn(self):
+        self.assertEqual(self.told(2), ("Part 2",))
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Names(unittest.TestCase):
+    def test_no_program_of_the_table_has_a_name_that_the_runner_takes(self):
+        """What the runner keeps and does stands in the program's own object: the same name twice and one of them is lost."""
+        here = os.path.dirname(os.path.abspath(__file__))
+        with open(f"{here}/../../docs/play/players.json") as f:
+            modules = [p["module"] for p in json.load(f)["programs"]]
+        for module in modules:
+            player = importlib.import_module(module).PLAYER
+            runner = beside(player)
+            with open(f"{here}/beside.py") as f:
+                kept = set(re.findall(r"self\.(beside_\w+)", f.read()))
+            new = {n for n in vars(runner) if not n.startswith("__") and not hasattr(Seat, n)} | kept
+            written = "".join(inspect.getsource(sys.modules[c.__module__]) for c in player.__mro__[:-1])
+            theirs = set(dir(player)) | set(re.findall(r"self\.(\w+)", written))
+            self.assertEqual(new & theirs, set(), module)
+
+
+class Drafts(unittest.TestCase):
+    def test_nothing_of_a_draft_stays(self):
+        """On the copy unit 1 is refused; on the real day it is asked for again, and the news of the draft are gone."""
+        client = Paper("yes", {**again(), "draft": True}, "no", "yes", again(), "yes", "yes", "yes")
+        p = beside(Walker)("s", 1, 1, program=client)
+        with self.assertRaises(Over):
+            p.through()
+        # move1, move2 (broken off) | draft: move1 no, move2, buy (broken off) | the day: move1, move2, buy
+        self.assertEqual(client.asked[:8], ["move1", "move2", "move1", "move2", "buy", "move1", "move2", "buy"])
+
+    def test_a_no_before_the_draft_holds_in_it_and_after_it(self):
+        client = Paper("no", {**again(), "draft": True}, "yes", again(), "yes", "yes")
+        p = beside(Walker)("s", 1, 1, program=client)
+        with self.assertRaises(Over):
+            p.through()
+        self.assertEqual(client.asked[:6], ["move1", "move2", "move2", "buy", "move2", "buy"])

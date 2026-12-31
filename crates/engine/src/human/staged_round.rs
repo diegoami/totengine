@@ -1,7 +1,7 @@
 //! Replayable per-civilization city passes for the staged saved-round recipe.
 use super::*;
 
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub(super) struct StagedRound {
     pub(super) pending_city_pass: bool,
     pub(super) food_routes: crate::city_phase::FoodRouteState,

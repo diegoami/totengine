@@ -1,0 +1,10 @@
+[
+ ["units in the fog are on the copy", "            if !view.observation.units.iter().any(|seen| seen.index == slot) {\n                u.id = 0;", "            if !view.observation.units.iter().any(|seen| seen.index == slot) {"],
+ ["where a seen unit goes is on the copy", "            u.goto = None;\n            u.home", "            u.home"],
+ ["the others' gold is on the copy", "            world.treasury[civ] = 0;", ""],
+ ["the copy has the game's dice", "        world.rng = crate::rng::Lcg64::new(1);\n", ""],
+ ["wider sight ends no draft", "        wider.then_some(Unknown::Sight)", "        wider.then_some(Unknown::Sight).filter(|_| false)"],
+ ["a refused or unknown order stays on the copy", "        self.session = before;\n        what", "        let _ = before;\n        what"],
+ ["a civ nobody knows is extinct", "            if !world.civ_alive(civ) {", "            if false && !world.civ_alive(civ) {"],
+ ["there is a draft while the others move", "        if self.phase() != Phase::Human || asked", "        if asked"]
+]

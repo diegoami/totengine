@@ -260,6 +260,7 @@ impl Client {
             return (0., 0., self.stage_w, 768.);
         }
         let right = self.side().map_or(self.stage_w - MAP.0, |s| s.0 - SIDE_GAP) - bars::BAR;
+        let right = right - self.plan_width();
         if self.watching_map() {
             // Down to the client's one line at the bottom.
             let (x, y) = (SIDE_GAP, self.frame_top());

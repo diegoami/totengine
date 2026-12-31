@@ -18,6 +18,16 @@ Owner, 2026-12-31: a decent AI for a scenario, play with it, record it, and impr
 - **The end of the turn stops the program** until the person chooses otherwise. "Yes to all of this kind today" (`Sort`) holds for one turn, until a No or an order by hand.
 - **Ticks have no receipts** beside a program, as in a watched game: a client takes 100,000 inputs, half an hour of ticks.
 - **Enter never ends a turn** while a program sits there; `required()` opens no box while the program is asked.
+- **The plan of the day** (`client/together/plan.rs`, `plan_draw.rs`, `seat/draft.rs`, `engine::human::Draft`). The program plays its day on a copy. The copy has no unit, city, building,
+  coffer or dice that the person does not see or know, and an order that comes to dice, to wider sight (whatever is there), to something of another civ or to a question ends
+  the draft of that unit. A civ of which nothing is known keeps one unit beyond the map, or the copy would end the game by conquest. Then the program begins its day again (`again`)
+  and the plan answers for the person. All ticked is the program's own game, order for order.
+- Measured before it was built, two games of rome.py, 20 turns each: 97.8 % of the drafted orders are given in the real day, 94 % of the units do what the draft has as far as it goes, 86 % of
+  the cities come to the same. City orders come in at most two blocks a turn.
+- **Reasons**: `Seat.because` in a program; only `beside.py` passes them on.
+- **What held only for rome.py**: the runner's names clashed with a program's own (`day` of hannibal.py), hence `beside_…` and a test over the whole table; and a program that learns from the
+  day's news (`hear`) hears them again when its day begins again.
+- Not covered: a game with scripts has no draft, so no plan. Cities left to the person are forgotten when the program goes or a game is loaded.
 - Not covered: games of generated worlds have no record; a program that is brought back after loading remembers nothing.
 
 ## Checks
@@ -25,14 +35,17 @@ Owner, 2026-12-31: a decent AI for a scenario, play with it, record it, and impr
 - `cargo test -p totui --lib`: `client::together`, `client::tests::replay::a_persons_game_is_recorded_and_shown_again`, `seat::words`, `programs`; `cargo test -p engine --lib human::given`.
 - `python3 -m unittest discover -s tools/player -p 'test_beside.py'`, part of `make test`.
 - A whole game, ignored because it takes minutes: `TOTENGINE_OWN_GAME=FILE cargo test --release -p totui --lib -- --ignored a_whole_game`.
-- Mutations: `together.json`, `together-record.json`, `together-words.json`, `together-given.json`, `together-keeper.json`.
+- Mutations: `together.json`, `together-record.json`, `together-words.json`, `together-given.json`, `together-keeper.json`, `together-plan.json`, `together-draft.json` (`human/draft.rs`).
 
 ## Registry texts
 
 ### `CHANGELOG.md` (Unreleased)
 
-- **Play together with a program that knows the scenario**: for the West Romans of The Fall of Rome a program proposes its orders, with an arrow and the chance of an
+- **Play together with a program that knows the scenario**: for the West Romans of The Fall of Rome, the British of the Falklands War and the Carthaginians of Hannibal a program proposes its orders, with an arrow and the chance of an
   attack; you say yes or no, play by hand, or let it play on until something matters. Every game of a scenario is recorded with your remarks, to be watched again or handed on.
+
+- **The plan of the day**: each turn begins with a list of all that the program would do, with odds, reasons and an arrow on the map, and of every unit that stays. You tick what is to be done,
+  or take a unit or a city over yourself.
 
 ### `AGENTS.md`
 

@@ -17,7 +17,7 @@ const ARROW: &str = "#ffd84a";
 const ARROW_EDGE: &str = "#241a05";
 
 /// The box of the matters: left, top, width, height before a wide stage's centring.
-const STOPS: (f64, f64, f64, f64) = (252., 130., 520., 500.);
+const STOPS: (f64, f64, f64, f64) = (252., 103., 520., 556.);
 
 impl Client {
     /// The card stands on the map screen: a program sits here, or could.
@@ -57,6 +57,25 @@ impl Client {
 
     fn card_keys(&self) -> Vec<Vec<(String, &'static str, Do)>> {
         let key = |label: &str, key: &'static str, what| (label.to_string(), key, what);
+        if self.plan_open() {
+            let mut rows = match self.city_looked_at() {
+                Some((_, false)) => vec![vec![key("Leave this city to me", "", Do::LeaveCity)]],
+                Some((_, true)) => vec![vec![key("Give this city back", "", Do::LeaveCity)]],
+                None => Vec::new(),
+            };
+            rows.extend([
+                vec![key("Do what is ticked", "Enter", Do::Ticked)],
+                vec![
+                    key("One by one", "Esc", Do::OneByOne),
+                    key("I play", "J", Do::ByHand),
+                ],
+                vec![
+                    key("Remark", "Y", Do::Remark),
+                    key("What stops it", "", Do::Stops),
+                ],
+            ]);
+            return rows;
+        }
         let Some(t) = &self.together else {
             let name = self.program_here().map_or("", |p| p.name.as_str());
             return vec![vec![(format!("Play with {name}"), "J", Do::Switch)]];
@@ -80,6 +99,10 @@ impl Client {
         if let Some(sort) = t.waiting.as_ref().and_then(Proposal::sort) {
             let label = format!("Yes to all {} today", sort.name());
             rows.push(vec![(label, "Shift+Y", Do::YesToAll)]);
+        } else if t.waiting.is_none() && self.plan_goes_on() {
+            rows.push(vec![key("The rest at once", "Enter", Do::AtOnce)]);
+        } else if t.mode != Mode::PlaysOn && t.drafting.is_none() {
+            rows.push(vec![key("Plan of the day", "Shift+L", Do::Plan)]);
         }
         rows.push(match t.mode {
             Mode::ByHand => vec![key("Play on", "Shift+J", Do::PlayOn)],
@@ -166,9 +189,16 @@ impl Client {
         let mut at = y + 26.;
         let waiting = t.waiting.as_ref();
         let others = self.view().is_some_and(|v| v.phase == Phase::Opponents);
+        let doing = t.plan.as_ref().map_or_else(String::new, |p| {
+            let (done, all) = p.done();
+            format!("It does the plan: {done} of {all}")
+        });
         let head = match (waiting, t.mode) {
             (None, _) if others => "The others move …",
+            (None, _) if t.drafting.is_some() => "It makes its plan …",
+            (None, _) if self.plan_open() => "The plan of the day",
             (Some(p), _) => p.words.what.as_str(),
+            (None, Mode::Asks) if t.plan.is_some() => doing.as_str(),
             (None, Mode::ByHand) => "You play",
             (None, Mode::PlaysOn) => "It plays on …",
             (None, Mode::Asks) => "It thinks …",
@@ -180,7 +210,17 @@ impl Client {
             lines.push((why.clone(), style::WARN));
         }
         match waiting {
-            Some(p) => lines.extend(p.words.lines.iter().map(|l| (l.clone(), style::TEXT))),
+            Some(p) => {
+                lines.extend(p.words.lines.iter().map(|l| (l.clone(), style::TEXT)));
+                if !p.words.why.is_empty() {
+                    lines.push((p.words.why.clone(), style::TEXT_DIM));
+                }
+            }
+            None if self.plan_open() => lines.push((
+                "Look through the list. What you do yourself goes before it. A click shows a row on the map, another takes the unit in hand."
+                    .into(),
+                style::TEXT,
+            )),
             None if t.mode == Mode::ByHand => lines.push((
                 "Give your orders as usual. The program waits; it looks at the board again when you give the word back."
                     .into(),
@@ -196,7 +236,7 @@ impl Client {
         if chance.is_some() {
             free -= 1;
         }
-        if waiting.and_then(Proposal::sort).is_some() {
+        if waiting.is_some() {
             free -= 2;
         }
         for (words, color) in lines {
@@ -219,15 +259,31 @@ impl Client {
 
     /// The way of the unit in question, over the map's units and under its frame.
     pub(in crate::client) fn arrow_draw(&self, draws: &mut Vec<Draw>) {
-        let p = self.together.as_ref().and_then(|t| t.waiting.as_ref());
-        let Some(p) = p.filter(|_| self.staging().is_none()) else {
+        if self.staging().is_some() {
             return;
-        };
+        }
+        if self.plan_open() {
+            return self.plan_arrows(draws);
+        }
+        let p = self.together.as_ref().and_then(|t| t.waiting.as_ref());
+        if let Some(p) = p {
+            self.way_draw(draws, p.words.from, p.words.to, 1.);
+        }
+    }
+
+    /// An arrow, or a frame around a square where nothing goes; `thick` 1 is the ordinary one.
+    pub(super) fn way_draw(
+        &self,
+        draws: &mut Vec<Draw>,
+        from: Option<(u16, u16)>,
+        to: Option<(u16, u16)>,
+        thick: f64,
+    ) {
         let z = self.zoom;
         let map = |at: (u16, u16)| engine::several_maps::split(at).0;
-        let Some(to) = p.words.to.filter(|&at| map(at) == self.map_shown) else {
+        let Some(to) = to.filter(|&at| map(at) == self.map_shown) else {
             // A city or a unit that stays: a frame around its square.
-            if let Some(at) = p.words.from.filter(|&at| map(at) == self.map_shown) {
+            if let Some(at) = from.filter(|&at| map(at) == self.map_shown) {
                 let (x, y) = self.middle(at);
                 for (color, more) in [(ARROW_EDGE, 2.), (ARROW, 0.)] {
                     draws.push(Draw::Cursor {
@@ -242,7 +298,7 @@ impl Client {
             }
             return;
         };
-        let Some(from) = p.words.from else { return };
+        let Some(from) = from else { return };
         let b = self.middle(to);
         let down = f64::from(engine::several_maps::split(from).1 .1)
             - f64::from(engine::several_maps::split(to).1 .1);
@@ -266,7 +322,7 @@ impl Client {
                     x2: to.0,
                     y2: to.1,
                     color: color.into(),
-                    width: (width * z).max(width * 0.75),
+                    width: (width * z).max(width * 0.75) * thick,
                 });
             }
         };
@@ -290,6 +346,16 @@ impl Client {
         rows.push((
             format!("{whole} A yes to a unit's step is one to its whole way today"),
             Do::WholeWay,
+        ));
+        let list = mark(self.stops.list_first);
+        rows.push((
+            format!("{list} Each turn begins with the plan of the day"),
+            Do::ListFirst,
+        ));
+        let never = mark(self.stops.never_sell);
+        rows.push((
+            format!("{never} The program never sells a building"),
+            Do::NeverSell,
         ));
         rows
     }
@@ -315,12 +381,12 @@ impl Client {
             ],
             Sheet::Stops => {
                 let rows = self.stops_rows();
-                let last = rows.len() - 1;
+                let last = rows.len() - 3;
                 let mut out: Vec<Button> = rows
                     .into_iter()
                     .enumerate()
                     .map(|(i, (label, what))| {
-                        let apart = if i == last { 12. } else { 0. };
+                        let apart = if i >= last { 12. } else { 0. };
                         let y = y + 74. + i as f64 * 27. + apart;
                         button(x + 20., y, w - 40., 25., &label, Action::Together(what))
                     })
@@ -380,6 +446,9 @@ impl Client {
         let waiting = self.together.as_ref().and_then(|t| t.waiting.as_ref());
         if let Some(p) = waiting {
             return (p.words.unit.map(|u| u.slot), p.words.from);
+        }
+        if let Some(chosen) = self.plan_row_chosen().filter(|_| self.plan_open()) {
+            return chosen;
         }
         match self.active.filter(|_| self.moving) {
             Some(unit) => (Some(unit.slot), self.stands_at(unit.slot)),

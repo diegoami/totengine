@@ -12511,7 +12511,10 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
         const MOOD_AS_ORIGINAL: u64 = 1073741824;
         // Its file leaves the space race out, and only this keeps the parts out of its cities.
         const SPACESHIP: u64 = 4294967296;
+        // Its world is flat.
+        const FLAT_EDGES: u64 = 137438953472;
         let which = 7733277
+            | FLAT_EDGES
             | SHIPS_AS_ORIGINAL
             | MOOD_AS_ORIGINAL
             | SPACESHIP

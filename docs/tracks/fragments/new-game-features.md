@@ -30,7 +30,7 @@ All 156 scenario files here that our reader opens have the bit set: nothing chan
 
 Our map maker leaves the edges apart in a flat world: smoothing, rivers, land masses, fertility and starts. How the original's makes a flat world was not read; the map maker is our own.
 
-**Five places still joined the edges of every flat world**, and 113 of the 156 scenarios are flat: a city's radius, what a civ sees (twice), and a new city's ocean flag and first worked tile. A city or unit at the west edge saw the east edge, and a city could work it. The original takes the city's radius (`0x4c22ea`) and the founding (`0x432f66`, `0x433211`) through `0x566ae2`, which leaves a column of a flat world as it is (static). New games on flat worlds ask for the correction; recorded games replay as they went.
+**Five places still joined the edges of every flat world**, and 113 of the 156 scenarios are flat: a city's radius, what a civ sees (twice), and a new city's ocean flag and first worked tile. A city or unit at the west edge saw the east edge, and a city could work it. The original takes the city's radius (`0x4c22ea`) and the founding (`0x432f66`, `0x433211`) through `0x566ae2`, which leaves a column of a flat world as it is (static). New games on flat worlds ask for the correction; recorded games replay as they went. As a game begins, everybody looks round before the corrections are asked for; the strip over the edge is forgotten again then, in the map and in the person's own memory (`reveal_first`, `forget_over_the_edge`).
 
 ## Texts for the shared registries
 
@@ -48,6 +48,8 @@ Our map maker leaves the edges apart in a flat world: smoothing, rivers, land ma
 
 > | `new-game-features-combat.json` | `crates/engine/src/combat.rs` | `combat` | 4 |
 > | `new-game-features-edges.json` | `crates/engine/src/movement.rs` | `the_edges_of_a_flat` | 3 |
+> | `new-game-features-first-look.json` | `crates/engine/src/player.rs` | `a_person_sees` | 1 |
+> | `new-game-features-memory.json` | `crates/engine/src/human.rs` | `a_person_sees` | 1 |
 > | `new-game-features-world.json` | `crates/engine/src/worldgen.rs` | `worldgen` | 3 |
 > | `new-game-features-words.json` | `crates/engine/src/tribes.rs` | `custom_features` | 3 |
 

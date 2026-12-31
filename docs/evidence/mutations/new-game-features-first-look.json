@@ -1,0 +1,3 @@
+[
+ ["the map keeps the strip", "                    self.world.map.visible[i] &= !(1 << civ);\n", "                    let _ = (i, civ);\n"]
+]

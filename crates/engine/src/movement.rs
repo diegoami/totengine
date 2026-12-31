@@ -214,6 +214,23 @@ impl WorldState {
         }
     }
 
+    /// [`WorldState::reveal`] as a game begins, before it may ask for [`FLAT_EDGES`]: what a civ then knows of a flat world
+    /// over its edge alone.
+    pub(crate) fn reveal_first(&mut self, civ: u8) -> Vec<usize> {
+        let bit = 1u8 << (civ & 7);
+        let knew: Vec<bool> = self.map.visible.iter().map(|v| v & bit != 0).collect();
+        self.reveal(civ);
+        if self.wraps() {
+            return Vec::new();
+        }
+        let all = self.visible_indices(civ);
+        let asked = std::mem::replace(&mut self.corrections, FLAT_EDGES);
+        let rightly = self.visible_indices(civ);
+        self.corrections = asked;
+        let over = |i: &usize| !knew[*i] && rightly.binary_search(i).is_err();
+        all.into_iter().filter(over).collect()
+    }
+
     /// Whether the world wraps east-west (the game-flags flat bit is clear).
     pub fn wraps(&self) -> bool {
         self.game_flags & GAME_FLAG_FLAT == 0

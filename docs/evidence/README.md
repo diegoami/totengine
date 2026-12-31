@@ -11658,3 +11658,7 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/event_inventory.py --report docs/evide
 [`ai-porter-whole.json`](ai-porter-whole.json) and [`ai-porter-whole-vectors.txt`](ai-porter-whole-vectors.txt) (`tools/ai_porter_whole_check.py`): 258 whole turns of land units with the role of a transport; replayed by `native_porter_whole`.
 
 [`new-game-size.json`](new-game-size.json) and [`new-game-size-vectors.txt`](new-game-size-vectors.txt) (`tools/new_game_size_check.py`): what the size of a new world sets, and the options of the standard and the customized rules; replayed by `native_size_flags`.
+
+## Simplified Combat
+
+[`simple-combat.json`](simple-combat.json) and [`simple-combat-vectors.txt`](simple-combat-vectors.txt) (`tools/simple_combat_check.py`): 550 whole battles with game flag `0x10` clear (Simplified Combat), native; replayed by `native_battles_of_simplified_combat`.

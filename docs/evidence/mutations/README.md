@@ -553,6 +553,12 @@ when a later fix added breakages.
 | `game-options.json` | `crates/totui/src/client/options.rs` (`-p totui --lib`) | `options` | 5 |
 | `enemy-moves.json` | `crates/totui/src/client/moves.rs` (`-p totui --lib`) | `client` | 5 |
 | `tutorial.json` | `crates/totui/src/client/tutorial.rs` (`-p totui --lib`) | `options` | 4 |
+| `new-game-features-combat.json` | `crates/engine/src/combat.rs` | `combat` | 4 |
+| `new-game-features-edges.json` | `crates/engine/src/movement.rs` | `the_edges_of_a_flat` | 3 |
+| `new-game-features-first-look.json` | `crates/engine/src/player.rs` | `a_person_sees` | 1 |
+| `new-game-features-memory.json` | `crates/engine/src/human.rs` | `a_person_sees` | 1 |
+| `new-game-features-world.json` | `crates/engine/src/worldgen.rs` | `worldgen` | 3 |
+| `new-game-features-words.json` | `crates/engine/src/tribes.rs` | `custom_features` | 3 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

@@ -1,5 +1,6 @@
-//! Who plays whom: one computer player for each seat of a game nobody plays
-//! ([`crate::human::HumanSession::watch_scenario`]), and of the games the arena plays by the dozen.
+//! Who plays whom: one computer player for each seat of a scenario, in a game a person plays
+//! ([`crate::human::HumanSession::scenario_begun`]), in one nobody plays
+//! ([`crate::human::HumanSession::watch_scenario`]), and in those the arena plays by the dozen.
 
 use crate::campaign::AiPolicy;
 
@@ -34,8 +35,33 @@ impl LineUp {
         self.0.iter().all(|p| *p == self.0[0]).then_some(self.0[0])
     }
 
+    /// The policy of most seats; of equals the first seat's.
+    fn rule<'a>(seats: impl Iterator<Item = &'a AiPolicy> + Clone) -> AiPolicy {
+        let count = |p: &AiPolicy| seats.clone().filter(|q| *q == p).count();
+        let most = |a: AiPolicy, b: &AiPolicy| if count(b) > count(&a) { *b } else { a };
+        let first = seats.clone().next().copied().unwrap_or(AiPolicy::BuiltIn1);
+        seats.clone().fold(first, most)
+    }
+
+    /// The same against a person in `human`'s seat. Nobody else plays that one, so it counts as the rule of the others:
+    /// what is written of the line-up says nothing of it, and one where only it was different is alike.
+    pub fn against(self, human: u8) -> Self {
+        let others = (1..8u8).filter(|&c| c != human);
+        let others: Vec<AiPolicy> = others.map(|c| self.of(c)).collect();
+        self.with(human, Self::rule(others.iter()))
+    }
+
+    /// The one policy that stands for all where a game asks for one: the original's AI if it plays any seat, for then its
+    /// rules between civs hold ([`crate::native_ai::mixed`]); else that of most.
+    pub fn summary(&self) -> AiPolicy {
+        match self.has_the_originals() {
+            true => AiPolicy::OriginalUnits1,
+            false => Self::rule(self.0.iter()),
+        }
+    }
+
     /// The seats with a character ([`crate::character`]), a bit each.
-    pub(crate) fn characters(&self) -> u8 {
+    pub fn characters(&self) -> u8 {
         (1..8)
             .filter(|&civ| self.of(civ) == AiPolicy::Character1)
             .fold(0, |bits, civ| bits | 1 << civ)
@@ -53,7 +79,7 @@ impl LineUp {
         self.0.iter().any(|p| p.runs_the_originals())
     }
 
-    /// A policy of a watched seat: those of every game, `character-1` and `builtin-2`.
+    /// A policy of a scenario's seat: those of every game, `character-1` and `builtin-2`.
     fn policy(id: &str) -> Result<AiPolicy, String> {
         match id {
             crate::character::POLICY => Ok(AiPolicy::Character1),
@@ -81,10 +107,7 @@ impl LineUp {
 
 impl std::fmt::Display for LineUp {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let count = |p: &AiPolicy| self.0.iter().filter(|q| *q == p).count();
-        // Of equals the first seat's is the rule.
-        let rule =
-            (self.0.iter()).fold(self.0[0], |a, b| if count(b) > count(&a) { *b } else { a });
+        let rule = Self::rule(self.0.iter());
         f.write_str(rule.id())?;
         for civ in (1..8).filter(|&civ| self.of(civ) != rule) {
             write!(f, ",{civ}={}", self.of(civ).id())?;
@@ -97,6 +120,40 @@ impl std::fmt::Display for LineUp {
 mod tests {
     use super::*;
     use AiPolicy::{BuiltIn1, OriginalUnits1};
+
+    #[test]
+    fn a_persons_seat_is_nobodys() {
+        let all = LineUp::from(OriginalUnits1);
+        // Whatever stood in it, the others are alike, and are written so.
+        let same = all.with(3, BuiltIn1).against(3);
+        assert_eq!(
+            (same.alike(), same.to_string()),
+            (Some(OriginalUnits1), "original-units-1".into())
+        );
+        let odd = all.with(2, BuiltIn1);
+        for human in [1, 3, 7] {
+            let line = odd.with(human, AiPolicy::BuiltIn2).against(human);
+            assert_eq!(line.to_string(), "original-units-1,2=builtin-1");
+            assert_eq!(LineUp::parse(&line.to_string()), Ok(line));
+            assert_eq!(line.against(human), line);
+        }
+        // Three against three: the first of the others is the rule, and the person's seat follows it.
+        let half = [2, 4, 6]
+            .iter()
+            .fold(all, |l, &c| l.with(c, BuiltIn1))
+            .against(1);
+        assert_eq!(half.of(1), BuiltIn1);
+        assert_eq!(
+            half.to_string(),
+            "builtin-1,3=original-units-1,5=original-units-1,7=original-units-1"
+        );
+        assert_eq!(LineUp::parse(&half.to_string()), Ok(half));
+        assert_eq!(half.summary(), OriginalUnits1);
+        let ours = LineUp::from(BuiltIn1).with(4, AiPolicy::BuiltIn2);
+        assert_eq!(ours.summary(), BuiltIn1);
+        let one = LineUp::from(BuiltIn1).with(4, AiPolicy::Character1);
+        assert_eq!(one.summary(), OriginalUnits1);
+    }
 
     #[test]
     fn a_line_up_is_written_and_read() {

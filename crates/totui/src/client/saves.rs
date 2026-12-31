@@ -106,7 +106,7 @@ impl Client {
             date: date.unwrap_or_else(|| format!("turn {}", v.observation.turn)),
             held: held.map(|o| (o.own, o.total)),
             scenario,
-            opponents: l.session.policy().id().into(),
+            opponents: l.session.seats().to_string(),
             bytes: 0,
         })
     }
@@ -230,6 +230,7 @@ impl Client {
         {
             let restored = HumanSession::restore(l.resources.rules.clone(), &l.identity, &text)?;
             l.session = restored;
+            self.reset_notices();
             self.hearing.a_save_is_loaded();
         } else {
             let (resources, atlas) = self.load_resources()?;

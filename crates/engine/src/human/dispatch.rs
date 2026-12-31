@@ -478,7 +478,7 @@ impl HumanSession {
             return Err("this is the person's own civilization");
         }
         let whole = world.corrections & crate::native_ai::parley::whole::TALKS != 0;
-        if !whole || !self.policy.runs_the_originals() {
+        if !whole || !self.policy_of(civ).runs_the_originals() {
             return Err(NO_SUCH_TALKS);
         }
         if world.native_ai.is_none() {
@@ -530,7 +530,7 @@ impl HumanSession {
         self.foreign.serial += 1;
     }
 
-    /// Whether this session tells of the computer civs' moves.
+    /// Whether this session tells of the computer civs' moves: of all of them, where the original's AI plays any.
     pub(super) fn reports_moves(&self) -> bool {
         self.policy == crate::campaign::AiPolicy::OriginalUnits1
     }

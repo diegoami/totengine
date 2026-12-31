@@ -9,8 +9,10 @@
 //! **One setting changes who plays:** with a `road` the seat has ToTEngine's own army, that of `builtin-2`, which follows
 //! the plan of the scenario's author, and nothing of the ported AI.
 //!
-//! For games nobody plays ([`crate::human::HumanSession::watch_scenario`]). Saves name one policy for
-//! all opponents and have no word for settings, so a person's game refuses the policy.
+//! For scenarios, watched ([`crate::human::HumanSession::watch_scenario`]) or played by a person
+//! ([`crate::human::HumanSession::scenario_begun`]). The save of a played one names the characters and a mark of their
+//! settings, and is refused where they are others by now. West Rome's and the British character run on the original's
+//! ported AI, Carthage's on ToTEngine's own army: it knows no treaties and sends nobody.
 //!
 //! A sheet is a small text of numbers: the scenario by a fingerprint of its cities, the civs by theirs.
 //!
@@ -109,6 +111,12 @@ impl Cast {
             self.forget(civ);
         }
         self
+    }
+
+    /// The civs that ToTEngine's own army plays, a bit each.
+    pub(crate) fn our_armies(&self) -> u8 {
+        let ours = (1..8).filter(|&civ| self.0[civ].has_our_army());
+        ours.fold(0, |bits, civ| bits | 1 << civ)
     }
 
     /// The civ the settings were written for is gone from its slot.

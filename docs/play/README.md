@@ -10,6 +10,8 @@ the original's AI (`original-units-1`).
 
 | Scenario | Seat | Difficulty / barbarians | By hand | The program | Read |
 | --- | --- | --- | --- | --- | --- |
+| Ancient Empires 3500 BC | Six non-Babylonian seats | Prince (2) / Roving Bands (1), staged | Six hand openings to T40, three to six cities | No new automation | [Plans and records](ae-openings/README.md) |
+| Alexander the Great | Macedonian Greeks (1) | Chieftain to Prince / Restless Tribes (2) | Four Warlord attempts, best 20/29 | Development wins on Chieftain (2) and Warlord (1), none on Prince | [Walkthroughs](campaign-climb/diary.md) · [Readiness checks](campaign-climb/README.md) |
 | Ancient Empires 3500 BC | Assyrians | 5 Deity / Raging Hordes | Opening only | 0/24 on seeds 23501–23524. No second capital. | [plan](ae3500/strategy.md), [diary](ae3500/diary.md), [judgement](ae3500/judged.md) |
 | Ancient Empires 3500 BC | Babylonians (2) | 2 Prince / Roving Bands (1), separate copy | **Marginal Victory**, seed 20030. Held 5/7 from turn 241 through 352. | ae_babylon 0/24, best 4/7. Both controls 0/24. | [ten points](ae3500-hand/strategy.md), [diary](ae3500-hand/diary.md), [result and replay](ae3500-hand/judged.md) |
 | The Falklands War | British | 0 Chieftain / Villages Only | decisive victory (seed 1) | **24 of 24**, all decisive, on fresh seeds 10001 to 10024 and the engine of 2026-12-28; the original's AI in the same seat 12. Before: 24 of 24 on seeds 1001 to 1024, 23 of 24 on 7001 to 7024 (7003 lost). Since then the original's AI plays more like the original: 24 of 24 on 1001 to 1024 again (one of them marginal), 23 of 24 on fresh seeds 8001 to 8024 (8014 lost) | [plan](falklands/strategy.md), [diary](falklands/diary.md), [how it was judged](falklands/judged.md) |

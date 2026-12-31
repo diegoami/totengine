@@ -176,6 +176,23 @@ class AncientEmpiresTests(unittest.TestCase):
 
 
 class CampaignPlayers(unittest.TestCase):
+    def test_checkpoint_counts(self):
+        from campaign_checkpoints import compare
+        rows = [dict(seed=i, scenario="example", civ=1, difficulty=2, barbarians=2,
+                     checkpoints=points) for i, points in enumerate([
+                         {10: {"cities": {"2,4": {}, "4,20": {}}}},
+                         {"10": {"cities": {"2,4": {}}}}, {}])]
+        self.assertEqual(compare(rows, 10, ["2,4", "4,20"]),
+                         dict(records=3, passed=1, failed=1, missing=1, absent_by_city={"4,20": 1}))
+        with self.assertRaises(ValueError):
+            compare(rows + rows, 10, ["2,4"])
+
+    def test_egyptian_convoy_waypoints(self):
+        from alexander_convoy import Convoy
+        self.assertEqual(Convoy.coast((16, 30)), (26, 36))
+        self.assertEqual(Convoy.coast((26, 40)), (24, 46))
+
+
     def test_training_schedule(self):
         from alexander_coast import schedule
         turns = schedule()

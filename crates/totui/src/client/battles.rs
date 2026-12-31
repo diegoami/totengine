@@ -1,9 +1,9 @@
 //! A battle that the person fights or sees, and the way of an own unit to the next square, shown while playing (owner,
 //! 2026-12-31: "I am not even sure what happened").
 //!
-//! The original draws both units with their bars, an explosion on the one that is hit in each round (`0x541425`, its loop
-//! from `0x5439a2`) and the loser going up in it; read there, *static*. The rounds are those that the engine fought
-//! ([`engine::fights`]). The lengths, the way to the enemy and the plate that says what happened are ours.
+//! The original draws at the square of whoever is hit in a round (`0x5400a0`, called from the loop of its battle `0x541425`
+//! at `0x543d28` and `0x543f05`; *static*). The rounds are those that the engine fought ([`engine::fights`]). The lengths,
+//! the way to the enemy, the flash behind the explosion and the plate that says what happened are ours.
 //!
 //! The adapters play it by themselves: a frame carries the pictures with the time of each ([`Play`]), the game waits for
 //! none of them in the person's turn, and no input is needed to go on. What a key or click does meanwhile is
@@ -460,7 +460,13 @@ impl Client {
         // The line at the foot tells the end as well.
         let status = std::mem::take(&mut self.status);
         self.battles.staging = Some(slots);
-        let draws = self.frame().draws;
+        let mut draws = self.frame().draws;
+        // The next unit does not ask for its order meanwhile.
+        for d in &mut draws {
+            if let Draw::UnitSprite { blink, .. } | Draw::Cursor { blink, .. } = d {
+                *blink = false;
+            }
+        }
         self.battles.staging = None;
         (self.modal, self.city_open, self.status) = (modal, open, status);
         draws

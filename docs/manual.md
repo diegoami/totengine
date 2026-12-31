@@ -249,7 +249,8 @@ switches all sounds off.
 **Game Options** (menu Game) has the original's choices; the line below them tells what the framed one does, and both
 clients keep them for you. Without **Always wait at end of turn** a turn ends by itself after your last unit has moved.
 **Show enemy moves** takes the map to each foreign unit that moves in your sight while the others play, and frames its
-square; **No pause after enemy moves** and **Fast piece slide** make that quicker. **Tutorial help** gives a beginner a
+square; **No pause after enemy moves** and **Fast piece slide** make that quicker, and the latter your own units and the
+battles too. **Show battles blow by blow** is ours: without it a battle is only told at its square. **Tutorial help** gives a beginner a
 lesson when it is of use, each once in a game. **Civilopedia for Advances** opens the page of each advance you gain. Not
 there yet: the original's Instant advice.
 
@@ -552,6 +553,12 @@ that waits for its order; the city window has them all.
   it spends away from a city, but never its last hit point.
 - As in the original, a unit beaten outside a city, fortress or airbase
   takes every unit on its square with it.
+- **Watching a battle**: your own attacks, attacks on you and battles in your sight are shown round by round, as they were
+  fought: the bar over the shield of whoever is hit grows shorter. Then it stands at the square for some seconds who won,
+  how many hit points the winner has left, what fell with the loser and whether the winner is a veteran now. The messages
+  of the turn keep it. A click, **Esc**, **Enter** or the space bar skips the battle and is no order; any other key ends it
+  and does what it always does. If something else has opened meanwhile, every key only skips. The others wait until a battle
+  in their turn is over, whether or not **Show enemy moves** is on.
 - **What changes a battle**, as in the original:
   - A **paratrooper** that attacks in the turn of its drop attacks with half
     more strength.

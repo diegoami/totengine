@@ -1059,6 +1059,52 @@ pub fn run(mut client: Client) -> Result<(), String> {
 mod tests {
     use super::*;
 
+    /// A frame that comes again does not begin its battle anew, and a skipped one leaves its keys alone for a moment.
+    #[test]
+    fn a_battle_is_played_once() {
+        use super::{Play, Playing};
+        use std::sync::Arc;
+        let picture = |ms| super::super::battles::Picture {
+            ms,
+            draws: Vec::new(),
+        };
+        let scene = super::super::battles::Scene {
+            draws: Vec::new(),
+            pictures: vec![picture(60_000)],
+        };
+        let play = |serial, holds| {
+            Some(Arc::new(Play {
+                serial,
+                clip: (0., 0., 9., 9.),
+                scenes: vec![scene.clone()],
+                after: vec![picture(60_000)],
+                stops: vec![60_000],
+                holds,
+                boxed: false,
+            }))
+        };
+        let mut now = Playing::default();
+        assert!(!now.press(Some("Enter")));
+        now.take(play(1, true), 0);
+        assert!(now.in_a_scene() && now.holds());
+        assert!(now.press(None), "a click skips it");
+        assert!(!now.in_a_scene() && now.press(Some(" ")), "pressed twice");
+        assert!(!now.press(Some("b")));
+        now.take(play(1, true), 0);
+        assert!(!now.in_a_scene(), "the same frame again");
+        now.take(play(2, true), 0);
+        assert!(!now.press(Some("b")), "an order");
+        now.take(play(2, true), 0);
+        assert!(now.gone().is_none());
+        // One that has gone on for a while, and a step, which no click is spent on.
+        now.take(play(3, false), 59_000);
+        assert!(now.gone().unwrap().1 >= 59_000 && !now.holds());
+        now.skipped = None;
+        assert!(!now.press(None) && now.gone().is_none());
+        now.take(None, 0);
+        assert!(now.gone().is_none());
+    }
+
     #[test]
     fn a_wide_face_is_drawn_smaller() {
         for (file, low, high) in [

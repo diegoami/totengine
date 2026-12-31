@@ -19,6 +19,7 @@ mod odds;
 mod on_the_ground;
 mod options;
 mod own_list;
+mod panels;
 mod pedia;
 mod production;
 mod replay;
@@ -129,7 +130,7 @@ fn demo_research_names_preserve_rules_and_old_checkpoint_identity() {
         .frame()
         .draws
         .iter()
-        .any(|d| matches!(d, Draw::Text{text,..} if text == "Agriculture")));
+        .any(|d| matches!(d, Draw::Text{text,..} if text.starts_with("Agriculture · "))));
 }
 
 fn fallback_pack(root: &std::path::Path) -> PathBuf {
@@ -654,9 +655,21 @@ pub(super) fn founding(c: &mut Client) {
 }
 /// The words on the key of a unit on the inspected square.
 fn stack_key(c: &Client, unit: Entity) -> String {
-    let keys = c.stack_keys(&c.view().unwrap()).into_iter();
-    let mut own = keys.filter(|k| matches!(k.2, Action::Unit(e) if e == unit));
-    own.next().expect("a key for the unit").0
+    let keys = c.panel_buttons(&c.view().unwrap()).into_iter();
+    let mut own = keys.filter(|k| matches!(k.action, Action::Unit(e) if e == unit));
+    own.next().expect("a key for the unit").label
+}
+/// How many such draws the frame has without those of the top bar, which shows the square under the unit as well.
+fn map_count(c: &Client, such: impl Fn(&Draw) -> bool) -> usize {
+    let mut bar = Vec::new();
+    c.panels_draw(&mut bar, &c.view().unwrap());
+    let count = |draws: &[Draw]| draws.iter().filter(|d| such(d)).count();
+    count(&c.frame().draws) - count(&bar)
+}
+/// The tips of the map; those of the top bar are always there.
+fn on_the_map(c: &Client) -> Vec<Tip> {
+    let tips = c.frame().tips.into_iter();
+    tips.filter(|t| t.y >= c.frame_top()).collect()
 }
 /// What the box with great news says that is open.
 fn great_lines(c: &Client) -> &[String] {
@@ -5126,10 +5139,7 @@ fn map_tooltips_are_opt_in_describe_the_filtered_view_and_never_touch_the_game()
     // Off by default: without the path of a waiting unit the frame carries no tips and serializes none.
     assert!(!c.enhancements.map_tooltips);
     c.enhancements.hide_path = true;
-    assert!(c.frame().tips.is_empty());
-    assert!(!serde_json::to_string(&c.frame())
-        .unwrap()
-        .contains("\"tips\""));
+    assert_eq!(on_the_map(&c).len(), 0);
     let before = c.checkpoint().unwrap();
     button(&mut c, "Settings");
     button(&mut c, "[ ] Map tooltips");
@@ -5175,7 +5185,7 @@ fn map_tooltips_are_opt_in_describe_the_filtered_view_and_never_touch_the_game()
         assert!(!text.iter().any(|l| l.contains('#')), "{text:?}");
     }
     // Every tip is a known tile and its box stays on the map.
-    for t in &frame.tips {
+    for t in on_the_map(&c) {
         for d in &t.draws {
             if let Draw::Rect { x, y, w, h, .. } = d {
                 let (mx, my, mw, mh) = c.map_rect();
@@ -5389,7 +5399,8 @@ fn path_preview_is_on_from_the_start_knowledge_bounded_and_never_touches_the_gam
     }
 
     // On the client: tips carry the path line and route steps, tooltips off.
-    let frame = c.frame();
+    let mut frame = c.frame();
+    frame.tips = on_the_map(&c);
     assert!(!frame.tips.is_empty());
     assert!(!frame.route.is_empty());
     let texts = |draws: &[Draw]| -> Vec<String> {
@@ -5499,18 +5510,27 @@ fn moving_units_band_matches_the_reference_branch() {
     let drawn = texts(&c);
     // The original's stack: Moves, order and nationality beside the icon,
     // then the unit and its terrain under it.
-    assert!(drawn.contains(&format!("Moves: {}", tips::moves_text(unit.moves_left, 3))));
-    assert!(drawn.contains(&"NONE".to_string()));
-    assert!(drawn.contains(&nation));
+    let left = tips::moves_text(unit.moves_left, 3);
+    assert!(drawn.contains(&"Moves".to_string()));
+    assert!(drawn.iter().any(|t| t.starts_with(&format!("{left}/"))));
+    assert!(
+        drawn.contains(&"No orders · no home city".to_string()),
+        "{drawn:?}"
+    );
     assert!(drawn.contains(&name));
-    assert!(drawn.contains(&format!("({terrain})")));
-    assert!(!drawn.iter().any(|t| t.starts_with("Loc:")));
+    assert!(drawn.contains(&terrain), "{terrain} in {drawn:?}");
+    assert!(drawn.contains(&"Moving Units".to_string()));
+    let tips = serde_json::to_string(&c.frame().tips).unwrap();
+    assert!(
+        tips.contains(&nation),
+        "whose realm it is, where the pointer rests"
+    );
     // Viewing Pieces keeps the inspected tile.
     key(&mut c, "v");
     assert!(!c.moving);
     let drawn = texts(&c);
-    assert!(drawn.iter().any(|t| t.starts_with("Loc:")));
-    assert!(!drawn.iter().any(|t| t.starts_with("Moves: ")));
+    assert!(drawn.contains(&"Viewing Pieces".to_string()));
+    assert!(drawn.contains(&terrain));
 }
 
 #[test]
@@ -5525,7 +5545,8 @@ fn map_screen_menus_and_band_reach_every_command_and_never_touch_the_game() {
     // live in the top band (#439, decision 0009).
     for b in c.buttons() {
         assert!(
-            matches!(b.action, Action::Menu(_)) || b.x >= chrome::INFO_X,
+            matches!(b.action, Action::Menu(_) | Action::PediaLink(..))
+                || b.x >= c.panels().crowd.0,
             "stray map-screen button {} at ({}, {})",
             b.label,
             b.x,
@@ -5652,30 +5673,24 @@ fn map_screen_menus_and_band_reach_every_command_and_never_touch_the_game() {
         c.frame()
             .draws
             .iter()
-            .any(|d| matches!(d, Draw::Text { text, x, .. } if *x >= chrome::STATUS_PANEL.0 && text.starts_with(s)))
+            .any(|d| matches!(d, Draw::Text { text, .. } if text.starts_with(s)))
     };
     // The status opens with population and the original's date (#330).
     assert!(shows(&c, "10,000 People"));
-    assert!(shows(&c, "1C "));
-    assert!(shows(&c, "4000 B.C."));
+    assert!(shows(&c, "4000 B.C. · 1 city · "));
     assert!(c
         .frame()
         .draws
         .iter()
-        .any(|d| matches!(d, Draw::Text { text, .. } if text.contains(" Gold "))));
+        .any(|d| matches!(d, Draw::Text { text, .. } if text.contains(" gold · "))));
     assert!(c
         .buttons()
         .iter()
-        .any(|b| matches!(b.action, Action::End) && b.x >= chrome::INFO_X));
+        .any(|b| matches!(b.action, Action::End) && b.x >= c.panels().crowd.0));
     // A click on the circular overview only scrolls.
     let pan = c.pan;
     let (ox, oy, _) = {
-        let (x, y, w, h) = (
-            c.stage_w - chrome::OVERVIEW_W - 4.,
-            chrome::MENU_H + 4.,
-            chrome::OVERVIEW_W - 4.,
-            chrome::BAND_H - 8.,
-        );
+        let (x, y, w, h) = c.panels().overview;
         (x + w / 2., y + h / 2., 0.)
     };
     input(&mut c, Input::Click { x: ox, y: oy });
@@ -7619,8 +7634,17 @@ fn band_focus_is_visible_and_end_only_covers_the_end_prompt() {
     let mut c = f.client();
     start(&mut c);
     assert!(c.moving, "{}", c.status);
-    // In Moving Units mode the lower strip is a mode caption, not an action.
-    assert!(!c.buttons().iter().any(|b| matches!(b.action, Action::End)));
+    // While units wait the key of the turn is there all the same; it says so, and asks before it ends the turn.
+    let key_of = |c: &Client| {
+        let mut all = c.buttons().into_iter();
+        all.find(|b| matches!(b.action, Action::End)).unwrap()
+    };
+    assert!(key_of(&c).label.contains("wait"));
+    let before = c.checkpoint().unwrap();
+    c.action(Action::End).unwrap();
+    assert!(matches!(c.modal, Some(Modal::Confirm { .. })));
+    key(&mut c, "Escape");
+    assert_eq!(c.checkpoint().unwrap(), before);
     input(&mut c, Input::Click { x: 260., y: 126. });
     assert!(
         !matches!(c.modal, Some(Modal::Confirm { .. })),
@@ -7650,7 +7674,7 @@ fn band_focus_is_visible_and_end_only_covers_the_end_prompt() {
         c.action(Action::Skip).unwrap();
     }
     assert!(
-        c.buttons().iter().any(|b| matches!(b.action, Action::End)),
+        key_of(&c).label == "End turn [Ctrl+N]",
         "the idle End of Turn prompt stays actionable: {}",
         c.status
     );
@@ -8766,15 +8790,19 @@ fn the_panel_shows_an_aircrafts_fuel() {
     start(&mut c);
     let (_, units) = sea_scene(&mut c, &[(0, 0)], &[(3, None, (0, 0), false)]);
     let plane = units[0];
+    c.stage_w = 1365.;
     let moves_line = |c: &Client| -> Option<String> {
         c.frame().draws.into_iter().find_map(|d| match d {
-            Draw::Text { text, .. } if text.starts_with("Moves: ") => Some(text),
+            Draw::Text { text, .. } if text.starts_with("No orders") => Some(text),
             _ => None,
         })
     };
     c.active = Some(plane);
     c.moving = true;
-    assert_eq!(moves_line(&c).as_deref(), Some("Moves: 1 (2)"));
+    assert_eq!(
+        moves_line(&c).as_deref(),
+        Some("No orders · fuel for 2 moves · no home city")
+    );
     // One turn aloft: the second turn's worth is all that is left.
     c.loaded
         .as_mut()
@@ -8782,13 +8810,16 @@ fn the_panel_shows_an_aircrafts_fuel() {
         .session
         .edit_world_for_tests(|w, _| w.units[plane.slot].work = 1);
     c.refresh();
-    assert_eq!(moves_line(&c).as_deref(), Some("Moves: 1 (1)"));
+    assert_eq!(
+        moves_line(&c).as_deref(),
+        Some("No orders · fuel for 1 move · no home city")
+    );
     // A land unit has no range and no figure.
     let land = c.view().unwrap().units[0];
     c.active = Some(land);
     c.refresh();
     let line = moves_line(&c).expect("a moves line");
-    assert!(!line.contains('('), "{line}");
+    assert!(!line.contains("fuel"), "{line}");
 }
 
 /// #564 (go home, evidence §Go home): H outside a city sends the unit to the
@@ -10918,11 +10949,9 @@ fn zoom_presets_and_the_map_grid_are_presentation_only() {
             .iter()
             .filter(|d| matches!(d, Draw::Line { width, .. } if *width == 1.))
             .count();
-        let tiles = draws
-            .iter()
-            .filter(|d| matches!(d, Draw::Sprite { sprite, .. } if sprite.starts_with("terrain-")))
-            .count();
-        (lines, tiles)
+        let is_tile =
+            |d: &Draw| matches!(d, Draw::Sprite { sprite, .. } if sprite.starts_with("terrain-"));
+        (lines, map_count(c, is_tile))
     };
     let (plain, tiles) = count(&c);
     assert!(tiles > 0);
@@ -11047,19 +11076,14 @@ fn hidden_terrain_and_a_small_map_leave_out_what_the_original_does() {
         for k in keys {
             key(&mut c, k);
         }
-        let marks = c
-            .frame()
-            .draws
+        let marks = map_count(&c, |d| {
+            matches!(d, Draw::Sprite { sprite, .. } if [
+                "irrigation", "farmland", "mine", "road-", "river-", "fortress", "airbase-",
+                "pollution",
+            ]
             .iter()
-            .filter(|d| {
-                matches!(d, Draw::Sprite { sprite, .. } if [
-                    "irrigation", "farmland", "mine", "road-", "river-", "fortress", "airbase-",
-                    "pollution",
-                ]
-                .iter()
-                .any(|name| sprite.starts_with(name)))
-            })
-            .count();
+            .any(|name| sprite.starts_with(name)))
+        });
         for _ in keys {
             key(&mut c, "Escape");
         }
@@ -11142,12 +11166,9 @@ fn find_city_and_hidden_terrain_know_what_the_player_knows() {
     assert_eq!(names(&mut c), ["Athena"]);
     let hidden = |c: &mut Client| {
         key(c, "t");
-        let sprites = c
-            .frame()
-            .draws
-            .iter()
-            .filter(|d| matches!(d, Draw::Sprite { sprite, .. } if sprite.starts_with("terrain-")))
-            .count();
+        let is_tile =
+            |d: &Draw| matches!(d, Draw::Sprite { sprite, .. } if sprite.starts_with("terrain-"));
+        let sprites = map_count(c, is_tile);
         key(c, "Escape");
         sprites
     };

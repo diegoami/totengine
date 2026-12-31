@@ -147,7 +147,7 @@ fn the_odds_stand_beside_the_enemy() {
     // Switched off.
     c.options.battle_odds = false;
     c.enhancements.hide_path = true;
-    assert!(c.forecast(foe).is_none() && c.frame().tips.is_empty());
+    assert!(c.forecast(foe).is_none() && on_the_map(&c).is_empty());
     (c.moving, c.inspect) = (false, Some(foe));
     assert!(!words(&c.frame().draws).contains("strength"));
 }

@@ -96,15 +96,36 @@ impl WorldState {
         self.tile_look(rules, city_idx, k).yields
     }
 
+    /// What the square gives to a city of `civ` that has nothing which would change it.
+    pub(crate) fn ground_yield(&self, rules: &Rules, civ: u8, (x, y): (u16, u16)) -> [i32; 3] {
+        let place = (i32::from(x), i32::from(y));
+        self.square_look(rules, None, civ, false, place).yields
+    }
+
     /// [`WorldState::tile_yield`] with what `0x4c22a7` tallies on the way.
     pub(crate) fn tile_look(&self, rules: &Rules, city_idx: usize, k: usize) -> TileLook {
-        let mut look = TileLook::default();
         let Some(city) = self.cities.get(city_idx) else {
-            return look;
+            return TileLook::default();
         };
-        let w2 = 2 * self.map.stored_w as i32;
         let x = self.column(city.x as i32 + RADIUS_DX[k]);
         let y = city.y as i32 + RADIUS_DY[k];
+        let civ = (city.owner & 0x0F) as u8;
+        self.square_look(rules, Some(city_idx), civ, k == CENTRE, (x, y))
+    }
+
+    fn square_look(
+        &self,
+        rules: &Rules,
+        city_idx: Option<usize>,
+        civ: u8,
+        middle: bool,
+        (x, y): (i32, i32),
+    ) -> TileLook {
+        let mut look = TileLook::default();
+        let city = city_idx.and_then(|i| self.cities.get(i));
+        let has = |building: usize| city.is_some_and(|c| c.has_building(building));
+        let wonder = |w: usize| city_idx.is_some_and(|i| self.wonder_in(rules, w, i));
+        let w2 = 2 * self.map.stored_w as i32;
         if y < 0 || x < 0 || x >= w2 {
             return look;
         }
@@ -119,23 +140,22 @@ impl WorldState {
         let row = self.resource_row(rules, self.resource_at(byte0, x, y), t);
         let f = self.map.improvements[i];
         let centre = f & 0xC2 == 2;
-        let civ = (city.owner & 0x0F) as u8;
         let gov = self.governments.get(civ as usize).copied().unwrap_or(0);
-        let celebrating = city.flags & 2 != 0;
+        let celebrating = city.is_some_and(|c| c.flags & 2 != 0);
         let irr = rules.irrigation_bonus(t).unwrap_or(0);
         let mine = rules.mine_bonus(t).unwrap_or(0);
         for kind in 0..3 {
             let mut v = rules.terrain_yield(row, kind).unwrap_or(0);
             if terrain == OCEAN_TERRAIN {
                 v += match kind {
-                    FOOD => city.has_building(HARBOUR) as i32,
-                    SHIELDS => city.has_building(OFFSHORE_PLATFORM) as i32,
-                    _ => self.wonder_in(rules, COLOSSUS, city_idx) as i32,
+                    FOOD => has(HARBOUR) as i32,
+                    SHIELDS => has(OFFSHORE_PLATFORM) as i32,
+                    _ => wonder(COLOSSUS) as i32,
                 };
             } else if kind == FOOD {
                 if f & 0x04 != 0 || centre {
                     v += irr;
-                    if city.has_building(SUPERMARKET) && (f & 0x08 != 0 || centre) {
+                    if has(SUPERMARKET) && (f & 0x08 != 0 || centre) {
                         v += v / 2;
                     }
                 }
@@ -146,7 +166,7 @@ impl WorldState {
                 if terrain == GRASSLAND && !grassland_shield(x, y) {
                     v = 0;
                 }
-                if k == CENTRE && v == 0 {
+                if middle && v == 0 {
                     v = 1;
                 }
             } else {
@@ -156,11 +176,11 @@ impl WorldState {
                 if (f & 0x10 != 0 || centre) && (terrain <= GRASSLAND || v != 0) {
                     v += 1;
                 }
-                if v != 0 && self.wonder_in(rules, COLOSSUS, city_idx) {
+                if v != 0 && wonder(COLOSSUS) {
                     v += 1;
                 }
             }
-            if kind == SHIELDS && self.wonder_in(rules, KING_RICHARDS, city_idx) {
+            if kind == SHIELDS && wonder(KING_RICHARDS) {
                 v += 1;
             }
             if kind == SHIELDS
@@ -176,7 +196,7 @@ impl WorldState {
             if v != 0 && kind == TRADE && gov >= if celebrating { 2 } else { 5 } {
                 v += 1;
             }
-            if kind == TRADE && (f & 0x10 != 0 || centre) && city.has_building(SUPERHIGHWAYS) {
+            if kind == TRADE && (f & 0x10 != 0 || centre) && has(SUPERHIGHWAYS) {
                 v += v / 2;
             }
             if f & 0x82 == 0x80 {

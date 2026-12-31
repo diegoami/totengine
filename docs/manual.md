@@ -226,11 +226,30 @@ game on a usual map, a second or two on the largest one.
 ## The map screen
 
 The map screen follows the original's frame: a **menu bar** along the
-top, then a stone **top band** with the status panel (population,
-cities/units and the date, gold with your rates, research), the info panel
-(mode, the tile under the pointer, the selected unit, the end-of-turn
-prompt and the scroll keys) and the **circular overview** of the known
+top, then a stone **top bar** with your realm, the unit in hand, the ground, the units of the square,
+the key that ends the turn and the **circular overview** of the known
 world, with the map below and the list of events at its right.
+
+**The top bar** tells, from the left to the right:
+
+- **Your realm**: the gold and what comes in or goes out in a turn, the advance in work with its bar and the turns it
+  takes, the rates, the date, cities, units and people. In a scenario that objectives decide: how many are held of all,
+  how many the next better result needs, and how many turns are left.
+- **The unit in hand**, large: its name, whether it is a veteran, and its **attack** and **defence as they are where it
+  stands now**, with the ground, a river, a fortress, city walls, being fortified and the rest counted in. Green is more
+  than the Rules' figure, red less. Beside them the moves and hit points it has left, and its firepower. Below stand its
+  order, home and fuel, or where a Go To leads and how many turns that takes; what it carries, or which ship carries it;
+  what the strengths are made of; and what it can do. **Rest the pointer on a figure**, and a box lists every part of it.
+- **The ground** under it: what it is and yields, how much it adds to the defence, what is built there, whose land it is,
+  and the city that stands there.
+- **All units of the square** with their bars. A click takes one of yours in hand; the last, **+3** for example, opens the
+  list of all.
+- **End turn**, always there. It says how many units still wait, and asks before it ends the turn while they do. When a
+  choice waits for you, the same key leads to it.
+
+In **Viewing** (**V**) the bar tells of the marked square and the unit on top of it, a foreign one as well: its strengths, but
+never its order or home, and not whether it is fortified, which cannot be seen. What a line has no room for is told whole
+when the pointer rests on its panel. A click on the name of the unit or of the ground opens its page of the Civilopedia.
 
 Every map command is in the menu bar with its key: **Game** (save, load,
 new game, Settings, Keys, Close client), **Kingdom** (rates, revolution,
@@ -243,7 +262,7 @@ letter of an entry picks it. The words are Test of Time's own where it has the
 entry. The line at the right end says whose game it is, the date, the turn, and
 in a scenario with a last turn how many there are.
 
-![ToTEngine today — the map screen after founding a city: menu bar, the top band with population, date, gold, rates and research on the left, the mode, location and end-of-turn prompt in the middle, the circular overview on the right, and the map full width below](manual/screenshots/map.png)
+![ToTEngine today — the map screen after founding a city: menu bar, the top band with the realm on the left, the unit, its ground and the key for the end of the turn in the middle, the circular overview on the right, and the map full width below](manual/screenshots/map.png)
 
 **Sound.** Both clients play the sounds of your installation and of the
 scenario: steps, fights, cities, wonders and what a scenario's author has
@@ -324,17 +343,12 @@ that waits for its order; the city window has them all.
   off) or the cursor arrows. Clicking adjacent terrain also moves.
   A step onto an enemy attacks at once, and one into an undefended enemy city takes it. A box asks only
   where the original does: before a tired unit fights, and before a treaty is broken.
-- With one of your units selected in **Moving**, the info panel shows the
-  original's unit block: its icon with a health bar, **Moves:** to its
-  right, the order (NONE, Fortifying, Fortified, Sentry or Go To), your unit's
-  nationality, and its name with the terrain it stands on; beside them its home
-  city and whether it is a veteran. The **Loc:**
-  line is a **Viewing** detail, so **V** shows it; the end-of-turn prompt
-  does not share that line.
+- The top bar tells the strength, moves, health, order and home of the unit in hand, and
+  the ground under it ([The map screen](#the-map-screen)).
 - **A** activates the inspected unit or opens a chooser for a stack: all your
   units on the square, each with its picture, name, home city, order and moves.
-  The panel shows the first of them as keys; where there are more than three, the
-  last key, **All … units here**, opens the same list.
+  The top bar shows them as pictures to click; where there are more than it has room
+  for, the last, **+** and a number, leads to the rest.
 - The menu **Orders** offers what the unit in hand can do where it stands. The rest
   is grey, and a click on it says why at the bottom of the screen.
 - In a list of cities (**Find City**, **Go To**, airlift) **type the first letters**
@@ -571,9 +585,8 @@ that waits for its order; the city window has them all.
   for the turn. Elsewhere, each turn it ends with no moves left counts
   against its range: a Fighter or a missile must be back by the end of the
   turn it set out, a Bomber by the end of the next one, or it runs out of
-  fuel and crashes (the game tells you). The Moving Units panel shows
-  how far it can still fly: `Moves: 8 (16)` means 8 moves left this turn and
-  16 before its fuel runs out. Helicopters need no fuel. A
+  fuel and crashes (the game tells you). The top bar shows
+  how far it can still fly: "fuel for 16 moves". Helicopters need no fuel. A
   Carrier takes every aircraft on its square along, a Submarine its
   missiles. Only Fighters attack Bombers in the open; a missile is used up
   by its attack. A Submarine cannot attack units on land or in a port, only
@@ -868,8 +881,8 @@ the wheel make it larger.
 
 Drag the border between the top bar and the map, or between the map and the side bar,
 to make a bar larger or smaller; a double click on the border gives it its usual size
-back. A larger top bar has a larger overview and room for more units of a square; a
-low one says the same in short lines, the most important first. The sizes are kept
+back. A larger top bar has a larger overview, more lines and room for more units of a square; a
+low one keeps the most important of each panel, the unit's figures always. The sizes are kept
 beside the saves, for both clients. The city window lies over the usual bar.
 
 **Shift+H**, or **View > The Map Alone**, puts both bars away. A line below the map then

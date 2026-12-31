@@ -31,7 +31,7 @@ const ADVANCE_FACTS: [&[usize]; 12] = [
 ];
 /// The last line: "Cancels the effect of" a wonder.
 const CANCELS: usize = 12;
-const GROUNDS: usize = 11;
+pub(super) const GROUNDS: usize = 11;
 /// A file larger than this is not read.
 const LARGEST: usize = 1 << 20;
 

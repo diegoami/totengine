@@ -38,6 +38,7 @@ mod news;
 mod objectives;
 mod odds;
 mod options;
+mod panels;
 mod paths;
 mod result;
 mod saves;
@@ -851,8 +852,10 @@ enum Action {
     Gallery(gallery::Go),
     /// To the place that great news speaks of.
     GreatPlace,
-    /// The list of all own units on a square.
-    UnitsAt((u16, u16)),
+    /// The box of a square with all its units.
+    SquareAt((u16, u16)),
+    /// The choice that must be made.
+    Choice,
     /// A page of a scenario's start box.
     StartPage(brief::Page),
     /// What its author told before it began.
@@ -4662,7 +4665,8 @@ impl Client {
                 self.modal = None;
                 self.action(Action::OpenCity)?;
             }
-            Action::UnitsAt(at) => self.select_at(at)?,
+            Action::SquareAt(at) => self.tell_square(at),
+            Action::Choice => self.required(),
             Action::GreatPlace => self.show_great_place(),
             Action::Unit(unit) => {
                 self.clicked = Some(unit);
@@ -6641,21 +6645,25 @@ impl Client {
         let hint = self.status == gallery::HINT
             && (self.modal.is_some() || self.in_gallery() && !self.catalogue().installed);
         if !self.filming() && !self.alone() && !hint {
+            // Up to the column at the right, which has words of its own at that height.
+            let side = self.side().filter(|_| self.loaded.is_some());
+            let room = side.map_or(self.stage_w - 30., |s| s.0 - 8.) - 30.;
             draws.push(text(
                 30.,
                 744.,
-                &self.feedback().chars().take(145).collect::<String>(),
+                &ledger::cut(&self.feedback(), style::TYPE_SMALL, room),
                 style::TYPE_SMALL,
                 style::GOLD,
             ));
         }
         let (play, gone) = self.playing().unzip();
-        let (tips, route) = view
-            .as_ref()
-            .map_or_else(Default::default, |v| match self.city_open {
-                true => (self.city_tips(v), Vec::new()),
-                false => self.map_tips(v),
-            });
+        let (mut tips, route) =
+            view.as_ref()
+                .map_or_else(Default::default, |v| match self.city_open {
+                    true => (self.city_tips(v), Vec::new()),
+                    false => self.map_tips(v),
+                });
+        tips.extend(view.as_ref().map_or_else(Vec::new, |v| self.panel_tips(v)));
         Frame {
             city_click: self.pending_city_click.map(|g| g.first),
             turn: view.as_ref().map(|v| v.observation.turn),

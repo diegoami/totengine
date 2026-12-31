@@ -407,6 +407,8 @@ Pull request 1021 merged: the city window, production, units by name, objectives
 
 Pull request 1022 merged: the map with the mouse, scroll bars, bars to resize. Gate at 339e0b87: Rust 2095 passed, 0 failed, 31 ignored; desktop 577 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. The start screen as a gallery follows.
 
+Pull request 1023 merged: a new start screen, a Civilopedia with pictures, Join City and warnings in time; scenarios begin against the original's AI. Gate at 6db72f84: Rust 2133 passed, 0 failed, 31 ignored; desktop 614 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Sixteen tests of watching first failed because they relied on the old default opponents; the helper now chooses them.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

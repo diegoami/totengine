@@ -59,7 +59,7 @@ fn name_of(why: Why) -> &'static str {
     }
 }
 
-fn signed(m: &Modifier) -> String {
+pub(super) fn signed(m: &Modifier) -> String {
     let n = m.percent();
     let sign = if n < 0 { "−" } else { "+" };
     format!("{sign}{} % {}", n.abs(), name_of(m.why))

@@ -1,0 +1,501 @@
+//! What the start screen shows of an installation: its scenarios, each once and by its own name, and pictures of them.
+//! The files belong to the installation: they are read with bounds, and one that cannot be read has a card all the same.
+use super::ship_picture::gifs;
+use super::{child, client_rules_path, contained, decode, fingerprint, intro, list_files, read, readme};
+use engine::calendar::date_text;
+use image::{imageops, Rgba, RgbaImage};
+use std::path::Path;
+
+/// So many scenario files are looked at.
+const MOST_FILES: usize = 2000;
+
+/// A file that a scenario can begin from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Start {
+    pub path: String,
+    /// The side that its author chose in it.
+    pub side: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Scenario {
+    /// Its own name.
+    pub title: String,
+    /// Its first and last date.
+    pub dates: Option<(String, String)>,
+    pub sides: Vec<String>,
+    /// Its own file first.
+    pub starts: Vec<Start>,
+    /// The name of its picture; without one `None`.
+    pub picture: Option<u64>,
+    /// Where another scenario has the same name: its folder.
+    pub folder: Option<String>,
+    /// What a search looks through, [`folded`].
+    words: String,
+}
+
+impl Scenario {
+    pub fn path(&self) -> &str {
+        self.starts.first().map_or("", |s| s.path.as_str())
+    }
+
+    /// Whether every word that is searched for is in its name, its folder or its sides.
+    pub fn answers(&self, search: &str) -> bool {
+        folded(search)
+            .split_whitespace()
+            .all(|w| self.words.contains(w))
+    }
+
+    /// Its dates and sides, the longest line first.
+    pub fn lines(&self) -> Vec<String> {
+        let sides = match self.sides.len() {
+            0 => String::new(),
+            1 => "1 side".into(),
+            n => format!("{n} sides"),
+        };
+        let mut out = Vec::new();
+        if let Some((from, to)) = &self.dates {
+            let span = if from == to {
+                from.clone()
+            } else {
+                format!("{from} to {to}")
+            };
+            out.extend([format!("{span} · {sides}"), span]);
+            out.push(format!("{from} · {sides}"));
+        }
+        out.push(sides);
+        if let Some(folder) = &self.folder {
+            out.insert(0, format!("in {folder}"));
+        }
+        out
+    }
+}
+
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Catalogue {
+    /// The folder has the game in it.
+    pub installed: bool,
+    /// By their names.
+    pub scenarios: Vec<Scenario>,
+}
+
+impl Catalogue {
+    /// The scenario that has `path` among its starts.
+    pub fn of(&self, path: &str) -> Option<usize> {
+        let has = |s: &Scenario| s.starts.iter().any(|t| t.path.eq_ignore_ascii_case(path));
+        self.scenarios.iter().position(has)
+    }
+
+    pub fn pictured(&self, mark: u64) -> Option<&Scenario> {
+        self.scenarios.iter().find(|s| s.picture == Some(mark))
+    }
+}
+
+/// Small letters without accents.
+pub fn folded(words: &str) -> String {
+    let plain = |c: char| match c {
+        'à'..='å' => 'a',
+        'ç' => 'c',
+        'è'..='ë' => 'e',
+        'ì'..='ï' => 'i',
+        'ñ' => 'n',
+        'ò'..='ö' => 'o',
+        'ù'..='ü' => 'u',
+        'ý' | 'ÿ' => 'y',
+        c => c,
+    };
+    words.to_lowercase().chars().map(plain).collect()
+}
+
+/// One file as it was read.
+struct Found {
+    path: String,
+    name: Option<String>,
+    mark: u64,
+    dates: Option<(String, String)>,
+    sides: Vec<String>,
+    side: String,
+}
+
+fn folder_of(path: &str) -> &str {
+    path.rsplit_once('/').map_or("", |(folder, _)| folder)
+}
+
+fn stem_of(path: &str) -> &str {
+    let file = path.rsplit('/').next().unwrap_or(path);
+    file.rsplit_once('.').map_or(file, |(stem, _)| stem)
+}
+
+fn look(home: &Path, path: String, labels: Option<&tot_kit::Labels>) -> Found {
+    let mut found = Found {
+        name: None,
+        mark: fingerprint(path.as_bytes()),
+        dates: None,
+        sides: Vec::new(),
+        side: String::new(),
+        path,
+    };
+    let Ok(bytes) = read(&home.join(&found.path)) else {
+        return found;
+    };
+    found.mark = fingerprint(&bytes);
+    let Ok(sav) = tot_kit::parse_sav(&bytes) else {
+        return found;
+    };
+    let world = engine::boot(&sav, 0);
+    let text = |d: Option<(i32, _)>| d.map(|(n, style)| date_text(n, style, labels));
+    let (from, to) = (
+        text(world.date()),
+        text(world.briefing_end().filter(|_| world.scenario_limit().is_some())),
+    );
+    found.dates = from.map(|from| (from.clone(), to.unwrap_or(from)));
+    let side = |c: u8| {
+        let civ = world.civs.get(usize::from(c).checked_sub(1)?)?;
+        let names = std::iter::once(&civ.plural).chain(civ.names.first());
+        let name = names.map(|n| n.trim()).find(|n| !n.is_empty());
+        name.map(str::to_string)
+    };
+    let alive = (1..8u8).filter(|&c| world.civ_alive(c));
+    found.sides = alive.filter_map(side).collect();
+    found.side = side(sav.player_civ).unwrap_or_default();
+    found.name = sav.scenario_name.clone();
+    let spans = found.dates.clone().unwrap_or_default();
+    let own = found.name.clone().unwrap_or_else(|| stem_of(&found.path).into());
+    let told = intro::beside(home, &found.path, [&own, &spans.0, &spans.1]);
+    // A title of its author's own words is better than the file's name.
+    let told = told.map(|t| t.title).filter(|t| !t.trim().is_empty());
+    let told = told.filter(|t| *t != own).or_else(|| in_readme(home, &found.path));
+    found.name = found.name.or(told);
+    found
+}
+
+/// The heading of the scenario's ReadMe, for a file without a name of its own.
+fn in_readme(home: &Path, path: &str) -> Option<String> {
+    let files = readme::beside(home, path);
+    let line = files.iter().take(3).find_map(|file| {
+        let mut lines = file.text()?.into_iter().map(|l| l.trim().to_string());
+        lines.find(|l| !l.is_empty())
+    })?;
+    (4..=60).contains(&line.chars().count()).then_some(line)
+}
+
+/// The files of a folder that make a scenario what it is, by name and size: neither saved games nor reports.
+fn made_of(home: &Path, folder: &str) -> Vec<(String, u64)> {
+    let entries = std::fs::read_dir(home.join(folder)).into_iter().flatten();
+    let one = |e: std::io::Result<std::fs::DirEntry>| {
+        let e = e.ok()?;
+        let name = e.file_name().to_string_lossy().to_ascii_lowercase();
+        let about = e.metadata().ok()?;
+        let left = name.ends_with(".sav") || name == "report.txt" || !about.is_file();
+        (!left).then(|| (name, about.len()))
+    };
+    let mut all: Vec<_> = entries.filter_map(one).collect();
+    all.sort();
+    all
+}
+
+/// Whether `file` is one more start of the scenario whose own file is `own`: beside it or in a folder below, by the same
+/// name; without a name, by the beginning of the file's.
+fn belongs(own: &Found, file: &Found) -> bool {
+    let (a, b) = (folder_of(&own.path), folder_of(&file.path));
+    let within = b == a || b.strip_prefix(a).is_some_and(|rest| rest.starts_with('/'));
+    if !within {
+        return false;
+    }
+    match (&own.name, &file.name) {
+        (Some(x), Some(y)) => x.trim().eq_ignore_ascii_case(y.trim()),
+        (None, None) => {
+            let (x, y) = (folded(stem_of(&own.path)), folded(stem_of(&file.path)));
+            x.len() >= 4 && y.starts_with(&x)
+        }
+        _ => false,
+    }
+}
+
+/// The scenarios of the installation `home`, saved games not among them.
+pub fn catalogue(home: &Path) -> Catalogue {
+    let root = home.canonicalize().ok().filter(|r| r.is_dir());
+    let Some(root) = root.filter(|_| !home.as_os_str().is_empty()) else {
+        return Catalogue::default();
+    };
+    let installed = client_rules_path(&root).ok().flatten().is_some();
+    if !installed {
+        return Catalogue::default();
+    }
+    let labels = child(&root, "Original").ok().flatten();
+    let labels = labels.and_then(|dir| child(&dir, "Labels.txt").ok().flatten());
+    let labels = labels.or_else(|| child(&root, "Labels.txt").ok().flatten());
+    let labels = labels.and_then(|p| read(&contained(&root, p).ok()?).ok());
+    let labels = labels.and_then(|b| tot_kit::Labels::parse(&tot_kit::latin1(&b)));
+    let mut files = list_files(home, &[".scn"], MOST_FILES);
+    // A scenario's own file stands higher than those in the folders below.
+    files.sort_by_key(|p| (p.matches('/').count(), p.to_ascii_lowercase()));
+    let mut groups: Vec<Vec<Found>> = Vec::new();
+    for path in files {
+        let file = look(home, path, labels.as_ref());
+        match groups.iter_mut().find(|g| belongs(&g[0], &file)) {
+            Some(group) => group.push(file),
+            None => groups.push(vec![file]),
+        }
+    }
+    // A second copy of a whole scenario is no second scenario.
+    let marks = |g: &[Found]| {
+        let folder = folder_of(&g[0].path).len();
+        let one = |f: &Found| (f.path[folder..].to_ascii_lowercase(), f.mark);
+        g.iter().map(one).collect::<Vec<_>>()
+    };
+    let mut kept: Vec<Vec<Found>> = Vec::new();
+    for group in groups {
+        let made = |g: &[Found]| made_of(home, folder_of(&g[0].path));
+        let same = |k: &Vec<Found>| marks(k) == marks(&group) && made(k) == made(&group);
+        if !kept.iter().any(same) {
+            kept.push(group);
+        }
+    }
+    let mut scenarios: Vec<Scenario> = kept
+        .into_iter()
+        .map(|group| {
+            let own = &group[0];
+            let title = own.name.as_deref().map(str::trim).filter(|n| !n.is_empty());
+            let title = title.unwrap_or(stem_of(&own.path)).to_string();
+            let words = [title.as_str(), own.path.as_str(), &own.sides.join(" ")].join(" ");
+            let picture = intro::title_file(home, &own.path);
+            Scenario {
+                picture: picture.map(|_| fingerprint(own.path.as_bytes())),
+                words: folded(&words),
+                dates: own.dates.clone(),
+                sides: own.sides.clone(),
+                folder: None,
+                title,
+                starts: group
+                    .into_iter()
+                    .map(|f| Start {
+                        path: f.path,
+                        side: f.side,
+                    })
+                    .collect(),
+            }
+        })
+        .collect();
+    let titles: Vec<String> = scenarios.iter().map(|s| folded(&s.title)).collect();
+    for (n, s) in scenarios.iter_mut().enumerate() {
+        if titles.iter().filter(|t| **t == titles[n]).count() > 1 {
+            s.folder = Some(folder_of(s.path()).to_string());
+        }
+    }
+    scenarios.sort_by_cached_key(|s| (folded(&s.title), s.path().to_string()));
+    Catalogue {
+        installed,
+        scenarios,
+    }
+}
+
+/// The part of a picture that fills `room`, never enlarged. Of what is too high more goes below than above, where faces
+/// and names mostly are.
+pub fn filling(picture: &RgbaImage, room: (u32, u32)) -> RgbaImage {
+    let (w, h) = picture.dimensions();
+    let (rw, rh) = (f64::from(room.0.max(1)), f64::from(room.1.max(1)));
+    let by = (f64::from(w) / rw).min(f64::from(h) / rh);
+    let side = |v: f64, most: u32| ((v * by).round() as u32).clamp(1, most);
+    let (cw, ch) = (side(rw, w), side(rh, h));
+    let (x, y) = ((w - cw) / 2, (h - ch) / 3);
+    let part = imageops::crop_imm(picture, x, y, cw, ch).to_image();
+    if cw <= room.0 {
+        return part;
+    }
+    imageops::resize(&part, room.0, room.1, imageops::FilterType::Triangle)
+}
+
+fn toward(p: &mut Rgba<u8>, dark: [u8; 3], light: f64) {
+    for (c, d) in p.0.iter_mut().zip(dark) {
+        *c = (f64::from(d) + (f64::from(*c) - f64::from(d)) * light).round() as u8;
+    }
+    p[3] = 255;
+}
+
+fn smooth(from: f64, to: f64, v: f64) -> f64 {
+    let t = ((v - from) / (to - from)).clamp(0., 1.);
+    t * t * (3. - 2. * t)
+}
+
+/// The picture sinks into `dark` at the left and below, and a little at the top.
+pub fn fading(picture: &mut RgbaImage, dark: [u8; 3]) {
+    let (w, h) = picture.dimensions();
+    for (x, y, p) in picture.enumerate_pixels_mut() {
+        let across = f64::from(x) / f64::from(w.max(2) - 1);
+        let down = f64::from(y) / f64::from(h.max(2) - 1);
+        let light = smooth(0.02, 0.62, across) * (1. - smooth(0.5, 1., down));
+        toward(p, dark, light * (0.55 + 0.45 * smooth(0., 0.35, down)));
+    }
+}
+
+/// The picture as a ground for a box in front of it.
+pub fn dim(picture: &mut RgbaImage, dark: [u8; 3]) {
+    for p in picture.pixels_mut() {
+        toward(p, dark, 0.5);
+    }
+}
+
+/// The scenes of `Intro.dll` that the start screen and the boxes of a new game have; which goes where is our choice.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum Scene {
+    Planet = 902,
+    Joust = 904,
+    Riders = 905,
+    Palace = 908,
+    Book = 909,
+    Rocks = 911,
+    Night = 912,
+    Fire = 913,
+}
+
+impl Scene {
+    pub const ALL: [Scene; 8] = [
+        Scene::Planet,
+        Scene::Joust,
+        Scene::Riders,
+        Scene::Palace,
+        Scene::Book,
+        Scene::Rocks,
+        Scene::Night,
+        Scene::Fire,
+    ];
+}
+
+/// The Earth in `ss.dll`, where the scenes are missing.
+const EARTH: u32 = 499;
+const LARGEST: u32 = 2048;
+
+fn in_library(home: &Path, file: &str, number: u32) -> Option<RgbaImage> {
+    let root = home.canonicalize().ok()?;
+    let library = read(&contained(&root, child(&root, file).ok()??).ok()?).ok()?;
+    let picture = decode(gifs(&library)?.get(&number)?).ok()?;
+    let (w, h) = picture.dimensions();
+    (w.min(h) >= 64 && w.max(h) <= LARGEST).then_some(picture)
+}
+
+/// A scene of the installation; without it a planet of our own.
+pub fn scene(home: &Path, which: Scene) -> RgbaImage {
+    let there = !home.as_os_str().is_empty();
+    let found = there.then(|| {
+        in_library(home, "Intro.dll", which as u32).or_else(|| in_library(home, "ss.dll", EARTH))
+    });
+    found.flatten().unwrap_or_else(own_planet)
+}
+
+/// Stars over the edge of a planet: ours, for whoever has no installation.
+pub fn own_planet() -> RgbaImage {
+    let (w, h) = (960, 432);
+    let (cx, cy, r) = (620., 1240., 960.);
+    let mut out = RgbaImage::from_fn(w, h, |x, y| {
+        let (dx, dy) = (f64::from(x) - cx, f64::from(y) - cy);
+        let from_edge = r - dx.hypot(dy);
+        // Lit from the upper right.
+        let sun = (0.45 + 0.55 * (dx / r)).clamp(0., 1.);
+        let (glow, base) = if from_edge > 0. {
+            let sea = (from_edge / 260.).min(1.);
+            let bands = (dx / 47. + (dy / 19.).sin() * 1.7).sin() * (dy / 31.).cos();
+            let cloud = (bands * 0.5 + 0.5).powi(3) * 0.5;
+            let land = [26., 70. + 34. * cloud, 104. + 60. * cloud];
+            ((-from_edge / 34.).exp(), land.map(|c| c * (1. - 0.6 * sea) + 90. * cloud * (1. - sea)))
+        } else {
+            ((from_edge / 26.).exp(), [8., 11., 20.])
+        };
+        let light = [120., 190., 255.];
+        let mix = |n: usize| (base[n] * (0.35 + 0.65 * sun) + light[n] * glow * sun).min(255.) as u8;
+        Rgba([mix(0), mix(1), mix(2), 255])
+    });
+    let mut n = 0x2545_f491_u32;
+    for _ in 0..240 {
+        n ^= n << 13;
+        n ^= n >> 17;
+        n ^= n << 5;
+        let (x, y) = (n % w, (n >> 12) % h);
+        if (f64::from(x) - cx).hypot(f64::from(y) - cy) > r + 30. {
+            let c = 90 + (n >> 24) as u8 / 2;
+            out.put_pixel(x, y, Rgba([c, c, c, 255]));
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_picture_fills_its_room_and_is_never_enlarged() {
+        let of = |w, h| RgbaImage::from_pixel(w, h, Rgba([200, 100, 50, 255]));
+        assert_eq!(filling(&of(640, 420), (180, 100)).dimensions(), (180, 100));
+        assert_eq!(filling(&of(90, 400), (180, 100)).dimensions(), (90, 50));
+        assert_eq!(filling(&of(1, 1), (180, 100)).dimensions(), (1, 1));
+        let mut picture = of(100, 60);
+        fading(&mut picture, [1, 2, 3]);
+        assert_eq!(picture.get_pixel(0, 30).0, [1, 2, 3, 255]);
+        assert_eq!(picture.get_pixel(99, 59).0, [1, 2, 3, 255]);
+        assert!(picture.get_pixel(99, 25)[0] > 190);
+    }
+
+    #[test]
+    fn a_folder_without_the_game_has_no_scenarios() {
+        let home = tempfile::tempdir().unwrap();
+        std::fs::create_dir(home.path().join("Mine")).unwrap();
+        std::fs::write(home.path().join("Mine/a.scn"), b"no scenario").unwrap();
+        assert_eq!(catalogue(home.path()), Catalogue::default());
+        assert_eq!(catalogue(Path::new("")), Catalogue::default());
+        std::fs::write(home.path().join("Rules.txt"), b"").unwrap();
+        let found = catalogue(home.path());
+        assert!(found.installed);
+        // What cannot be read has a card with the file's name.
+        let titles: Vec<&str> = found.scenarios.iter().map(|s| s.title.as_str()).collect();
+        assert_eq!(titles, ["a"]);
+        assert_eq!(found.scenarios[0].lines(), [""]);
+    }
+
+    #[test]
+    fn the_installed_scenarios_have_one_card_each_by_their_own_names() {
+        let Some(home) = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from) else {
+            return;
+        };
+        let found = catalogue(&home);
+        let files = list_files(&home, &[".scn"], MOST_FILES);
+        for path in &files {
+            // Each file is on a card, or is a copy of one that is.
+            let copy = |s: &Start| {
+                let file = |p: &str| std::fs::read(home.join(p)).unwrap();
+                file(&s.path) == file(path)
+            };
+            let mut starts = found.scenarios.iter().flat_map(|s| &s.starts);
+            assert!(found.of(path).is_some() || starts.any(copy), "{path}");
+        }
+        for s in &found.scenarios {
+            assert!(s.starts.iter().all(|t| !t.path.to_ascii_lowercase().ends_with(".sav")));
+            assert!(s.dates.is_some() && !s.sides.is_empty(), "{}", s.title);
+            assert!(s.answers(&s.title.to_uppercase()) && !s.answers("no such words"));
+            assert_eq!(s.picture.is_some(), intro::title_image(&home, s.path()).is_some());
+        }
+        if let Some(rome) = found.of("FallRome/ROMFALL.scn") {
+            let rome = &found.scenarios[rome];
+            assert_eq!(rome.title, "Fall of the Roman Empire");
+            assert_eq!(rome.starts.len(), 8);
+            assert!(rome.answers("huns rom"));
+            let named = found.scenarios.iter().filter(|s| s.title == rome.title);
+            assert_eq!(named.count(), 1);
+        }
+    }
+
+    #[test]
+    fn every_scene_is_there_with_and_without_an_installation() {
+        let home = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from);
+        for which in Scene::ALL {
+            assert_eq!(scene(Path::new(""), which).dimensions(), (960, 432));
+            if let Some(home) = &home {
+                assert_ne!(scene(home, which).dimensions(), (960, 432));
+            }
+        }
+        let broken = tempfile::tempdir().unwrap();
+        std::fs::write(broken.path().join("Intro.dll"), [0xff; 4096]).unwrap();
+        assert_eq!(scene(broken.path(), Scene::Fire).dimensions(), (960, 432));
+    }
+}

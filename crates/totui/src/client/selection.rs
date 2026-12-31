@@ -65,9 +65,14 @@ impl Client {
         }
         self.moving = self.active.is_some_and(|e| ready.contains(&e));
         if self.moving || old != self.active {
+            let map = self.map_shown;
             self.show_map_of_active();
             self.inspect = self.active_position();
-            self.center();
+            // The map stays while the unit stands well inside of it.
+            let seen = |at| self.comfortably_in_view(self.there(at), true);
+            if self.map_shown != map || !self.inspect.is_some_and(seen) {
+                self.center();
+            }
         }
         self.focus_end_if_idle();
     }

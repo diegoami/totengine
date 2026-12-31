@@ -104,10 +104,43 @@ pub(in crate::client) struct Chronicle {
     back: usize,
     /// The entry whose place the camera went to, counted from the newest, and the place.
     looked: Option<(usize, (u16, u16))>,
+    /// So many entries there have been, those that are forgotten too.
+    told: u64,
+}
+
+/// What [`Chronicle::without_the_newest`] took away.
+pub(in crate::client) struct HeldBack {
+    entries: std::collections::VecDeque<Entry>,
+    back: usize,
+    looked: Option<(usize, (u16, u16))>,
 }
 
 impl Chronicle {
+    pub(in crate::client) fn told(&self) -> u64 {
+        self.told
+    }
+
+    /// Takes away what came after the first `told` entries, until [`Self::put_back`].
+    pub(in crate::client) fn without_the_newest(&mut self, told: u64) -> HeldBack {
+        let new = usize::try_from(self.told.saturating_sub(told)).unwrap_or(usize::MAX);
+        let new = new.min(self.entries.len());
+        let held = HeldBack {
+            entries: self.entries.split_off(self.entries.len() - new),
+            back: self.back,
+            looked: self.looked,
+        };
+        self.back = self.back.saturating_sub(new);
+        self.looked = (self.looked).and_then(|(n, at)| Some((n.checked_sub(new)?, at)));
+        held
+    }
+
+    pub(in crate::client) fn put_back(&mut self, mut held: HeldBack) {
+        self.entries.append(&mut held.entries);
+        (self.back, self.looked) = (held.back, held.looked);
+    }
+
     pub(super) fn push(&mut self, turn: &str, item: Item) {
+        self.told += 1;
         self.entries.push_back(Entry {
             turn: turn.into(),
             item,
@@ -278,7 +311,7 @@ struct Row<'a> {
 
 impl Client {
     pub(in crate::client) fn list_shown(&self) -> bool {
-        if self.city_open {
+        if self.city_open || self.alone() {
             return false;
         }
         match self.watch.as_ref().filter(|_| self.watching()) {
@@ -288,7 +321,7 @@ impl Client {
     }
 
     /// Where the list is: in the column beside the map, or over a film's right edge.
-    pub(super) fn list_rect(&self) -> Option<(f64, f64, f64, f64)> {
+    pub(in crate::client) fn list_rect(&self) -> Option<(f64, f64, f64, f64)> {
         if !self.list_shown() {
             return None;
         }

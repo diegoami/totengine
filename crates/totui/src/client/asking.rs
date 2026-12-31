@@ -238,7 +238,7 @@ impl Client {
             let px = self.pan.0 + f64::from(x) * 32. * self.zoom;
             let py = self.pan.1 + f64::from(y) * 16. * self.zoom;
             let mut copies = self.copies(&v.observation, px).into_iter();
-            copies.find(|&px| self.in_view(px, py)).map(|px| (px, py))
+            copies.find(|&px| self.in_sight(px, py)).map(|px| (px, py))
         };
         // The threatened city first: the unit that is active has nothing to do with it.
         city.or(unit).and_then(there).into_iter().collect()
@@ -276,6 +276,11 @@ impl Client {
         let corners = [(left, low), (right, low), (left, top), (right, top)];
         let (x, y) = corners.into_iter().find(free).unwrap_or((left, low));
         (x, y, WIDE, high)
+    }
+
+    /// The open question's box.
+    pub(super) fn asked_rect(&self) -> Option<(f64, f64, f64, f64)> {
+        self.asking().map(|a| self.asking_rect(&a))
     }
 
     #[cfg(test)]

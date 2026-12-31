@@ -169,7 +169,8 @@ impl Client {
             }
         }
         let name = (NAME * m).round() as u32;
-        if name < LEAST {
+        // As large as they are on the screen.
+        if f64::from(name) * self.land < f64::from(LEAST) {
             for c in &o.cities {
                 for (px, py) in place(c.x, c.y) {
                     draws.push(rect(px - 2., py - 2., 4., 4., color(c.owner)));

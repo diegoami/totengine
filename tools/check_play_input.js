@@ -14,7 +14,9 @@ const html = fs.readFileSync(path.join(source, "play.html"), "utf8")
   .replace("__TOKEN__", "test-token").replace("__BUILD__", "test");
 const script = fs.readFileSync(path.join(source, "play.js"), "utf8");
 const MAP = [20, 170, 800, 500], DISC = [950, 90, 50], UNIT = [300, 400], DOT = [500, 300], BOX = [600, 500, 200, 150];
-const LOOKS = ["pan", "zoom", "overview"];
+const LOOKS = ["pan", "zoom", "overview", "scroll", "border"];
+const BARS = [{ place: [20, 670, 800, 12], from: 220, long: 200, round: true }, { place: [820, 170, 12, 500], from: 270, long: 100, round: false }];
+const BORDERS = [[0, 158, 1024, 10], [840, 180, 9, 560]];
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 class Host {
@@ -47,7 +49,7 @@ class Host {
       hand: this.map ? {
         map: MAP, over: this.box ? [BOX] : [], unit: [[UNIT[0] - 20, UNIT[1] - 40, 40, 40]], tile: [[...UNIT, 32, 16]],
         overview: this.overview ? DISC : null, across: this.across && room(this.across, dx), down: room(this.down, dy),
-        whole: this.whole, moved: [...this.moved], wheel: this.wheel, scene: this.revision - this.looks,
+        whole: this.whole, bars: this.bars || [null, null], borders: this.borders || [null, null], moved: [...this.moved], wheel: this.wheel, scene: this.revision - this.looks,
       } : undefined,
     };
   }
@@ -333,6 +335,61 @@ const cases = {
     await p.up();
     await p.rest();
     assert.deepEqual(p.host.orders().map((i) => i.type), ["click"]);
+    await p.close();
+  },
+  async "the scroll bars and the borders are dragged with the left button"(browser) {
+    const p = await open(browser, { bars: BARS, borders: BORDERS, late: 20 });
+    const drag = async (from, to, button) => {
+      p.host.posts.length = 0;
+      await p.move(...from);
+      await p.down(button);
+      await p.rest();
+      const pressed = p.host.sent(...LOOKS);
+      for (let i = 1; i <= 5; i++) await p.move(from[0] + (to[0] - from[0]) * i / 5, from[1] + (to[1] - from[1]) * i / 5);
+      await p.up(button);
+      await p.rest();
+      assert.deepEqual(p.host.orders().filter((i) => i.type !== "click"), []);
+      return [pressed, p.host.sent(...LOOKS).at(-1)];
+    };
+    const is = (i, type, down, to) => {
+      assert.equal(i.type, type);
+      assert.equal(type === "scroll" ? i.down : i.side, down);
+      assert.ok(Math.abs(i.to - to) < 1.5, JSON.stringify(i) + " for " + to);
+    };
+    // The thumb stays under the pointer where it is held; a press beside it brings its middle there.
+    let [pressed, last] = await drag([250, 675], [350, 640]);
+    is(pressed[0], "scroll", false, 220);
+    is(last, "scroll", false, 320);
+    [pressed, last] = await drag([825, 500], [825, 560]);
+    is(pressed[0], "scroll", true, 450);
+    is(last, "scroll", true, 510);
+    // Nothing for the other buttons.
+    assert.equal((await drag([250, 675], [350, 675], "right"))[1], undefined);
+    // A border goes with the pointer, and is kept when it is let go.
+    [pressed, last] = await drag([400, 160], [400, 210]);
+    assert.deepEqual(pressed, []);
+    is(last, "border", false, 216);
+    assert.equal(last.done, true);
+    assert.ok(p.host.sent("border").slice(0, -1).every((i) => !i.done));
+    [, last] = await drag([844, 400], [700, 400]);
+    is(last, "border", true, 704);
+    await p.move(844, 400);
+    assert.equal(await p.cursor(), "ew-resize");
+    await p.move(400, 162);
+    assert.equal(await p.cursor(), "ns-resize");
+    p.host.posts.length = 0;
+    const [x, y] = [400, 162];
+    await p.page.mouse.dblclick(x, y);
+    await p.rest();
+    assert.deepEqual(p.host.sent("border"), [{ type: "border", side: false, to: null, done: true }]);
+    await p.move(400, 400);
+    assert.notEqual(await p.cursor(), "ns-resize");
+    // With Alt the wheel moves the map up and down.
+    await p.page.keyboard.down("Alt");
+    await p.page.mouse.wheel(0, 100);
+    await p.page.keyboard.up("Alt");
+    await p.rest();
+    near(p.host.moved, [0, -100], "up and down");
     await p.close();
   },
   async "a right click acts only on the screen that was seen, and the window's size is told"(browser) {

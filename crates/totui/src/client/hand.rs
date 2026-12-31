@@ -3,6 +3,7 @@
 //! An adapter asks [`Hand::at`] what a press lies on. These inputs change what is seen and nothing else: they are taken at
 //! any revision, and an adapter may show the picture moved before the answer comes ([`Hand::moved`]).
 
+use super::bars::Bar;
 use super::*;
 
 /// So far a pressed pointer may tremble, in pixels of the stage, and it is still a click. `HAND_SLOP` in `play.js`.
@@ -11,7 +12,7 @@ pub const SLOP: f64 = 5.;
 pub const WHEEL_PAN: f64 = 96.;
 /// So much more than the window the picture has while the map is dragged, on every side: an adapter that moves the
 /// picture by itself shows it before the next one is there.
-pub(super) const REACH: f64 = 192.;
+pub(in crate::client) const REACH: f64 = 192.;
 
 type Area = (f64, f64, f64, f64);
 
@@ -22,6 +23,12 @@ pub enum Grip {
     /// The selected unit, whose drag with the left button is the original's Go To.
     Unit,
     Overview,
+    /// The scroll bar below the map, and that at its right.
+    Across,
+    Down,
+    /// The border of the top bar, and that of the side bar.
+    Band,
+    Side,
 }
 
 /// Where the map can be taken hold of. Only while it is on the screen.
@@ -46,6 +53,10 @@ pub struct Hand {
     pub moved: (f64, f64),
     /// The wheel zooms the map; else it belongs to an open list.
     pub wheel: bool,
+    /// The scroll bars below and at the right.
+    pub bars: [Option<Bar>; 2],
+    /// The borders to drag, below the top bar and beside the side bar.
+    pub borders: [Option<Area>; 2],
     /// Changes with everything that is done, but not with these inputs.
     pub scene: u64,
 }
@@ -62,6 +73,16 @@ impl Hand {
         }
         if self.overview.is_some_and(disc) {
             return Some(Grip::Overview);
+        }
+        for (bar, grip) in self.bars.iter().zip([Grip::Across, Grip::Down]) {
+            if bar.is_some_and(|b| within(&b.place, x, y)) {
+                return Some(grip);
+            }
+        }
+        for (border, grip) in self.borders.iter().zip([Grip::Band, Grip::Side]) {
+            if border.is_some_and(|b| within(&b, x, y)) {
+                return Some(grip);
+            }
         }
         if !within(&self.map, x, y) {
             return None;
@@ -105,7 +126,9 @@ pub struct Drag {
     from: (f64, f64),
     /// [`Hand::moved`] at the press.
     moved: (f64, f64),
-    overview: bool,
+    grip: Grip,
+    /// Where the thumb is held, or how far from the border the pointer is.
+    off: f64,
     /// It is more than a tremble.
     pub going: bool,
 }
@@ -113,13 +136,33 @@ pub struct Drag {
 impl Drag {
     /// A press that may become one. With the left button none begins on the selected unit.
     pub fn begin(hand: &Hand, left: bool, x: f64, y: f64) -> Option<Self> {
-        let grip = hand.at(x, y).filter(|&g| !left || g != Grip::Unit)?;
+        let mut grip = hand.at(x, y).filter(|&g| !left || g != Grip::Unit)?;
+        if grip == Grip::Unit {
+            grip = Grip::Map;
+        }
+        // The other buttons have the map and the overview alone.
+        if !left && !matches!(grip, Grip::Map | Grip::Overview) {
+            return None;
+        }
+        let off = match grip {
+            Grip::Across => hand.bars[0].map_or(0., |b| b.grab(x, b.place.2)),
+            Grip::Down => hand.bars[1].map_or(0., |b| b.grab(y, b.place.3)),
+            Grip::Band => hand.borders[0].map_or(0., |b| y - b.1 - 8.),
+            Grip::Side => hand.borders[1].map_or(0., |b| x - b.0 - 8.),
+            _ => 0.,
+        };
         Some(Self {
             from: (x, y),
             moved: hand.moved,
-            overview: grip == Grip::Overview,
-            going: false,
+            grip,
+            off,
+            // A scroll bar goes to where it is pressed at once.
+            going: matches!(grip, Grip::Across | Grip::Down),
         })
+    }
+
+    pub fn grip(&self) -> Grip {
+        self.grip
     }
 
     /// The pointer is there now: whether it is more than a tremble, once and for all.
@@ -134,8 +177,20 @@ impl Drag {
         if !self.going_to(x, y) {
             return None;
         }
-        if self.overview {
-            return Some(Input::Overview { x, y });
+        let done = !held;
+        match self.grip {
+            Grip::Overview => return Some(Input::Overview { x, y }),
+            Grip::Across | Grip::Down => {
+                let down = self.grip == Grip::Down;
+                let to = if down { y } else { x } - self.off;
+                return Some(Input::Scroll { down, to });
+            }
+            Grip::Band | Grip::Side => {
+                let side = self.grip == Grip::Side;
+                let to = Some(if side { x } else { y } - self.off);
+                return Some(Input::Border { side, to, done });
+            }
+            Grip::Map | Grip::Unit => {}
         }
         Some(Input::Pan {
             dx: self.moved.0 + dx - hand.moved.0,
@@ -164,6 +219,8 @@ impl Client {
         let numbers = match *input {
             Input::Pan { dx, dy, .. } => [dx, dy],
             Input::Zoom { x, y, .. } | Input::Overview { x, y } => [x, y],
+            Input::Scroll { to, .. } => [to, 0.],
+            Input::Border { to, .. } => [to.unwrap_or(0.), 0.],
             _ => {
                 // Any other hand on the game: an adapter that went away left the map held.
                 if matches!(input, Input::Click { .. } | Input::Key { .. }) {
@@ -203,6 +260,17 @@ impl Client {
                 self.overview_to(*x, *y);
                 self.pan = self.inside(self.pan);
                 self.hand_moved_the_camera();
+            }
+            (Input::Scroll { down, to }, Some(_)) => {
+                self.holding.held = false;
+                self.scroll_to(usize::from(*down), *to);
+                self.hand_moved_the_camera();
+            }
+            (Input::Border { side, to, done }, Some(hand)) => {
+                if hand.borders[usize::from(*side)].is_some() {
+                    self.move_border(*side, *to, *done);
+                    self.hand_moved_the_camera();
+                }
             }
             _ => self.holding.held = false,
         }
@@ -349,7 +417,7 @@ impl Client {
         over.extend(self.dock_rect());
         over.extend(self.list_rect());
         // What touches neither the map nor the overview is nobody's business here.
-        let disc = self.map_surface().then(|| self.overview_circle());
+        let disc = (self.map_surface() && !self.alone()).then(|| self.overview_circle());
         over.retain(|a| {
             let meets =
                 |b: Area| a.0 < b.0 + b.2 && b.0 < a.0 + a.2 && a.1 < b.1 + b.3 && b.1 < a.1 + a.3;
@@ -371,6 +439,8 @@ impl Client {
             down: room(down, self.pan.1),
             whole,
             moved: self.holding.moved,
+            bars: self.scroll_bars(o),
+            borders: self.borders(),
             wheel: self.modal.is_none() || !self.wheel_pages(),
             scene: self.revision - self.holding.looks.min(self.revision),
         })

@@ -774,6 +774,8 @@ game asks it again.
 | Left button held still for 0.4 seconds, or a click with Shift, on another square | Go To that square | the square is marked |
 | Wheel | zooms, and what is under the pointer stays there | the same |
 | Shift and the wheel, or two fingers to the side | moves the map to the side | the same |
+| Alt and the wheel | moves the map up and down | the same |
+| Click or drag in the scroll bars at the map's edges | shows that part of the world | the same |
 | Click or drag on the round overview | takes the view there | the same |
 
 A drag is never a click: nothing steps, opens or is chosen by it. A round world goes
@@ -786,6 +788,19 @@ units w/ mouse" switched off in the Game Options, a click never moves a unit.
 keep the middle of the map. When the next unit's turn comes, the map stays if the unit
 stands well inside of it. A larger window shows more land, not larger land; **Z** and
 the wheel make it larger.
+
+### The size of the bars, and the map alone
+
+Drag the border between the top bar and the map, or between the map and the side bar,
+to make a bar larger or smaller; a double click on the border gives it its usual size
+back. A larger top bar has a larger overview and room for more units of a square; a
+low one says the same in short lines, the most important first. The sizes are kept
+beside the saves, for both clients. The city window lies over the usual bar.
+
+**Shift+H**, or **View > The Map Alone**, puts both bars away. A line below the map then
+says which unit waits and what has happened, and has the keys to end the turn, to read
+all messages and to bring the bars back. The menus stay. In a watched game the same key
+is the film (**H**).
 
 ### Messages and help
 

@@ -1,5 +1,6 @@
 mod asking;
 mod audience;
+mod bars;
 mod emissary;
 mod facts;
 mod hand;
@@ -5939,7 +5940,10 @@ fn wide_stage_widens_the_map_centres_windows_and_toggles_full_screen() {
     // The map takes the extra width less the side column (#337); the side
     // column stays at the right edge below the band.
     let (mx, _, mw, _) = c.map_rect();
-    assert_eq!((mx, mw), (20., 1365. - 232. - 8. - 8. - 20.));
+    assert_eq!(
+        (mx, mw),
+        (20., 1365. - 232. - 8. - 8. - 20. - crate::client::bars::BAR)
+    );
     assert!(c.on_map(860., 300.));
     assert!(!c.on_map(1130., 300.), "the side column is not map");
     assert_eq!(c.side_x(), Some(1365. - 232. - 8.));
@@ -7473,7 +7477,7 @@ fn wide_stage_moves_messages_into_a_side_column() {
     for width in [1024, 1228] {
         display(&mut c, width);
         assert_eq!(c.side_x(), None, "{width}");
-        assert_eq!(c.map_rect().2, 984. + f64::from(width) - 1024.);
+        assert_eq!(c.map_rect().2, chrome::MAP.2 + f64::from(width) - 1024.);
         assert!(c.notice_overlay(), "{width}");
         let (mx, _, mw, _) = c.map_rect();
         assert_eq!(

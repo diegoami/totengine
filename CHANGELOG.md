@@ -27,6 +27,10 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **A larger window shows more land**, not the same land larger, and the map is drawn up to the edges of its window, with parts of tiles.
 - The map stays when the next unit stands well inside of it. C centres the marked square in Viewing Pieces, centring means the middle of the visible map, and the zoom keys keep that middle.
 - A Go To's way and its number of turns are shown from the start; the switch stays under Settings.
+- **Scroll bars** at the map's right and lower edge show which part of the world is in view, to drag and to click; on a round world the lower one goes round. Alt and the wheel move the map up and down.
+- **The top bar and the side bar can be made larger or smaller** by dragging their borders; a double click gives the usual size back. Both clients keep the sizes.
+- **The map alone** (Shift+H, or View): both bars go away, and one line below the map keeps the waiting unit, the news and the end of the turn.
+- Dragging the map on the desktop is about twice as fast.
 - In the desktop client's text fields the cursor stands behind the last letter with every font.
 - **More Game Options**: let a turn end by itself after the last unit, watch the others' moves in your sight on the map (with or without a pause, slow or fast), lessons for beginners, and the Civilopedia's page for each new advance.
 - **More choices for a new game**: Simplified Combat, Flat World and Don't Restart Eliminated Players, and a world of your own size (Custom: 20 to 250 each way, 1,000 to 10,000 squares).

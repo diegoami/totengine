@@ -3,6 +3,7 @@ mod asking;
 mod atlas;
 mod audience;
 mod autosave;
+pub mod bars;
 mod brief;
 pub mod browser;
 mod chrome;
@@ -176,6 +177,18 @@ pub enum Input {
         y: f64,
         by: i32,
     },
+    /// A scroll bar's thumb begins here now, on the stage along the bar.
+    Scroll {
+        down: bool,
+        to: f64,
+    },
+    /// The border of the top bar, or of the side bar, dragged to this place; nothing puts it where it usually is. `done`
+    /// when it is let go: then it is kept.
+    Border {
+        side: bool,
+        to: Option<f64>,
+        done: bool,
+    },
     /// The map over the place of the overview to which a drag there has come.
     Overview {
         x: f64,
@@ -344,6 +357,9 @@ pub struct Frame {
     /// Only the map is shown: the page's own labels go too.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub film: bool,
+    /// The bars around the map are away: the page's label of the version has no room.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub alone: bool,
     /// Milliseconds until a watched game's next picture is due; a tick before does nothing.
     #[serde(skip_serializing_if = "is_zero")]
     pub wait: u32,
@@ -971,6 +987,8 @@ enum Action {
     /// The list of events, there or not.
     Events,
     Grid,
+    /// Puts the bars around the map away, or brings them back.
+    Alone,
     /// Opens or closes one menu of the menu bar (#310).
     Menu(usize),
     /// Runs one menu entry: `(menu, row)`.
@@ -1229,6 +1247,8 @@ pub struct Client {
     zoom: f64,
     /// How much larger the stage is drawn than 768 high, at least 1.
     land: f64,
+    /// The bars around the map are away ([`bars`]).
+    map_alone: bool,
     holding: hand::Holding,
     /// View > Show Map Grid (Ctrl+G); presentation only, not in checkpoints.
     grid: bool,
@@ -1362,6 +1382,7 @@ impl Client {
             pan: (0., 0.),
             zoom: 1.,
             land: 1.,
+            map_alone: false,
             holding: Default::default(),
             grid: false,
             menu: None,
@@ -2706,6 +2727,8 @@ impl Client {
             | Input::MusicOver { .. }
             | Input::Pan { .. }
             | Input::Zoom { .. }
+            | Input::Scroll { .. }
+            | Input::Border { .. }
             | Input::Overview { .. } => Ok(()),
             Input::Wheel { x, y, delta } => {
                 if !x.is_finite() || !y.is_finite() {
@@ -2787,6 +2810,9 @@ impl Client {
         if key == "Shift+m" {
             self.switch_music();
             return Ok(());
+        }
+        if key == "Shift+h" && (self.map_surface() || self.filming()) {
+            return self.switch_alone();
         }
         if key == "Shift+s" {
             self.switch_sound();
@@ -4457,6 +4483,7 @@ impl Client {
                     Err(why) => format!("The list of events is {shown} (not saved: {why})."),
                 };
             }
+            Action::Alone => self.switch_alone()?,
             Action::Grid => {
                 self.grid = !self.grid;
                 self.status = if self.grid {
@@ -6044,6 +6071,7 @@ impl Client {
                 fullscreen: self.fullscreen,
                 watching: false,
                 film: false,
+                alone: false,
                 wait: 0,
                 tips: Vec::new(),
                 route: Vec::new(),
@@ -6166,9 +6194,12 @@ impl Client {
                 self.watch_draw(&mut draws, v);
                 if self.watching_map() {
                     self.frame_draw(&mut draws);
+                } else if self.alone() {
+                    self.edge_draw(&mut draws, v);
                 } else {
                     self.band_draw(&mut draws, v);
                 }
+                self.bars_draw(&mut draws, v);
                 self.dock_draw(&mut draws);
                 self.side_draw(&mut draws, v);
                 self.strip_draw(&mut draws, v);
@@ -6488,7 +6519,8 @@ impl Client {
                 && !self.city_open
                 && !self.watching_map()
                 && b.y >= chrome::MENU_H
-                && b.y < chrome::MENU_H + chrome::BAND_H
+                && !self.alone()
+                && b.y < chrome::MENU_H + self.band()
             {
                 // The band paints its own keys, so give the focused one a
                 // visible ring; otherwise Tab moves through invisible focus.
@@ -6622,7 +6654,7 @@ impl Client {
         }
         // Decision 0009: the original has no bottom status bar. The client's
         // one-line feedback stays, as map text over the stone surround.
-        if !self.filming() {
+        if !self.filming() && !self.alone() {
             draws.push(text(
                 30.,
                 744.,
@@ -6653,6 +6685,7 @@ impl Client {
             fullscreen: self.fullscreen,
             watching,
             film: self.filming(),
+            alone: self.alone(),
             wait: match watching {
                 true => self.watch_wait(),
                 false => self.move_wait(),

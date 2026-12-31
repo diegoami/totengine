@@ -278,7 +278,7 @@ struct Row<'a> {
 
 impl Client {
     pub(in crate::client) fn list_shown(&self) -> bool {
-        if self.city_open {
+        if self.city_open || self.alone() {
             return false;
         }
         match self.watch.as_ref().filter(|_| self.watching()) {

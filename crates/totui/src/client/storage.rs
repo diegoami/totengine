@@ -378,6 +378,11 @@ pub struct Enhancements {
     /// tells opens boxes, as in the original.
     #[serde(default)]
     pub hide_events: bool,
+    /// The height of the top bar and the width of the side bar, on the stage; 0 the usual ones.
+    #[serde(default)]
+    pub band: u16,
+    #[serde(default)]
+    pub side: u16,
 }
 
 pub const ENHANCEMENTS_FORMAT: &str = "totengine-enhancements 1";

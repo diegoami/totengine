@@ -371,8 +371,30 @@ canvas.addEventListener("mousedown", (e) => {
   const grip = e.button <= 2 && grips(hand, x, y);
   // With the left button a drag from the selected unit is the original's Go To.
   if (dragPress) Object.assign(dragPress, { x, y, unit: grip === "unit" });
+  // Neither the map nor the unit: what is sent is where the pointer is, not how far it went.
+  const part = ["overview", "across", "down", "band", "side"].includes(grip) ? grip : null;
+  if (part && part !== "overview" && e.button) return void (press = null);
   press = grip && (e.button || grip !== "unit")
-    ? { button: e.button, x, y, disc: grip === "overview", going: false, seen, text: shownText(), look: lookSerial } : null;
+    ? { button: e.button, x, y, disc: part, going: false, seen, text: shownText(), look: lookSerial } : null;
+  if (!press || !part || part === "overview") return;
+  if (part === "band" || part === "side") {
+    const i = part === "side" ? 1 : 0;
+    press.off = [y, x][i] - hand.borders[i][1 - i] - 8;
+    // A double click gives the bar its usual size back.
+    noClick = true;
+    if (e.detail === 2) {
+      press = null;
+      look = { x: 0, y: 0, held: false, disc: part, at: { type: "border", side: !!i, to: null, done: true } };
+      tellLook();
+    }
+    return;
+  }
+  // A scroll bar goes to where it is pressed at once; its thumb stays where it is held.
+  const i = part === "down" ? 1 : 0, bar = hand.bars[i], along = [x, y][i], track = bar.place[2 + i];
+  let off = along - bar.from;
+  if (bar.round) off = ((off % track) + track) % track;
+  press.off = off >= 0 && off < bar.long ? off : bar.long / 2;
+  takeHold(x, y);
 });
 // The map or the overview in the hand. The page moves the picture by itself and tells the host the new place at this rate.
 const HAND_SLOP = 5, LOOK_MS = 60;
@@ -385,6 +407,8 @@ function grips(hand, x, y) {
   const within = ([ax, ay, w, h]) => x >= ax && x < ax + w && y >= ay && y < ay + h;
   if (!hand || hand.over.some(within)) return null;
   if (hand.overview && Math.hypot(x - hand.overview[0], y - hand.overview[1]) <= hand.overview[2]) return "overview";
+  for (const [i, name] of [[0, "across"], [1, "down"]]) if (hand.bars?.[i] && within(hand.bars[i].place)) return name;
+  for (const [i, name] of [[0, "band"], [1, "side"]]) if (hand.borders?.[i] && within(hand.borders[i])) return name;
   if (!within(hand.map)) return null;
   const tile = ([cx, cy, w, h]) => Math.abs(x - cx) / w + Math.abs(y - cy) / h <= 1;
   return hand.unit.some(within) || hand.tile.some(tile) ? "unit" : "map";
@@ -408,6 +432,36 @@ function takeUp(disc = false) {
 function sameScene(a, b) {
   return !!a?.hand && a.hand.scene === b?.hand?.scene;
 }
+// The press has become a drag.
+function takeHold(x, y) {
+  press.going = noClick = true;
+  dragPress = null;
+  takeUp(press.disc);
+  press.from = [look.x - press.x, look.y - press.y];
+  if (!press.disc || press.disc === "overview") document.body.classList.add("holding");
+  followHand(x, y);
+}
+function followHand(x, y) {
+  if (!look) return;
+  ++lookSerial;
+  const { disc, off } = press;
+  if (disc === "overview") look.at = { type: "overview", x, y };
+  else if (disc === "across" || disc === "down") look.at = { type: "scroll", down: disc === "down", to: (disc === "down" ? y : x) - off };
+  else if (disc) look.at = { type: "border", side: disc === "side", to: (disc === "side" ? x : y) - off, done: false };
+  else {
+    look.x = press.from[0] + x;
+    look.y = press.from[1] + y;
+    redrawLook();
+  }
+  if (disc) look.wanted = look.at;
+  tellLook();
+}
+// Over a border the pointer says that it can be moved.
+canvas.addEventListener("mousemove", (e) => {
+  if (press?.going) return;
+  const grip = grips(paintedFrame?.hand, ...place(e));
+  canvas.style.cursor = { band: "ns-resize", side: "ew-resize" }[grip] || "";
+});
 addEventListener("mousemove", (e) => {
   if (!press) return;
   // Released where the page did not hear of it.
@@ -416,21 +470,9 @@ addEventListener("mousemove", (e) => {
   if (!press.going) {
     if (Math.hypot(x - press.x, y - press.y) <= HAND_SLOP) return;
     if (!paintedFrame?.hand) return void (press = null);
-    press.going = noClick = true;
-    dragPress = null;
-    takeUp(press.disc);
-    press.from = [look.x - press.x, look.y - press.y];
-    document.body.classList.add("holding");
+    return takeHold(x, y);
   }
-  if (!look) return;
-  ++lookSerial;
-  if (press.disc) look.at = [x, y];
-  else {
-    look.x = press.from[0] + x;
-    look.y = press.from[1] + y;
-    redrawLook();
-  }
-  tellLook();
+  followHand(x, y);
 });
 function letGo() {
   const going = press?.going;
@@ -438,6 +480,8 @@ function letGo() {
   document.body.classList.remove("holding");
   if (!going || !look) return;
   look.held = false;
+  // A size is kept when its border is let go.
+  if (look.wanted?.type === "border") look.at = { ...look.wanted, done: true };
   tellLook();
 }
 addEventListener("mouseup", (e) => {
@@ -459,7 +503,7 @@ addEventListener("blur", letGo);
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 canvas.addEventListener("auxclick", (e) => e.preventDefault());
 let lookTimer = null, lookSent = 0;
-const LOOKS = ["pan", "zoom", "overview"];
+const LOOKS = ["pan", "zoom", "overview", "scroll", "border"];
 // Sends what the hand has done since the last time, one input at a time; called again after every answer.
 function tellLook() {
   if ((!look && !zooming) || busy || staleHost || !frame) return;
@@ -477,7 +521,7 @@ function tellLook() {
   }
   let input = null;
   if (look?.disc) {
-    if (look.at) input = { type: "overview", x: look.at[0], y: look.at[1] };
+    if (look.at) input = look.at;
     look.at = null;
     if (!look.held) look = null;
   } else if (look?.held) {
@@ -665,6 +709,7 @@ async function paint(next) {
     console.warn("sound", e);
   }
   document.body.classList.toggle("film", !!next.film);
+  document.body.classList.toggle("alone", !!next.alone);
   if (assets !== next.assets) {
     assets = next.assets;
     sprites.clear();
@@ -781,7 +826,7 @@ function shownText() {
 // What a player does to the screen that is seen.
 const ACTS = ["key", "click", "right_click", "middle_click", "drag", "double_click"];
 // Inputs that do not depend on what is on screen.
-const UNSEEN_OK = ["focus", "display", "tick", "pixels", "music_over", "pan", "zoom", "overview"];
+const UNSEEN_OK = ["focus", "display", "tick", "pixels", "music_over", "pan", "zoom", "overview", "scroll", "border"];
 async function send(input, requestId = id(), focusRequest = null) {
   // Nothing this page sends is accepted any more (#291).
   if (!frame || staleHost) return;
@@ -994,6 +1039,8 @@ canvas.addEventListener("wheel", (e) => {
   e.preventDefault();
   const [x, y] = place(e), hand = paintedFrame?.hand;
   const onMap = hand?.wheel && ["map", "unit"].includes(grips(hand, x, y));
+  // With Alt it moves the map up and down.
+  if (onMap && e.altKey) return wheelPan(0, (e.deltaY || e.deltaX) * [1, 32, 400][e.deltaMode] / scale);
   if (onMap && (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))) {
     const dots = [1, 32, 400][e.deltaMode] / scale;
     // Some browsers turn a wheel with Shift to the side by themselves.

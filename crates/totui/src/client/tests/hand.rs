@@ -2,7 +2,7 @@
 use super::super::hand::{Drag, Grip, Hand, REACH, SLOP};
 use super::*;
 
-fn look(c: &mut Client, i: Input) {
+pub(super) fn look(c: &mut Client, i: Input) {
     // These have no receipt, so the numbers go on above the others'.
     let id = 1_000_000 + c.revision;
     c.input(c.revision, id, i).unwrap();
@@ -13,7 +13,7 @@ fn pan(c: &mut Client, dx: f64, dy: f64) {
     look(c, Input::Pan { dx, dy, held });
 }
 
-fn hand(c: &Client) -> Hand {
+pub(super) fn hand(c: &Client) -> Hand {
     c.frame().hand.expect("the map is on the screen")
 }
 
@@ -55,7 +55,7 @@ fn state(c: &Client) -> impl PartialEq + std::fmt::Debug {
     )
 }
 
-fn flat(f: &Fixture) -> Client {
+pub(super) fn flat(f: &Fixture) -> Client {
     let mut c = f.client();
     button(&mut c, "New game");
     c.wizard.as_mut().unwrap().features[1] = true;
@@ -462,14 +462,14 @@ fn every_map_of_a_game_on_several_moves() {
 }
 
 /// The stage where a tile's middle is.
-fn on(c: &Client, at: (u16, u16)) -> (f64, f64) {
+pub(super) fn on(c: &Client, at: (u16, u16)) -> (f64, f64) {
     (
         c.pan.0 + f64::from(at.0) * 32. * c.zoom,
         c.pan.1 + f64::from(at.1) * 16. * c.zoom,
     )
 }
 
-fn middle(c: &Client, at: (u16, u16)) -> bool {
+pub(super) fn middle(c: &Client, at: (u16, u16)) -> bool {
     let (x, y, w, h) = c.map_rect();
     let at = on(c, at);
     (at.0 - x - w / 2.).abs() <= 0.5 && (at.1 - y - h / 2.).abs() <= 0.5

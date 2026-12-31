@@ -1582,3 +1582,41 @@ fn a_watched_map_is_dragged_and_zoomed() {
     }
     assert!(glides > 0);
 }
+
+/// Its list can be made wider, its map has scroll bars, and Shift+H is its film.
+#[test]
+fn a_watched_games_bars_move_and_go_away() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path()) else {
+        return;
+    };
+    for stage in [1024., 1365., 1792.] {
+        c.stage_w = stage;
+        let usual = c.side().unwrap().1;
+        let hand = c.frame().hand.unwrap();
+        assert!(hand.borders[0].is_none() && hand.borders[1].is_some());
+        assert!(hand.bars.iter().all(Option::is_some));
+        for (to, wider) in [(400., 0.), (stage, 0.), (stage - 8. - usual - 60., 60.)] {
+            let border = |to| Input::Border {
+                side: true,
+                to,
+                done: true,
+            };
+            send(&mut c, border(Some(to)));
+            let (x, w) = c.side().unwrap();
+            assert!(w >= usual + wider, "{stage} {w}");
+            let (mx, _, mw, _) = c.map_rect();
+            assert!(mx + mw < x && mw >= 400., "{stage} {mw}");
+            let ends = c.watch_buttons().into_iter().map(|b| b.y);
+            let map = c.map_rect();
+            assert!(ends.fold(768., f64::min) >= map.1 + map.3 + bars::BAR);
+            send(&mut c, border(None));
+            assert_eq!(c.side().unwrap().1, usual);
+        }
+        key(&mut c, "Shift+h");
+        assert!(c.filming() && !c.alone());
+        assert_eq!(c.frame().hand.unwrap().bars, [None, None]);
+        key(&mut c, "Shift+h");
+        assert!(!c.filming());
+    }
+}

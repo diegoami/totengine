@@ -608,7 +608,7 @@ impl Client {
     }
 
     /// What was in the middle of the map stays there when the map's window changes.
-    fn keep_the_middle(&mut self, before: (f64, f64)) {
+    pub(super) fn keep_the_middle(&mut self, before: (f64, f64)) {
         let now = self.anchor();
         self.pan.0 += now.0 - before.0;
         self.pan.1 += now.1 - before.1;

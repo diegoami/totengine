@@ -15,6 +15,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **A crash in scenarios of objectives**: when a foreign city you had seen was destroyed and stood last in the game's list of cities, the program
   ended. It came after 0.31.0.
 - The words of the desktop client stood three to four pixels too low in their buttons, tabs and rows; they stand where the browser puts them now.
+- Labels of low keys no longer reach over their edge, as PgUp and PgDn in the city window and the names in Choose production.
 - The line at the bottom no longer runs into the list of events.
 - The Orders menu says "Join City" to settlers in a city only, as in the original; a soldier there reads "Build New City", in grey.
 - **You can build ships and aircraft.** The list of production left them out, although the game had long known them; only the computer players built any. Ships are offered in cities by open water, as in the original.

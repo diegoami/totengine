@@ -473,6 +473,9 @@ impl WorldState {
     }
 
     fn await_talk(&mut self, person: u8, civ: u8, cause: Cause) {
+        if self.is_anothers(civ) {
+            return;
+        }
         if let Some(ai) = &mut self.native_ai {
             let meeting = Meeting { person, civ, cause };
             if !ai.waiting.contains(&meeting) {

@@ -7,6 +7,9 @@ use std::collections::BTreeMap;
 
 use tot_kit::Rules;
 
+use crate::campaign::AiPolicy;
+use crate::character::{Cast, Sheet};
+use crate::lineup::LineUp;
 use crate::newgame::NewGameConfig;
 #[cfg(test)]
 use crate::player::ACTION_CAP;
@@ -658,8 +661,12 @@ pub struct HumanSession {
     /// On the heap: sessions are handed about by value, and debug builds keep each copy on the stack.
     game: Box<Game>,
     human: u8,
-    /// The opponents' policy (#261); recorded in checkpoints.
+    /// The opponents' policy (#261): the one that stands for all of them ([`LineUp::summary`]).
     policy: crate::campaign::AiPolicy,
+    /// Who plays each other civ ([`crate::lineup`]); recorded in checkpoints. The person's own seat is nobody's.
+    seats: LineUp,
+    /// What the characters among them go by, for a checkpoint to find the same again.
+    sheet: Option<u64>,
     /// The engine seed the opponents were made with, and the civs living when the session began:
     /// a living civ outside it with no player was born of a civil war and takes `policy`.
     seed: u64,
@@ -965,6 +972,9 @@ impl HumanSession {
         human: u8,
         policy: crate::campaign::AiPolicy,
     ) -> Result<Self, String> {
+        if AiPolicy::parse(policy.id()).is_err() {
+            return Err(crate::campaign::SCENARIOS_ONLY.into());
+        }
         let slots = config.slots(&rules)?;
         if !slots.contains(&human) || config.tribe_slot(&rules).is_some_and(|slot| slot != human) {
             return Err("human civilization is outside the generated setup".into());
@@ -1018,7 +1028,7 @@ impl HumanSession {
     fn scenario_with_knowledge(
         input: ScenarioInput<'_>,
         human: u8,
-        policy: crate::campaign::AiPolicy,
+        lineup: impl Into<LineUp>,
         seed: u64,
         projection: Option<crate::saved_knowledge::SavedMapKnowledge>,
         recipe: ScenarioKnowledgeRecipe,
@@ -1026,6 +1036,7 @@ impl HumanSession {
         start: impl Into<ScenarioStart>,
     ) -> Result<Self, String> {
         let mut start = start.into();
+        let lineup = lineup.into().against(human);
         if start.chooses() {
             let saved = tot_kit::parse_sav(input.snapshot).map_err(|e| e.to_string())?;
             start = start.for_file(&saved, human)?;
@@ -1061,8 +1072,11 @@ impl HumanSession {
             mode,
             start,
         )?;
-        if policy == crate::campaign::AiPolicy::OriginalUnits1 {
+        if lineup.has_the_originals() {
             game.take_over_plans(save, resumed)?;
+        }
+        if lineup.characters() != 0 {
+            game.world.cast = Self::shipped_cast(save, lineup)?;
         }
         if projection.is_some() && !resumed {
             return Err("saved initial view requires the saved-round context".into());
@@ -1085,7 +1099,21 @@ impl HumanSession {
             Some(p) => InitialKnowledge::Saved(p, recipe),
             None => InitialKnowledge::Engine { resumed },
         };
-        Self::with_game(game, origin, human, policy, seed, 1..=7, initial)
+        Self::with_game(game, origin, human, lineup, seed, 1..=7, initial)
+    }
+
+    /// Our characters for these seats of the scenario; each of them must have one.
+    fn shipped_cast(save: &[u8], lineup: LineUp) -> Result<Cast, String> {
+        let saved = tot_kit::parse_sav(save).map_err(|e| e.to_string())?;
+        let sheet = Sheet::shipped(crate::character::scenario_key(&saved));
+        let cast = sheet.map_or_else(Cast::default, |s| s.cast);
+        let seats = lineup.characters();
+        if let Some(civ) = (1..8).find(|&c| seats >> c & 1 != 0 && !cast.has(c)) {
+            return Err(format!(
+                "there is no character for civilization {civ} of this scenario"
+            ));
+        }
+        Ok(cast.only(seats))
     }
 
     /// Explicit legacy experimental session with a schema-1 initializer and
@@ -1135,11 +1163,12 @@ impl HumanSession {
         Self::scenario_begun(input, human, policy, seed, dependencies, true.into())
     }
 
-    /// Either of them, with what the person has chosen before it begins.
+    /// Either of them, with what the person has chosen before it begins; `policy` is one for all the others or a [`LineUp`]
+    /// of them, whose characters are those we ship for the scenario.
     pub fn scenario_begun(
         input: ScenarioInput<'_>,
         human: u8,
-        policy: crate::campaign::AiPolicy,
+        policy: impl Into<LineUp>,
         seed: u64,
         dependencies: &str,
         start: ScenarioStart,
@@ -1887,7 +1916,7 @@ impl HumanSession {
     fn scenario_initialized_as(
         input: ScenarioInput<'_>,
         human: u8,
-        policy: crate::campaign::AiPolicy,
+        policy: impl Into<LineUp>,
         seed: u64,
         dependencies: &str,
         recipe: ScenarioKnowledgeRecipe,
@@ -2074,11 +2103,13 @@ impl HumanSession {
         mut game: Game,
         origin: Origin,
         human: u8,
-        policy: crate::campaign::AiPolicy,
+        lineup: impl Into<LineUp>,
         seed: u64,
         opponents: impl IntoIterator<Item = u8>,
         initial: InitialKnowledge,
     ) -> Result<Self, String> {
+        let seats = lineup.into().against(human);
+        let policy = seats.summary();
         let resumed = match &initial {
             InitialKnowledge::Engine { resumed } => *resumed,
             InitialKnowledge::Saved(..) => true,
@@ -2098,11 +2129,17 @@ impl HumanSession {
             // As the original reads it ([`crate::air::UNIT_TABLE`]).
             game.rules.end_unit_table();
         }
-        for civ in opponents {
-            if civ != human {
-                game.players[civ as usize] = Some(policy.player_in(&game, seed, civ)?);
-            }
+        let opponents: Vec<u8> = opponents.into_iter().filter(|&c| c != human).collect();
+        // Told apart from its own before anything is played; a person's civ is neither.
+        let others = seats.others() & !(1 << human);
+        if !opponents.is_empty() && seats.has_the_originals() && others != 0 {
+            game.world.others_play(others);
         }
+        for civ in opponents {
+            game.players[usize::from(civ)] = Some(seats.of(civ).player_in(&game, seed, civ)?);
+        }
+        let sheet = game.world.cast.digest();
+        let sheet = sheet.map(|cast| crate::player::fnv64(cast.as_bytes()));
         // A resumed save starts from the player's saved knowledge (#197):
         // every tile its visibility bit marks, with the roads and railroads
         // its remembered-improvement array holds (0x10 road, 0x20 railroad),
@@ -2164,6 +2201,8 @@ impl HumanSession {
             game: Box::new(game),
             human,
             policy,
+            seats,
+            sheet,
             revision: 0,
             // The original's loader restarts the civ loop at the player
             // (civ2.bak 0x461d5d..0x461d6c): earlier civs have moved.
@@ -2214,7 +2253,22 @@ impl HumanSession {
         self.game.world.seed_word as u8
     }
 
-    /// The policy of the computer civs.
+    /// Who plays each of the other civs; the person's own seat has the rule of the others.
+    pub fn seats(&self) -> LineUp {
+        self.watch.map_or(self.seats, |w| w.lineup)
+    }
+
+    /// Who plays a civ when nobody does it by hand; `None` for the person's own.
+    pub fn player_of(&self, civ: u8) -> Option<crate::campaign::AiPolicy> {
+        (self.watch.is_some() || civ != self.human).then(|| self.policy_of(civ))
+    }
+
+    /// The mark of the characters' settings, for a recorded game to be shown with the same.
+    pub fn sheet_mark(&self) -> Option<u64> {
+        self.sheet
+    }
+
+    /// The policy of the computer civs; the one that stands for all where each has its own.
     pub fn policy(&self) -> crate::campaign::AiPolicy {
         self.policy
     }
@@ -2402,7 +2456,7 @@ impl HumanSession {
     fn policy_of(&self, civ: u8) -> crate::campaign::AiPolicy {
         match &self.watch {
             Some(watch) => watch.lineup.of(civ),
-            None => self.policy,
+            None => self.seats.of(civ),
         }
     }
 
@@ -4990,6 +5044,8 @@ mod advance_tests;
 #[cfg(test)]
 mod difficulty_tests;
 mod dispatch;
+#[cfg(test)]
+mod seats_tests;
 #[cfg(test)]
 mod ship_tests;
 pub use crate::native_ai::parley::{About, AudienceChoice};

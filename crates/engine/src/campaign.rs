@@ -34,11 +34,11 @@ pub enum AiPolicy {
     /// `builtin-1` with the original's unit AI for its land units ([`crate::native_ai`]).
     /// Experimental; never a default.
     OriginalUnits1,
-    /// The same AI with settings of ours for a civ ([`crate::character`]), for watched scenarios only: no
-    /// other game takes it, and [`AiPolicy::parse`], which reads saves, does not know it.
+    /// The same AI with settings of ours for a civ ([`crate::character`]), for scenarios alone. [`AiPolicy::parse`] does
+    /// not know it: a [`crate::lineup::LineUp`] names it for a seat.
     Character1,
-    /// Our own AI as it is being bettered ([`crate::ai::second`]). Experimental, for watched scenarios only, as
-    /// `character-1` is: no save names it.
+    /// Our own AI as it is being bettered ([`crate::ai::second`]). Experimental, and for scenarios alone, as
+    /// `character-1` is.
     BuiltIn2,
 }
 
@@ -77,7 +77,7 @@ impl AiPolicy {
             Self::AiV1 => Box::new(AiV1::new(rules, seed, civ)),
             Self::BuiltIn1 => Box::new(BuiltInAi::new(rules, seed, civ)?),
             Self::OriginalUnits1 => Box::new(OriginalUnits::new(rules, seed, civ)?),
-            Self::Character1 | Self::BuiltIn2 => return Err(WATCHED_ONLY.into()),
+            Self::Character1 | Self::BuiltIn2 => return Err(SCENARIOS_ONLY.into()),
         })
     }
 
@@ -89,9 +89,6 @@ impl AiPolicy {
         seed: u64,
         civ: u8,
     ) -> Result<Box<dyn Player>, String> {
-        if matches!(self, Self::Character1 | Self::BuiltIn2) && game.world.human_mask != 0 {
-            return Err(WATCHED_ONLY.into());
-        }
         let maps = game.world.map.maps();
         if maps > 1
             && crate::ai::worlds::joined(&game.rules, maps)
@@ -125,7 +122,7 @@ impl AiPolicy {
     }
 }
 
-const WATCHED_ONLY: &str = "this policy plays only where a scenario is watched";
+pub(crate) const SCENARIOS_ONLY: &str = "this policy plays only in scenarios";
 
 pub struct Campaign {
     pub game: Game,

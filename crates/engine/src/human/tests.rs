@@ -4277,6 +4277,8 @@ fn a_submarine_is_seen_by_those_who_can_find_it() {
     s.game.world.units[1].x = 11;
     s.game.world.units[1].y = 11;
     assert_eq!(shown(&s), 0);
+    s.game.world.reveal(&rules, 1);
+    assert_eq!(shown(&s), 0);
 }
 
 /// A person's ship runs into a submarine it does not see: it stops with its movement, nobody fights, and the next step is an

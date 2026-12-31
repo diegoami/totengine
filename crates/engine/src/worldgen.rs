@@ -47,6 +47,8 @@ pub struct Shape {
     pub temperature: i8,
     /// 3, 4 or 5 billion years: a young world is rough, an old one worn down.
     pub age: i8,
+    /// The original's "Flat World": the east and the west do not meet.
+    pub flat: bool,
 }
 
 impl Shape {
@@ -94,19 +96,23 @@ const DIRECTIONS: [(i32, i32); 8] = [
     (0, -2),
 ];
 
-pub(crate) fn neighbors(config: WorldConfig, index: usize) -> impl Iterator<Item = usize> {
+pub(crate) fn neighbors(
+    config: WorldConfig,
+    flat: bool,
+    index: usize,
+) -> impl Iterator<Item = usize> {
     let width = i32::from(config.width);
     let stride = width / 2;
     let y = index as i32 / stride;
     let x = 2 * (index as i32 % stride) + (y & 1);
     DIRECTIONS.into_iter().filter_map(move |(dx, dy)| {
         let ny = y + dy;
-        (ny >= 0 && ny < i32::from(config.height))
+        (ny >= 0 && ny < i32::from(config.height) && !(flat && !(0..width).contains(&(x + dx))))
             .then(|| (ny * stride + (x + dx).rem_euclid(width) / 2) as usize)
     })
 }
 
-fn field(config: WorldConfig, rng: &mut OrigRng, passes: usize) -> Vec<u32> {
+fn field(config: WorldConfig, flat: bool, rng: &mut OrigRng, passes: usize) -> Vec<u32> {
     let count = usize::from(config.width / 2) * usize::from(config.height);
     let mut values: Vec<u32> = (0..count).map(|_| rng.next_u32() >> 16).collect();
     for _ in 0..passes {
@@ -114,7 +120,7 @@ fn field(config: WorldConfig, rng: &mut OrigRng, passes: usize) -> Vec<u32> {
             .map(|i| {
                 let mut sum = 2 * values[i];
                 let mut n = 2;
-                for j in neighbors(config, i) {
+                for j in neighbors(config, flat, i) {
                     sum += values[j];
                     n += 1;
                 }
@@ -136,19 +142,24 @@ pub fn generate(config: WorldConfig) -> Result<GeneratedWorld, String> {
 
 pub fn generate_shaped(config: WorldConfig, shape: Shape) -> Result<GeneratedWorld, String> {
     shape.validate()?;
-    if !(32..=256).contains(&config.width)
+    if !(32..=500).contains(&config.width)
         || !config.width.is_multiple_of(2)
         || !(16..=256).contains(&config.height)
         || !(10..=80).contains(&config.land_percent)
     {
         return Err(
-            "world requires even width 32..256, height 16..256, land percentage 10..80".into(),
+            "world requires even width 32..500, height 16..256, land percentage 10..80".into(),
         );
     }
     let mut rng = OrigRng::new(config.seed);
-    let elevation = field(config, &mut rng, FORM_PASSES[(shape.form + 1) as usize]);
-    let moisture = field(config, &mut rng, 5);
-    let relief = field(config, &mut rng, 2);
+    let elevation = field(
+        config,
+        shape.flat,
+        &mut rng,
+        FORM_PASSES[(shape.form + 1) as usize],
+    );
+    let moisture = field(config, shape.flat, &mut rng, 5);
+    let relief = field(config, shape.flat, &mut rng, 2);
     let moisture: Vec<u32> = moisture
         .into_iter()
         .map(|m| shift(m, CLIMATE_MOISTURE * i32::from(shape.climate)))
@@ -192,7 +203,7 @@ pub fn generate_shaped(config: WorldConfig, shape: Shape) -> Result<GeneratedWor
             1
         };
     }
-    let river = drainage(config, &terrain, &elevation, &moisture);
+    let river = drainage(config, shape.flat, &terrain, &elevation, &moisture);
     Ok(GeneratedWorld {
         config,
         terrain,
@@ -204,7 +215,13 @@ pub fn generate_shaped(config: WorldConfig, shape: Shape) -> Result<GeneratedWor
 /// spill height. Every land tile receives an already visited downstream parent,
 /// so even flat basins drain without cycles. This is engine policy, not a claim
 /// about the original game's rivers. Heap ties use dense tile index.
-fn drainage(config: WorldConfig, terrain: &[u8], elevation: &[u32], moisture: &[u32]) -> Vec<bool> {
+fn drainage(
+    config: WorldConfig,
+    flat: bool,
+    terrain: &[u8],
+    elevation: &[u32],
+    moisture: &[u32],
+) -> Vec<bool> {
     let count = terrain.len();
     let mut frontier = BinaryHeap::new();
     let mut visited = vec![false; count];
@@ -218,7 +235,7 @@ fn drainage(config: WorldConfig, terrain: &[u8], elevation: &[u32], moisture: &[
     }
     while let Some(Reverse((height, i))) = frontier.pop() {
         order.push(i);
-        for j in neighbors(config, i) {
+        for j in neighbors(config, flat, i) {
             if !visited[j] {
                 visited[j] = true;
                 downstream[j] = Some(i);
@@ -285,7 +302,7 @@ mod tests {
             .filter_map(|(i, &t)| (t == 10).then_some(i))
             .collect();
         while let Some(i) = stack.pop() {
-            for j in neighbors(config, i) {
+            for j in neighbors(config, false, i) {
                 if river[j] && !reached[j] {
                     reached[j] = true;
                     stack.push(j);
@@ -311,7 +328,7 @@ mod tests {
         terrain[..16].fill(10);
         elevation[..16].fill(0);
         elevation[64..192].fill(100);
-        let river = drainage(config, &terrain, &elevation, &vec![1000; 256]);
+        let river = drainage(config, false, &terrain, &elevation, &vec![1000; 256]);
         assert!(river[64..192].iter().any(|&r| r));
         assert_river_mouths(config, &terrain, &river);
     }
@@ -434,7 +451,7 @@ mod tests {
                 let (mut stack, mut size) = (vec![i], 0);
                 while let Some(at) = stack.pop() {
                     size += 1;
-                    for j in neighbors(world.config, at) {
+                    for j in neighbors(world.config, false, at) {
                         if !seen[j] {
                             seen[j] = true;
                             stack.push(j);

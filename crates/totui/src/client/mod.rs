@@ -758,7 +758,10 @@ enum Action {
     Pick(usize),
     /// The box's "Random" button.
     /// The space race left out of the new game, or not.
-    Bloodlust,
+    /// A line of the original's "Select Custom Features", by its place among those that are here.
+    Feature(usize),
+    /// The button Custom of the size box.
+    OwnSize,
     WizardRandom,
     /// Built-in opponents, or the original's AI (experimental).
     Opponents,
@@ -2882,7 +2885,8 @@ impl Client {
                 a,
                 Action::Pick(_)
                     | Action::WizardRandom
-                    | Action::Bloodlust
+                    | Action::Feature(_)
+                    | Action::OwnSize
                     | Action::Accept
                     | Action::Cancel
             )
@@ -2891,7 +2895,7 @@ impl Client {
         }
         match a {
             Action::NewGameBoxes(custom_world) => self.open_wizard(custom_world)?,
-            Action::Pick(_) | Action::WizardRandom | Action::Bloodlust => {}
+            Action::Pick(_) | Action::WizardRandom | Action::Feature(_) | Action::OwnSize => {}
             Action::NextMap => self.next_map()?,
             Action::Crossing => self.open_crossing()?,
             Action::BuildTransporter => self.open_transporter()?,
@@ -5207,12 +5211,7 @@ impl Client {
             });
         }
         match self.modal {
-            Some(Modal::Wizard)
-                if self
-                    .wizard
-                    .as_ref()
-                    .is_some_and(|w| w.step() == setup::Step::LeaderName) =>
-            {
+            Some(Modal::Wizard) if self.wizard.as_ref().is_some_and(|w| w.step().is_typed()) => {
                 Some(Entry {
                     id: format!("dialog-{}", self.modal_id),
                     value: self.entry.clone(),

@@ -50,6 +50,7 @@ pub(crate) fn player(leader: u8) -> Options {
             style: Some(3),
             name: Some(Name::new("Ann of 100% Fame").unwrap()),
         }),
+        ..Options::default()
     }
 }
 
@@ -74,6 +75,7 @@ fn choices_give_a_canonical_version_two_descriptor() {
         barbarians: 0,
         shape: Default::default(),
         tribes: Tribes::Rivals,
+        ..Options::default()
     });
     assert_eq!(rivals.descriptor(), "2 2 80 50 47 7 7 3 2 tribes=1");
     assert_eq!(
@@ -124,6 +126,7 @@ fn every_rival_gets_a_tribe_of_its_slot() {
             barbarians: 1,
             shape: Default::default(),
             tribes: Tribes::Rivals,
+            ..Options::default()
         });
         c.gameplay_seed = seed;
         c.civilizations = 7;
@@ -154,6 +157,7 @@ fn rivals_vary_with_the_seed_and_sometimes_change_gender() {
             barbarians: 0,
             shape: Default::default(),
             tribes: Tribes::Rivals,
+            ..Options::default()
         });
         c.gameplay_seed = seed;
         let g = Game::generated(c, rules.clone()).unwrap();
@@ -207,6 +211,7 @@ fn the_defaults_of_a_chosen_tribe_are_the_leaders() {
             style: None,
             name: None,
         }),
+        ..Options::default()
     });
     let g = Game::generated(c, rules()).unwrap();
     let me = g.world.civs.iter().find(|e| e.id == 7).unwrap();
@@ -248,6 +253,7 @@ fn a_tribe_campaign_replays_and_differs_from_the_plain_one() {
         barbarians: 3,
         shape: Default::default(),
         tribes: Tribes::Rivals,
+        ..Options::default()
     });
     let mut a = Campaign::with_policy(c, rules.clone(), AiPolicy::BuiltIn1).unwrap();
     a.advance(5).unwrap();
@@ -352,6 +358,7 @@ fn barbarian_activity_reaches_the_world() {
                 barbarians: level,
                 shape: Default::default(),
                 tribes: Tribes::None,
+                ..Options::default()
             }),
             rules.clone(),
         )
@@ -524,6 +531,7 @@ fn world_shape_words_round_trip_and_the_neutral_setting_adds_none() {
             climate: 1,
             temperature: -1,
             age: 1,
+            ..Shape::default()
         },
         ..Options::default()
     });

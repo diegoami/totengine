@@ -1269,7 +1269,7 @@ impl WorldState {
         let mut seen = vec![false; self.map.terrain.len()];
         let mut spot = |x: i32, y: i32| {
             if y >= 0 && w2 != 0 {
-                if let Some(i) = self.map.stored_index(x.rem_euclid(w2) as u16, y as u16) {
+                if let Some(i) = self.map.stored_index(self.column(x) as u16, y as u16) {
                     seen[i] = true;
                 }
             }
@@ -1310,8 +1310,9 @@ impl WorldState {
 
     pub(crate) fn sees_now(&self, civ: u8, x: u16, y: u16) -> bool {
         let w2 = 2 * self.map.stored_w as i32;
+        let flat = !self.wraps() && self.corrections & crate::movement::FLAT_EDGES != 0;
         let d =
-            |a: (u16, u16)| diamond_distance(w2, false, a.0 as i32, a.1 as i32, x as i32, y as i32);
+            |a: (u16, u16)| diamond_distance(w2, flat, a.0 as i32, a.1 as i32, x as i32, y as i32);
         self.units
             .iter()
             .any(|u| u.id != 0 && u.owner == civ && d((u.x, u.y)) <= 1)
@@ -1319,7 +1320,7 @@ impl WorldState {
                 c.city_id != 0
                     && (c.owner & 0x0F) as u8 == civ
                     && (0..21).any(|k| {
-                        (c.x as i32 + RADIUS_DX[k]).rem_euclid(w2.max(1)) == x as i32
+                        self.column(c.x as i32 + RADIUS_DX[k]) == x as i32
                             && c.y as i32 + RADIUS_DY[k] == y as i32
                     })
             })
@@ -2823,6 +2824,7 @@ impl Game {
                 crate::file_sets::FILES_CHANGE,
             )
             | when(self.generated, crate::newgame::AS_ORIGINAL)
+            | when(!self.world.wraps(), crate::movement::FLAT_EDGES)
             | when(self.is_filed_otherwise(), crate::filed::AS_FILED)
             | when(
                 self.who_begins().is_some(),

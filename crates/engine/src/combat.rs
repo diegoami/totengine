@@ -435,7 +435,20 @@ pub struct Outcome {
 /// Fight to the death exactly as the original's round loop does, including
 /// the trailing draw. `reroll` is the defender-favouring second roll the
 /// original enables in a few barbarian/difficulty cases.
-pub fn resolve(rng: &mut CrtRand, mut att: Fighter, mut def: Fighter, reroll: bool) -> Outcome {
+pub fn resolve(rng: &mut CrtRand, att: Fighter, def: Fighter, reroll: bool) -> Outcome {
+    fight_rounds(rng, att, def, reroll, false)
+}
+
+/// The rounds of a battle: to the death, or `one` alone, which the winner of the battle wins (Simplified Combat, game flag
+/// `0x10` clear: `0x543e0f`, `0x543fef`).
+fn fight_rounds(
+    rng: &mut CrtRand,
+    mut att: Fighter,
+    mut def: Fighter,
+    reroll: bool,
+    one: bool,
+) -> Outcome {
+    let mut decided = false;
     let mut rounds = 0;
     // `0x5439a2`: when neither side can hurt the other, the defender wins without a round.
     let armed = att.firepower != 0 || def.firepower != 0;
@@ -456,11 +469,15 @@ pub fn resolve(rng: &mut CrtRand, mut att: Fighter, mut def: Fighter, reroll: bo
             att.damage += def.firepower;
         }
         rounds += 1;
+        if one {
+            decided = attacker_wins;
+            break;
+        }
     }
     // Promotion roll (VA 0x544554 / 0x5445dc): one draw, always taken when
     // A + D > 1. The winner is promoted if the roll lands at or below the
     // LOSER's strength, so an underdog win promotes more often.
-    let attacker_won = def.damage >= def.hp;
+    let attacker_won = decided || !one && def.damage >= def.hp;
     let r = rng.roll(att.strength + def.strength);
     let (loser_strength, wonder) = if attacker_won {
         (def.strength, att.wonder7)
@@ -1050,7 +1067,10 @@ impl crate::WorldState {
             .is_some_and(|f| !f.attacker_dead && !f.defender_dead);
         let mut o = match scripted {
             Some(fought) => fought.outcome,
-            None => resolve(&mut self.combat_rng, fa, fd, second_roll),
+            None => {
+                let one = self.game_flags & GAME_FLAG_PERSISTENT_DAMAGE == 0;
+                fight_rounds(&mut self.combat_rng, fa, fd, second_roll, one)
+            }
         };
         // Then the defender goes first, and the attacker after it (`0x544648`, `0x544985`).
         o.attacker_won |= both_dead;
@@ -1387,7 +1407,7 @@ pub(crate) mod tests {
         let (mut contexts, mut surprises) = (0, 0);
         let text = include_str!("../../../docs/evidence/battle-modifiers-vectors.txt");
         for line in text.lines().filter(|l| !l.starts_with('#')) {
-            match replay_modifiers(line, None, 0) {
+            match replay_modifiers(line, None, 0, "10") {
                 Ok(surprise) => surprises += usize::from(surprise),
                 Err(got) => {
                     let entry = wrong
@@ -1403,19 +1423,34 @@ pub(crate) mod tests {
         assert_eq!((contexts, surprises), (3680, 160));
     }
 
+    /// Under Simplified Combat one round decides, and nobody goes in wounded (`tools/simple_combat_check.py`).
+    #[test]
+    fn native_battles_of_simplified_combat() {
+        let text = include_str!("../../../docs/evidence/simple-combat-vectors.txt");
+        let mut battles = 0;
+        for line in text.lines().filter(|l| !l.starts_with('#')) {
+            if let Err(got) = replay_modifiers(line, None, 0, "0") {
+                panic!("{got}");
+            }
+            battles += 1;
+        }
+        assert_eq!(battles, 550);
+    }
+
     /// One battle of `tools/battle_modifiers_check.py`, with rows of ToTPP's if any are given
     /// (`tools/totpp_battle_check.py`): whether it was a surprise, or what came out otherwise.
     pub(crate) fn replay_modifiers(
         line: &str,
         rows: Option<&str>,
         more: u64,
+        options: &str,
     ) -> Result<bool, String> {
         let base = crate::boot(&crate::tests_support::synthetic_save(), 1);
         let hex = |s: &str| u32::from_str_radix(s, 16).unwrap();
         let (case, outcome) = line.split_once(" -> ").unwrap();
         let f: Vec<&str> = case.split_whitespace().collect();
         let place = [
-            f[1], f[2], f[3], f[4], "10", f[5], f[6], f[7], f[8], f[12], f[13],
+            f[1], f[2], f[3], f[4], options, f[5], f[6], f[7], f[8], f[12], f[13],
         ];
         let (mut rules, mut w, units, to) = probe_battle(&base, place);
         if let Some(rows) = rows {

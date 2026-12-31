@@ -199,7 +199,21 @@ fn terrain_cost(rules: &Rules, terrain: usize, parts: u32) -> u32 {
     parts * rules.terrain_move_cost(terrain).unwrap_or(1).max(1)
 }
 
+/// The correction ([`WorldState::corrections`]) by which the edges of a flat world do not meet for the city's radius, for
+/// what a civ sees, and for a new city's ocean and first worked tile either: the original takes every column there
+/// through `0x566ae2`, which leaves it as it is on a flat world. Only flat worlds ask for it.
+pub(crate) const FLAT_EDGES: u64 = 1 << 37;
+
 impl WorldState {
+    /// A column beside a unit or city: past the edge of a flat world there is none, with [`FLAT_EDGES`].
+    pub(crate) fn column(&self, x: i32) -> i32 {
+        if !self.wraps() && self.corrections & FLAT_EDGES != 0 {
+            x
+        } else {
+            x.rem_euclid((2 * self.map.stored_w as i32).max(1))
+        }
+    }
+
     /// Whether the world wraps east-west (the game-flags flat bit is clear).
     pub fn wraps(&self) -> bool {
         self.game_flags & GAME_FLAG_FLAT == 0

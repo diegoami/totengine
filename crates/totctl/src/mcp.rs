@@ -1625,6 +1625,9 @@ fn choices_prop() -> Value {
             "temperature": {"type": "integer", "minimum": -1, "maximum": 1},
             "age": {"type": "integer", "minimum": -1, "maximum": 1},
             "bloodlust": {"type": "boolean", "description": "true: no space race, nobody can build a spaceship"},
+            "simplified_combat": {"type": "boolean", "description": "true: one round decides a battle, and nobody stays wounded"},
+            "flat_world": {"type": "boolean", "description": "true: the east and the west of the world do not meet"},
+            "restart_eliminated": {"type": "boolean", "description": "false: no new tribe takes a destroyed civilization's place"},
         },
         "additionalProperties": false,
     })

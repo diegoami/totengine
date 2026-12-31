@@ -1002,6 +1002,12 @@ pub(super) const HELP: [&[(&str, &str)]; 2] = [
         ("", ""),
         ("Orders", ""),
         ("Shift+P", "Pillage (menu from 2 things)"),
+        ("", ""),
+        ("With a program", ""),
+        ("Enter / n", "Do it / no"),
+        ("Esc / j", "I play / it goes on"),
+        ("Shift+J", "It plays on until it matters"),
+        ("y", "A remark for the record"),
     ],
     &[
         ("Advisors", ""),

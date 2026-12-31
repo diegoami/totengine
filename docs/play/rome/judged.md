@@ -133,3 +133,11 @@ python3 tools/player/seat.py replay docs/play/rome/program-seed20001.orders
 python3 tools/player/seat.py replay docs/play/rome/program-seed20006.orders
 target/release/totplay --replay=docs/play/rome/program-seed20001.orders --film
 ```
+
+## Before playing together, 2026-12-31
+
+A check whether the unchanged program still plays decently, not a judgement: no criterion was written down before, and no control arms were run. Frozen at `7cac5637`,
+seeds **26101 to 26112**, which nobody had used, all other seats `original-units-1`, the scenario's own settings as the clients begin it.
+
+**10 victories in 12** (5 decisive, 5 marginal), two stalemates: seeds 26105 (32 points) and 26112 (34). Points 32 to 52, median 41. No crash, no hang.
+Lines per game: `judged-26101.jsonl`. Twelve games are few: this fits any true rate from about 52 to 98 %.

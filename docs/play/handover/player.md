@@ -39,6 +39,7 @@ export CIVTOT_HOME=/path/to/CIVTOT          # in every shell
 | `falklands.py`, `rome.py`, `hannibal.py`, `hannibal_road.py`, `independence.py`, `alexander.py` | one program a scenario, each with `SCENARIO`, `CIV`, `PLAYER` |
 | `hand.py` | a prompt for playing by hand; the engine stays up between two calls. `?` lists the orders, `py EXPR` runs anything on the seat `p`, `H` is your own file of shorthands (`PLAYER_HELPER`), read afresh each time |
 | `napoleon_hand.py` | my shorthands for Napoléon |
+| `beside.py`, `together.py`, `disturbed.py` | [a program beside a person](../together.md), what the person's record says, and a program that is interrupted all the time |
 | `judge.py` | a program on many seeds; `--idle` only ends the turns; `--orders DIR` keeps the records |
 | `trial.py` | the same seeds with other settings, for practice |
 
@@ -88,7 +89,7 @@ The other two arms cost a quarter of that at most. Replaying Napoléon's 51 turn
 | --- | --- |
 | Falklands | 1 to 21, 1001 to 1024, 7001 to 7024, 8001 to 8024, 10001 to 10024 |
 | Hannibal, both programs | 31 to 65, 3101 to 3124, 3201 to 3212, 3401 to 3424, 3501 to 3524, 3601 to 3624, 3701 to 3724, 9401 to 9404 |
-| Rome | 1 to 16, 77, 2001 to 2024, 4001 to 4024, 5001 to 5024, 9001 to 9012, 9101 to 9112, 20001 to 20024 (retired after partial run) |
+| Rome | 1 to 16, 77, 2001 to 2024, 4001 to 4024, 5001 to 5024, 9001 to 9012, 9101 to 9112, 20001 to 20024 (retired after partial run), 26101 to 26112, 26201 to 26206, 26301 to 26303 |
 | American Revolution | 41 to 88 |
 | Alexander | 1 to 3, 11 to 14, 21, 20001, 20002, 20003 |
 | Napoléon | 1, 2 |

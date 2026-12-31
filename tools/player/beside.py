@@ -68,13 +68,13 @@ def beside(player):
             self.__dict__.update(copy.deepcopy(self.morning))
             self.__dict__.pop("on_question", None)  # an answer prepared for a talk that was broken off
             self.in_vain = {}
-            paid = self.paid
+            paid, self.paid = self.paid, set()
             self.wait("turn")
             self.messages = list(self.heard)
             if self.state["turn"] != self.day:
                 self.dawn()
-                self.paid = paid
-                self.pretend()
+            self.paid = paid
+            self.pretend()
 
         # What comes in.
 
@@ -89,6 +89,8 @@ def beside(player):
 
         def wait(self, *types):
             m = super().wait(*types)
+            if self.state and self.state["turn"] != self.day:  # what was so yesterday is so no more
+                self.left, self.paid = set(), set()
             self.pretend()
             return m
 

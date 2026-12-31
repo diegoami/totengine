@@ -2643,8 +2643,9 @@ impl Client {
         self.listen();
         self.show_battles(look);
         self.revision += 1;
-        // A watched game ticks for hours; a tick sent twice does no harm there.
-        if !(self.watching() && matches!(input, Input::Tick)) {
+        // A watched game ticks for hours, and so does one with a program beside the person; a tick sent twice does no harm there.
+        let ticks = self.watching() || self.together.is_some();
+        if !(ticks && matches!(input, Input::Tick)) {
             self.receipts.insert(id, (revision, input));
         }
         if let Some(path) = std::env::var_os("TOTENGINE_CLIENT_TRACE") {

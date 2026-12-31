@@ -39,6 +39,22 @@ is shown again: as a result by `replay`, and on the map by both clients with `--
 order, and an answer stands before the order that brought the question. `crates/totui/src/seat.rs` reads them for all.
 `hand.py` is a prompt for a person.
 
+**A person's game** has the same kind of record ([playing together](together.md)), written by the clients. Beyond a program's it has:
+
+- `by` in each order (`program` or `person`), `proposal` with the number of the proposal it was, and `instead_of` with that of the
+  proposal it came instead of. Readers may pass over all three.
+- the orders only a person gives: `occupy`, `landfall`, `steal`, `sabotage`, `city_transport`, `transporter`, `job`, `wait`,
+  `close_production`, `rename`, `audience`, `retire`, `keep_playing`, `ask_long_moves`, `live_units`, `wake_barbarians`; `plain: true` on `move`
+  is the step itself, whatever a menu would offer instead. `during: true` marks an order given while a question stood open; it stands among the answers.
+- `question` for `long_move` ("Continue moving unit?", 1 is yes) comes only in a game that was told `ask_long_moves`.
+- `position` instead of `board`, with `unfinished`, where the record stops before the scenario does: the checksum of the board there.
+- `settings`, where the person chose other than the scenario's own (all maps, without ToTPP's rules, the author's level, the leader, the
+  files drawn by lot), and `together` with the refused proposals, remarks and turns. `seat ... settings=JSON again` takes the former and lets
+  the reader ask for the board's checksum with `board`.
+
+`tools/player/beside.py` is the other end when a client runs a program beside a person. Two words more go there: a result with `refused: true` is
+the person's No, and `again` (`count`, `paid`) says that the person has played by hand; it is answered with `begun` and a `turn` follows.
+
 Other levels than the file's: `seat SCENARIO CIV SEED POLICY difficulty=2 barbarians=0`,
 `Seat(..., difficulty=2, barbarians=0)`, `hand.py serve SOCKET SCENARIO CIV SEED [POLICY] difficulty=2 barbarians=0`,
 `judge.py MODULE SEEDS --difficulty 2 --barbarians 0`. Every record names both levels (`difficulty`, `barbarian_level`), also when

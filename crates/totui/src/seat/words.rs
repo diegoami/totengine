@@ -227,3 +227,321 @@ fn built(city: usize, item: i8) -> Value {
         json!({"action": "build", "city": city, "improvement": item.unsigned_abs()})
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::seat::{answer, command, submit};
+    use engine::human::{Decision, Entity, HumanSession};
+    use engine::player::CityName;
+
+    /// A person's game with a city and a unit.
+    fn game() -> (HumanSession, Entity, Entity) {
+        let rules = tot_kit::parse_rules(concat!(
+            include_str!("../../../engine/tests/fixtures/campaign-rules.txt"),
+            "\n",
+            include_str!("../../../engine/tests/fixtures/builtin-settings.txt")
+        ));
+        let config = engine::newgame::NewGameConfig {
+            civilizations: 2,
+            ..Default::default()
+        };
+        let mut s = HumanSession::generated(config, rules, 1).unwrap();
+        if let Some(d) = s.view().decision {
+            let first = answer(&s, &d, &json!({})).unwrap();
+            submit(&mut s, first).unwrap();
+        }
+        s.edit_world_for_tests(|w, _| {
+            let own = w.units.iter().find(|u| u.id != 0 && u.owner == 1);
+            let mut second = own.unwrap().clone();
+            second.id = 999;
+            w.units.push(second);
+        });
+        let founder = s.view().units[0];
+        submit(&mut s, Command::BeginFound { unit: founder }).unwrap();
+        let d = s.view().decision.unwrap();
+        let named = answer(&s, &d, &json!({"answer": 1})).unwrap();
+        submit(&mut s, named).unwrap();
+        let v = s.view();
+        (s, v.units[0], v.cities[0])
+    }
+
+    /// What a person orders comes out of its words again as the very same command. (`Buy`, `Sell` and `Cross` need a price or
+    /// a way that is really there: the games of [`crate::client`] give the first two.)
+    #[test]
+    fn every_order_is_the_same_after_its_words() {
+        let (s, unit, city) = game();
+        let (to, sure) = ((3, 5), true);
+        let name = CityName::new("Nova Roma").unwrap();
+        let mut orders = vec![
+            Command::BeginTalks { other: 2 },
+            Command::Worker { city, tile: 3 },
+            Command::Specialist { city, slot: 2 },
+            Command::Move { unit, to },
+            Command::MoveSure { unit, to },
+            Command::Occupy { unit, city },
+            Command::OccupySure { unit, city },
+            Command::Production { city, item: 2 },
+            Command::Production { city, item: 0 },
+            Command::Production { city, item: -7 },
+            Command::CloseProduction { city },
+            Command::RenameCity { city, name },
+            Command::BeginFound { unit },
+            Command::Rates { science: 6, tax: 3 },
+            Command::Goal { advance: Some(4) },
+            Command::Goal { advance: None },
+            Command::Revolution,
+            Command::EndTurn,
+            Command::Retire,
+            Command::KeepPlaying,
+            Command::Skip { unit },
+            Command::Wait { unit },
+            Command::WakeBarbarians,
+            Command::PickUnit { unit, chosen: true },
+            Command::PickUnit {
+                unit,
+                chosen: false,
+            },
+            Command::PressKey {
+                code: 75,
+                unit: None,
+            },
+            Command::PressKey {
+                code: 178,
+                unit: Some(unit),
+            },
+            Command::Audience { civ: 2 },
+            Command::Fortify { unit },
+            Command::Sentry { unit },
+            Command::ClearOrders { unit },
+            Command::Disband { unit },
+            Command::SetHomeCity { unit },
+            Command::Automate { unit },
+            Command::GoTo { unit, to },
+            Command::AskLongMoves,
+            Command::LiveUnits,
+            Command::CityTransport { unit, city },
+            Command::BuildTransporter {
+                unit,
+                map: 1,
+                kind: 32,
+            },
+            Command::LaunchShip,
+            Command::Unload { unit },
+            Command::Landfall { unit, to },
+            Command::HelpWonder { unit, city },
+            Command::EstablishRoute { unit, city },
+            Command::InciteRevolt {
+                unit,
+                city,
+                choice: 1,
+            },
+            Command::InciteRevolt {
+                unit,
+                city,
+                choice: 2,
+            },
+        ];
+        orders.extend((4..=11).map(|job| Command::TerrainJob { unit, job }));
+        for yes in [sure, !sure] {
+            orders.extend([
+                Command::Paradrop {
+                    unit,
+                    to,
+                    sure: yes,
+                },
+                Command::Pillage {
+                    unit,
+                    choice: 3,
+                    sure: yes,
+                },
+                Command::Airlift {
+                    unit,
+                    city,
+                    risk: yes,
+                },
+                Command::DiplomatMission {
+                    unit,
+                    city,
+                    mission: 4,
+                    sure: yes,
+                },
+                Command::StealSpecific {
+                    unit,
+                    city,
+                    advance: 9,
+                    sure: yes,
+                },
+                Command::SabotageSpecific {
+                    unit,
+                    city,
+                    target: 8,
+                    sure: yes,
+                },
+                Command::BribeUnit {
+                    unit,
+                    to,
+                    sabotage: yes,
+                },
+            ]);
+        }
+        for c in orders {
+            let words = of(&[Some(c)], 0).unwrap_or_else(|| panic!("no words for {c:?}"));
+            assert_eq!(command(&s, &words), Ok(c), "{words}");
+        }
+    }
+
+    /// The answers likewise, each to its question.
+    #[test]
+    fn every_answer_is_the_same_after_its_words() {
+        let (s, unit, city) = game();
+        let id = 7;
+        let name = CityName::new("Nova Roma").unwrap();
+        let question = engine::scripts::ScriptQuestion {
+            options: vec!["a".into(), "b".into()],
+            ..Default::default()
+        };
+        let founding = Decision::Founding { id, unit };
+        let ransom = Decision::Ransom {
+            id,
+            city,
+            gold: 100,
+        };
+        let talks = Decision::Talks {
+            id,
+            other: 2,
+            stage: engine::human::TalksStage::Proposal,
+        };
+        let pairs = [
+            (
+                Decision::Research {
+                    id,
+                    available: vec![3, 9],
+                    default: None,
+                },
+                Command::Research {
+                    decision: id,
+                    advance: 9,
+                },
+            ),
+            (
+                Decision::Government {
+                    id,
+                    eligible: vec![1, 2],
+                },
+                Command::Government {
+                    decision: id,
+                    government: 1,
+                },
+            ),
+            (founding.clone(), Command::NameCity { decision: id, name }),
+            (founding, Command::CancelFound { decision: id }),
+            (
+                Decision::ShipPart {
+                    id,
+                    open: vec![1, 4],
+                },
+                Command::ShipPart {
+                    decision: id,
+                    kind: 4,
+                },
+            ),
+            (
+                ransom.clone(),
+                Command::AnswerRansom {
+                    decision: id,
+                    pay: true,
+                },
+            ),
+            (
+                ransom,
+                Command::AnswerRansom {
+                    decision: id,
+                    pay: false,
+                },
+            ),
+            (
+                Decision::Script { id, question },
+                Command::AnswerScript {
+                    decision: id,
+                    option: 1,
+                    boxes: 5,
+                },
+            ),
+            (
+                talks.clone(),
+                Command::ReplyToTalks {
+                    decision: id,
+                    reply: TalksReply::OfferPeace,
+                },
+            ),
+            (
+                talks.clone(),
+                Command::ReplyToTalks {
+                    decision: id,
+                    reply: TalksReply::Back,
+                },
+            ),
+            (
+                talks.clone(),
+                Command::ReplyToTalks {
+                    decision: id,
+                    reply: TalksReply::PreviewPeace,
+                },
+            ),
+            (
+                talks,
+                Command::ReplyToTalks {
+                    decision: id,
+                    reply: TalksReply::Leave,
+                },
+            ),
+        ];
+        for (question, c) in pairs {
+            let words = of(&[Some(c)], 0).unwrap();
+            assert!(answers(&c), "{c:?}");
+            assert_eq!(answer(&s, &question, &words), Ok(c), "{words}");
+        }
+        for (go_on, said) in [(true, 1), (false, 0)] {
+            let c = Command::LongMove { unit, go_on };
+            assert_eq!(of(&[Some(c)], 0), Some(json!({"answer": said})));
+        }
+    }
+
+    /// What the reader does by itself has no words, and what was ordered over an open question says so.
+    #[test]
+    fn helpers_and_orders_over_a_question() {
+        let (_, unit, city) = game();
+        let goal = Command::Goal { advance: Some(4) };
+        let research = Command::Research {
+            decision: 1,
+            advance: 4,
+        };
+        let close = Command::CloseProduction { city };
+        let go = Command::GoTo { unit, to: (3, 5) };
+        let said = |inputs: &[Option<Command>]| -> Vec<Option<bool>> {
+            let words = (0..inputs.len()).map(|i| of(inputs, i));
+            words.map(|w| w.map(|w| w["during"] == true)).collect()
+        };
+        let end = Some(Command::EndTurn);
+        assert_eq!(
+            said(&[Some(Command::WakeBarbarians), end, None]),
+            [None, Some(false), None]
+        );
+        assert_eq!(
+            said(&[Some(Command::LiveUnits), Some(go)]),
+            [None, Some(false)]
+        );
+        assert_eq!(said(&[Some(Command::LiveUnits), end]), [Some(false); 2]);
+        assert_eq!(
+            said(&[Some(goal), Some(close), Some(research)]),
+            [Some(true), Some(true), Some(false)]
+        );
+        // The question came only with what followed.
+        assert_eq!(
+            said(&[Some(goal), None, Some(research)]),
+            [Some(false), None, Some(false)]
+        );
+        assert_eq!(said(&[Some(goal), end, Some(research)]), [Some(false); 3]);
+    }
+}

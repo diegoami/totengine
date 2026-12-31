@@ -236,6 +236,58 @@ fn a_game_in_which_every_proposal_is_taken_is_the_programs_own() {
     assert_eq!(replayed(&record.to_string()), board);
 }
 
+/// The same to the scenario's end, against the record that `judge.py --orders` has written of the program's own game:
+/// TOTENGINE_OWN_GAME=rome-26104.orders cargo test --release -p totui --lib -- --ignored a_whole_game
+#[test]
+#[ignore = "minutes, and needs a record of the program's own game"]
+fn a_whole_game_of_proposals_is_the_programs_own() {
+    let own = std::env::var("TOTENGINE_OWN_GAME").expect("TOTENGINE_OWN_GAME");
+    let own: Value = serde_json::from_str(&std::fs::read_to_string(own).unwrap()).unwrap();
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = rome(scratch.path(), own["seed"].as_u64().unwrap(), true).unwrap();
+    // Asked at every order, as if the person said yes each time; the boxes that only tell are closed.
+    let mut asked = 0;
+    while session(&c).deadline().is_none() {
+        c.shown_move = None;
+        if c.modal.is_some() {
+            key(&mut c, "Escape");
+        } else if c.together.as_ref().is_some_and(|t| t.waiting.is_some()) {
+            asked += 1;
+            yes(&mut c);
+        } else {
+            send(&mut c, Input::Tick);
+        }
+    }
+    let record = record(&c);
+    let (mine, theirs) = (plain(&record), own["orders"].as_array().unwrap());
+    let same = mine.iter().zip(theirs).take_while(|(a, b)| a == b).count();
+    eprintln!(
+        "{asked} proposals, {same} of {} orders the same",
+        theirs.len()
+    );
+    assert_eq!((same, mine.len()), (theirs.len(), theirs.len()));
+    assert_eq!(record["board"], own["board"]);
+    assert_eq!(asked, mine.len());
+    // It has been written, and its place is told once the last boxes are read.
+    let path = c.keeper.as_ref().unwrap().path.clone();
+    let written: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    assert_eq!(written["board"], own["board"]);
+    assert_eq!(written["together"]["turns"].as_array().unwrap().len(), 112);
+    let mut boxes = Vec::new();
+    for _ in 0..60 {
+        if let Some(Modal::Notice { title, lines }) = &c.modal {
+            boxes.push((*title, lines.concat()));
+        }
+        key(&mut c, "Escape");
+        if c.modal.is_none() {
+            break;
+        }
+    }
+    let told = boxes.iter().find(|b| b.0 == "The record of this game");
+    let told = told.unwrap_or_else(|| panic!("{boxes:?}"));
+    assert!(told.1.contains(path.to_str().unwrap()), "{told:?}");
+}
+
 /// No, by hand, back again, a save in the middle and a new beginning from it; and the record of it all is played again.
 #[test]
 fn the_word_goes_to_and_fro() {
@@ -244,6 +296,8 @@ fn the_word_goes_to_and_fro() {
         return;
     };
     until_it_asks(&mut c);
+    // Its ticks are not counted among the inputs, of which a client takes only so many.
+    let inputs = c.receipts.len();
     // A proposal is only looked at: board, log and dice stay.
     let before = session(&c).checkpoint("");
     for _ in 0..3 {
@@ -251,6 +305,7 @@ fn the_word_goes_to_and_fro() {
         send(&mut c, Input::Tick);
     }
     assert_eq!(session(&c).checkpoint(""), before);
+    assert_eq!(c.receipts.len(), inputs);
 
     // To the first step of a unit.
     let is_a_step = |c: &Client| waiting(c).order["action"] == "move";

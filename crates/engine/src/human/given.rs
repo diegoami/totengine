@@ -99,3 +99,127 @@ impl HumanSession {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::*;
+    use crate::rng::GameRng;
+
+    fn game() -> HumanSession {
+        let rules = tot_kit::parse_rules(concat!(
+            include_str!("../../tests/fixtures/campaign-rules.txt"),
+            "\n",
+            include_str!("../../tests/fixtures/builtin-settings.txt")
+        ));
+        let config = NewGameConfig {
+            civilizations: 2,
+            ..Default::default()
+        };
+        let mut s = HumanSession::generated(config, rules, 1).unwrap();
+        if let Some(Decision::Research { id, available, .. }) = s.view().decision {
+            let advance = available[0];
+            give(
+                &mut s,
+                Command::Research {
+                    decision: id,
+                    advance,
+                },
+            )
+            .unwrap();
+        }
+        s
+    }
+
+    fn give(s: &mut HumanSession, command: Command) -> Result<Response, &'static str> {
+        let request = Request {
+            civ: 1,
+            revision: s.view().revision,
+            id: s.next_request_id()?,
+            command,
+        };
+        s.submit(request)
+    }
+
+    /// What the check says is what the order meets with, for every step and some orders more; and looking changes nothing.
+    #[test]
+    fn a_refusal_is_known_before_the_order_is_given() {
+        let s = game();
+        let unit = s.view().units[0];
+        let at = {
+            let v = s.view();
+            let u = v.observation.units.iter().find(|u| u.index == unit.slot);
+            u.map(|u| (u.x, u.y)).unwrap()
+        };
+        let steps = [
+            (1, -1),
+            (2, 0),
+            (1, 1),
+            (0, 2),
+            (-1, 1),
+            (-2, 0),
+            (-1, -1),
+            (0, -2),
+            (4, 0),
+            (0, 0),
+        ];
+        let mut commands: Vec<Command> = steps
+            .iter()
+            .map(|(dx, dy)| Command::Move {
+                unit,
+                to: ((at.0 as i32 + dx) as u16, (at.1 as i32 + dy) as u16),
+            })
+            .collect();
+        commands.extend([
+            Command::Fortify { unit },
+            Command::Sentry { unit },
+            Command::Skip { unit },
+            Command::Disband { unit },
+            Command::SetHomeCity { unit },
+            Command::Rates { science: 6, tax: 4 },
+            Command::Rates {
+                science: 10,
+                tax: 10,
+            },
+            Command::TerrainJob { unit, job: 5 },
+            Command::TerrainJob { unit, job: 99 },
+        ]);
+        let state = |s: &HumanSession| {
+            let w = &s.game.world;
+            let dice = (w.rng.state(), w.rng.draws(), w.combat_rng.draws());
+            (s.board(), dice, s.game.log().len(), s.inputs(), s.revision)
+        };
+        let (mut refused, mut taken) = (0, 0);
+        for command in commands {
+            let before = state(&s);
+            let said = s.refusal(command);
+            assert_eq!(state(&s), before, "{command:?}");
+            let met = give(&mut game(), command).err();
+            assert_eq!(said, met, "{command:?}");
+            match met {
+                Some(_) => refused += 1,
+                None => taken += 1,
+            }
+        }
+        assert!(refused >= 4 && taken >= 6, "{refused} {taken}");
+    }
+
+    #[test]
+    fn the_inputs_are_told_in_their_order() {
+        let mut s = game();
+        let unit = s.view().units[0];
+        let from = s.inputs();
+        give(&mut s, Command::Skip { unit }).unwrap();
+        give(&mut s, Command::EndTurn).unwrap();
+        while s.phase() == Phase::Opponents {
+            s.advance(8);
+        }
+        let given: Vec<_> = s.given(from).collect();
+        assert_eq!(
+            given[..2],
+            [Some(Command::Skip { unit }), Some(Command::EndTurn)]
+        );
+        assert!(given.len() > 2 && given[2..].iter().all(Option::is_none));
+        assert_eq!(s.inputs(), from + given.len());
+        assert_eq!(s.given(s.inputs() + 5).count(), 0);
+    }
+}

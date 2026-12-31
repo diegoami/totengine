@@ -165,3 +165,34 @@ Written before the first of these games, 2026-12-31. New games work each civiliz
   two-sided). Under 0.05 the program is said to do worse, or better, in the new order. Wins and decisive wins are given as counts.
 - **Not mixed in:** the 12 pairs that raised the question, seeds 27101 to 27112: 9 wins without and 8 with it, 7 and 1 of them
   decisive, 40.5 and 38.6 objectives, chance 0.58.
+
+## Result, 2026-12-31
+
+| 24 pairs, 27201 to 27224 | Objectives | Won | Decisive |
+|---|---:|---:|---:|
+| Without the correction (the old order) | 42.29 | 22 | 11 |
+| With it | 39.29 | 15 | 9 |
+
+**The criterion is not met:** 3.0 objectives fewer, chance alone 0.097. By the rule above the program is not said to do worse.
+
+Not planned, seen afterwards: seven seeds were won only without the correction and none only with it (exact paired test, 0.016).
+Together with the 12 earlier pairs, which also ended lower on average, this makes a real loss likely, and it is no proof.
+
+**Where it falls behind** (means of the same games, read afterwards):
+
+| As the turn begins | Points, old / new | Cities | Gold | Envoys |
+|---|---|---|---|---|
+| 5 | 36.4 / 36.7 | 37.8 / 37.2 | 6,658 / 8,230 | 13.1 / 13.2 |
+| 15 | 38.4 / 38.4 | 41.2 / 40.1 | 1,482 / 1,763 | 14.5 / 14.5 |
+| 45 | 38.4 / 37.5 | 40.7 / 38.6 | 1,033 / 1,178 | 14.1 / 14.4 |
+| 75 | 37.6 / 35.9 | 37.7 / 34.3 | 3,393 / 2,532 | 17.6 / 14.4 |
+| 95 | 37.1 / 34.2 | 36.4 / 32.2 | 2,082 / 1,411 | 30.7 / 23.4 |
+| 110 | 41.0 / 37.2 | 38.3 / 33.2 | 4,437 / 3,683 | 30.8 / 21.1 |
+
+- **Not the opening:** to turn 15 the points are the same and there is more gold.
+- **Not the last days:** from the start of turn 105 to the deadline the program gains as much, 4.8 and 5.2 points. No count of days in
+  `rome.py` was found that is off by one.
+- **The long middle:** from turn 15 to 105 it loses 27.9 cities to others instead of 22.4, bought ones reckoned in. From about
+  turn 50 fewer cities bring less gold and fewer envoys. Why cities fall more often is not known.
+
+Build `f1030756` with the correction switched off in one arm. Lines per game: `first-city-turn-27201.jsonl`.

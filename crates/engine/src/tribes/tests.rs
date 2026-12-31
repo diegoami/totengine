@@ -49,6 +49,7 @@ pub(crate) fn player(leader: u8) -> Options {
             female: true,
             style: Some(3),
             name: Some(Name::new("Ann of 100% Fame").unwrap()),
+            ..Player::of(leader)
         }),
         ..Options::default()
     }
@@ -205,12 +206,7 @@ fn the_defaults_of_a_chosen_tribe_are_the_leaders() {
         bloodlust: false,
         barbarians: 0,
         shape: Default::default(),
-        tribes: Tribes::Player(Player {
-            leader: 6,
-            female: false,
-            style: None,
-            name: None,
-        }),
+        tribes: Tribes::Player(Player::of(6)),
         ..Options::default()
     });
     let g = Game::generated(c, rules()).unwrap();
@@ -224,6 +220,59 @@ fn tribes_need_the_leader_table() {
     let rules = tot_kit::parse_rules(CAMPAIGN);
     assert!(tribes(&rules).is_empty());
     assert!(Game::generated(config(player(1)), rules).is_err());
+}
+
+/// The people, the adjective and the titles of the player's own: said, written only when chosen, and kept in a save. The
+/// cities are named as the leader's row has them, and the world is the same but for the names.
+#[test]
+fn a_people_of_ones_own() {
+    let plain = config(player(9));
+    assert!(!plain.descriptor().contains("people") && !plain.descriptor().contains("titles"));
+    let mut c = plain;
+    let Tribes::Player(p) = &mut c.options.tribes else {
+        panic!()
+    };
+    p.people = Some(Name::new("Sea, Folk").unwrap());
+    p.adjective = Some(Name::new("Salty").unwrap());
+    p.titles[2] = Some(Name::new("Old Man, King").unwrap());
+    p.titles[6] = Some(Name::new("Speaker").unwrap());
+    let line = c.descriptor();
+    let words = " people=Sea%2C%20Folk adjective=Salty titles=,,Old%20Man%2C%20King,,,,Speaker";
+    assert!(line.contains(words), "{line}");
+    assert_eq!(NewGameConfig::from_descriptor(&line).unwrap(), c);
+    for wrong in [
+        "titles=,,,,,,",
+        "titles=King",
+        "titles=,,,,,,,a",
+        "people=",
+        "titles=,,a%0A,,,,",
+    ] {
+        let other = line.replace("titles=,,Old%20Man%2C%20King,,,,Speaker", wrong);
+        assert!(NewGameConfig::from_descriptor(&other).is_err(), "{wrong}");
+    }
+
+    let rules = rules();
+    let mut s = HumanSession::generated(c, rules.clone(), 3).unwrap();
+    let names = s.names_of(3);
+    assert_eq!(
+        (names.plural.as_str(), names.adjective.as_str()),
+        ("Sea, Folk", "Salty")
+    );
+    assert_eq!(names.leader, "Ann of 100% Fame");
+    let title = |s: &HumanSession, civ, g| s.own_title(civ, g).map(String::from);
+    assert_eq!(title(&s, 3, 2).as_deref(), Some("Old Man, King"));
+    assert_eq!((title(&s, 3, 1), title(&s, 2, 2)), (None, None));
+    let founded = |s: &mut HumanSession| {
+        let world = &mut s.game_mut().world;
+        world.next_city_name(&rules, 3)
+    };
+    let mut other = HumanSession::generated(plain, rules.clone(), 3).unwrap();
+    assert_eq!(founded(&mut s), founded(&mut other));
+
+    let s = HumanSession::generated(c, rules.clone(), 3).unwrap();
+    let back = HumanSession::restore(rules, "x", &s.checkpoint("x")).unwrap();
+    assert_eq!(back.names_of(3), s.names_of(3));
+    assert_eq!(title(&back, 3, 6).as_deref(), Some("Speaker"));
 }
 
 #[test]
@@ -573,12 +622,7 @@ fn a_table_of_one_colour_gives_each_slot_three_leaders() {
 fn seated(slot: u8, civilizations: u8, seed: u32) -> NewGameConfig {
     let mut c = config(Options {
         bloodlust: false,
-        tribes: Tribes::Player(Player {
-            leader: slot - 1,
-            female: false,
-            style: None,
-            name: None,
-        }),
+        tribes: Tribes::Player(Player::of(slot - 1)),
         ..Options::default()
     });
     c.civilizations = civilizations;

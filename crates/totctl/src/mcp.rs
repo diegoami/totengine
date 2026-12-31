@@ -1620,6 +1620,9 @@ fn choices_prop() -> Value {
             "female": {"type": "boolean"},
             "city_style": {"type": "integer", "minimum": 0, "maximum": 3},
             "leader_name": {"type": "string", "maxLength": 23},
+            "people": {"type": "string", "maxLength": 23, "description": "what the player's people are called, as Romans"},
+            "adjective": {"type": "string", "maxLength": 23, "description": "what is theirs, as Roman"},
+            "titles": {"type": "array", "minItems": 7, "maxItems": 7, "items": {"type": "string", "maxLength": 23}, "description": "the leader's titles under the governments, Anarchy first; an empty one keeps that of the rules"},
             "land_form": {"type": "integer", "minimum": -1, "maximum": 1},
             "climate": {"type": "integer", "minimum": -1, "maximum": 1},
             "temperature": {"type": "integer", "minimum": -1, "maximum": 1},
@@ -1911,7 +1914,8 @@ mod tests {
         let s = Server::new(vec![std::fs::canonicalize(&dir).unwrap()]);
         let rules = dir.join("Rules.txt").to_string_lossy().into_owned();
         let choices = json!({"barbarians": 2, "tribe": 9, "female": true,
-            "leader_name": "Ada", "climate": 1, "bloodlust": true,
+            "leader_name": "Ada", "people": "Sea Folk", "adjective": "Salty",
+            "titles": ["", "", "Queen", "", "", "", ""], "climate": 1, "bloodlust": true,
             "simplified_combat": true, "flat_world": true, "restart_eliminated": false});
         let run = call(
             &s,
@@ -1920,7 +1924,7 @@ mod tests {
         );
         let text = result_text(&run);
         assert!(
-            text.contains("barbarians=2 tribe=9 female=1 name=Ada climate=1 race=0 combat=simple world=flat restart=0"),
+            text.contains("barbarians=2 tribe=9 female=1 name=Ada people=Sea%20Folk adjective=Salty titles=,,Queen,,,, climate=1 race=0 combat=simple world=flat restart=0"),
             "{text}"
         );
         // The agent plays the slot of its tribe (leader 9, slot 3).

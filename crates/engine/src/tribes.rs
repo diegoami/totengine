@@ -41,7 +41,7 @@ impl Name {
             || text.chars().any(char::is_control)
         {
             return Err(format!(
-                "a leader name is 1 to {NAME_CHARS} characters without control characters"
+                "a name is 1 to {NAME_CHARS} characters without control characters"
             ));
         }
         let mut bytes = [0; NAME_BYTES];
@@ -67,6 +67,30 @@ pub struct Player {
     pub style: Option<u8>,
     /// `None`: the leader's own name for the gender.
     pub name: Option<Name>,
+    /// What the people are called ("Romans") and what is theirs ("Roman"); `None`: as in the leader's row. Their cities
+    /// are named from the row's list all the same.
+    pub people: Option<Name>,
+    pub adjective: Option<Name>,
+    /// The leader's title under each government, Anarchy first; `None`: that of the Rules. Only shown.
+    pub titles: [Option<Name>; TITLES],
+}
+
+/// The governments that have a title each.
+pub const TITLES: usize = 7;
+
+impl Player {
+    /// The leader's row as it is.
+    pub fn of(leader: u8) -> Self {
+        Self {
+            leader,
+            female: false,
+            style: None,
+            name: None,
+            people: None,
+            adjective: None,
+            titles: [None; TITLES],
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -142,6 +166,16 @@ impl Options {
                 if let Some(name) = p.name {
                     words.push(format!("name={}", encode(name.as_str())));
                 }
+                for (key, name) in [("people", p.people), ("adjective", p.adjective)] {
+                    words.extend(name.map(|n| format!("{key}={}", encode(n.as_str()))));
+                }
+                if p.titles.iter().any(Option::is_some) {
+                    let titles = p.titles.iter().map(|t| {
+                        let title = t.as_ref().map_or("", Name::as_str);
+                        encode(title)
+                    });
+                    words.push(format!("titles={}", titles.collect::<Vec<_>>().join(",")));
+                }
             }
         }
         let s = self.shape;
@@ -194,20 +228,28 @@ impl Options {
             "restart" if value == "0" => self.no_restart = true,
             "tribes" if value == "1" => self.tribes = Tribes::Rivals,
             "tribe" => {
-                self.tribes = Tribes::Player(Player {
-                    leader: number()?,
-                    female: false,
-                    style: None,
-                    name: None,
-                });
+                self.tribes = Tribes::Player(Player::of(number()?));
             }
-            "female" | "style" | "name" => {
+            "female" | "style" | "name" | "people" | "adjective" | "titles" => {
                 let Tribes::Player(mut p) = self.tribes else {
                     return Err("invalid generated-game setup".into());
                 };
                 match key {
                     "female" => p.female = value == "1",
                     "style" => p.style = Some(number()?),
+                    "people" => p.people = Some(Name::new(&decode(value)?)?),
+                    "adjective" => p.adjective = Some(Name::new(&decode(value)?)?),
+                    "titles" => {
+                        let given: Vec<&str> = value.split(',').collect();
+                        if given.len() != TITLES || given.iter().all(|t| t.is_empty()) {
+                            return Err("invalid generated-game setup".into());
+                        }
+                        for (title, text) in p.titles.iter_mut().zip(given) {
+                            if !text.is_empty() {
+                                *title = Some(Name::new(&decode(text)?)?);
+                            }
+                        }
+                    }
                     _ => p.name = Some(Name::new(&decode(value)?)?),
                 }
                 self.tribes = Tribes::Player(p);
@@ -421,6 +463,15 @@ pub(crate) fn apply(
         if let Some(style) = p.style {
             if let Some(e) = world.civs.iter_mut().find(|e| e.id == slot) {
                 e.style = Some(style);
+            }
+        }
+        if let Some(e) = world.civs.iter_mut().find(|e| e.id == slot) {
+            if let Some(people) = p.people {
+                e.names[1] = people.as_str().into();
+                e.plural = people.as_str().into();
+            }
+            if let Some(adjective) = p.adjective {
+                e.names[2] = adjective.as_str().into();
             }
         }
     }

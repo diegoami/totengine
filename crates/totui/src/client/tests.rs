@@ -11979,6 +11979,84 @@ mod new_game {
         );
     }
 
+    /// "Custom" at the tribes: the people, what is theirs and the titles, each kept only when it is another, and shown in
+    /// the game. Another tribe takes them all back.
+    #[test]
+    fn a_tribe_has_names_of_ones_own() {
+        let f = Fixture::new();
+        let mut c = open(&f, "New game");
+        walk_to(&mut c, Step::Tribe);
+        button(&mut c, "Custom");
+        assert_eq!(step(&c), Step::People);
+        let people = c.entry.clone();
+        assert!(!people.is_empty());
+        // Left again as it was, the boxes are gone from the way.
+        key(&mut c, "Escape");
+        assert_eq!(step(&c), Step::Tribe);
+        key(&mut c, "Enter");
+        assert_eq!(step(&c), Step::LeaderName);
+        key(&mut c, "Escape");
+        button(&mut c, "Custom");
+        c.entry = "a name of more than 23 letters".into();
+        key(&mut c, "Enter");
+        assert_eq!(step(&c), Step::People, "{}", c.status);
+        c.entry = "Sea Folk".into();
+        key(&mut c, "Enter");
+        assert_eq!(step(&c), Step::Adjective);
+        c.entry = "Salty".into();
+        button(&mut c, "Titles");
+        assert_eq!(step(&c), Step::Titles);
+        let rows = |c: &Client| {
+            let all = c.buttons().into_iter().map(|b| b.label);
+            all.filter(|l| l.starts_with('▸')).collect::<Vec<_>>()
+        };
+        assert_eq!(rows(&c).len(), 7);
+        let usual = rows(&c)[2].clone();
+        let row = usual.clone();
+        button(&mut c, &row);
+        assert_eq!(step(&c), Step::Title(2));
+        assert!(usual.ends_with(&format!(": {}", c.entry)), "{usual}");
+        c.entry = "Old Man".into();
+        // Left with Escape it is the usual one, taken with Enter it is the new one.
+        key(&mut c, "Escape");
+        assert_eq!((step(&c), &rows(&c)[2]), (Step::Titles, &usual));
+        button(&mut c, &row);
+        c.entry = "Old Man".into();
+        key(&mut c, "Enter");
+        assert_eq!(step(&c), Step::Titles);
+        assert!(rows(&c)[2].ends_with(": Old Man"), "{:?}", rows(&c));
+        // Back to the first of them and forth again: all is kept.
+        key(&mut c, "Escape");
+        assert_eq!((step(&c), c.entry.as_str()), (Step::Adjective, "Salty"));
+        key(&mut c, "Escape");
+        assert_eq!((step(&c), c.entry.as_str()), (Step::People, "Sea Folk"));
+        finish(&mut c);
+        assert!(c.loaded.is_some(), "{}", c.status);
+        let line = setup_line(&c);
+        assert!(
+            line.ends_with(" tribe=0 people=Sea%20Folk adjective=Salty titles=,,Old%20Man,,,,"),
+            "{line}"
+        );
+        assert!(c.tribe_name().unwrap().ends_with(" of the Sea Folk"));
+        let civ = c.view().unwrap().observation.civ;
+        let title = |g| c.title_of(civ, g, |_| false);
+        assert_eq!(title(2).as_deref(), Some("Old Man"));
+        assert_ne!(title(1).as_deref(), Some("Old Man"));
+
+        let f = Fixture::new();
+        let mut c = open(&f, "New game");
+        walk_to(&mut c, Step::Tribe);
+        button(&mut c, "Custom");
+        c.entry = "Sea Folk".into();
+        key(&mut c, "Enter");
+        key(&mut c, "Escape");
+        key(&mut c, "Escape");
+        key(&mut c, "ArrowDown");
+        finish(&mut c);
+        let line = setup_line(&c);
+        assert!(!line.contains("people="), "{line}");
+    }
+
     /// The other custom features, and a world of one's own size: refused outside the original's bounds, and left again by
     /// choosing a row.
     #[test]

@@ -41,7 +41,7 @@ fn main() -> ExitCode {
         _ => {
             eprintln!(
                 "usage: {prog} worldgen <out.mp> [--seed S] [--width W] [--height H] [--land-percent P]\n\
-                        {prog} campaign <Rules.txt> [--policy ai-v1|builtin-1|original-units-1] [--turns N] [--seed S] [--civs C] [--difficulty D] [--width W] [--height H] [--land-percent P] [--barbarians 0..3] [--tribes on|off] [--tribe 0..20 [--female on|off] [--city-style 0..3] [--leader-name NAME]] [--land-form|--climate|--temperature|--age -1|0|1] [--bloodlust|--simplified-combat|--flat-world|--restart-eliminated on|off] [--checkpoint OUT] [--resume FILE] [--log OUT] [--stream OUT] [--record OUT.totrec [--record-every K]]\n\
+                        {prog} campaign <Rules.txt> [--policy ai-v1|builtin-1|original-units-1] [--turns N] [--seed S] [--civs C] [--difficulty D] [--width W] [--height H] [--land-percent P] [--barbarians 0..3] [--tribes on|off] [--tribe 0..20 [--female on|off] [--city-style 0..3] [--leader-name NAME] [--people NAME] [--adjective NAME] [--titles A,B,C,D,E,F,G]] [--land-form|--climate|--temperature|--age -1|0|1] [--bloodlust|--simplified-combat|--flat-world|--restart-eliminated on|off] [--checkpoint OUT] [--resume FILE] [--log OUT] [--stream OUT] [--record OUT.totrec [--record-every K]]\n\
                         {prog} experiment check <manifest.json> | run <manifest.json> --out <new-folder>\n\
                         \x20                        — validate or run a headless experiment manifest (#203)\n\
                         {prog} experiment resume <manifest.json> --out <folder> | compare <a.totrec> <b.totrec> | report <folder> [--json] [--stall-rounds N]\n\
@@ -663,6 +663,14 @@ pub(crate) struct Choices {
     pub city_style: Option<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub leader_name: Option<String>,
+    /// What the player's people are called, "Romans", and what is theirs, "Roman".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub people: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub adjective: Option<String>,
+    /// The leader's titles under the seven governments, Anarchy first; "" keeps that of the rules.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub titles: Option<Vec<String>>,
     /// World shape, each -1, 0 or 1.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub land_form: Option<i8>,
@@ -699,24 +707,44 @@ impl Choices {
         if let Some(leader) = self.tribe {
             let mut player = match options.tribes {
                 Tribes::Player(p) => p,
-                _ => Player {
-                    leader,
-                    female: false,
-                    style: None,
-                    name: None,
-                },
+                _ => Player::of(leader),
             };
             player.leader = leader;
             options.tribes = Tribes::Player(player);
         }
-        if self.female.is_some() || self.city_style.is_some() || self.leader_name.is_some() {
+        let names = [&self.leader_name, &self.people, &self.adjective];
+        if self.female.is_some()
+            || self.city_style.is_some()
+            || names.iter().any(|n| n.is_some())
+            || self.titles.is_some()
+        {
             let Tribes::Player(mut player) = options.tribes else {
-                return Err("female, city_style and leader_name need a tribe".into());
+                return Err(
+                    "female, city_style, leader_name, people, adjective and titles need a tribe"
+                        .into(),
+                );
             };
             player.female = self.female.unwrap_or(player.female);
             player.style = self.city_style.or(player.style);
-            if let Some(name) = &self.leader_name {
-                player.name = Some(Name::new(name)?);
+            for (own, given) in [
+                (&mut player.name, &self.leader_name),
+                (&mut player.people, &self.people),
+                (&mut player.adjective, &self.adjective),
+            ] {
+                if let Some(given) = given {
+                    *own = Some(Name::new(given)?);
+                }
+            }
+            if let Some(titles) = &self.titles {
+                if titles.len() != player.titles.len() {
+                    return Err("titles are seven, one for each government".into());
+                }
+                for (own, given) in player.titles.iter_mut().zip(titles) {
+                    *own = match given.as_str() {
+                        "" => None,
+                        given => Some(Name::new(given)?),
+                    };
+                }
             }
             options.tribes = Tribes::Player(player);
         }
@@ -809,6 +837,11 @@ fn cmd_campaign(args: &[String]) -> ExitCode {
                 "--female" => choices.female = Some(on_off(value).ok_or_else(bad)?),
                 "--city-style" => choices.city_style = Some(value.parse().map_err(|_| bad())?),
                 "--leader-name" => choices.leader_name = Some(value.clone()),
+                "--people" => choices.people = Some(value.clone()),
+                "--adjective" => choices.adjective = Some(value.clone()),
+                "--titles" => {
+                    choices.titles = Some(value.split(',').map(String::from).collect());
+                }
                 "--land-form" => choices.land_form = Some(value.parse().map_err(|_| bad())?),
                 "--climate" => choices.climate = Some(value.parse().map_err(|_| bad())?),
                 "--temperature" => choices.temperature = Some(value.parse().map_err(|_| bad())?),
@@ -830,6 +863,9 @@ fn cmd_campaign(args: &[String]) -> ExitCode {
                 "--female",
                 "--city-style",
                 "--leader-name",
+                "--people",
+                "--adjective",
+                "--titles",
                 "--land-form",
                 "--climate",
                 "--temperature",

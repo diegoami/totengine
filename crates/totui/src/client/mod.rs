@@ -888,6 +888,7 @@ enum Action {
     Feature(usize),
     /// The button Custom of the size box.
     OwnSize,
+    OwnTitles,
     WizardRandom,
     /// Built-in opponents, or the original's AI.
     Opponents,
@@ -3288,6 +3289,7 @@ impl Client {
                     | Action::WizardRandom
                     | Action::Feature(_)
                     | Action::OwnSize
+                    | Action::OwnTitles
                     | Action::Accept
                     | Action::Cancel
             )
@@ -3302,7 +3304,11 @@ impl Client {
                 }
                 self.open_wizard(custom_world)?;
             }
-            Action::Pick(_) | Action::WizardRandom | Action::Feature(_) | Action::OwnSize => {}
+            Action::Pick(_)
+            | Action::WizardRandom
+            | Action::Feature(_)
+            | Action::OwnSize
+            | Action::OwnTitles => {}
             Action::NextMap => self.next_map()?,
             Action::Crossing => self.open_crossing()?,
             Action::BuildTransporter => self.open_transporter()?,

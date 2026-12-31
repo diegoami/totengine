@@ -9,7 +9,7 @@
 
 use std::path::Path;
 
-use engine::tribes::{self, Name, Options, Player, Tribe, Tribes, NAME_CHARS};
+use engine::tribes::{self, Name, Options, Player, Tribe, Tribes, NAME_CHARS, TITLES};
 use engine::worldgen::{Shape, WorldConfig};
 
 use super::ending::{game_box, GameBox};
@@ -77,6 +77,12 @@ pub(super) enum Step {
     Barbarians,
     Gender,
     Tribe,
+    /// What the people are called and what is theirs, behind "Custom" at the tribes.
+    People,
+    Adjective,
+    /// The titles, a row for each government, and one of them.
+    Titles,
+    Title(u8),
     LeaderName,
     CityStyle,
 }
@@ -84,7 +90,14 @@ pub(super) enum Step {
 impl Step {
     /// Whether the box has a field instead of rows.
     pub(super) fn is_typed(self) -> bool {
-        matches!(self, Step::OwnSize | Step::LeaderName)
+        matches!(self, Step::OwnSize) || self.is_name()
+    }
+
+    fn is_name(self) -> bool {
+        matches!(
+            self,
+            Step::People | Step::Adjective | Step::Title(_) | Step::LeaderName
+        )
     }
 }
 
@@ -113,10 +126,63 @@ pub(super) struct Wizard {
     pub(super) tribe: usize,
     /// `None`: the tribe's own name for the gender.
     pub(super) name: Option<String>,
+    /// `None`: the tribe's own.
+    people: Option<String>,
+    adjective: Option<String>,
+    titles: [Option<String>; TITLES],
     pub(super) style: u8,
 }
 
 impl Wizard {
+    /// The tribe is called as the Rules have it.
+    fn forget_own_names(&mut self) {
+        (self.people, self.adjective, self.titles) = Default::default();
+        self.steps
+            .retain(|s| !matches!(s, Step::People | Step::Adjective | Step::Titles));
+    }
+
+    /// What the field of the box holds when nothing else was typed.
+    fn plain_name(&self) -> String {
+        let tribe = self.tribes.get(self.tribe);
+        match self.step() {
+            Step::People => tribe.map(|t| t.plural.clone()).unwrap_or_default(),
+            Step::Adjective => tribe.map(|t| t.adjective.clone()).unwrap_or_default(),
+            Step::Title(g) => self.plain_title(g),
+            _ => self.default_name(),
+        }
+    }
+
+    fn plain_title(&self, government: u8) -> String {
+        let row = self.tribes.get(self.tribe).map(|t| usize::from(t.leader));
+        let both = super::leader::titles(&self.resources.rules, row, government);
+        both.map_or_else(
+            String::new,
+            |[man, woman]| {
+                if self.female {
+                    woman
+                } else {
+                    man
+                }
+            },
+        )
+    }
+
+    /// The name that the box asks for.
+    fn own_name(&mut self) -> &mut Option<String> {
+        match self.step() {
+            Step::People => &mut self.people,
+            Step::Adjective => &mut self.adjective,
+            Step::Title(g) => &mut self.titles[usize::from(g) % TITLES],
+            _ => &mut self.name,
+        }
+    }
+
+    /// Takes the typed name; empty, or the tribe's own, is "not chosen".
+    fn keep_name(&mut self, typed: &str) {
+        let typed = typed.trim();
+        let own = !typed.is_empty() && typed != self.plain_name();
+        *self.own_name() = own.then(|| typed.to_string());
+    }
     pub(super) fn step(&self) -> Step {
         self.steps[self.at]
     }
@@ -130,7 +196,13 @@ impl Wizard {
             Step::Age => Scene::Night,
             Step::Difficulty | Step::Competition => Scene::Joust,
             Step::Barbarians => Scene::Riders,
-            Step::Gender | Step::Tribe | Step::LeaderName => Scene::Book,
+            Step::Gender
+            | Step::Tribe
+            | Step::People
+            | Step::Adjective
+            | Step::Titles
+            | Step::Title(_)
+            | Step::LeaderName => Scene::Book,
             Step::CityStyle => Scene::Palace,
         }
     }
@@ -252,6 +324,23 @@ impl Wizard {
                     .unwrap_or_else(|| "Select Your Tribe".into()),
                 self.tribes.iter().map(|t| t.plural.clone()).collect(),
             ),
+            Step::People | Step::Adjective => (
+                self.box_of("CUSTOMTRIBE")
+                    .and_then(|b| b.title)
+                    .unwrap_or_else(|| "Customize Your Tribe".into()),
+                Vec::new(),
+            ),
+            Step::Titles | Step::Title(_) => {
+                let title = self.box_of("CUSTOMTRIBE2").and_then(|b| b.title);
+                let title = title.unwrap_or_else(|| "Set Your Official Titles".into());
+                let rows = (0..TITLES as u8).filter(|_| self.step() == Step::Titles);
+                let row = |g| {
+                    let own = self.titles[usize::from(g)].clone();
+                    let own = own.unwrap_or_else(|| self.plain_title(g));
+                    format!("{}: {own}", self.government(g))
+                };
+                (title, rows.map(row).collect())
+            }
             Step::LeaderName => (
                 self.box_of("NAME")
                     .and_then(|b| b.title)
@@ -291,6 +380,30 @@ impl Wizard {
         self.page().0
     }
 
+    fn government(&self, number: u8) -> String {
+        let names = self.resources.rules.section("GOVERNMENTS");
+        let name = names.and_then(|s| s.rows.get(usize::from(number))?.first());
+        name.map_or_else(
+            || super::routes::GOVERNMENTS[usize::from(number) % TITLES].into(),
+            |n| n.trim().to_string(),
+        )
+    }
+
+    /// The words before the field of a box that asks for text.
+    fn field_label(&self) -> String {
+        let line = |n: usize, ours: &str| {
+            let found = self.box_of("CUSTOMTRIBE").filter(|b| b.options.len() == 3);
+            found.map_or_else(|| ours.into(), |b| b.options[n].clone())
+        };
+        match self.step() {
+            Step::OwnSize => "Columns x rows:".into(),
+            Step::People => line(1, "Tribe:"),
+            Step::Adjective => line(2, "Adjective:"),
+            Step::Title(g) => format!("{}:", self.government(g)),
+            _ => "Name:".into(),
+        }
+    }
+
     /// The row of the current step's choice.
     fn selected(&self) -> usize {
         match self.step() {
@@ -306,8 +419,10 @@ impl Wizard {
             Step::Barbarians => usize::from(self.barbarians),
             Step::Gender => usize::from(self.female),
             Step::Tribe => self.tribe,
-            Step::OwnSize | Step::LeaderName => 0,
+            // Nothing is chosen among the titles: a row opens its box.
+            Step::Titles => usize::MAX,
             Step::CityStyle => usize::from(self.style),
+            _ => 0,
         }
     }
 
@@ -335,11 +450,12 @@ impl Wizard {
                     self.tribe = row;
                     // Both boxes that follow are prefilled from the tribe.
                     self.name = None;
+                    self.forget_own_names();
                     self.style = self.tribes[row].style;
                 }
             }
-            Step::OwnSize | Step::LeaderName => {}
             Step::CityStyle => self.style = row as u8,
+            _ => {}
         }
     }
 
@@ -393,7 +509,12 @@ impl Wizard {
                 "ToTEngine's world generator is its own, not the original's: what each",
                 "setting does here is our design. The middle one is the usual world.",
             ],
-            Step::Tribe => &["Custom tribes are not supported."],
+            Step::People | Step::Adjective => &[
+                "Up to 23 characters; leave it empty for the tribe's own. Its cities keep the names",
+                "of the tribe.",
+            ],
+            Step::Titles => &["Choose a government to change its title."],
+            Step::Title(_) => &["Up to 23 characters; leave it empty for the usual title."],
             Step::LeaderName => &["Up to 23 characters; leave it empty for the tribe's own."],
             Step::Competition => &[
                 "The original's AI plays by the original's own rules: it makes treaties and wars, sends",
@@ -417,15 +538,22 @@ impl Wizard {
         };
         let tribes = match self.tribes.get(self.tribe) {
             None => Tribes::None,
-            Some(t) => Tribes::Player(Player {
-                leader: t.leader,
-                female: self.female,
-                style: (self.style != t.style).then_some(self.style),
-                name: match &self.name {
-                    Some(n) if *n != self.default_name() => Some(Name::new(n)?),
-                    _ => None,
-                },
-            }),
+            Some(t) => {
+                let own = |name: &Option<String>| name.as_deref().map(Name::new).transpose();
+                let mut titles = [None; TITLES];
+                for (title, own_title) in titles.iter_mut().zip(&self.titles) {
+                    *title = own(own_title)?;
+                }
+                Tribes::Player(Player {
+                    leader: t.leader,
+                    female: self.female,
+                    style: (self.style != t.style).then_some(self.style),
+                    name: own(&self.name.clone().filter(|n| *n != self.default_name()))?,
+                    people: own(&self.people)?,
+                    adjective: own(&self.adjective)?,
+                    titles,
+                })
+            }
         };
         Ok(Options {
             barbarians: self.barbarians,
@@ -473,7 +601,7 @@ impl Wizard {
         let step = self.step();
         let rows = match step {
             Step::Tribe => self.tribes.len().min(11),
-            Step::OwnSize | Step::LeaderName => 3,
+            step if step.is_typed() => 3,
             _ => self.page().1.len(),
         };
         let extra = match step {
@@ -624,6 +752,9 @@ impl Client {
             female: m.female,
             tribe,
             name: m.name,
+            people: None,
+            adjective: None,
+            titles: Default::default(),
             style,
         }));
         self.editing.clear();
@@ -635,10 +766,14 @@ impl Client {
     /// Prepare the field and focus of the step just shown.
     fn enter_step(&mut self) {
         self.modal_id += 1;
-        let Some(w) = self.wizard.as_deref() else {
+        let Some(w) = self.wizard.as_deref_mut() else {
             return;
         };
         self.entry = match w.step() {
+            step if step.is_name() => {
+                let plain = w.plain_name();
+                w.own_name().clone().unwrap_or(plain)
+            }
             Step::OwnSize => {
                 let (x, y) = (w.own_size).unwrap_or_else(|| {
                     let (width, height) = SIZES[w.size.min(2)];
@@ -646,7 +781,6 @@ impl Client {
                 });
                 format!("{x}x{y}")
             }
-            Step::LeaderName => w.name.clone().unwrap_or_else(|| w.default_name()),
             _ => String::new(),
         };
         // Focus starts on OK, after the rows.
@@ -659,6 +793,14 @@ impl Client {
             return Ok(());
         };
         match a {
+            Action::Pick(row) if w.step() == Step::Titles => {
+                if row < TITLES {
+                    w.at += 1;
+                    w.steps.insert(w.at, Step::Title(row as u8));
+                    self.enter_step();
+                }
+                Ok(())
+            }
             Action::Pick(row) => {
                 w.select(row);
                 // The rows do not move; focus stays where the click or Tab put it.
@@ -681,6 +823,25 @@ impl Client {
                     }
                     w.at += 1;
                     self.enter_step();
+                } else if w.step() == Step::Tribe {
+                    if !w.steps.contains(&Step::People) {
+                        let own = [Step::People, Step::Adjective];
+                        w.steps.splice(w.at + 1..w.at + 1, own);
+                    }
+                    w.at += 1;
+                    self.enter_step();
+                }
+                Ok(())
+            }
+            Action::OwnTitles => {
+                if w.step() == Step::Adjective {
+                    own_name_fits(&self.entry)?;
+                    w.keep_name(&self.entry);
+                    if !w.steps.contains(&Step::Titles) {
+                        w.steps.insert(w.at + 1, Step::Titles);
+                    }
+                    w.at += 1;
+                    self.enter_step();
                 }
                 Ok(())
             }
@@ -691,8 +852,17 @@ impl Client {
                 Ok(())
             }
             Action::Cancel => {
-                if w.step() == Step::LeaderName {
-                    keep_name(w, &self.entry);
+                if matches!(w.step(), Step::Title(_)) {
+                    // Back to the titles, this one as it was.
+                    w.steps.remove(w.at);
+                } else if w.step().is_name() {
+                    w.keep_name(&self.entry);
+                }
+                let own = w.people.iter().chain(&w.adjective);
+                let own = own.chain(w.titles.iter().flatten()).count();
+                if w.step() == Step::People && own == 0 {
+                    // Left without a name: the tribe holds.
+                    w.forget_own_names();
                 }
                 if w.step() == Step::OwnSize && w.own_size.is_none() {
                     // Left without a size: the rows hold.
@@ -709,14 +879,15 @@ impl Client {
                 Ok(())
             }
             Action::Accept => {
-                if w.step() == Step::LeaderName {
-                    let typed = self.entry.trim();
-                    if !typed.is_empty() && Name::new(typed).is_err() {
-                        return Err(format!(
-                            "A leader name has at most {NAME_CHARS} characters, without control characters."
-                        ));
-                    }
-                    keep_name(w, &self.entry);
+                if w.step().is_name() {
+                    own_name_fits(&self.entry)?;
+                    w.keep_name(&self.entry);
+                }
+                if matches!(w.step(), Step::Title(_)) {
+                    w.steps.remove(w.at);
+                    w.at -= 1;
+                    self.enter_step();
+                    return Ok(());
                 }
                 if w.step() == Step::OwnSize {
                     w.own_size = Some(own_size(&self.entry).ok_or(OWN_RULE)?);
@@ -741,6 +912,14 @@ impl Client {
                     .get(self.focus_button)
                     .map(|b| b.action.clone());
                 match action {
+                    Some(Action::Pick(row))
+                        if self
+                            .wizard
+                            .as_ref()
+                            .is_some_and(|w| w.step() == Step::Titles) =>
+                    {
+                        self.wizard_action(Action::Pick(row))
+                    }
                     Some(Action::Pick(row)) => {
                         self.wizard_action(Action::Pick(row))?;
                         self.wizard_action(Action::Accept)
@@ -751,6 +930,7 @@ impl Client {
                         | Action::WizardRandom
                         | Action::Opponents
                         | Action::OwnSize
+                        | Action::OwnTitles
                         | Action::Feature(_)),
                     ) => self.wizard_action(a),
                     _ => self.wizard_action(Action::Accept),
@@ -796,7 +976,11 @@ impl Client {
             .enumerate()
             .map(|(row, label)| {
                 let (x, y, width, h) = row_rect(step, row, places.rows);
-                let mark = if row == selected { "●" } else { "○" };
+                let mark = match step {
+                    Step::Titles => "▸",
+                    _ if row == selected => "●",
+                    _ => "○",
+                };
                 Button {
                     x,
                     y,
@@ -837,6 +1021,12 @@ impl Client {
                 None => "Custom".into(),
             };
             add(462., 100., &label, Action::OwnSize);
+        }
+        if step == Step::Tribe {
+            add(462., 100., "Custom", Action::OwnSize);
+        }
+        if step == Step::Adjective {
+            add(462., 100., "Titles", Action::OwnTitles);
         }
         // The original has it beside "Start a New Game"; here it leads to the same first box.
         let shape = w.offers_shape();
@@ -899,11 +1089,14 @@ impl Client {
             ));
         }
         if w.step().is_typed() {
-            let what = match w.step() {
-                Step::OwnSize => "Columns x rows:",
-                _ => "Name:",
-            };
-            draws.push(text(212., places.rows, what, style::TYPE_BODY, style::TEXT));
+            let what = w.field_label();
+            draws.push(text(
+                212.,
+                places.rows,
+                &what,
+                style::TYPE_BODY,
+                style::TEXT,
+            ));
         }
     }
 
@@ -978,8 +1171,13 @@ impl Client {
     }
 }
 
-/// The typed name; empty, or the tribe's own, is "not chosen".
-fn keep_name(w: &mut Wizard, typed: &str) {
+/// Empty is none at all, and any other must be one that the game takes.
+fn own_name_fits(typed: &str) -> Result<(), String> {
     let typed = typed.trim();
-    w.name = (!typed.is_empty() && typed != w.default_name()).then(|| typed.to_string());
+    if typed.is_empty() || Name::new(typed).is_ok() {
+        return Ok(());
+    }
+    Err(format!(
+        "A name has at most {NAME_CHARS} characters, without control characters."
+    ))
 }

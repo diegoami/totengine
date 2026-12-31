@@ -2318,6 +2318,18 @@ impl HumanSession {
         usize::try_from(*world.ai_state.leader_ids.get(usize::from(civ))?).ok()
     }
 
+    /// The title that the person has chosen for a government in a new game of their own ([`crate::tribes::Player::titles`]).
+    pub fn own_title(&self, civ: u8, government: u8) -> Option<&str> {
+        let Origin::Generated(config) = &self.origin else {
+            return None;
+        };
+        let crate::tribes::Tribes::Player(p) = &config.options.tribes else {
+            return None;
+        };
+        let title = p.titles.get(usize::from(government))?.as_ref();
+        title.filter(|_| civ == self.human).map(|t| t.as_str())
+    }
+
     /// What a civ is called: its leader, its plural and its adjective. In a game without tribes they are its
     /// plain label; the barbarians have no leader.
     pub fn names_of(&self, civ: u8) -> CivNames {

@@ -148,7 +148,12 @@ Two programs are shipped:
   gives "Varied".
 - **New game…** keeps the world settings you last chose in **Customize World…**.
 - Not offered: the Extended, Fantasy and Science Fiction games, custom rules,
-  custom tribes and ready-made maps.
+  and ready-made maps.
+- **Custom** in the box of the tribes gives your people a name of their own: what
+  they are called ("Romans"), what is theirs ("Roman") and, behind **Titles**, how
+  their leader is addressed under each government. Up to 23 characters each; an
+  empty field keeps the tribe's own. New cities are still named from the tribe's
+  list. These names are not remembered for the next game.
 - **Quick Start — random map** (Options) starts immediately with the settings there
   and a fresh random seed.
 - The **seed** field is what makes a world reproducible: the same seed

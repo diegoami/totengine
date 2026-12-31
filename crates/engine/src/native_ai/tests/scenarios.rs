@@ -48,6 +48,16 @@ fn start(s: &Installed, human: u8, seed: u64) -> Result<HumanSession, String> {
 
 /// A person who only answers and ends turns.
 fn rest(s: &mut HumanSession, human: u8, turns: i16) {
+    visit(s, human, turns, &mut |_, _| None);
+}
+
+/// The same, who sends an emissary to whom `whom` says.
+fn visit(
+    s: &mut HumanSession,
+    human: u8,
+    turns: i16,
+    whom: &mut dyn FnMut(&HumanSession, Option<&Decision>) -> Option<u8>,
+) {
     let last = s.view().observation.turn + turns;
     while s.view().observation.turn < last {
         match s.phase() {
@@ -58,6 +68,7 @@ fn rest(s: &mut HumanSession, human: u8, turns: i16) {
             Phase::Human => {}
             _ => return,
         }
+        let sent = whom(s, s.view().decision.as_ref());
         let command = match s.view().decision {
             Some(Decision::Research { id, available, .. }) => Command::Research {
                 decision: id,
@@ -80,9 +91,14 @@ fn rest(s: &mut HumanSession, human: u8, turns: i16) {
                 tax: opening[0],
                 science: opening[2],
             },
-            None => match s.long_move_question() {
-                Some(unit) => Command::LongMove { unit, go_on: false },
-                None => Command::EndTurn,
+            Some(Decision::Audience { id, choices, .. }) => Command::AnswerAudience {
+                decision: id,
+                choice: (id * 7 / 3) as usize % choices.len(),
+            },
+            None => match (s.long_move_question(), sent) {
+                (Some(unit), _) => Command::LongMove { unit, go_on: false },
+                (None, Some(civ)) => Command::Audience { civ },
+                (None, None) => Command::EndTurn,
             },
             other => panic!("{other:?}"),
         };
@@ -532,6 +548,98 @@ fn a_unit_stays_off_terrain_the_rules_close() {
         (w.memory_of(unit).wait, w.units[unit].moves_left),
         (wait + 1, 9)
     );
+}
+
+/// The person sends emissaries in the installed scenarios as in an ordinary game: every civ in contact has a mood, the
+/// talks go on after a save, and the order log alone tells them again.
+#[test]
+fn emissaries_go_out_in_the_installed_scenarios() {
+    let (mut told, mut silent) = (BTreeMap::new(), Vec::new());
+    for (path, human) in PLAYED {
+        let Some(s) = installed(path) else { return };
+        let mut session = start(&s, human, 5).unwrap();
+        session.ask_corrections().unwrap();
+        let (mut asked, mut saved, mut done) = (0, 0, BTreeMap::new());
+        let source = Some((s.bytes.as_slice(), s.events.clone()));
+        visit(&mut session, human, 8, &mut |now, decision| {
+            let turn = now.view().observation.turn;
+            if let Some(Decision::Audience { key, .. }) = decision {
+                *told.entry(*key).or_insert(0) += 1;
+                asked += 1;
+                if asked % 9 == 1 && saved < 3 {
+                    saved += 1;
+                    let text = now.checkpoint("x");
+                    let source = source.clone();
+                    let again = HumanSession::restore_with(s.rules.clone(), "x", &text, source);
+                    let again = again.unwrap();
+                    assert_eq!(again.view().decision, now.view().decision, "{path}");
+                    assert_eq!(again.checkpoint("x"), text, "{path}");
+                }
+            }
+            if decision.is_some() {
+                return None;
+            }
+            for civ in now.foreign_report().civs {
+                assert!(civ.mood.is_some_and(|mood| mood <= 8), "{path}: {civ:?}");
+            }
+            let open = (1..8).find(|&c| done.get(&c) != Some(&turn) && now.audience(c).is_ok())?;
+            done.insert(open, turn);
+            Some(open)
+        });
+        // The authors of Hannibal and of Constantine let the person address nobody.
+        if asked == 0 {
+            let met = session.foreign_report().civs;
+            let forbidden = Err(crate::human::TALKS_FORBIDDEN);
+            silent.push(path);
+            assert!(!met.is_empty());
+            assert!(met.iter().all(|c| session.audience(c.civ) == forbidden));
+            continue;
+        }
+        assert!(saved > 0, "{path}: {asked}");
+        assert!(session.order_log().contains(" audience "), "{path}");
+        let (text, source) = (session.checkpoint("x"), source.clone());
+        let again = HumanSession::restore_with(s.rules.clone(), "x", &text, source).unwrap();
+        assert_eq!(again.checkpoint("x"), text, "{path}");
+    }
+    assert_eq!(silent, [PLAYED[1].0, PLAYED[3].0]);
+    for key in ["DIPLOMACYMENU", "FAVORMENU", "GIFTMENU"] {
+        assert!(told.contains_key(key), "{key}: {told:?}");
+    }
+}
+
+/// F3 sends nobody to a civ that the scenario's events forbid the person to address (`0x4279fc`).
+#[test]
+fn a_scenario_may_forbid_an_audience() {
+    let bytes = scenario_file(0);
+    let begin = |talker: &str, listener: &str| {
+        let text = format!(
+            "@BEGINEVENTS\n@IF\nNEGOTIATION\ntalker={talker}\ntalkertype=HumanOrComputer\nlistener={listener}\n\
+             listenertype=HumanOrComputer\n@THEN\n@ENDIF\n@ENDEVENTS\n"
+        );
+        let events = EventEngine::new(tot_kit::parse_events(&text).unwrap());
+        let policy = AiPolicy::OriginalUnits1;
+        let events = Some(events);
+        let mut s = HumanSession::scenario("x.scn", &bytes, rules(), events, 1, policy, 5).unwrap();
+        s.ask_corrections().unwrap();
+        s
+    };
+    let mut names = Vec::new();
+    begin("Nobody", "Nobody").edit_world_for_tests(|w, _| names = w.event_civ_names().to_vec());
+    let other = (2..8).find(|&c| begin("Nobody", "Nobody").audience(c).is_ok());
+    let other = other.expect("somebody in contact");
+    let (me, them) = (&names[1], &names[usize::from(other)]);
+    let forbidden = Err(crate::human::TALKS_FORBIDDEN);
+    let mut s = begin(me, them);
+    assert_eq!(s.audience(other), forbidden);
+    let request = Request {
+        civ: 1,
+        revision: s.view().revision,
+        id: s.next_request_id().unwrap(),
+        command: Command::Audience { civ: other },
+    };
+    assert!(s.submit(request).is_err());
+    // The direction counts.
+    assert_eq!(begin(them, me).audience(other), Ok(()));
 }
 
 /// A scenario's NEGOTIATION clauses (`0x4d3450`): two civs that may not talk do not even meet, and a person who

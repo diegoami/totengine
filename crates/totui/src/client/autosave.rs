@@ -24,8 +24,9 @@ impl Client {
         let game = file.map_or("", |f| f.rsplit_once('.').map_or(f, |(stem, _)| stem));
         let text = l.session.checkpoint(&l.identity);
         let snapshot = l.scenario_snapshot.as_deref();
-        if let Err(why) = storage::autosave(&self.saves, game, &text, snapshot) {
-            self.status = format!("This turn was not saved: {why}.");
+        match storage::autosave(&self.saves, game, &text, snapshot) {
+            Ok(name) => self.remember_game(Some((&name, text.len()))),
+            Err(why) => self.status = format!("This turn was not saved: {why}."),
         }
     }
 }

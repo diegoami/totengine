@@ -19,11 +19,13 @@ pub enum Key {
 }
 impl Editor {
     pub fn sync(&mut self, entry: &Entry) {
-        if self.field != entry.id || self.value != entry.value {
+        let new = self.field != entry.id;
+        if new || self.value != entry.value {
             self.field = entry.id.clone();
             self.value = entry.value.clone();
+            // A proposal gives way to the first letter typed.
+            self.anchor = (entry.all && new && !self.value.is_empty()).then_some(0);
             self.cursor = self.value.len();
-            self.anchor = None;
         }
     }
     pub fn range(&self) -> Range<usize> {
@@ -112,6 +114,7 @@ mod tests {
             y: 0.,
             w: 10.,
             h: 10.,
+            all: false,
         };
         e.sync(&entry);
         e.key(Key::Left, false);

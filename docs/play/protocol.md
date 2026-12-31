@@ -22,6 +22,8 @@ What differs:
 - `key` (`key`: a letter or digit, or `code`: ToTPP's number; `unit`: the one in hand, if any) presses a key that the
   scenario's scripts listen to, and `pick` (`unit`) takes a unit in hand. The result has `active`, the unit in hand after it:
   a unit without movement left is in nobody's hand, and both refuse it. In Napoléon `k` with a gun makes its shells, which are then the active unit. A box of the script is the question `script`.
+- `join_city` (`unit`) makes Settlers or Engineers citizens of the city they stand in, as `B` does there: only below the size
+  that needs an aqueduct, and also in a city that is not ours.
 - `cross` (`unit`, and `map` if there is a choice) goes to another map from a square where a way begins. `map.maps` says how
   many there are; the rows of another map count on from 1024 times its number. `terrain_of_maps` has the terrain of each map in
   such a game, since another map has its own names, costs and closed squares by the same numbers; `terrain` is the first map's.

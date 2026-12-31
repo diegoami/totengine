@@ -15,7 +15,7 @@ exports.run = async ({page, state, key, click, save, load, idle, fixture, saves}
   }
   async function checkpoint(name) {
     await key('Control+s'); await save(name);
-    if ((await state()).status !== 'Engine checkpoint saved: ' + name) throw Error('checkpoint was not saved: ' + name);
+    if ((await state()).status !== 'Game saved: ' + name) throw Error('checkpoint was not saved: ' + name);
     return fs.readFileSync(path.join(saves, name + '.cth'));
   }
   async function heldPost(type) {

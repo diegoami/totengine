@@ -12,6 +12,7 @@ The program asks, one box after another (`0x418453` to `0x418993`): the scenario
 | Difficulty | yes, since 2026-12-30: the file's level beforehand, for playing and for watching |
 | Man or woman; the leader's name | yes, since 2026-12-30: the file's beforehand, on a page of the start box |
 | Barbarians | yes, since 2026-12-30, with the file's level beforehand. **This is an addition of ours, by the owner's wish**: the original asks `BARBARITY` for a new world alone (`0x415d71`, `0x4f715f`) and plays a scenario at its file's level |
+| Opponents | not a setting of the original, which has one AI. Since 2026-12-31, by the owner's decision, a scenario begins against **the original's AI**; ToTEngine's own is one click away, and the last choice is offered again. Where the original's AI cannot play a file, ToTEngine's own does and the page says why. New worlds, watched games, saves and recordings keep the defaults they had |
 
 ## A new game
 

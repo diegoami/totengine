@@ -22,6 +22,8 @@ pub(super) enum Page {
     Different(usize),
     /// The title picture as large as the box.
     Picture,
+    /// Which of the scenario's own files it begins from.
+    Starts(usize),
 }
 
 const ROOM: f64 = 600.;
@@ -34,6 +36,8 @@ const CIV_STEP: f64 = 34.;
 const LEVEL_STEP: f64 = 28.;
 const FOOT: f64 = 600.;
 const FOOT_H: f64 = 42.;
+/// So many start files on a screen of theirs.
+const STARTS: usize = 11;
 /// The most lines on the first page that a player must know; the author's words keep a few.
 const MOST_NOTES: usize = 9;
 
@@ -262,9 +266,6 @@ impl ScenarioChoice {
         for (what, chosen) in [("start", self.start), ("events", self.lot)] {
             parts.extend(chosen.map(|n| format!("{what} {}", n + 1)));
         }
-        if self.offers_original() && self.policy == AiPolicy::OriginalUnits1 {
-            parts.push("the original's AI".into());
-        }
         if self.maps > 1 {
             parts.push(match self.all_maps {
                 true => format!("all {} maps", self.maps),
@@ -276,7 +277,31 @@ impl ScenarioChoice {
             let mode = if self.totpp_rules { "on" } else { "off" };
             parts.insert(place, format!("ToTPP rules {mode}"));
         }
+        // Who plays against one is said first.
+        if self.offers_original() {
+            let who = match self.policy {
+                AiPolicy::OriginalUnits1 => "opponents the original's AI",
+                _ => "opponents built-in",
+            };
+            parts.insert(0, who.into());
+        }
         that_fit("Options", &parts, style::TYPE_SMALL, room)
+    }
+
+    /// A start file in words: the side its author chose in it, and the file.
+    fn start_words(&self, n: usize) -> String {
+        let Some(start) = self.files.get(n) else {
+            return String::new();
+        };
+        let folder = self.files[0].path.rsplit_once('/').map_or("", |p| p.0);
+        let file = start.path.strip_prefix(folder).unwrap_or(&start.path);
+        let file = file.trim_start_matches('/');
+        let file = file.rsplit_once('.').map_or(file, |f| f.0);
+        let words = match start.side.as_str() {
+            "" => file.to_string(),
+            side => format!("{side} ({file})"),
+        };
+        saves::fit(&words, style::TYPE_BODY, ROOM - 40.)
     }
 
     /// The levels in the words of the status line, where they are not the author's.
@@ -341,6 +366,14 @@ impl ScenarioChoice {
         plain(gap)
     }
 
+    /// Why the original's AI cannot play against this seat.
+    fn refusal(&self) -> Option<String> {
+        let why = self.refused.get(self.civ)?.as_ref()?;
+        Some(format!(
+            "ToTEngine's own AI plays the others: the original's cannot play here, for {why}."
+        ))
+    }
+
     /// What a player must know before beginning, in lines of the width `room`.
     fn notes(&self, replaces: bool, room: f64) -> Vec<String> {
         let mut notes = Vec::new();
@@ -358,6 +391,9 @@ impl ScenarioChoice {
                 false => "No objectives: nobody can win.".into(),
             });
         }
+        // Said at once to whoever would have the original's.
+        let wanted = self.wants == AiPolicy::OriginalUnits1;
+        notes.extend(self.refusal().filter(|_| wanted));
         let known = self.preflight.gaps.iter().filter(|g| known_first(g));
         notes.extend(known.filter_map(|g| self.said(g)));
         let lines = |n: &String| plain_wrap(n, style::TYPE_SMALL, room);
@@ -388,10 +424,11 @@ impl ScenarioChoice {
                 out.extend(self.said(gap));
             }
         }
+        out.extend(self.refusal());
         out.extend(self.difficulty.meant_said());
         if self.offers_original() && self.all_maps {
             out.push(
-                "The original's AI is experimental on several maps, for you and for watching"
+                "Nobody has compared yet how the original's AI plays on several maps with the original itself"
                     .into(),
             );
         }
@@ -451,6 +488,7 @@ impl ScenarioChoice {
             Page::Words(n) => (n, self.words_pages().len()),
             Page::Manual(n) => (n, self.manual_pages().len()),
             Page::Different(n) => (n, self.different_pages().len()),
+            Page::Starts(n) => (n, self.files.len().div_ceil(STARTS)),
             Page::Front | Page::Options | Page::Leader | Page::Picture => (0, 1),
         }
     }
@@ -462,6 +500,7 @@ impl ScenarioChoice {
             Page::Words(_) if n + 1 < all => Page::Words(n + 1),
             Page::Manual(_) if n + 1 < all => Page::Manual(n + 1),
             Page::Different(_) if n + 1 < all => Page::Different(n + 1),
+            Page::Starts(_) if n + 1 < all => Page::Starts(n + 1),
             _ => Page::Front,
         }
     }
@@ -544,6 +583,9 @@ impl Client {
         if !name.starts_with(TITLE) {
             return self.atlas()?.picture(name);
         }
+        if let Some(picture) = self.start_picture(name) {
+            return Some(std::borrow::Cow::Owned(picture));
+        }
         let choice = match &self.modal {
             Some(Modal::ScenarioStart(choice)) => choice,
             Some(Modal::ShipView(view)) => {
@@ -592,6 +634,17 @@ impl Client {
         match choice.page {
             Page::Front => {
                 let front = choice.front(self.loaded.is_some());
+                if let Some(at) = choice.files.iter().position(|s| s.path == choice.path) {
+                    let label = format!("Start {} of {}: change", at + 1, choice.files.len());
+                    add(
+                        left + ROOM - 180.,
+                        146.,
+                        180.,
+                        24.,
+                        label,
+                        page(Page::Starts(0)),
+                    );
+                }
                 if front.more {
                     let y = TOP + front.shown as f64 * WORDS - 1.;
                     let label = "… more".into();
@@ -617,7 +670,8 @@ impl Client {
                     );
                 }
                 let reads = !choice.manual.is_empty();
-                let (wide, step) = if reads { (194., 203.) } else { (296., 304.) };
+                // The options name the opponents, and need the room for it.
+                let (wide, right) = if reads { (276., 172.) } else { (296., 296.) };
                 if choice.has_options() {
                     let label = choice.options_said(wide - 16.);
                     add(left, 554., wide, 30., label, page(Page::Options));
@@ -625,9 +679,9 @@ impl Client {
                 if reads {
                     let action = page(Page::Manual(0));
                     add(
-                        left + step,
+                        left + wide + 8.,
                         554.,
-                        wide,
+                        ROOM - wide - right - 16.,
                         30.,
                         "Its author's ReadMe".into(),
                         action,
@@ -635,7 +689,7 @@ impl Client {
                 }
                 let label = format!("What is different here ({})", choice.different().len());
                 let action = page(Page::Different(0));
-                add(left + ROOM - wide, 554., wide, 30., label, action);
+                add(left + ROOM - right, 554., right, 30., label, action);
                 add(
                     left,
                     FOOT,
@@ -709,7 +763,25 @@ impl Client {
                     Action::Accept,
                 );
             }
-            Page::Words(n) | Page::Manual(n) | Page::Different(n) => {
+            Page::Words(n) | Page::Manual(n) | Page::Different(n) | Page::Starts(n) => {
+                if let Page::Starts(n) = choice.page {
+                    let rows = choice
+                        .files
+                        .iter()
+                        .enumerate()
+                        .skip(n * STARTS)
+                        .take(STARTS);
+                    for (i, start) in rows {
+                        let mark = match start.path == choice.path {
+                            true => "●",
+                            false => "○",
+                        };
+                        let label = format!("{mark} {}", choice.start_words(i));
+                        let y = TOP + (i % STARTS) as f64 * CIV_STEP;
+                        let go = Action::Gallery(gallery::Go::Start(start.path.clone()));
+                        add(left, y, ROOM, 30., label, go);
+                    }
+                }
                 let last = choice.next_page() == Page::Front;
                 let label = if last { "Done [Enter]" } else { "Next [Enter]" };
                 add(left, FOOT, 200., FOOT_H, label.into(), Action::Accept);
@@ -717,6 +789,7 @@ impl Client {
                     let before = match choice.page {
                         Page::Words(_) => Page::Words(before),
                         Page::Manual(_) => Page::Manual(before),
+                        Page::Starts(_) => Page::Starts(before),
                         _ => Page::Different(before),
                     };
                     add(
@@ -803,14 +876,9 @@ impl Client {
             out.push((label, why.into(), Action::AllMaps));
         }
         if choice.offers_original() {
-            // On the first map it plays as the original does; on several nobody has compared it.
-            let label = match (choice.policy, choice.all_maps) {
-                (AiPolicy::OriginalUnits1, true) => "Opponents: the original's AI (experimental)",
-                (AiPolicy::OriginalUnits1, false) => "Opponents: the original's AI",
-                _ => "Opponents: built-in",
-            };
-            let why = "Who plays the other civilizations against you: ToTEngine's own AI or the original's.";
-            out.push((label.into(), why.into(), Action::Opponents));
+            let label = setup::opponents_label(choice.policy);
+            let why = "The original's AI negotiates, sends emissaries and may see the whole map, as in the original. ToTEngine's own sends nobody.";
+            out.push((label, why.into(), Action::Opponents));
             let open = Action::Seats(seats::Choice::Open);
             let why = "For watching only: a computer player for each civilization.";
             out.push(("Who plays whom…".into(), why.into(), open));
@@ -944,6 +1012,10 @@ impl Client {
                         draws.push(text(left + 286., y, line, size, style::TEXT));
                     }
                 }
+            }
+            Page::Starts(_) => {
+                head(&paged("From where it begins".into()), draws);
+                small(150., &choice.title, style::TEXT_DIM, draws);
             }
             Page::Different(_) => {
                 head(&paged("What is different here".into()), draws);

@@ -191,28 +191,9 @@ impl Client {
     /// Why no emissary can be sent, in words, where the person would look for the button.
     fn no_emissary(&self, v: &HumanView) -> Option<&'static str> {
         let session = &self.loaded.as_ref()?.session;
-        let mut answers = v.contacts.iter().map(|c| session.audience(c.civilization));
-        let answers: Vec<_> = answers.by_ref().collect();
-        if answers.contains(&Err(engine::human::A_QUESTION_IS_OPEN)) {
-            return Some("A question is open. Answer it before you send an emissary.");
-        }
-        if answers.contains(&Err(engine::human::NOBODY_HAS_MOVED)) {
-            return Some("You can send an emissary when the others have moved for the first time.");
-        }
-        let silent = !answers.is_empty()
-            && answers
-                .iter()
-                .all(|a| *a == Err(engine::human::NO_SUCH_TALKS));
-        // The original's players come to talk by themselves in a scenario, where nobody can be sent to them.
+        let answers = v.contacts.iter().map(|c| session.audience(c.civilization));
         let talk = session.policy() == engine::campaign::AiPolicy::OriginalUnits1;
-        silent.then_some(match talk {
-            true => {
-                "You cannot send emissaries in this game, but theirs may come to you. In a war you can offer peace."
-            }
-            false => {
-                "The opponents of this game neither send nor receive emissaries. In a war you can offer peace."
-            }
-        })
+        no_emissary(&answers.collect::<Vec<_>>(), talk)
     }
 
     /// All that the embassy tells, page by page; then the minister is there again.
@@ -277,4 +258,47 @@ impl Client {
         });
         lines
     }
+}
+
+/// What to say of the answers for all civs in contact. `talk`: the original's players, who come to talk by themselves in
+/// older games too, where nobody can be sent to them.
+fn no_emissary(answers: &[Result<(), &'static str>], talk: bool) -> Option<&'static str> {
+    use engine::human::{A_QUESTION_IS_OPEN, NOBODY_HAS_MOVED, NO_SUCH_TALKS, TALKS_FORBIDDEN};
+    let some = |why| answers.contains(&Err(why));
+    let all = |why| !answers.is_empty() && answers.iter().all(|a| *a == Err(why));
+    if some(A_QUESTION_IS_OPEN) {
+        Some("A question is open. Answer it before you send an emissary.")
+    } else if some(NOBODY_HAS_MOVED) {
+        Some("You can send an emissary when the others have moved for the first time.")
+    } else if all(TALKS_FORBIDDEN) {
+        Some("This scenario does not let you talk to anybody.")
+    } else if some(TALKS_FORBIDDEN) {
+        Some("Where the button is missing, this scenario does not let you talk to them.")
+    } else if !all(NO_SUCH_TALKS) {
+        None
+    } else if talk {
+        Some("You cannot send emissaries in this game, but theirs may come to you. In a war you can offer peace.")
+    } else {
+        Some("The opponents of this game neither send nor receive emissaries. In a war you can offer peace.")
+    }
+}
+
+#[test]
+fn a_scenario_that_forbids_talks_is_named_as_the_reason() {
+    use engine::human::{A_QUESTION_IS_OPEN, NO_SUCH_TALKS, TALKS_FORBIDDEN};
+    let (no, gone) = (
+        Err(TALKS_FORBIDDEN),
+        Err("no contact with this civilization"),
+    );
+    let said = |answers: &[_]| no_emissary(answers, true).unwrap_or_default();
+    assert!(said(&[no, no]).ends_with("talk to anybody."));
+    assert!(said(&[no, Ok(())]).starts_with("Where the button is missing"));
+    assert!(said(&[no, Err(A_QUESTION_IS_OPEN)]).starts_with("A question is open"));
+    assert_eq!(said(&[Ok(()), gone]), "");
+    assert_eq!(said(&[]), "");
+    let none = [Err(NO_SUCH_TALKS)];
+    assert!(said(&none).contains("theirs may come to you"));
+    assert!(no_emissary(&none, false)
+        .unwrap()
+        .contains("neither send nor receive"));
 }

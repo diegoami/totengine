@@ -489,7 +489,13 @@ impl Client {
                     button(212., no.clone(), Action::Cancel),
                     button(572., yes.clone(), Action::Accept),
                 ],
-                None => vec![button(212., "Close [Enter]".into(), Action::Accept)],
+                None if self.watching() => {
+                    vec![button(212., "Close [Enter]".into(), Action::Accept)]
+                }
+                None => vec![
+                    button(212., "Close [Enter]".into(), Action::Accept),
+                    button(572., "Start screen [Esc]".into(), Action::Cancel),
+                ],
             },
             _ => Vec::new(),
         }

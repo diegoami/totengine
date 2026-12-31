@@ -78,16 +78,37 @@ Two programs are shipped:
 - **totdesktop** — a standalone game window; no browser or server is
   involved.
 
-On the setup screen, enter your ToT installation directory (or set the
-`CIVTOT_HOME` environment variable), then choose the seed, map size,
-number of civilizations, your civilization and the difficulty, and
-press **Start**.
+### The start screen
+
+- **Above stands the game you played last**, with the picture of its scenario, your
+  side, the date and the objectives you hold. **Continue** (Enter) goes on where it
+  was saved last, by you or by itself at the beginning of a turn; **Begin anew**
+  opens the scenario's page again. Before your first game a scenario stands there
+  with **Play**.
+- **Below stand your scenarios as cards**, those you played last first, then by
+  name. Type a part of a name or of a side, as `rome` or `huns`, to see only those
+  that have it; Esc shows all again. The arrows go from card to card, Page Up and
+  Page Down or the mouse wheel turn the pages, Enter opens a scenario's page. A
+  scenario without a picture has its first letters. Where a scenario has several
+  files to begin from, as The Fall of Rome, it has one card, and **Start 1 of 8:
+  change** on its page shows them all.
+- **New Game** (Ctrl+N) asks the original's questions, **Load** (Ctrl+L) shows your
+  saved games, **Watch** lets the computer play every side, and **Options** (Ctrl+O)
+  has everything else: the folder of your installation, the settings of a quick game
+  and its seed, who plays whom, single files, Enhancements, sound and music.
+- **Without an installation** the screen asks for the folder of Test of Time. Type
+  it and press Enter. The `CIVTOT_HOME` environment variable names it as well. The
+  open demo needs none.
+- What was played last is kept in `last-game.json` next to your saves folder; delete
+  it to forget it.
+
+### A new game
 
 - **New game…** asks the original's questions one box after another: world size,
   difficulty, number of civilizations, barbarian activity, and your gender,
   tribe, leader name and city style. **Back** returns to the box before. The
   tribe decides your colour and place in the turn order.
-- **Customize World…** asks the same and also land mass, land form, climate,
+- **Customize World…**, in the first box and under Options, asks the same and also land mass, land form, climate,
   temperature and age. The world generator is ToTEngine's own, so what these
   settings do is our design, not the original's.
 - The boxes start on the original's own defaults, with barbarians ("Restless
@@ -128,7 +149,7 @@ press **Start**.
 - **New game…** keeps the world settings you last chose in **Customize World…**.
 - Not offered: the Extended, Fantasy and Science Fiction games, custom rules,
   custom tribes and ready-made maps.
-- **Quick Start — random map** starts immediately with the current setup
+- **Quick Start — random map** (Options) starts immediately with the settings there
   and a fresh random seed.
 - The **seed** field is what makes a world reproducible: the same seed
   with the same setup generates the same map. The seed is deliberately
@@ -136,31 +157,33 @@ press **Start**.
 - Setup remembers your last successful settings (in a `setup.json` next
   to your saves) and prefills them next time. Delete that file to reset.
 - **Opponents** says who plays the other civilizations: the built-in players, or
-  the original's AI (experimental), described next. It stands on the setup screen
+  the original's AI, described next. It stands under Options
   and in the box that asks for the number of civilizations.
-- **Enhancements…** on setup opens the optional settings described
+- **Enhancements…** under Options opens the optional settings described
   below; everything there is off by default.
 
 Both clients scale the 1024×768 picture to any window size. Full screen
 is **Alt+Enter** or **View > Full screen**.
 
-![ToTEngine today — the setup screen: installation directory, seed, civilizations, human seat, difficulty and map size, with Quick Start, checkpoint loading and the experimental scenario entry](manual/screenshots/setup.png)
+### Playing against the original's AI
 
-### Playing against the original's AI (experimental)
-
-**Opponents: the original's AI (experimental)** lets the computer civilizations play by
+**Opponents: the original's AI** lets the computer civilizations play by
 the original's own rules: where they settle, what they build and study, how their
-units move, and with whom they make war and peace. Every new game starts with the
-built-in opponents; you choose the other ones for one game at a time. Some scenarios
-offer them too ([below](#experimental-scenario-play)).
+units move, and with whom they make war and peace. It negotiates and sends emissaries,
+and like the original it may see the whole map. ToTEngine's own, the built-in opponents,
+send nobody. **A scenario begins against the original's AI**
+([below](#experimental-scenario-play)). A new world starts with the built-in opponents;
+there you choose the other ones for one game at a time.
 
 - **You can send an emissary yourself**: press F3 and choose **Send Emissary** beside a
   civilization you have met. Ask for peace, an alliance, tribute or that its troops
   withdraw, end an alliance, give gold, an advance or a unit, exchange knowledge, or pay
   it for a war against another. Every request costs its patience; when none is left it
   ends the talk or throws your envoy out. A tribute can be asked for once in a talk, and
-  is paid only if the last talk was at least eight turns ago. The built-in opponents and
-  scenarios have no such talks; there F3 offers peace.
+  is paid only if the last talk was at least eight turns ago. In a scenario it is the same,
+  unless its author forbids you to talk to a civilization, as in the original: Constantine
+  allows no talks at all, and Hannibal hardly any. F3 says so. The built-in opponents have no such talks;
+  there F3 offers peace.
 - **An emissary may ask to see you** when units of the two of you come to stand side by
   side, yours or theirs. You can send him away. If you receive him he may offer or demand
   advances, ask for gold, offer a cease-fire or a lasting peace, sometimes with gold or an
@@ -209,11 +232,30 @@ game on a usual map, a second or two on the largest one.
 ## The map screen
 
 The map screen follows the original's frame: a **menu bar** along the
-top, then a stone **top band** with the status panel (population,
-cities/units and the date, gold with your rates, research), the info panel
-(mode, the tile under the pointer, the selected unit, the end-of-turn
-prompt and the scroll keys) and the **circular overview** of the known
+top, then a stone **top bar** with your realm, the unit in hand, the ground, the units of the square,
+the key that ends the turn and the **circular overview** of the known
 world, with the map below and the list of events at its right.
+
+**The top bar** tells, from the left to the right:
+
+- **Your realm**: the gold and what comes in or goes out in a turn, the advance in work with its bar and the turns it
+  takes, the rates, the date, cities, units and people. In a scenario that objectives decide: how many are held of all,
+  how many the next better result needs, and how many turns are left.
+- **The unit in hand**, large: its name, whether it is a veteran, and its **attack** and **defence as they are where it
+  stands now**, with the ground, a river, a fortress, city walls, being fortified and the rest counted in. Green is more
+  than the Rules' figure, red less. Beside them the moves and hit points it has left, and its firepower. Below stand its
+  order, home and fuel, or where a Go To leads and how many turns that takes; what it carries, or which ship carries it;
+  what the strengths are made of; and what it can do. **Rest the pointer on a figure**, and a box lists every part of it.
+- **The ground** under it: what it is and yields, how much it adds to the defence, what is built there, whose land it is,
+  and the city that stands there.
+- **All units of the square** with their bars. A click takes one of yours in hand; the last, **+3** for example, opens the
+  list of all.
+- **End turn**, always there. It says how many units still wait, and asks before it ends the turn while they do. When a
+  choice waits for you, the same key leads to it.
+
+In **Viewing** (**V**) the bar tells of the marked square and the unit on top of it, a foreign one as well: its strengths, but
+never its order or home, and not whether it is fortified, which cannot be seen. What a line has no room for is told whole
+when the pointer rests on its panel. A click on the name of the unit or of the ground opens its page of the Civilopedia.
 
 Every map command is in the menu bar with its key: **Game** (save, load,
 new game, Settings, Keys, Close client), **Kingdom** (rates, revolution,
@@ -226,7 +268,7 @@ letter of an entry picks it. The words are Test of Time's own where it has the
 entry. The line at the right end says whose game it is, the date, the turn, and
 in a scenario with a last turn how many there are.
 
-![ToTEngine today — the map screen after founding a city: menu bar, the top band with population, date, gold, rates and research on the left, the mode, location and end-of-turn prompt in the middle, the circular overview on the right, and the map full width below](manual/screenshots/map.png)
+![ToTEngine today — the map screen after founding a city: menu bar, the top band with the realm on the left, the unit, its ground and the key for the end of the turn in the middle, the circular overview on the right, and the map full width below](manual/screenshots/map.png)
 
 **Sound.** Both clients play the sounds of your installation and of the
 scenario: steps, fights, cities, wonders and what a scenario's author has
@@ -307,17 +349,12 @@ that waits for its order; the city window has them all.
   off) or the cursor arrows. Clicking adjacent terrain also moves.
   A step onto an enemy attacks at once, and one into an undefended enemy city takes it. A box asks only
   where the original does: before a tired unit fights, and before a treaty is broken.
-- With one of your units selected in **Moving**, the info panel shows the
-  original's unit block: its icon with a health bar, **Moves:** to its
-  right, the order (NONE, Fortifying, Fortified, Sentry or Go To), your unit's
-  nationality, and its name with the terrain it stands on; beside them its home
-  city and whether it is a veteran. The **Loc:**
-  line is a **Viewing** detail, so **V** shows it; the end-of-turn prompt
-  does not share that line.
+- The top bar tells the strength, moves, health, order and home of the unit in hand, and
+  the ground under it ([The map screen](#the-map-screen)).
 - **A** activates the inspected unit or opens a chooser for a stack: all your
   units on the square, each with its picture, name, home city, order and moves.
-  The panel shows the first of them as keys; where there are more than three, the
-  last key, **All … units here**, opens the same list.
+  The top bar shows them as pictures to click; where there are more than it has room
+  for, the last, **+** and a number, leads to the rest.
 - The menu **Orders** offers what the unit in hand can do where it stands. The rest
   is grey, and a click on it says why at the bottom of the screen.
 - In a list of cities (**Find City**, **Go To**, airlift) **type the first letters**
@@ -337,6 +374,9 @@ that waits for its order; the city window has them all.
   as fast, and Settlers on the same tile and job pool their work. The game
   refuses with the original's reasons (a needed advance, no water nearby,
   nothing to improve).
+- **Settlers and Engineers can join a city**: **B** in one, or **Orders > Join City**. The unit is gone and the city has one
+  citizen more. As in the original that is done at once, and only while the city is smaller than the size that needs an
+  aqueduct (8 in the usual rules), whether it has one or not. In a city that is not yours the game asks first.
 - When you found a city, its name is proposed: the next one of your tribe's list in
   the installation's `City.txt`, and after its end one of the common names. Type
   another if you like; the list goes on all the same. The computer players name their cities
@@ -551,9 +591,8 @@ that waits for its order; the city window has them all.
   for the turn. Elsewhere, each turn it ends with no moves left counts
   against its range: a Fighter or a missile must be back by the end of the
   turn it set out, a Bomber by the end of the next one, or it runs out of
-  fuel and crashes (the game tells you). The Moving Units panel shows
-  how far it can still fly: `Moves: 8 (16)` means 8 moves left this turn and
-  16 before its fuel runs out. Helicopters need no fuel. A
+  fuel and crashes (the game tells you). The top bar shows
+  how far it can still fly: "fuel for 16 moves". Helicopters need no fuel. A
   Carrier takes every aircraft on its square along, a Submarine its
   missiles. Only Fighters attack Bombers in the open; a missile is used up
   by its attack. A Submarine cannot attack units on land or in a port, only
@@ -763,9 +802,12 @@ round do not pollute at all.
 - **F7 Wonders** has all wonders of the world that stand or stood, by their age,
   each in the colour of its owner; lost ones are dim and struck through. As in the original, wonders
   whose effect has ended are not marked.
-- **Civilopedia** shows your installation's own reference text by
-  category. It needs a ToT installation; the Open demo has no
-  Civilopedia text.
+- **Civilopedia** has a page for every advance, improvement, wonder, unit, government, ground and concept, by the rules in
+  force: a scenario's own names, figures and pictures, and its own text where it brings one. A page has the thing's picture,
+  its figures, what a unit can do, what an advance needs and leads to, and below that the text of your installation. Names in
+  blue lead to their pages: click them, or go to them with **Tab** and press **Enter**. **Esc** comes back, page by page.
+  **Left** and **Right** go to the page before and the next. The list is in alphabetical order; **O** puts it in the order of
+  the rules. The open demo has no original text and shows the figures alone.
 
 ![ToTEngine today — the F6 science advisor: the running project, the goal setter and the available and known advances](manual/screenshots/science.png)
 
@@ -845,8 +887,8 @@ the wheel make it larger.
 
 Drag the border between the top bar and the map, or between the map and the side bar,
 to make a bar larger or smaller; a double click on the border gives it its usual size
-back. A larger top bar has a larger overview and room for more units of a square; a
-low one says the same in short lines, the most important first. The sizes are kept
+back. A larger top bar has a larger overview, more lines and room for more units of a square; a
+low one keeps the most important of each panel, the unit's figures always. The sizes are kept
 beside the saves, for both clients. The city window lies over the usual bar.
 
 **Shift+H**, or **View > The Map Alone**, puts both bars away. A line below the map then
@@ -856,6 +898,11 @@ is the film (**H**).
 
 ### Messages and help
 
+- **Warnings in time** (ours): as your turn begins, the list says what the next one will bring your cities if nothing changes.
+  A city that *runs out of food this turn* needs more food now: once its stores are empty it starves next turn, whatever you
+  do. It also names cities that will fall into disorder, that could grow but for an aqueduct or a sewer, and that finish a
+  building or a wonder with nothing to build after it. A click leads to the city. Enemies may still change it. **Game Options >
+  Warn of what the next turn brings the cities** turns this off.
 - **?** (or **Game > Keys**) shows the keyboard help with every
   supported original key and the ToTEngine additions.
 - **Messages** (World menu) lists every notice of the session, newest
@@ -864,22 +911,26 @@ is the film (**H**).
 
 ## Saving and loading
 
-- **Ctrl+S / Ctrl+L** save and load engine checkpoints, in the city
-  window too. Names are 1–64 letters, digits, underscores or hyphens;
-  saving never overwrites an existing slot.
-- Checkpoints are stored in `%LOCALAPPDATA%\totengine\saves` on Windows
+- **Ctrl+S** saves, in the city window too. A name is proposed from your side and the
+  date, as `West-Romans-May-430`: Enter takes it, and typing replaces it. Names are 1
+  to 64 letters, digits, underscores or hyphens. Below stand the games you have saved;
+  none is ever overwritten.
+- **Ctrl+L** loads. The list has the newest first, each with its scenario, your side,
+  the date in the game and when you saved it. A game that another version of ToTEngine
+  saved is shown as such and cannot be chosen: a game goes on only in the version that
+  saved it. The installation's resources are checked as well.
+- Each turn is also saved by itself (**Autosave each turn** in the Game Options), this
+  one in `NAME.auto` and the one before in `NAME.auto2`.
+- After the end of a game **Esc** goes back to the start screen, from the last page and
+  from the map.
+- The games are stored in `%LOCALAPPDATA%\totengine\saves` on Windows
   and `~/.local/share/totengine/saves` on Linux (override with
-  `TOTENGINE_SAVES`). Both clients can share one folder.
-- The `.cth` format is ToTEngine's own replay checkpoint, not an
-  original SAV. It is version-bound: a checkpoint loads with the engine
-  version that saved it, and it verifies your installation's resources
-  on load. There is no autosave — save before closing.
-
-![ToTEngine today — the save dialog with its name field and accept/cancel entries](manual/screenshots/save-dialog.png)
+  `TOTENGINE_SAVES`). Both clients can share one folder. The `.cth` format is
+  ToTEngine's own, not an original SAV.
 
 ## Optional enhancements
 
-**Game > Settings** (or **Enhancements…** on setup) holds optional
+**Game > Settings** (or **Enhancements…** under Options) holds optional
 conveniences that differ from the original. All but the last are off by default and
 shared by both clients (`enhancements.json` beside the saves; delete the
 file to reset). Currently offered: a new-messages overlay on the map,
@@ -890,9 +941,10 @@ checkpoints or recordings.
 
 ## Experimental scenario play
 
-**Open scenario (experimental)** on setup — or **Game > Open scenario…**
-during a game — lists the `.scn` and `.sav` files in your installation
-and opens a box before anything starts. First stands what the scenario is called and what its author tells
+A card on the start screen opens a scenario's page before anything starts. **Open
+scenario (experimental)** under Options lists the single `.scn` and `.sav` files of
+your installation instead, and **Game > Open scenario…** during a game the scenarios
+by their names. First stands what the scenario is called and what its author tells
 about it, as in the original: the words come from the text file beside the scenario. **… more** shows the rest of a
 long text. The author's title picture stands beside them, if there is one; **Larger** shows it large. What you must know before you begin stands in orange below it. Choose your side at **You play**, then
 **Begin** (Enter). **Difficulty** and **Barbarians** stand beside your side
@@ -912,11 +964,12 @@ Texts, web pages, `.rtf` and old Word's `.doc` are shown; of a PDF or `.docx` yo
 you to copy, install or run is not needed in ToTEngine. At **You play** the box chooses a side that the author means a
 person to play and says which those are; you may take any other.
 
-**Opponents: built-in** among the options changes to **the original's AI** (on several maps still experimental) on a
-click, for scenarios it can play: of the installed ones the Fall of Rome, Hannibal, Roman Civil Wars, AE 1200 BC,
+**Opponents: the original's AI** plays the others when you begin a scenario. A click on it among the options changes
+to **built-in**, ToTEngine's own; the next scenario then begins with your last choice, and **Begin anew** on the start
+screen takes the opponents of the game it repeats. The button of the options names them. Of the installed scenarios the original's AI can play the Fall of Rome, Hannibal, Roman Civil Wars, AE 1200 BC,
 Constantine, Warring States and Midgard on all its maps. The computer civilizations then begin with the plans that are stored in the
 scenario's file. They keep off terrain its rules close to units, and do not speak to those its events forbid them to.
-Other scenarios say at **What is different here** why it is not offered: Midgard on its first map alone, for example. A save the original made of such a scenario (`.sav`) can go on against it too, from the seat of the player who made it.
+Where it cannot play, as in Midgard on its first map alone, ToTEngine's own takes its place and the page says why. Nobody has compared its play on several maps with the original. A round of the others takes about 0.3 seconds in the Fall of Rome and three in Warring States, the largest here, on the machine where this was measured; it is no slower than against ToTEngine's own. A save the original made of such a scenario (`.sav`) can go on against it too, from the seat of the player who made it.
 
 ![ToTEngine today — the experimental scenario listing over setup: the installation's .scn and .sav files, paged, with the gaps-disclosed-before-starting note](manual/screenshots/scenario-preflight.png)
 
@@ -1106,9 +1159,9 @@ New to this? [The short way](watching.md) is one page: the commands, and the few
 In the preflight box, **Watch: … plays every civ** starts the scenario with a
 computer player in every seat, yours too. Nobody is asked anything, and the
 game goes on by itself to the scenario's end and beyond. The button names who
-plays: the original's AI (experimental) where it can play the scenario, else
+plays: the original's AI where it can play the scenario, else
 ToTEngine's own. **Opponents** in the same box chooses, for watching and for
-playing alike. The setup screen has a Watch button for a new world, played by
+playing alike. **Watch** on the start screen has a button for a new world, played by
 the opponents chosen there.
 
 **Who plays whom…** in the box gives each civilization a bot of its own: ● the
@@ -1137,7 +1190,7 @@ fight, for his death loses the war. It sees what Carthage sees and pays what eve
 tuned on it won the war as the author tells it 60 times, the original's AI in its place never. On the command line it is
 `--bots=original-units-1,6=character-1`.
 
-The setup screen has the same page for a new world, **Who plays whom when
+**Watch** on the start screen has the same page for a new world, **Who plays whom when
 watched…**, where the civilizations are still numbers.
 
 #### Watching from the command line
@@ -1267,7 +1320,7 @@ machine:
 | Fastest | half a second; only the list of events tells | about a minute |
 
 A watched game cannot be saved. The seed on the screen plays the same game
-again: type it under **Generated seed** on the setup screen before you open
+again: type it under **Generated seed** in Options before you open
 the scenario, with the same bot and the same version of the client.
 
 This is an experimental route. Faithful scenario import remains future
@@ -1293,11 +1346,11 @@ still be saved; it is never silently answered.
 
 ## Troubleshooting
 
-- **Setup rejects my installation** — check that the directory contains
+- **The start screen does not take my installation** — check that the directory contains
   the Original profile and its art; the error names what is missing.
 - **The browser tab was closed** — start totplay again; it reconnects to
   the running session. Use **Game > Close client** to actually stop it.
-- **A checkpoint will not load** — checkpoints are version-bound; load
+- **A saved game will not load** — it goes on only in the version that saved it; load
   it with the engine version that saved it. Invalid loads leave your
   current game untouched.
 - **Fonts look wrong on the desktop** — set `TOTENGINE_FONT` to a font

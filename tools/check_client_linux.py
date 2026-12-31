@@ -214,7 +214,7 @@ def run():
                 wait(lambda s:s["phase"]=="Setup")
                 knowledge=os.environ.get("TOTENGINE_KNOWLEDGE_PREFLIGHT")
                 if knowledge:
-                    click_button("Open scenario (experimental)")
+                    click_button("Options");click_button("Open scenario (experimental)")
                     for _ in range(40):
                         if has(scene(),knowledge):break
                         key("Next")
@@ -231,14 +231,16 @@ def run():
                     assert "ToTEngine's own last screen" in text,text
                     key("Escape");key("Escape")
                     wait(lambda s:s["phase"]=="Setup")
+                # What the first form asked for has its place behind Options.
+                if not has(scene(),"Generated seed"):click_button("Options")
                 click_button("Generated seed")
                 for _ in range(len(scene()["entry"]["value"])): key("BackSpace")
                 write("7")
                 button(start_label)
-                wait(lambda s:has(s,"Choose research"));button("Save pending choice");save_dialog("research");research()
+                wait(lambda s:has(s,"Choose research"));button("Save game");save_dialog("research");research()
                 key("F3");wait(lambda s:any(d.get("text","").startswith("Foreign Minister") for d in s["draws"]) and any(has(s,none) for none in ("No known contacts.","We have not yet made contact with other civilizations.")))
                 key("Escape")
-                key("b");wait(lambda s:has(s,"Name your city"));button("Save pending choice");save_dialog("founding")
+                key("b");wait(lambda s:has(s,"Name your city"));button("Save game");save_dialog("founding")
                 wait(lambda s:has(s,"Name your city"));write("athenx");key("BackSpace");key("a");key("Return");wait(lambda s:s["status"]=="founded 0")
                 # #439: the map has no city buttons; open the city tile.
                 open_city();button("Choose production")
@@ -251,10 +253,10 @@ def run():
                     key("Ctrl+n")
                     if has(scene(),"End your turn with movable units?"):key("Return")
                     wait(lambda s:s["phase"]=="Human" and turn_of(s)==turn+1)
-                research();key("Ctrl+s");save_dialog("tenrounds");wait(lambda s:s["status"]=="Engine checkpoint saved: tenrounds")
+                research();key("Ctrl+s");save_dialog("tenrounds");wait(lambda s:s["status"]=="Game saved: tenrounds")
                 def load(name):
                     key("Ctrl+l");save_dialog(name)
-                load("research");research();key("b");button("Save pending choice");save_dialog("researchnext")
+                load("research");research();key("b");button("Save game");save_dialog("researchnext")
                 key("Escape");load("founding");write("athena");key("Return")
                 open_city();button("Choose production")
                 choose_item(unit_choice)
@@ -403,13 +405,13 @@ def run():
                         shutil.copyfile(Path(peace) / ("peace-" + name + ".cth"), work / "saves" / (slot + ".cth"))
                         load(slot);research();key("F3");click_button("Offer Peace")
                         click_button("Review peace proposal");key("Escape");click_button("Review peace proposal")
-                        click_button("Save pending choice");save_dialog(pending)
+                        click_button("Save game");save_dialog(pending)
                         for run in ["direct", "resumed"]:
                             if run == "resumed":
-                                click_button("Load checkpoint");save_dialog(pending)
+                                click_button("Load game");save_dialog(pending)
                             click_button("Send peace proposal")
                             wait(lambda s:any(d.get("text", "").startswith("The proposal was " + result + ".") for d in s["draws"]))
-                            click_button("Save pending choice");save_dialog(slot + run)
+                            click_button("Save game");save_dialog(slot + run)
                         assert (work / "saves" / (slot + "direct.cth")).read_bytes() == (work / "saves" / (slot + "resumed.cth")).read_bytes()
                         click_button("Return to contacts");key("Escape")
                     load("normal")

@@ -20,6 +20,7 @@ struct InputBatch {
     revision: u64,
     modal: u64,
     in_modal: bool,
+    in_gallery: bool,
     city: Option<engine::human::Entity>,
 }
 impl InputBatch {
@@ -28,6 +29,7 @@ impl InputBatch {
             revision: client.revision,
             modal: client.modal_id,
             in_modal: client.modal.is_some(),
+            in_gallery: client.in_gallery(),
             city: client
                 .city
                 .filter(|_| client.city_open && client.modal.is_none()),
@@ -60,6 +62,8 @@ impl InputBatch {
             || matches!(&input, Input::Key { key } if key == "Tab" || key == "ShiftTab")
             || (same_dialog && matches!(&input, Input::Key { .. } | Input::Edit { .. }))
             || (same_city && matches!(&input, Input::Key { .. }))
+            // Letters typed quickly all belong to the search.
+            || (self.in_gallery && client.in_gallery() && matches!(&input, Input::Key { .. }))
             // Wheel notches only scroll lists in the same dialog or city
             // window; several in one batch must all apply (#284).
             || ((same_dialog || same_city) && matches!(&input, Input::Wheel { .. }))
@@ -124,9 +128,9 @@ fn wheel_on_map(
     let (x, y) = if shift && x == 0. { (-y, 0.) } else { (x, y) };
     Some((0., (-x * WHEEL_PAN, y * WHEEL_PAN)))
 }
-/// How wide [`letters`] draws a text, in its pixels: it gives each letter whole ones.
+/// How wide [`letters`] draws a text, in its pixels.
 fn letters_wide(font: &fontdue::Font, text: &str, cut: f32) -> f32 {
-    let advance = |c| font.metrics(c, cut).advance_width.ceil();
+    let advance = |c| font.metrics(c, cut).advance_width;
     text.chars().map(advance).sum()
 }
 fn color(s: &str) -> Color {
@@ -312,7 +316,65 @@ fn face_scale(font: &fontdue::Font) -> f32 {
     (0.5 / letter).clamp(0.75, 1.)
 }
 
+/// Where each letter of a line begins. The layout of the library gives every letter whole pixels, always more than it
+/// needs: a small line came out a seventh too wide and ran over what stands beside it.
+fn letter_places(font: &fontdue::Font, cut: f32, line: impl Iterator<Item = char>) -> Vec<usize> {
+    let mut pen = 0.;
+    line.map(|c| {
+        let m = font.metrics(c, cut);
+        let at = (pen + m.xmin as f32).round().max(0.) as usize;
+        pen += m.advance_width;
+        at
+    })
+    .collect()
+}
+
+/// How far below its place the picture of a line begins, less than nothing for above it. The places are those of the
+/// browser, where the letters hang from the top of their square ("top"); the library begins with the face's whole height
+/// and a gap above. The middle of a smaller face stays where it is.
+fn line_top(font: &fontdue::Font, size: f32, face: f32) -> f64 {
+    let cut = size * face;
+    let base = |m: fontdue::LineMetrics| cut * m.ascent / (m.ascent - m.descent);
+    let base = font.horizontal_line_metrics(cut).map_or(cut * 0.8, base);
+    f64::from((size - cut) / 2. + base - drawn_base(font, cut))
+}
+
+/// Where the letters stand in the picture that `ink` makes of a line.
+fn drawn_base(font: &fontdue::Font, cut: f32) -> f32 {
+    let mut glyphs = fontdue::layout::Layout::new(fontdue::layout::CoordinateSystem::PositiveYDown);
+    glyphs.append(&[font], &fontdue::layout::TextStyle::new("H", cut, 0));
+    let lines = glyphs.lines();
+    lines
+        .and_then(|l| l.first().map(|l| l.baseline_y))
+        .unwrap_or(cut)
+}
+
 type LettersKey = (String, u32, String);
+
+/// A line of letters: its width and height, and how much of each pixel is covered.
+fn ink(font: &fontdue::Font, text: &str, cut: f32) -> (usize, usize, Vec<u8>) {
+    let layout = fontdue::layout::TextStyle::new(text, cut, 0);
+    let mut glyphs = fontdue::layout::Layout::new(fontdue::layout::CoordinateSystem::PositiveYDown);
+    glyphs.reset(&fontdue::layout::LayoutSettings::default());
+    glyphs.append(&[font], &layout);
+    let places = letter_places(font, cut, glyphs.glyphs().iter().map(|g| g.parent));
+    let ends = places.iter().zip(glyphs.glyphs());
+    let w = ends.map(|(x, g)| x + g.width).max().unwrap_or(1).max(1);
+    let h = glyphs.height().ceil().max(cut) as usize;
+    let mut ink = vec![0u8; w * h];
+    for (x, g) in places.iter().zip(glyphs.glyphs()) {
+        let (m, bitmap) = font.rasterize_config(g.key);
+        for (n, &cover) in bitmap.iter().enumerate() {
+            let (px, py) = (x + n % m.width, g.y as usize + n / m.width);
+            if px < w && py < h {
+                // Letters reach under one another, and the empty edge of one leaves its neighbour as it is.
+                let at = &mut ink[py * w + px];
+                *at = cover.max(*at);
+            }
+        }
+    }
+    (w, h, ink)
+}
 
 /// Makes the picture of a text, if there is none yet. `scale`: device pixels to one of the size.
 fn letters<'t>(
@@ -327,33 +389,9 @@ fn letters<'t>(
     }
     let (text, size, s) = key;
     let cut = *size as f32 * scale;
-    let layout = fontdue::layout::TextStyle::new(text, cut, 0);
-    let mut glyphs = fontdue::layout::Layout::new(fontdue::layout::CoordinateSystem::PositiveYDown);
-    glyphs.reset(&fontdue::layout::LayoutSettings::default());
-    glyphs.append(&[font], &layout);
-    let w = glyphs
-        .glyphs()
-        .iter()
-        .map(|g| g.x.ceil() as usize + g.width)
-        .max()
-        .unwrap_or(1)
-        .max(1);
-    let h = glyphs.height().ceil().max(cut) as usize;
-    let mut rgba = vec![0; w * h * 4];
+    let (w, h, ink) = ink(font, text, cut);
     let c = color(s);
-    for g in glyphs.glyphs() {
-        let (m, bitmap) = font.rasterize_config(g.key);
-        for yy in 0..m.height {
-            for xx in 0..m.width {
-                let px = g.x as usize + xx;
-                let py = g.y as usize + yy;
-                if px < w && py < h {
-                    let at = (py * w + px) * 4;
-                    rgba[at..at + 4].copy_from_slice(&[c.r, c.g, c.b, bitmap[yy * m.width + xx]]);
-                }
-            }
-        }
-    }
+    let rgba: Vec<u8> = ink.iter().flat_map(|&a| [c.r, c.g, c.b, a]).collect();
     let mut t = tc
         .create_texture_static(PixelFormatEnum::RGBA32, w as u32, h as u32)
         .map_err(|e| e.to_string())?;
@@ -534,7 +572,7 @@ impl Painter<'_> {
                 let all: f32 = parts.iter().map(|p| wide(&p.text)).sum();
                 // Narrower where the face is wider than its room.
                 let narrow = (w as f32 / all.max(1.)).min(1.);
-                let y = y + f64::from(size) * f64::from(1. - face) / 2.;
+                let y = y + line_top(font, size as f32, face);
                 let whole = |v: f32| (v * sharp).round() / sharp;
                 // The edges first: none may lie on its neighbour's letters.
                 for dark in [true, false] {
@@ -577,10 +615,12 @@ impl Painter<'_> {
                 if let Some(t) = texts.get(&cache_key) {
                     let q = t.query();
                     // On whole device pixels.
-                    let whole = |v: f64| (v as f32 * sharp).round() / sharp;
-                    let (w, h) = (q.width as f32 / sharp, q.height as f32 / sharp);
+                    let whole = |v: f64| ((v as f32 * sharp).round() + 0.01) / sharp;
+                    // A hair too small, and a column goes missing: the upright of a plus, which is then a minus.
+                    let stage = f64::from(sharp);
+                    let (w, h) = (stage_of(q.width, stage), stage_of(q.height, stage));
                     // The middle of the line stays where it is.
-                    let y = y + f64::from(size) * f64::from(1. - face) / 2.;
+                    let y = y + line_top(font, size as f32, face);
                     canvas.copy_f(t, None, FRect::new(whole(x), whole(y), w, h))?;
                 }
             }
@@ -1554,6 +1594,12 @@ pub fn run(mut client: Client) -> Result<(), String> {
                 draws.extend(super::tip_draws(&frame.route, tip));
             }
         }
+        if pointer_inside && !in_a_scene && client.focused {
+            let (x, y) = (f64::from(pointer.0), f64::from(pointer.1));
+            if let Some(lit) = super::tip_at(&frame.lit, x, y) {
+                draws.extend(lit.draws.iter().cloned());
+            }
+        }
         // While only the hand moves the map, the picture of it that is there moves.
         let map = draws.iter().position(|d| matches!(d, Draw::Map { .. }));
         let end = draws.iter().position(|d| matches!(d, Draw::MapEnd));
@@ -1585,9 +1631,19 @@ pub fn run(mut client: Client) -> Result<(), String> {
         if let Some(entry) = client.entry_meta() {
             if entry.id == editor.field && client.focused {
                 let cut = super::style::TYPE_TITLE as f32 * face * painter.sharp;
-                let before = letters_wide(&painter.font, &editor.value[..editor.cursor], cut)
-                    / painter.sharp;
-                let offset = before.min((entry.w - 16.) as f32);
+                let reach = |to: usize| {
+                    let wide = letters_wide(&painter.font, &editor.value[..to], cut);
+                    (wide / painter.sharp).min((entry.w - 16.) as f32)
+                };
+                let offset = reach(editor.cursor);
+                let marked = editor.range();
+                if !marked.is_empty() {
+                    let (from, to) = (reach(marked.start), reach(marked.end));
+                    canvas.set_draw_color(color("#e8c85a50"));
+                    let (x, y) = (entry.x as i32 + 7 + from as i32, entry.y as i32 + 5);
+                    let (w, h) = ((to - from).max(1.) as u32, entry.h as u32 - 10);
+                    canvas.fill_rect(Rect::new(x, y, w, h))?;
+                }
                 canvas.set_draw_color(Color::RGB(250, 235, 170));
                 let x = entry.x as i32 + 7 + offset as i32;
                 canvas.draw_line(
@@ -1619,6 +1675,43 @@ pub fn run(mut client: Client) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A line is as wide as its letters are, at the smallest size too.
+    #[test]
+    fn small_lines_keep_to_their_width() {
+        for path in [
+            "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+        ] {
+            let Ok(bytes) = std::fs::read(path) else {
+                continue;
+            };
+            let font = fontdue::Font::from_bytes(bytes, Default::default()).unwrap();
+            let line =
+                "The year is 1200 B.C. The place is the Ancient Middle East. It's a time when";
+            for size in [13, 16, 24] {
+                let cut = size as f32 * face_scale(&font);
+                let places = letter_places(&font, cut, line.chars());
+                assert!(places.is_sorted());
+                let last = font.metrics('n', cut).advance_width;
+                let wide = *places.last().unwrap() as f64 + f64::from(last);
+                // Never wider than with whole pixels, for which the windows were laid out before.
+                let whole: f32 = line
+                    .chars()
+                    .map(|c| font.metrics(c, cut).advance_width.ceil())
+                    .sum();
+                assert!(
+                    wide <= f64::from(whole),
+                    "{path} at {size}: {wide} for {whole}"
+                );
+                let laid = super::super::style::letters_width(line, size);
+                assert!(
+                    wide <= laid * super::super::style::WIDEST,
+                    "{path} at {size}: {wide} for {laid}"
+                );
+            }
+        }
+    }
 
     /// A dragged map's picture is moved by whole device pixels, and made anew before its end is seen.
     #[test]
@@ -1655,12 +1748,8 @@ mod tests {
                 for end in 1..=text.len() {
                     // Where the layout puts the letter that would come next.
                     let more = format!("{}|", &text[..end]);
-                    let style = fontdue::layout::TextStyle::new(&more, cut, 0);
-                    let mut layout = fontdue::layout::Layout::new(
-                        fontdue::layout::CoordinateSystem::PositiveYDown,
-                    );
-                    layout.append(&[&font], &style);
-                    let next = layout.glyphs()[end].x - font.metrics('|', cut).xmin as f32;
+                    let next = letter_places(&font, cut, more.chars())[end] as f32;
+                    let next = next - font.metrics('|', cut).xmin as f32;
                     let wide = letters_wide(&font, &text[..end], cut);
                     assert!(
                         (wide - next).abs() <= 1.,
@@ -1754,6 +1843,67 @@ mod tests {
         assert!(now.lent.is_zero());
     }
 
+    /// A line stands where the browser puts it: the first and the last row of an H drawn at 100 by Chromium (measured on
+    /// its canvas, "top"), give or take the one pixel by which the two draw an edge.
+    #[test]
+    fn a_line_stands_where_the_browser_puts_it() {
+        for (file, seen) in [
+            (
+                "liberation/LiberationSerif-Regular",
+                [(13, 101, 109), (16, 101, 111), (20, 102, 114)],
+            ),
+            (
+                "dejavu/DejaVuSerif",
+                [(13, 100, 109), (16, 100, 111), (20, 100, 114)],
+            ),
+        ] {
+            let path = format!("/usr/share/fonts/truetype/{file}.ttf");
+            let Ok(bytes) = std::fs::read(&path) else {
+                eprintln!("skipping: {path} is not installed");
+                continue;
+            };
+            let font = fontdue::Font::from_bytes(bytes, Default::default()).unwrap();
+            for (size, first, last) in seen {
+                let (w, h, cover) = ink(&font, "H", size as f32);
+                let row = |y: &usize| cover[y * w..(y + 1) * w].iter().any(|&c| c > 100);
+                let top = (100. + line_top(&font, size as f32, 1.)).round() as i32;
+                let rows: Vec<i32> = (0..h).filter(row).map(|y| top + y as i32).collect();
+                let off = (rows[0] - first, rows[rows.len() - 1] - last);
+                assert!(
+                    off.0.abs() <= 1 && off.1.abs() <= 1,
+                    "{file} {size}: {off:?}"
+                );
+            }
+        }
+    }
+
+    /// No letter takes ink from the one before it: a `j` reaches under a `b`.
+    #[test]
+    fn letters_leave_their_neighbours_whole() {
+        for path in [
+            "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+        ] {
+            let Ok(bytes) = std::fs::read(path) else {
+                continue;
+            };
+            let font = fontdue::Font::from_bytes(bytes, Default::default()).unwrap();
+            for size in [13, 16, 24] {
+                let cut = size as f32 * face_scale(&font);
+                let line = "Objective moves just now";
+                let mut before = ink(&font, "O", cut);
+                for end in 2..=line.len() {
+                    let now = ink(&font, &line[..end], cut);
+                    for (at, &cover) in before.2.iter().enumerate() {
+                        let (x, y) = (at % before.0, at / before.0);
+                        assert!(now.2[y * now.0 + x] >= cover, "{path}: {}", &line[..end]);
+                    }
+                    before = now;
+                }
+            }
+        }
+    }
+
     #[test]
     fn a_wide_face_is_drawn_smaller() {
         for (file, low, high) in [
@@ -1806,6 +1956,29 @@ mod tests {
         // Smaller than the stage: never below the logical size.
         assert_eq!(default_window_size((800, 600)), (1024, 768));
     }
+    /// Letters that come in one batch, while a picture was made, all reach the search; what follows Enter does not go on to
+    /// a screen that nobody has seen.
+    #[test]
+    fn letters_in_one_sdl_batch_all_reach_the_search() {
+        let f = super::super::tests::Fixture::new();
+        let mut c = f.client();
+        let batch = InputBatch::new(&c);
+        let revision = c.revision;
+        let keys = ["f", "a", "l", "x", "Backspace", "l"];
+        for (n, key) in keys.into_iter().enumerate() {
+            let key = Input::Key { key: key.into() };
+            batch.submit(&mut c, 500 + n as u64, revision, key).unwrap();
+        }
+        assert_eq!(c.search, "fall");
+        for (n, key) in ["Ctrl+n", "Enter"].into_iter().enumerate() {
+            let key = Input::Key { key: key.into() };
+            let _ = batch.submit(&mut c, 600 + n as u64, revision, key);
+        }
+        assert!(matches!(c.modal, Some(super::super::Modal::Wizard)));
+        let step = c.wizard.as_ref().unwrap().step();
+        assert_eq!(format!("{step:?}"), "Size", "still the first box");
+    }
+
     #[test]
     fn city_keys_in_one_sdl_batch_are_preserved_without_crossing_workspace() {
         let fixture = super::super::tests::Fixture::new();

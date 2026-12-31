@@ -175,7 +175,8 @@ impl Client {
         let bytes = l.scenario_snapshot.as_deref().ok_or("no scenario")?;
         let civ = l.session.view().observation.civ;
         let mut voice = Voice::new(&l.resources, &origin.path, bytes, civ)?;
-        let game = json!({"scenario": origin.path, "civ": civ, "seed": origin.seed});
+        let paid = paid_today(&l.session);
+        let game = json!({"scenario": origin.path, "civ": civ, "seed": origin.seed, "paid": paid});
         let link = Link::start(&program.module, &game)
             .map_err(|why| format!("{} cannot play: {why}.", capital(&program.name)))?;
         link.say(&voice.hello(&l.session));
@@ -595,9 +596,14 @@ impl Client {
         if asked.is_some() {
             self.modal = None;
         }
+        let paid = self
+            .loaded
+            .as_ref()
+            .map_or(Vec::new(), |l| paid_today(&l.session));
         let Some(t) = &mut self.together else { return };
         t.begun += 1;
-        t.link.say(&json!({"type": "again", "count": t.begun}));
+        t.link
+            .say(&json!({"type": "again", "count": t.begun, "paid": paid}));
         t.stale = true;
         t.mode = mode;
         t.due = Due::Turn;
@@ -841,6 +847,7 @@ impl Client {
         if on && waits {
             t.mode = Mode::Asks;
             t.stopped = stop.map(|m| format!("Stopped: {}.", m.name()));
+            self.status = "The program asks again.".into();
         }
         if waits {
             t.going = None;
@@ -964,6 +971,25 @@ impl Client {
             t.going = None;
         }
     }
+}
+
+/// The cities where the person's side has bought something this turn. A program whose day begins a second time does not see
+/// that by the board, and would pay there again.
+fn paid_today(s: &HumanSession) -> Vec<usize> {
+    let given: Vec<Command> = s.given(0).flatten().collect();
+    let today = given
+        .iter()
+        .rev()
+        .take_while(|c| !matches!(c, Command::EndTurn));
+    let mut paid: Vec<usize> = today
+        .filter_map(|c| match c {
+            Command::Buy { city, .. } => Some(city.slot),
+            _ => None,
+        })
+        .collect();
+    paid.sort_unstable();
+    paid.dedup();
+    paid
 }
 
 /// What the program hears of an order that is not carried out; `person`: because somebody said no.

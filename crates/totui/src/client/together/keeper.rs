@@ -193,6 +193,10 @@ impl Client {
             k.record.turn(&l.session, points);
         }
         k.turn = Some(turn);
+        if k.record.is_empty() && !over {
+            // Nobody has ordered anything yet: no file for a game that is only looked at.
+            return;
+        }
         let done = k.record.write(&l.session, &k.path);
         let path = k.path.display().to_string();
         match done {
@@ -259,8 +263,7 @@ impl Client {
         if text.is_empty() {
             return Err("Type a remark first, or Esc".into());
         }
-        let unit = self.active.map(|a| a.slot);
-        let place = self.inspect.map(|at| self.there(at));
+        let (unit, place) = self.remark_goes_to();
         let proposal = self.together.as_ref().and_then(|t| t.waiting.as_ref());
         let proposal = proposal.map(|p| (p.number, p.order.clone()));
         let (Some(l), Some(k)) = (&self.loaded, &mut self.keeper) else {

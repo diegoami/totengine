@@ -93,8 +93,16 @@ impl Program {
             Some(own) if own.starts_with(&m.build) || m.build.starts_with(own) => "this build",
             _ => "an older build",
         };
+        let mut letters = self.name.chars();
+        let first: String = letters
+            .next()
+            .into_iter()
+            .flat_map(char::to_uppercase)
+            .collect();
+        let capital = first + letters.as_str();
         let mut lines = vec![format!(
-            "It won {} of {} games of its own (seeds {}), on {}, against {}, {}.",
+            "{} won {} of {} games of its own (seeds {}), on {}, against {}, {}.",
+            capital,
             m.won,
             m.of,
             m.seeds,

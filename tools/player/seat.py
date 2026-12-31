@@ -102,7 +102,7 @@ class Seat:
             return result
         if not result["ok"]:
             return result
-        if action not in ("save", "load", "price", "board"):
+        if action not in ("save", "load", "price"):
             self.orders.append(order)
         self.apply(order, result)
         if action in ("end_turn", "load"):
@@ -204,9 +204,15 @@ def replay(path, show=None, initial=None):
     answers = iter([o for o in orders if "action" not in o or o.get("during")])
     more = ["again"] + ([f"settings={json.dumps(game['settings'])}"] if game.get("settings") else []) if "together" in game else []
 
+    class Stops(Exception):
+        """A person's record ends with a question that nobody has answered yet."""
+
     class Again(Seat):
         def on_question(self, q):
-            return next(answers)
+            answer = next(answers, None)
+            if answer is None:
+                raise Stops if game.get("position") else ValueError("the game asks something that nobody asked then")
+            return answer
 
     seat = Again(game["scenario"], game["civ"], game["seed"], game["policy"], corrections=game.get("corrections"),
                  difficulty=game.get("difficulty"), barbarians=game.get("barbarian_level"), more=more)
@@ -216,13 +222,19 @@ def replay(path, show=None, initial=None):
         if "action" not in o or o.get("during"):
             continue
         o = dict(o)
-        r = seat.act(o.pop("action"), **o)
+        try:
+            r = seat.act(o.pop("action"), **o)
+        except Stops:
+            break
         if show:
             show(seat, o, r)
         if r["type"] == "result" and not r["ok"]:
             raise ValueError(f"refused on replay: {r['error']}")
     if game.get("position") and not game.get("board"):  # a person's game, which stops before the scenario does
-        here = seat.act("board")
+        seat.write({"action": "board"})
+        here = seat.read()
+        while here["type"] != "result":
+            here = seat.read()
         if here.get("board") != game["position"]:
             raise ValueError(f"another board than the recorded {game['position']}, made with {game.get('commit')}: {here}")
         return seat

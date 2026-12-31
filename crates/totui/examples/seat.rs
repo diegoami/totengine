@@ -88,6 +88,11 @@ impl Seat {
         let _ = out.flush();
     }
 
+    fn say_board(&self) {
+        let board = format!("{:016x}", self.s.board());
+        self.say(&json!({"type": "result", "action": "board", "ok": true, "board": board}));
+    }
+
     fn say_state(&mut self, kind: &str) {
         let state = self.voice.state(&self.s, kind);
         self.say(&state);
@@ -118,6 +123,10 @@ impl Seat {
             loop {
                 self.say(&q);
                 let a = lines.next()?;
+                if self.again && a["action"] == "board" {
+                    self.say_board();
+                    return Err("end".into());
+                }
                 match seat::reply(&mut self.s, &asked, &a) {
                     Ok(()) => break,
                     Err(why) => self.say(&json!({"type": "error", "error": why})),
@@ -171,8 +180,7 @@ impl Seat {
                 return Ok(());
             }
             "board" if self.again => {
-                let board = format!("{:016x}", self.s.board());
-                self.say(&json!({"type": "result", "action": action, "ok": true, "board": board}));
+                self.say_board();
                 return Ok(());
             }
             _ if self.over => {

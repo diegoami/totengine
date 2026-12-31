@@ -7,6 +7,8 @@ standard input and output, with a few words more:
   movement left and nothing to choose, and whatever else it orders there is refused here without asking anybody.
 - `again` says that the person has played by hand. The order that waited is void. What the program had in its memory at the
   day's beginning is put back, the board is looked at anew (a `turn` follows) and the day begins from its start.
+- `paid`, in that word and in the first line, are the cities where something was bought today already, by whomever. A
+  program pays once a day in a city; a day that begins a second time must not make it pay again.
 
 A program is not changed for this. Where every proposal is taken it plays the very game it plays alone.
 """
@@ -43,18 +45,21 @@ def beside(player):
 
     # What is no memory of the program's: the connection, the rules and the board, which are told anew.
     TOLD = {"pipe", "log", "hello", "kinds", "parts", "width", "flat", "civ", "start", "state", "squares", "orders", "messages", "over",
-            "on_question", "morning", "day", "heard", "left", "in_vain"}
+            "on_question", "morning", "day", "heard", "left", "in_vain", "paid"}
 
     class Beside(player):
-        def __init__(self, *a, **k):
-            self.left, self.heard, self.morning, self.day, self.in_vain = set(), [], None, None, {}
+        def __init__(self, *a, paid=(), **k):
+            self.left, self.heard, self.morning, self.day, self.in_vain, self.paid = set(), [], None, None, {}, set()
             super().__init__(*a, **k)
             self.dawn()
+            self.paid = set(paid)
+            self.pretend()
 
         def dawn(self):
             """A day begins: this is what the program knows of the days before."""
             self.morning = copy.deepcopy({k: v for k, v in self.__dict__.items() if k not in TOLD})
             self.day, self.heard, self.left, self.in_vain = self.state["turn"], list(self.messages), set(), {}
+            self.paid = set()
 
         def anew(self):
             """The day once more, as if nothing of it had been thought: half a plan is none."""
@@ -63,10 +68,13 @@ def beside(player):
             self.__dict__.update(copy.deepcopy(self.morning))
             self.__dict__.pop("on_question", None)  # an answer prepared for a talk that was broken off
             self.in_vain = {}
+            paid = self.paid
             self.wait("turn")
             self.messages = list(self.heard)
             if self.state["turn"] != self.day:
                 self.dawn()
+                self.paid = paid
+                self.pretend()
 
         # What comes in.
 
@@ -74,6 +82,7 @@ def beside(player):
             m = super().read()
             if m["type"] == "again":
                 self.write({"action": "begun", "count": m["count"]})
+                self.paid = set(m.get("paid") or ())
                 raise Again
             self.heard += m.get("messages") or []
             return m
@@ -89,7 +98,7 @@ def beside(player):
 
         def pretend(self):
             """Units and cities that the person wants to be left alone have nothing left to do."""
-            if not self.left or not self.state:
+            if not self.state:
                 return
             for u in self.state["units"]:
                 if ("unit", u["index"], u["id"]) in self.left:
@@ -97,6 +106,8 @@ def beside(player):
             for c in self.state["cities"]:
                 if ("city", c["index"], c["id"]) in self.left:
                     c["price"], c["can_build"] = None, {"units": [], "improvements": []}
+                elif c["index"] in self.paid:
+                    c["price"] = None
 
         # What goes out.
 
@@ -155,6 +166,6 @@ def main(module):
     sys.stdout = sys.stderr  # a program may print; the client's line is for the protocol alone
     game = json.loads(sys.stdin.readline())
     try:
-        beside(module.PLAYER)(game["scenario"], game["civ"], game["seed"], program=Pipe(sys.stdin, out)).through()
+        beside(module.PLAYER)(game["scenario"], game["civ"], game["seed"], paid=game.get("paid") or (), program=Pipe(sys.stdin, out)).through()
     except (Over, BrokenPipeError):
         pass

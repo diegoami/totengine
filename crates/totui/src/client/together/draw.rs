@@ -70,7 +70,10 @@ impl Client {
             ]),
             (Some(_), _) => rows.push(vec![key("Do it", "Enter", Do::Yes), key("No", no, Do::No)]),
             (None, Mode::ByHand) => {
-                rows.push(vec![key("Go on", "J", Do::GoOn), key("Leave", "", Do::Off)]);
+                rows.push(vec![
+                    key("Go on", "J", Do::GoOn),
+                    key("Play alone", "", Do::Off),
+                ]);
             }
             (None, _) => rows.push(vec![]),
         }
@@ -158,7 +161,9 @@ impl Client {
         );
         let mut at = y + 26.;
         let waiting = t.waiting.as_ref();
+        let others = self.view().is_some_and(|v| v.phase == Phase::Opponents);
         let head = match (waiting, t.mode) {
+            (None, _) if others => "The others move …",
             (Some(p), _) => p.words.what.as_str(),
             (None, Mode::ByHand) => "You play",
             (None, Mode::PlaysOn) => "It plays on …",
@@ -245,16 +250,16 @@ impl Client {
             |along: f64, aside: f64| (a.0 + ux * along - uy * aside, a.1 + uy * along + ux * aside);
         // From the unit's edge into the middle of the square it is to go to.
         let (begin, tip) = ((14. * z).min(long / 4.), long - 2. * z);
-        let head = (13. * z).max(8.).min(long / 2.);
+        let head = (16. * z).max(10.).min(long / 2.);
         let mut stroke = |from: (f64, f64), to: (f64, f64)| {
-            for (color, width) in [(ARROW_EDGE, 5.), (ARROW, 3.)] {
+            for (color, width) in [(ARROW_EDGE, 7.), (ARROW, 4.)] {
                 draws.push(Draw::Line {
                     x: from.0,
                     y: from.1,
                     x2: to.0,
                     y2: to.1,
                     color: color.into(),
-                    width: (width * z).max(width * 0.6),
+                    width: (width * z).max(width * 0.75),
                 });
             }
         };
@@ -266,7 +271,7 @@ impl Client {
     // The boxes.
 
     fn stops_rows(&self) -> Vec<(String, Do)> {
-        let mark = |on: bool| if on { "☑" } else { "☐" };
+        let mark = |on: bool| if on { "●" } else { "○" };
         let mut rows: Vec<(String, Do)> = Matter::ALL
             .iter()
             .map(|&m| {
@@ -351,20 +356,31 @@ impl Client {
         true
     }
 
+    /// The unit and the place that the person means: those of the proposal that stands there, else the unit in hand, else the
+    /// square that is looked at.
+    pub(super) fn remark_goes_to(&self) -> (Option<usize>, Option<(u16, u16)>) {
+        let waiting = self.together.as_ref().and_then(|t| t.waiting.as_ref());
+        if let Some(p) = waiting {
+            return (p.words.unit.map(|u| u.slot), p.words.from);
+        }
+        match self.active.filter(|_| self.moving) {
+            Some(unit) => (Some(unit.slot), self.stands_at(unit.slot)),
+            None => (None, self.inspect.map(|at| self.there(at))),
+        }
+    }
+
     /// Turn, unit and place that go into the record with a remark.
     fn remark_is_about(&self) -> String {
         let Some(v) = self.whole_view() else {
             return String::new();
         };
         let mut parts = vec![format!("Turn {}", v.observation.turn)];
-        let unit = self
-            .active
-            .and_then(|a| v.observation.units.iter().find(|u| u.index == a.slot));
+        let (unit, place) = self.remark_goes_to();
+        let unit = unit.and_then(|slot| v.observation.units.iter().find(|u| u.index == slot));
         if let Some(u) = unit {
             parts.push(self.item_name(u.type_id as i8));
         }
-        let place = self.inspect.map(|at| self.there(at));
-        if let Some(at) = place.or(unit.map(|u| (u.x, u.y))) {
+        if let Some(at) = place {
             parts.push(self.place_words(&v, at));
         }
         if let Some(p) = self.together.as_ref().and_then(|t| t.waiting.as_ref()) {

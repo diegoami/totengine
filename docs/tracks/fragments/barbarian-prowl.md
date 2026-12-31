@@ -10,7 +10,7 @@ They rested. Now they do what `0x50b725` (aircraft and missiles) and `0x50c6d0` 
 
 Native: 3,000 whole visits, every draw included, 3,000 equal (`barbarian_prowl_check.py`). The way home `0x4a3a6f` is recorded there and is the engine's proven `go_home` in play. In play: 1,500 of the same positions, each a whole turn of the unit; without the correction all rest.
 
-An aircraft of the barbarians demands a ransom for an empty city too, as in the original, but cannot take the city by the engine's rules: its turn ends there.
+An aircraft of the barbarians demands a ransom for an empty city too, as in the original, but only a helicopter can take it by the engine's rules; the turn of any other ends there.
 
 ## Texts for the shared registries
 

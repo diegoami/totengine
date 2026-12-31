@@ -429,6 +429,9 @@ fn an_earlier_line_up_is_taken_as_far_as_it_goes() {
         choice.against(),
         LineUp::from(OriginalUnits1).with(1, Character1)
     );
+    // The person's own civ is none of the others.
+    let others: Vec<u8> = choice.others().iter().map(|c| c.0).collect();
+    assert_eq!(others, [1, 3, 4, 5, 6, 7]);
     // One for all is the button's.
     choice.take_seats(BuiltIn1.into());
     assert_eq!((choice.seats, choice.wants), (None, BuiltIn1));

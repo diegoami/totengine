@@ -375,6 +375,11 @@ pub enum Command {
     Unload {
         unit: Entity,
     },
+    /// Send home the lone envoy at `to`, which the original asks when a unit steps at it ([`crate::expel`]).
+    Expel {
+        unit: Entity,
+        to: (u16, u16),
+    },
     /// "Make Landfall" after the player chose it: the ship's landfall unit
     /// steps ashore ([`crate::transport`]).
     Landfall {
@@ -2458,7 +2463,7 @@ impl HumanSession {
         if self.may_choose_rules() {
             let talks = self.watch.is_none() && self.policy.runs_the_originals();
             let talks = if talks {
-                crate::native_ai::parley::whole::TALKS
+                crate::native_ai::parley::whole::TALKS | crate::native_ai::parley::troops::TROOPS
             } else {
                 0
             };
@@ -2929,6 +2934,18 @@ impl HumanSession {
     pub fn preview_rest(&self, unit: Entity, to: (u16, u16)) -> Result<bool, &'static str> {
         self.unit(unit)?;
         Ok(self.game.world.would_rest(&self.game.rules, unit.slot, to))
+    }
+
+    /// The civ and the kind of the lone envoy at `to` that the own `unit` may send home ([`Command::Expel`]).
+    pub fn preview_expel(
+        &self,
+        unit: Entity,
+        to: (u16, u16),
+    ) -> Result<Option<(u8, u8)>, &'static str> {
+        self.unit(unit)?;
+        let world = &self.game.world;
+        let envoy = world.envoy_to_expel(&self.game.rules, unit.slot, to);
+        Ok(envoy.map(|envoy| (world.units[envoy].owner, world.units[envoy].type_id)))
     }
 
     /// What the incident check asks before the own `unit` steps onto `to`
@@ -4231,6 +4248,13 @@ impl HumanSession {
                 self.unit(unit)?;
                 Some(Order::Unload { unit: unit.slot })
             }
+            (None, Command::Expel { unit, to }) => {
+                self.unit(unit)?;
+                Some(Order::Expel {
+                    unit: unit.slot,
+                    to,
+                })
+            }
             (None, Command::Landfall { unit, to }) => {
                 self.unit(unit)?;
                 Some(Order::Landfall {
@@ -5128,10 +5152,14 @@ mod dispatch;
 mod seats_tests;
 #[cfg(test)]
 mod ship_tests;
+#[cfg(test)]
+mod troops_tests;
 pub use crate::native_ai::parley::{About, AudienceChoice};
 use dispatch::Foreign;
 pub use dispatch::{Deed, Dispatch, PactNews, Side, Work};
-pub use dispatch::{A_QUESTION_IS_OPEN, NOBODY_HAS_MOVED, NO_SUCH_TALKS, TALKS_FORBIDDEN};
+pub use dispatch::{
+    Withdrawal, A_QUESTION_IS_OPEN, NOBODY_HAS_MOVED, NO_SUCH_TALKS, TALKS_FORBIDDEN,
+};
 
 mod checkpoint;
 pub use checkpoint::EXPERIMENTAL_CHANGED;

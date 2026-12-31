@@ -1,0 +1,12 @@
+[
+ [
+  "a mark never wears off",
+  "            self.memory_mut(unit).flags = flags & !(COUNTED | worn);\n",
+  "            let _ = worn;\n"
+ ],
+ [
+  "marks wear off at once",
+  "            let due = (self.turn as usize ^ unit) & 3 == 0;",
+  "            let due = true;"
+ ]
+]

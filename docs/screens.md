@@ -70,7 +70,7 @@ The original has a box for each; most can be switched off (`MESSAGEOPTIONS`).
 | A battle (`0x541425`) | round by round on the map, then what happened at its square, then in the messages; [battles](tracks/fragments/battles.md) | there |
 | A tired unit is to attack (`FATIGUE`) | asked in the attack's own box | there |
 | Enemies land near a city (`LANDING`) | none found | missing |
-| "Withdraw your troops" (`ADMIRECITY`, `INTRUDERS`) | none, as the manual says | missing |
+| "Withdraw your troops" (`ADMIRECITY`, `INTRUDERS`, `VIOLATOR`) | the same, with the units and where they would go, in new games against the original's AI | there |
 | Pollution, warming, meltdown, envoys, treaties | in the list | there |
 | Cities taken (`CITYCAPTURE`, with picture 70 or 71, `0x4c558f`, *static*), civil war (`SCHISM`), a people destroyed (`DESTROYED`) | in the list, and a box with a picture for one's own cities, civil war and the end of a people | there |
 

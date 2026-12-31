@@ -238,6 +238,11 @@ pub enum Order {
     Unload {
         unit: usize,
     },
+    /// Send home the lone envoy at `to` ([`crate::expel`]).
+    Expel {
+        unit: usize,
+        to: (u16, u16),
+    },
     /// "Make Landfall": the ship's landfall unit steps ashore to `to`
     /// ([`crate::transport`]).
     Landfall {
@@ -357,6 +362,7 @@ pub enum OrderResult {
     Rested(u8),
     ShipPartChosen,
     ShipLaunched,
+    EnvoySentHome,
     ProductionSet,
     ProductionContextClosed,
     ProductionBought,
@@ -492,6 +498,7 @@ impl Order {
             | Self::CityTransport { unit, .. }
             | Self::Unload { unit, .. }
             | Self::Landfall { unit, .. }
+            | Self::Expel { unit, .. }
             | Self::Paradrop { unit, .. }
             | Self::Pillage { unit, .. }
             | Self::Airlift { unit, .. }
@@ -513,6 +520,7 @@ impl Order {
             | Self::MoveSure { to, .. }
             | Self::GoTo { to, .. }
             | Self::Landfall { to, .. }
+            | Self::Expel { to, .. }
             | Self::Paradrop { to, .. }
             | Self::BribeUnit { to, .. } => Some(to),
             _ => None,
@@ -584,6 +592,7 @@ impl fmt::Display for Order {
             Order::ShipPart { kind } => write!(f, "ship-part {kind}"),
             Order::LaunchShip => write!(f, "launch-ship"),
             Order::Landfall { unit, to } => write!(f, "landfall {unit} {} {}", to.0, to.1),
+            Order::Expel { unit, to } => write!(f, "expel {unit} {} {}", to.0, to.1),
             Order::Paradrop { unit, to, sure } => {
                 write!(f, "paradrop {unit} {} {}", to.0, to.1)?;
                 if *sure {
@@ -685,6 +694,7 @@ impl fmt::Display for OrderResult {
             OrderResult::ResearchSet => write!(f, "research-set"),
             OrderResult::RatesSet => write!(f, "rates-set"),
             OrderResult::RevolutionStarted => write!(f, "revolution-started"),
+            OrderResult::EnvoySentHome => write!(f, "envoy-sent-home"),
             OrderResult::GovernmentSet => write!(f, "government-set"),
             OrderResult::Founded(c) => write!(f, "founded {c}"),
             OrderResult::TurnEnded => write!(f, "ended"),
@@ -897,6 +907,10 @@ impl Order {
             ["launch-ship"] => Some(Order::LaunchShip),
             ["unload", u] => Some(Order::Unload {
                 unit: u.parse().ok()?,
+            }),
+            ["expel", u, x, y] => Some(Order::Expel {
+                unit: u.parse().ok()?,
+                to: (x.parse().ok()?, y.parse().ok()?),
             }),
             ["landfall", u, x, y] => Some(Order::Landfall {
                 unit: u.parse().ok()?,
@@ -1859,6 +1873,16 @@ impl WorldState {
             Order::Unload { unit } => match self.units.get(unit) {
                 Some(u) if u.id != 0 && u.owner == civ => {
                     OrderResult::Unloaded(self.unload_stack(rules, unit))
+                }
+                _ => OrderResult::Rejected("not your unit"),
+            },
+            Order::Expel { unit, to } => match self.units.get(unit) {
+                Some(u) if u.id != 0 && u.owner == civ => {
+                    if self.expel(rules, unit, to) {
+                        OrderResult::EnvoySentHome
+                    } else {
+                        OrderResult::Rejected("nobody there can be sent home")
+                    }
                 }
                 _ => OrderResult::Rejected("not your unit"),
             },
@@ -2942,8 +2966,8 @@ impl Game {
     /// them, and the log says which.
     pub(crate) fn correct(&mut self, civ: u8, corrections: u64) -> Result<(), &'static str> {
         // Which policies play is the session's to know, so it says whether whole talks matter.
-        use crate::native_ai::parley::whole::TALKS;
-        if corrections == 0 || corrections & !(self.useful_corrections() | TALKS) != 0 {
+        use crate::native_ai::parley::{troops::TROOPS, whole::TALKS};
+        if corrections == 0 || corrections & !(self.useful_corrections() | TALKS | TROOPS) != 0 {
             return Err("these rules have no such correction");
         }
         if corrections & crate::odd_rules::ODD_RULES != 0 {
@@ -3399,7 +3423,7 @@ impl Game {
                     [_, "0", "ransom", answer @ ("pay" | "refuse")] => {
                         Some(g.answer_ransom(*answer == "pay"))
                     }
-                    [_, person, "parley" | "demand" | "plea", _, answers] => {
+                    [_, person, "parley" | "demand" | "plea" | "address", _, answers] => {
                         // A talk that comes up when the round reaches the person is held in its turn, begun before.
                         if person.parse() == Ok(next) {
                             g.begin_turn(next);

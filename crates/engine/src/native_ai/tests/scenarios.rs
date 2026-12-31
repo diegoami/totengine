@@ -321,7 +321,7 @@ fn a_scenario_counts_movement_in_its_road_steps() {
         native.ask_corrections().unwrap();
         assert!(native
             .checkpoint("x")
-            .contains(" corrections 1147833548948\n"));
+            .contains(" corrections 3346856804500\n"));
         assert_eq!(left(&mut native), whole);
         // A civ born later gets its player too.
         native.rebirth_for_tests(2);
@@ -605,6 +605,82 @@ fn emissaries_go_out_in_the_installed_scenarios() {
     for key in ["DIPLOMACYMENU", "FAVORMENU", "GIFTMENU"] {
         assert!(told.contains_key(key), "{key}: {told:?}");
     }
+}
+
+/// In the installed scenarios the civs speak of the person's troops near their cities, and only in games that ask for it. The
+/// game is the same after a save with the demand open, and the order log alone tells it.
+#[test]
+fn troops_near_cities_are_spoken_of_in_the_installed_scenarios() {
+    use crate::native_ai::parley::troops::TROOPS;
+    let near = ["INTRUDER", "VIOLATOR", "ADMIRECITY", "NEARCITY", "TERMS"];
+    let (mut demands, mut warnings) = (0, 0);
+    for ((path, human), (peace, but)) in PLAYED
+        .into_iter()
+        .flat_map(|scenario| [(false, 0), (true, 0), (true, TROOPS)].map(|how| (scenario, how)))
+    {
+        let Some(mut s) = installed(path) else { return };
+        if peace {
+            // As if the person had made peace with everybody before it began.
+            for other in (1..8usize).filter(|&k| k != usize::from(human)) {
+                for (a, b) in [(usize::from(human), other), (other, usize::from(human))] {
+                    let at = tot_kit::OFF_CIV_PROPS + 3348 * a + 0x28 + 4 * b;
+                    s.bytes[at..at + 4].copy_from_slice(&5u32.to_le_bytes());
+                }
+            }
+        }
+        let source = Some((s.bytes.as_slice(), s.events.clone()));
+        {
+            let mut session = start(&s, human, 5).unwrap();
+            session.ask_corrections_but(but).unwrap();
+            let (mut told, mut seen, mut saved) = (BTreeMap::new(), 0, false);
+            visit(&mut session, human, 10, &mut |now, decision| {
+                let v = now.view();
+                let new = (v.dispatch_serial - seen) as usize;
+                seen = v.dispatch_serial;
+                for news in &v.dispatches[v.dispatches.len() - new.min(v.dispatches.len())..] {
+                    if let crate::human::Dispatch::Spoke { key, .. } = news {
+                        if near.iter().any(|n| key.starts_with(n)) {
+                            *told.entry(*key).or_insert(0) += 1;
+                        }
+                    }
+                }
+                if let Some(Decision::Emissary {
+                    civ, key, about, ..
+                }) = decision
+                {
+                    if key.starts_with("VIOLATOR") {
+                        let units = now.troops_in_question(*civ);
+                        assert_eq!(units.len(), usize::from(about.units), "{path}");
+                        assert!(now.city_named(about.city.unwrap().into()).is_some());
+                        *told.entry("asked").or_insert(0) += 1;
+                        if !saved {
+                            saved = true;
+                            let text = now.checkpoint("x");
+                            let rules = s.rules.clone();
+                            let again =
+                                HumanSession::restore_with(rules, "x", &text, source.clone());
+                            assert_eq!(again.unwrap().view().decision, v.decision, "{path}");
+                        }
+                    }
+                }
+                None
+            });
+            eprintln!(
+                "{path}, ten turns, peace {peace}, correction {}: {told:?}",
+                but == 0
+            );
+            if but != 0 {
+                assert!(told.is_empty());
+            }
+            demands += told.get("asked").copied().unwrap_or(0);
+            warnings += told.values().sum::<i32>();
+            let text = session.checkpoint("x");
+            let again = HumanSession::restore_with(s.rules.clone(), "x", &text, source.clone());
+            assert_eq!(again.unwrap().checkpoint("x"), text, "{path}");
+        }
+    }
+    // Most of these begin at war, or with nobody near a friend.
+    assert!(warnings >= demands && warnings > 0, "{demands} {warnings}");
 }
 
 /// F3 sends nobody to a civ that the scenario's events forbid the person to address (`0x4279fc`).

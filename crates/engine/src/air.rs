@@ -387,6 +387,7 @@ pub(crate) mod tests {
             crate::events::EVENTS_APART,
             SENT_UNITS,
             crate::native_ai::parley::whole::TALKS,
+            crate::native_ai::parley::troops::TROOPS,
             crate::several_maps::ALL_MAPS,
             CIVS_DESTROYED,
             crate::events::EVENT_RULES,
@@ -433,6 +434,7 @@ pub(crate) mod tests {
                 32,
                 64,
                 128,
+                2199023255552,
                 256,
                 512,
                 1024,
@@ -466,14 +468,14 @@ pub(crate) mod tests {
                 1 << 38,
                 1 << 39,
                 1 << 40,
-                // 1 << 41 is given to another branch.
                 1 << 42
             ]
         );
         // None is given twice, and none is left out between the first and the last.
         assert!(bits.iter().all(|b| b.is_power_of_two()));
-        assert_eq!(bits.iter().fold(1 << 41, |all, b| all | b), (1 << 43) - 1);
-        assert_eq!(bits.len(), 42);
+        let all = bits.iter().fold(0, |all, b| all | b);
+        assert_eq!(all, (1 << 43) - 1);
+        assert_eq!(bits.len(), 43);
         // The number has 64 bits, but a recording is JSON, whose numbers some programs read exactly up to 2^53 only.
         assert!(bits.iter().all(|b| *b < 1 << 53));
     }

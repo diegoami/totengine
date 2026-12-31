@@ -288,6 +288,10 @@ pub(crate) fn command(s: &HumanSession, a: &Value) -> Result<Command, String> {
                 risk: sure,
             }
         }
+        "expel" => Command::Expel {
+            unit: unit()?,
+            to: place(a)?,
+        },
         "paradrop" => Command::Paradrop {
             unit: unit()?,
             to: place(a)?,

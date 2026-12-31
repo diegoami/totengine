@@ -197,6 +197,33 @@ fn ours(key: &str) -> (&'static str, &'static str, &'static str) {
             "No, not interested.",
             "Declare war on the %STRING1.",
         ),
+        "INTRUDER" | "INTRUDERS" => (
+            "Your troops stand near %STRING1. By our treaty they have no business there.",
+            "",
+            "",
+        ),
+        "VIOLATOR" | "VIOLATORS" => (
+            "Your troops near %STRING1 violate our treaty. Withdraw them, or it is war!",
+            "They stay. (War)",
+            "Withdraw them.",
+        ),
+        "WITHDRAWN" => ("%NUMBER0 units have been withdrawn.", "", ""),
+        "WITHDRAWN1" => ("One unit has been withdrawn.", "", ""),
+        "SENATESCANDAL" => ("The Senate will not bear the broken treaty: our government has fallen.", "", ""),
+        "VIOLATE" => ("You have broken our treaty. Prepare for war!", "", ""),
+        "ADMIRECITY" => ("You have come to admire %STRING1? Look, but do not touch.", "", ""),
+        "NEARCITY" => ("We see your troops near %STRING1, and we do not like it.", "", ""),
+        "PLEASECITY" => ("As a sign of good will, take your troops away from %STRING1.", "", ""),
+        "PLEASECITIES" => (
+            "As a sign of good will, take your troops away from %STRING1 and our other cities.",
+            "",
+            "",
+        ),
+        "TERMS" => (
+            "By the treaty just signed our troops must leave the land about the cities of the %STRING2.",
+            "",
+            "",
+        ),
         "DIDNTHELP" => ("We shall remember this when you need help.", "", ""),
         "HELPME" | "HELPMEINSTEAD" => (
             "The %STRING1 threaten us. Ally with us against them, for %NUMBER0 gold!",
@@ -324,7 +351,9 @@ fn ours(key: &str) -> (&'static str, &'static str, &'static str) {
 
 /// Boxes whose text in `Game.txt` names something the engine does not report: ours are shown.
 /// The last four are not the original's.
-pub(super) const OUR_WORDS: [&str; 10] = [
+pub(super) const OUR_WORDS: [&str; 11] = [
+    // It names a title that is not told here.
+    "SENATESCANDAL",
     // It names a wonder that is not told here.
     "NOEXCHANGEWONDER",
     "WELCOME",
@@ -338,8 +367,13 @@ pub(super) const OUR_WORDS: [&str; 10] = [
     "LEARNED",
 ];
 
+/// The demand that the person's troops leave; a no is a war.
+const TROOPS_OUT: [&str; 2] = ["VIOLATOR", "VIOLATORS"];
+
 /// The boxes whose first row says yes.
-const YES_FIRST: [&str; 6] = [
+const YES_FIRST: [&str; 8] = [
+    "VIOLATOR",
+    "VIOLATORS",
     "EMISSARY",
     "GRANTCEASE",
     "WALLCEASE",
@@ -349,7 +383,11 @@ const YES_FIRST: [&str; 6] = [
 ];
 
 /// Boxes in which one of the person's own ministers speaks.
-const MINISTERS: [&str; 20] = [
+const MINISTERS: [&str; 24] = [
+    "TERMS",
+    "WITHDRAWN",
+    "WITHDRAWN1",
+    "SENATESCANDAL",
     "MERCDECLARE",
     "MERCBETRAY",
     "MERCBETRAYALLY",
@@ -401,7 +439,13 @@ impl Client {
         let ours_all = self.view().map(|v| v.observation.civ);
         let ours_all = ours_all.and_then(|me| session.map(|s| s.names_of(me).plural));
         let ours_all = ours_all.unwrap_or_default();
-        let gold = gold.to_string();
+        let gold = if about.city.is_some() {
+            about.units.to_string()
+        } else {
+            gold.to_string()
+        };
+        let city = about.city.and_then(|c| session?.city_named(c.into()));
+        let city = city.unwrap_or_else(|| "our city".into());
         let (him, he) = if names.female {
             ("her", "she")
         } else {
@@ -409,6 +453,12 @@ impl Client {
         };
         // What the original hands to each box (read in its code).
         let strings: [&str; 5] = match key {
+            "INTRUDER" | "INTRUDERS" | "VIOLATOR" | "VIOLATORS" | "ADMIRECITY" | "NEARCITY" => {
+                ["", &city, "", "", ""]
+            }
+            "PLEASECITY" | "PLEASECITIES" => ["", &city, &names.adjective, "", ""],
+            "TERMS" => ["", "", &names.plural, &names.plural, ""],
+            "VIOLATE" => ["", &names.plural, "", "", ""],
             "EMISSARY" => ["", "", &names.leader, &names.plural, him],
             "TRIBUTE3" | "TRIBUTE9" => ["", &names.leader, "ruler", &names.adjective, he],
             "TAKECIV9" => ["", &advance, "ruler", &names.leader, he],
@@ -574,6 +624,9 @@ impl Client {
         let words = self.words(civ, key, gold, about);
         let mut text = self.said_by(civ);
         text.extend(event_box_lines(&one_line(&words.text)));
+        if TROOPS_OUT.contains(&key) {
+            text.extend(event_box_lines(&self.where_the_troops_go(civ)));
+        }
         self.city_open = false;
         self.moving = false;
         self.menu = None;
@@ -586,8 +639,59 @@ impl Client {
                 yes: words.yes,
             },
             yes_first: words.yes_first,
+            war: TROOPS_OUT.contains(&key),
         });
         self.status = "An emissary waits for your answer.".into();
+    }
+
+    /// The question when `unit` steps at a lone envoy of a civ with a treaty (`EXPEL`).
+    pub(super) fn envoy_question(&self, unit: Entity, to: (u16, u16)) -> Option<Modal> {
+        let session = &self.loaded.as_ref()?.session;
+        let (civ, kind) = session.preview_expel(unit, self.there(to)).ok()??;
+        let (names, kind) = (session.names_of(civ), self.unit_name(kind));
+        let fill = |text: &str| {
+            text.replace("%STRING0", &names.adjective)
+                .replace("%STRING1", &kind)
+        };
+        let native = self.game_box("EXPEL").filter(|b| b.options.len() == 3);
+        let ours = ["Send it home.", "Attack it. (Incident)", "Leave it."].map(String::from);
+        let title = native.as_ref().and_then(|b| b.title.as_deref().map(fill));
+        let rows = native.map(|b| std::array::from_fn(|i| fill(&b.options[i])));
+        let [home, attack, leave] = rows.unwrap_or(ours);
+        Some(Modal::Envoy {
+            unit,
+            to,
+            question: Question {
+                title: title.unwrap_or_else(|| fill("%STRING0 %STRING1")),
+                text: Vec::new(),
+                no: leave,
+                yes: home,
+            },
+            attack,
+        })
+    }
+
+    /// Which units would go to which city, before the person answers.
+    pub(super) fn where_the_troops_go(&self, civ: u8) -> String {
+        let session = self.loaded.as_ref().map(|l| &l.session);
+        let mut lines: Vec<(String, usize)> = Vec::new();
+        for unit in session.map_or(Vec::new(), |s| s.troops_in_question(civ)) {
+            let kind = self.unit_name(unit.kind);
+            let line = match unit.home {
+                Some(home) => format!("{kind} to {home}"),
+                None => format!("{kind}: no city to go to, it stays"),
+            };
+            match lines.iter_mut().find(|l| l.0 == line) {
+                Some(same) => same.1 += 1,
+                None => lines.push((line, 1)),
+            }
+        }
+        let lines = lines.into_iter().map(|(line, n)| match n {
+            1 => line,
+            n => format!("{n} x {line}"),
+        });
+        let lines: Vec<String> = lines.collect();
+        format!("If you withdraw them: {}.", lines.join("; "))
     }
 
     /// The advance chosen from [`Modal::Learn`]: no to those before it, yes to it. The last one left is not asked for.

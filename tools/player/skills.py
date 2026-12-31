@@ -67,6 +67,9 @@ class Player(Seat):
     ACCEPT = ("EMISSARY", "GIVECASH", "CASHFORPEACE", "GROVEL")
 
     def on_question(self, q):
+        if q["ask"] == "emissary" and q["section"].startswith("VIOLATOR"):  # our troops near a city of theirs: no is war
+            self.note(f"civ {q['civ']}: our troops leave")
+            return {"answer": 1}
         if q["ask"] == "emissary":
             if self.rule.get("honest"):  # one who means to keep what he has makes peace, and pays a little for it
                 gold = self.state["civ"]["gold"] if self.state else 0

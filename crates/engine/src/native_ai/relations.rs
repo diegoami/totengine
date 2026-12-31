@@ -52,6 +52,10 @@ pub(super) const FIRST_CONTACT: u32 = 0x4000;
 pub(super) const AGENDA: u32 = 0x10000;
 /// An ally was given an advance.
 pub(super) const GAVE_ADVANCE: u32 = 0x40000;
+/// Word `+6` of a unit: it stood near a civ's city lately, and somebody has counted it there since its owner's turn began
+/// ([`super::parley::troops`]).
+pub(super) const MARKED: u16 = 0x20;
+pub(super) const COUNTED: u16 = 0x04;
 /// Marks of the last turn's talks.
 pub(super) const LAST_TURN: u32 = 0x00a0_4000;
 
@@ -142,7 +146,7 @@ impl WorldState {
             && self.ai_state.scenario_flags.unwrap_or(0) & bit != 0
     }
 
-    fn stamp(&self, a: u8, b: u8) -> i16 {
+    pub(super) fn stamp(&self, a: u8, b: u8) -> i16 {
         let ai = self.native_ai.as_ref();
         ai.map_or(-1, |ai| ai.plans[usize::from(a)].stamps[usize::from(b)])
     }
@@ -525,7 +529,9 @@ impl WorldState {
                 *patience = patience.wrapping_sub(1);
             }
         }
+        let mut signed = [false; 8];
         for other in 1..8u8 {
+            signed[usize::from(other)] = self.word(civ, other) & FIRST_CONTACT != 0;
             *self.word_mut(civ, other) &= !LAST_TURN;
             if self.ai_state.alive_mask >> other & 1 == 0 || other == civ || self.is_human(civ) {
                 continue;
@@ -540,7 +546,7 @@ impl WorldState {
             if self.word(civ, person) & CONTACT != 0 {
                 talks.persons.push(Person::Address(civ, person));
                 if talks.live {
-                    self.drift_of_attitude(rules, civ, person);
+                    self.address(rules, civ, person, signed[usize::from(person)]);
                 }
             }
             talks.persons.push(Person::Demand(civ, person));

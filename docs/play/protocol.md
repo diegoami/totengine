@@ -17,6 +17,9 @@ What differs:
 - a city of ours also has `price`, `required`, `turns` and `support`; the items of `building` are named.
 - `sure: true` on `move`, `paradrop` or `pillage` is the yes to a treaty question. Without it the order is refused.
 - `question` for `ransom`, `rates`, `emissary` and `talks` are this engine's own; `messages` are the news before it.
+- `emissary` with the `section` `VIOLATOR` or `VIOLATORS`: a neighbour at peace wants our troops away from its `city`. `troops` has each
+  `unit`, where it stands (`at`) and the city it would go to (`goes_to`, null: it stays). Yes, the `default`, withdraws them; no is a war.
+- `expel` (`unit`, `to`) sends home a lone foreign Diplomat or Spy beside the unit, near a city of ours, in a cease-fire or a peace.
 - an answer that the game does not take is told as `error`, and the same `question` comes again. It is no part of a record. `hand.py`
   then gives the proposed answer and says REFUSED; a program's seat stops with the reason (`Seat.on_refused`).
 - `key` (`key`: a letter or digit, or `code`: ToTPP's number; `unit`: the one in hand, if any) presses a key that the

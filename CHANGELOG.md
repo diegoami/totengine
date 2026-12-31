@@ -7,6 +7,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **Keep your armies off your neighbours' land.** In new games the original's AI notices your troops near its cities while you are at peace: it warns
+  you, then demands that they leave. Yes sends them to your nearest city, no means war. The box says which unit would go where.
+- **A neighbour's lone Diplomat or Spy** near a city of yours can be sent home, instead of attacked. In new games.
 - **Play together with a program that knows the scenario.** For the West Romans of The Fall of Rome a program proposes its orders, with an arrow on the
   map and the chance of an attack. You say yes or no, say yes to all of a kind for the turn, play by hand and give control back, or let it play on
   until something matters. It never ends your turn by itself. [How it is played](docs/play/together.md). Needs Python 3.

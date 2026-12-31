@@ -268,6 +268,13 @@ impl Client {
                 self.answer_long_move(*unit, true)?;
                 Ok(Some(false))
             }
+            Modal::Envoy { unit, to, .. } => {
+                self.order(Command::Expel {
+                    unit: *unit,
+                    to: *to,
+                })?;
+                Ok(Some(true))
+            }
             Modal::Ransom { decision, .. } => {
                 self.answer_ransom(*decision, true)?;
                 Ok(Some(false))
@@ -816,6 +823,7 @@ impl Client {
             | Modal::LongMove { .. }
             | Modal::Ransom { .. }
             | Modal::Emissary { .. }
+            | Modal::Envoy { .. }
             | Modal::Ending(_) => self.ending_draws(modal, draws),
             Modal::Script(asked) => self.script_draws(asked, draws),
             Modal::Contacts => self.minister_draws(&v, draws),

@@ -385,6 +385,7 @@ impl Command {
             | Self::MoveSure { to, .. }
             | Self::GoTo { to, .. }
             | Self::Landfall { to, .. }
+            | Self::Expel { to, .. }
             | Self::Paradrop { to, .. }
             | Self::BribeUnit { to, .. } => Some(to),
             _ => None,
@@ -477,6 +478,9 @@ impl Command {
                 format!("transporter {} {} {map} {kind}", unit.slot, unit.id)
             }
             Self::Unload { unit } => format!("unload {} {}", unit.slot, unit.id),
+            Self::Expel { unit, to } => {
+                format!("expel {} {} {} {}", unit.slot, unit.id, to.0, to.1)
+            }
             Self::Landfall { unit, to } => {
                 format!("landfall {} {} {} {}", unit.slot, unit.id, to.0, to.1)
             }
@@ -783,6 +787,13 @@ impl Command {
                     slot: slot.parse().ok()?,
                     id: id.parse().ok()?,
                 },
+            }),
+            ["expel", slot, id, x, y] => Some(Self::Expel {
+                unit: Entity {
+                    slot: slot.parse().ok()?,
+                    id: id.parse().ok()?,
+                },
+                to: (x.parse().ok()?, y.parse().ok()?),
             }),
             ["landfall", slot, id, x, y] => Some(Self::Landfall {
                 unit: Entity {

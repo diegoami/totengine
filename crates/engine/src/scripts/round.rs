@@ -53,10 +53,32 @@ impl WorldState {
         let mut sum = TurnSummary::default();
         let mut food_routes = self.scripts.round.food_routes;
         self.begin_production_round(civ);
+        let wounds: Vec<_> = self.units.iter().map(|u| (u.id, u.damage)).collect();
         self.civ_city_phases(rules, civ, &mut food_routes, &mut sum, true);
+        self.moves_of_the_healed(rules, civ, &wounds);
         self.finish_civ_pass(rules, civ);
         self.scripts.round.food_routes = food_routes;
         sum
+    }
+}
+
+impl WorldState {
+    /// The original keeps what a unit has spent (byte +10, zeroed as the year changes, `0x4702fc`) and reckons the rest from
+    /// its wounds as they are; ours keeps the rest. So who heals as the turn begins (`0x472732`) gets the moves of the state
+    /// it is in now. Only with [`CITIES_FIRST`]: in the older order all heal before they get their moves.
+    fn moves_of_the_healed(&mut self, rules: &Rules, civ: u8, wounds: &[(u32, u8)]) {
+        if self.corrections & CITIES_FIRST == 0 {
+            return;
+        }
+        for (i, &(id, before)) in wounds.iter().enumerate() {
+            let u = &self.units[i];
+            if u.id != id || id == 0 || u.owner != civ || u.damage == before {
+                continue;
+            }
+            let of = |damage| self.movement_allowance(rules, u.type_id.into(), civ, damage);
+            let spent = of(before).saturating_sub(u.moves_left);
+            self.units[i].moves_left = of(u.damage).saturating_sub(spent);
+        }
     }
 }
 

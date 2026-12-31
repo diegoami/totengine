@@ -219,3 +219,41 @@ fn a_mixed_line_up_is_worked_in_the_same_order() {
         }
     }
 }
+
+/// Who heals as the turn begins has the moves of the state it is in then, in both orders of a round.
+#[test]
+fn the_healed_have_their_moves() {
+    // The Runners have three moves.
+    let text = include_str!("../../../tests/fixtures/campaign-rules.txt");
+    let text = text.replace("Runners, nil, 0, 1.,", "Runners, nil, 0, 3.,");
+    let others = include_str!("../../../tests/fixtures/builtin-settings.txt");
+    let (rules, swift) = (tot_kit::parse_rules(&format!("{text}\n{others}")), 1);
+    let moves = |asks: u64| {
+        let save = file(0);
+        let policy = AiPolicy::AiV1;
+        let mut s =
+            HumanSession::scenario("t.scn", &save, rules.clone(), None, 1, policy, 9).unwrap();
+        s.ask_corrections_but(!asks).unwrap();
+        let world = &mut s.game_mut().world;
+        world.game_flags |= crate::combat::GAME_FLAG_PERSISTENT_DAMAGE;
+        let unit = world.units.iter().position(|u| u.owner == 1).unwrap();
+        // It has a home that keeps it.
+        let home = &mut world.cities[0];
+        (home.city_id, home.x, home.y, home.size) = (77, 2, 2, 5);
+        world.units[unit].home = 0;
+        world.map.terrain.fill(1);
+        let hits = rules.unit_hits(swift).unwrap() as u8 * 10;
+        let hurt = hits / 10 * 7;
+        (world.units[unit].type_id, world.units[unit].damage) = (swift as u8, hurt);
+        let before = world.movement_allowance(&rules, swift, 1, hurt);
+        end_turn(&mut s);
+        let world = &s.game_mut().world;
+        let u = &world.units[unit];
+        assert_eq!((u.owner, usize::from(u.type_id)), (1, swift));
+        let whole = world.movement_allowance(&rules, swift, 1, u.damage);
+        assert!(u.damage < hurt && whole > before, "{asks} turn {} {u:?} {whole} {before} hits {hits}", world.turn);
+        assert_eq!(u.moves_left, whole);
+        whole
+    };
+    assert_eq!(moves(CITIES_FIRST), moves(0));
+}

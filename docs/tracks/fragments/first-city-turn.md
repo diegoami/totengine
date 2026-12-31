@@ -43,6 +43,10 @@ Measured with a trial copy of the same order. The characters are not tuned again
 * Our own saves hold the correction in their journal; one made at the first orders comes back with its cities worked once.
 * Staged rounds work the cities at each civ's start already; they ask for no corrections.
 
+## Wounds and moves
+
+The original keeps what a unit has spent and reckons the rest from its wounds as they are; it heals at the start of the civ's turn (`0x472732`), after the year's change has zeroed the spent moves (`0x4702fc`). Ours keeps what is left. So with the correction those who heal get the moves of their new state (`moves_of_the_healed`); in the older order all heal before they get their moves.
+
 ## On the last turn
 
 What a city finishes or buys in the last turn before a deadline is not built any more. The city window, the list of things to build, the box that asks before buying and the answer to a purchase say so (`HumanSession::cities_work_again`). The warnings in time say nothing then, and the top bar says "last turn" where it said "1 turn left". The time an advance still takes is told as before.
@@ -80,6 +84,6 @@ The world warms at the change of the year (`0x4702fc`), before the civs' turns, 
 
 **docs/evidence/mutations/README.md**
 
-> | `first-city-turn.json` | `crates/engine/src/scripts/round.rs` | `scripts::round` | 6 |
+> | `first-city-turn.json` | `crates/engine/src/scripts/round.rs` | `scripts::round` | 7 |
 > | `first-city-turn-round.json` | `crates/engine/src/player.rs` | `scripts::round` | 3 |
 > | `first-city-turn-warnings.json` | `crates/engine/src/human.rs` | `scripts::round` | 1 |

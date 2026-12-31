@@ -12577,7 +12577,7 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
             | 549755813888
             | 1099511627776
             // And ships at all.
-            | 2199023255552
+            | 4398046511104
             | SHIPS_AS_ORIGINAL
             | MOOD_AS_ORIGINAL
             | SPACESHIP

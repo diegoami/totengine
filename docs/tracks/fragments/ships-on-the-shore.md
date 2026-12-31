@@ -1,4 +1,4 @@
-# Ships are built by open water only (correction 2199023255552, 2^41, `open_water::SHIPS_ON_THE_SHORE`)
+# Ships are built by open water only (correction 4398046511104, 2^42, `open_water::SHIPS_ON_THE_SHORE`)
 
 The city window has offered ships by open water only since `open_water.rs`. An order for one was still taken inland: from a
 computer player of ours, a recorded game or a program that plays a seat. In new games it is refused.
@@ -32,8 +32,8 @@ and without.
 
 > A city that does not lie by open water builds no ships, whoever orders them, as in the original.
 
-**AGENTS.md**, bits of `corrections`: 2199023255552 is `open_water::SHIPS_ON_THE_SHORE`; the next free one is 4398046511104
-(2^42).
+**AGENTS.md**, bits of `corrections`: 4398046511104 is `open_water::SHIPS_ON_THE_SHORE`; the next free one is 8796093022208
+(2^43).
 
 **docs/evidence/mutations/README.md**
 

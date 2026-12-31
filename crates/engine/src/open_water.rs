@@ -8,7 +8,7 @@ use crate::WorldState;
 
 /// The correction ([`WorldState::corrections`]) by which a city that does not reach open water can build no ship at all, by
 /// whatever way it is ordered and whoever plays; an order for one was taken though no list offered it.
-pub(crate) const SHIPS_ON_THE_SHORE: u64 = 1 << 41;
+pub(crate) const SHIPS_ON_THE_SHORE: u64 = 1 << 42;
 
 impl WorldState {
     /// Whether the city must do without this unit type, a ship, because it lies inland.

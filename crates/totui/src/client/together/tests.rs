@@ -398,6 +398,15 @@ fn the_word_goes_to_and_fro() {
     key(&mut c, " ");
     assert!(!c.program_leads(), "{}", c.status);
 
+    let r = record(&c);
+    let left = r["together"]["refused"].as_array().unwrap().last().unwrap();
+    let given = r["orders"].as_array().unwrap().last().unwrap();
+    assert_eq!(
+        (&left["answer"], &given["action"]),
+        (&json!("by hand"), &json!("skip"))
+    );
+    assert_eq!(given["instead_of"], left["proposal"]);
+
     // The word is taken while the program thinks: the order it gives meanwhile is void, and only the new day counts.
     key(&mut c, "j");
     until_it_asks(&mut c);

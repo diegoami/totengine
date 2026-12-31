@@ -12439,8 +12439,8 @@ fn log_lines(c: &Client) -> Vec<&str> {
     c.notice_log.iter().map(|(_, l)| l.as_str()).collect()
 }
 
-/// #23: the turn's pollution, meltdown and warming are logged in the turn's order, and one box
-/// tells of the last two.
+/// #23: the warming, which belongs to the change of the year, and the pollution and meltdown of the city turn after it are
+/// logged in that order, and one box tells of the first and the last.
 #[test]
 fn a_polluted_turn_opens_one_box_and_logs_every_notice_in_order() {
     let f = Fixture::new();
@@ -12450,17 +12450,19 @@ fn a_polluted_turn_opens_one_box_and_logs_every_notice_in_order() {
     dirty_scene(&mut c, 16);
     dirty_turn(&mut c);
     let ours = [
+        "The world has warmed: coasts turn to swamp and jungle, other land dries out.",
         "The land near Athena is polluted.",
         "The Nuclear Plant in Athena has melted down.",
-        "The world has warmed: coasts turn to swamp and jungle, other land dries out.",
     ];
     let lines = log_lines(&c);
     let told: Vec<&str> = lines.iter().copied().filter(|l| ours.contains(l)).collect();
     assert_eq!(told, ours, "{lines:?}");
-    // The city is in disorder too, and says so first.
+    // The city is in disorder too, and says so before its other news.
     let shown = news_box(&c).join(" ");
-    let disorder = "Athena is in disorder.";
-    assert_eq!(shown, format!("{disorder} {}", ours[1..].join(" ")));
+    assert_eq!(
+        shown,
+        [ours[0], "Athena is in disorder.", ours[2]].join(" ")
+    );
     let logged = c.notice_log.len();
     let before = c.checkpoint().unwrap();
     key(&mut c, "Enter");
@@ -12487,10 +12489,11 @@ fn the_pollution_notices_read_the_installs_words() {
     start(&mut c);
     dirty_scene(&mut c, 11);
     dirty_turn(&mut c);
-    assert_eq!(
-        news_box(&c)[1..],
-        ["Boom in Athena! Oh dear!", "It gets hot."]
-    );
+    assert_eq!(news_box(&c)[1..], ["Boom in Athena! Oh dear!"]);
+    key(&mut c, "Enter");
+    // What the cities have polluted in this turn is feared as the next one comes.
+    dirty_turn(&mut c);
+    assert_eq!(news_box(&c)[0], "It gets hot.");
     let lines = log_lines(&c);
     assert!(lines.contains(&"Smoke at Athena."), "{lines:?}");
     assert!(!lines.contains(&"It is hot."), "{lines:?}");

@@ -15,7 +15,7 @@ pub(super) struct Reading {
     pages: Vec<Page>,
     at: usize,
     /// It stands before a choice that must be made, which comes when it closes.
-    before_a_choice: bool,
+    pub(super) before_a_choice: bool,
     /// It was opened from the Foreign Minister, who is there again when it closes.
     pub(super) from_minister: bool,
 }

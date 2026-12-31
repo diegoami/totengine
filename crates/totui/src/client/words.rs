@@ -52,6 +52,10 @@ const SENTENCES: &[(&str, &str)] = &[
     ("occupation step refused", "The unit cannot step into that city."),
     ("occupation move refused", "The unit cannot step into that city."),
     ("no unit can make landfall", "Nobody aboard can go ashore here."),
+    (
+        "nobody there can be sent home",
+        "There is no envoy there that you can send home.",
+    ),
     ("choose a mission for the diplomat", "Choose what the envoy is to do there."),
     // Why an order was refused.
     ("not your unit", "That is not one of your units."),

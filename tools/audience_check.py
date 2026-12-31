@@ -39,6 +39,7 @@ REPORT, VECTORS = EVIDENCE / "audience.json", EVIDENCE / "audience-vectors.txt"
 ANSWERS, ANSWERS_END, GIFTS, GIFTS_END, SALE = 0x44B755, 0x44DFB9, 0x44F361, 0x450115, 0x449411
 MENU_RUN, GOLD_RUN, CITY_RUN, CIV_RUN, UNITS = 0x4503CE, 0x44F707, 0x44F981, 0x44E19C, 0x56D180
 PROPOSALS = 0x44DFB9
+EVENTS_ON, NEGOTIATION = 0x5D0A0C, 0x4D3450            # tools/negotiation_check.py proves the answer itself
 TYPES = 0xE0                                            # of a civ's record: how many units of each type it has
 LISTS = {"FAVORMENU": 3, "GIFTMENU": 4, "TECHGIFT": 2, "TECHGIFT2": 3}
 CONTEXTS = 4000
@@ -65,6 +66,7 @@ class Original(whole.Original):
             hook(address, lambda: self.back(0))
         hook(0x4EE094, lambda: self.back(0, 4))
         hook(UNITS, self._units)
+        hook(NEGOTIATION, lambda: self.back(not self.barred, 8))
         for first, last in ((ANSWERS, ANSWERS_END), (PROPOSALS, GIFTS), (GIFTS, GIFTS_END)):
             for address in self.sites(binary, {whole.GRANT}, first, last):
                 hook(address + 5, self._aloud)
@@ -203,6 +205,12 @@ def context(rng):
     if hire.random() < 0.2:
         c["treaties"][civ][person] |= 0x10
         c["reputations"][person], c["pair"][civ][person] = hire.choice((2, 3, 4, 5, 6, 7)), 0
+    # A scenario may settle whom its third and its sixth civ hate (0x8000), and may let a civ address nobody.
+    stage = random.Random(f"stage {c['seed']}")
+    if stage.random() < 0.3:
+        c["options"] |= 0x80
+        c["scenario"] = stage.choice((0x8000, 0x8000, 0x8001, 0x8020))
+    c["barred"] = int(stage.random() < 0.02)
     return c, person, civ
 
 
@@ -246,7 +254,8 @@ def run(o, index):
     c, person, civ = context(rng)
     o.answer, o.draws, o.said, o.words, o.number = random.Random(f"audience answers {index}"), [], [], "", None
     fleet = person_talks.ships(rng, c, person, civ) if rng.random() < 0.15 else []
-    head = {k: c.pop(k) for k in ("groups", "works", "forbidden")}
+    head = {k: c.pop(k) for k in ("groups", "works", "forbidden", "barred")}
+    o.barred = head["barred"]
     wonders = talks.put(o, rng, c)
     for k in range(8):
         r = CIV + STRIDE * k
@@ -269,6 +278,7 @@ def run(o, index):
     for i, wonder in head["works"]:
         o.write(CITY + 92 * (person_talks.HOLDERS + i) + 0x3B, -(wonder + 40), "<b")
     o.write(0x60763B, 0, "<B")
+    o.write(EVENTS_ON, o.barred, "<I")                    # asked for a scenario's events alone
     o.write(0x6031B8, 0, "<h")
     image, before = bytes(o.cpu.mem_read(0x5CC000, 0xC0000)), person_talks.state(o)
     stood, counted = units_of(o, soldiers), counts_of(o)
@@ -294,6 +304,7 @@ def run(o, index):
     assert not other, f"unnamed bytes changed: {[hex(a) for a in other[:12]]}"
     kinds, sea = c.pop("kinds")[:soldiers], c.pop("sea")
     head |= {k: c.pop(k) for k in ("cities", "soldiers", "pair", "dice")}
+    barred = head.pop("barred")
     line = talks.text("audience", dict(c, gold=c["treasury"], likes=c["liked"], bloodlust=c["game"], sciences=c["science"]), wonders)
     row = lambda rows: "+".join(",".join(map(str, r)) for r in rows) or "-"
     line = (f"person={person} civ={civ} {line} pair={row(head['pair'])} dice={turn.text(head['dice'])} "
@@ -301,6 +312,7 @@ def run(o, index):
             f"forbidden={row(head['forbidden'])} kinds={','.join(map(str, kinds)) or '-'} sea={row(sea)}" + (f" ships={row(fleet)}" if fleet else ""))
     out["draws"] = ",".join(map(str, o.draws)) or "-"
     out["said"] = "+".join(o.said) or "-"
+    line += " barred=1" if barred else ""
     return f"audience {line} -> " + " ".join(f"{k}={v}" for k, v in out.items()), out
 
 

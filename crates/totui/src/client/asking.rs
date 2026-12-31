@@ -83,6 +83,15 @@ impl Client {
         ) && !self.hidden_terrain()
     }
 
+    /// Said to a click or a key that does nothing while something waits for an answer. Esc puts the choice of an advance aside,
+    /// but it is an answer to these questions, or none.
+    pub(super) fn waits_first(&self) -> &'static str {
+        match self.menu_over_question() {
+            true => "Resolve the required choice first",
+            false => "Resolve the required choice first; Esc returns to inspection, Advisors > Research reopens it.",
+        }
+    }
+
     /// A question that must be answered stands in such a box: then the Game menu saves and loads.
     pub(super) fn menu_over_question(&self) -> bool {
         self.loaded.is_some()
@@ -233,6 +242,10 @@ impl Client {
             Some(Decision::Ransom { city, .. }) => {
                 let c = v.observation.cities.iter().find(|c| c.index == city.slot);
                 c.map(|c| (c.x, c.y))
+            }
+            Some(Decision::Emissary { about, .. }) => {
+                let at = self.city_in_question(&about);
+                at.map(|at| engine::several_maps::split(at).1)
             }
             _ => None,
         };

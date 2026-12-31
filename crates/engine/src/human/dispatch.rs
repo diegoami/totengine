@@ -528,6 +528,12 @@ impl HumanSession {
         (city.city_id != 0).then(|| city.name.clone())
     }
 
+    /// Where the city of a question ([`About::city`]) lies.
+    pub fn city_place(&self, slot: usize) -> Option<(u16, u16)> {
+        let city = self.game.world.cities.get(slot)?;
+        (city.city_id != 0).then_some((city.x, city.y))
+    }
+
     pub(super) fn begin_audience(&mut self, civ: u8) -> Result<(), &'static str> {
         self.audience(civ)?;
         self.game.world.await_audience(self.human, civ);

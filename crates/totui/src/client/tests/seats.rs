@@ -466,18 +466,27 @@ fn where_nobody_can_choose_it_says_why() {
         if c.pick_scenario(&path).is_err() {
             continue;
         }
-        c.start_box_page(brief::Page::Options);
-        let page = c
-            .buttons()
-            .iter()
-            .any(|b| b.label.contains("Who plays whom"));
-        let why = shows(&c, "Who plays whom cannot be chosen: ");
-        assert_ne!(page, why, "{path}");
-        assert_no_overlaps(&c, &path);
-        if why {
-            assert!(shows(&c, "can play against you here, for "), "{path}");
+        // On all its maps, and on the first alone.
+        for _ in 0..2 {
+            c.start_box_page(brief::Page::Options);
+            let page = (c.buttons().iter()).any(|b| b.label.contains("Who plays whom"));
+            let why = shows(&c, "Who plays whom cannot be chosen: ");
+            assert_ne!(page, why, "{path}");
+            assert_no_overlaps(&c, &path);
+            if why {
+                assert!(shows(&c, "can play against you here, for "), "{path}");
+            }
+            said += u32::from(why);
+            if !c
+                .buttons()
+                .iter()
+                .any(|b| matches!(b.action, Action::AllMaps))
+            {
+                break;
+            }
+            c.action(Action::AllMaps).unwrap();
         }
-        said += u32::from(why);
     }
-    eprintln!("{said} say why");
+    let midgard = Path::new(&home).join("Midgard/Midgard.SCN").is_file();
+    assert!(said > 0 || !midgard);
 }

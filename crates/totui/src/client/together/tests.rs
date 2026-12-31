@@ -445,6 +445,7 @@ fn the_word_goes_to_and_fro() {
     while c.modal.is_some() {
         key(&mut c, "Escape");
     }
+    let older = record(&c).to_string();
     for _ in 0..3 {
         let unit = c.ready_units(&c.view().unwrap())[0];
         c.active = Some(unit);
@@ -460,6 +461,10 @@ fn the_word_goes_to_and_fro() {
     c.action(Action::Accept).unwrap();
     assert_eq!(record(&c)["orders"], mine["orders"]);
     assert_eq!(c.keeper.as_ref().unwrap().path, second);
+    // Where the file has less than the game, the game itself tells the rest.
+    std::fs::write(&second, older).unwrap();
+    c.take_up_the_record();
+    assert_eq!(record(&c)["orders"], mine["orders"]);
 }
 
 /// It plays on until something matters, and any key stops it without doing anything else.

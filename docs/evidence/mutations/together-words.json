@@ -15,9 +15,9 @@
     "json!({\"action\": \"rates\", \"science\": tax, \"tax\": science})"
   ],
   [
-    "an improvement is a unit",
-    "    if item >= 0 {",
-    "    if item != -7 {"
+    "an improvement is counted the wrong way",
+    "\"improvement\": item.unsigned_abs()",
+    "\"improvement\": item"
   ],
   [
     "the long move goes on",

@@ -64,6 +64,7 @@
    "uses": [
     "watch",
     "plays_for_me",
+    "plays_with_me",
     "read"
    ],
    "measured": [

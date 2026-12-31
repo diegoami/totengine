@@ -54,7 +54,7 @@ class Paper:
             self.lines.append({**result, "error": word, **({"refused": True} if word == "no" else {})})
         elif word:
             self.turn = word["turn"]
-            self.lines += [{"type": "again", "count": 1, "paid": word["paid"]}, board(self.turn)]
+            self.lines += [{"type": "again", "count": 1, "paid": word["paid"], "draft": word.get("draft", False)}, board(self.turn)]
 
     def readline(self):
         return json.dumps(self.lines.pop(0)) + "\n" if self.lines else ""
@@ -251,3 +251,21 @@ class Names(unittest.TestCase):
             written = "".join(inspect.getsource(sys.modules[c.__module__]) for c in player.__mro__[:-1])
             theirs = set(dir(player)) | set(re.findall(r"self\.(\w+)", written))
             self.assertEqual(new & theirs, set(), module)
+
+
+class Drafts(unittest.TestCase):
+    def test_nothing_of_a_draft_stays(self):
+        """On the copy unit 1 is refused; on the real day it is asked for again, and the news of the draft are gone."""
+        client = Paper("yes", {**again(), "draft": True}, "no", "yes", again(), "yes", "yes", "yes")
+        p = beside(Walker)("s", 1, 1, program=client)
+        with self.assertRaises(Over):
+            p.through()
+        # move1, move2 (broken off) | draft: move1 no, move2, buy (broken off) | the day: move1, move2, buy
+        self.assertEqual(client.asked[:8], ["move1", "move2", "move1", "move2", "buy", "move1", "move2", "buy"])
+
+    def test_a_no_before_the_draft_holds_in_it_and_after_it(self):
+        client = Paper("no", {**again(), "draft": True}, "yes", again(), "yes", "yes")
+        p = beside(Walker)("s", 1, 1, program=client)
+        with self.assertRaises(Over):
+            p.through()
+        self.assertEqual(client.asked[:6], ["move1", "move2", "move2", "buy", "move2", "buy"])

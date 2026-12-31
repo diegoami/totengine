@@ -8,6 +8,8 @@ standard input and output, with a few words more:
 - `again` says that the person has played by hand. The order that waited is void. What the program had in its memory at the
   day's beginning is put back, the board is looked at anew (a `turn` follows) and the day begins from its start.
 - an order carries `why`, if the program has given a reason (`Seat.because`): a sentence for the person.
+- `draft`, in that word: the day that begins now is played on a copy, for a plan the person looks through. The next `again`
+  ends the draft, and nothing of it stays.
 - `paid`, in that word and in the first line, are the cities where something was bought today already, by whomever. A
   program pays once a day in a city; a day that begins a second time must not make it pay again.
 
@@ -46,12 +48,12 @@ def beside(player):
 
     # What is no memory of the program's: the connection, the rules and the board, which are told anew.
     TOLD = {"pipe", "log", "hello", "kinds", "parts", "width", "flat", "civ", "start", "state", "squares", "orders", "messages", "over",
-            "on_question", "beside_morning", "beside_day", "beside_heard", "beside_by_dawn", "beside_left", "beside_in_vain", "beside_paid"}
+            "on_question", "beside_morning", "beside_day", "beside_heard", "beside_by_dawn", "beside_real", "beside_left", "beside_in_vain", "beside_paid"}
 
     class Beside(player):
         def __init__(self, *a, paid=(), **k):
             self.beside_left, self.beside_heard, self.beside_morning, self.beside_day, self.beside_in_vain, self.beside_paid = set(), [], None, None, {}, set()
-            self.beside_by_dawn = 0
+            self.beside_by_dawn, self.beside_real = 0, None
             super().__init__(*a, **k)
             self.dawn()
             self.beside_paid = set(paid)
@@ -88,6 +90,9 @@ def beside(player):
             if m["type"] == "again":
                 self.write({"action": "begun", "count": m["count"]})
                 self.beside_paid = set(m.get("paid") or ())
+                if self.beside_real:  # what the draft heard and was refused is as if it had never been
+                    self.beside_heard, self.beside_left = self.beside_real
+                self.beside_real = (list(self.beside_heard), set(self.beside_left)) if m.get("draft") else None
                 raise Again
             self.beside_heard += m.get("messages") or []
             return m

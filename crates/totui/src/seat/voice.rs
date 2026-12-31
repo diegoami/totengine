@@ -11,6 +11,7 @@ use engine::production::Built;
 use engine::totpp::ways::Cost;
 use engine::victory::{objective_score, ObjectiveCountRule};
 use serde_json::{json, Map, Value};
+use std::rc::Rc;
 use tot_kit::{Rules, SaveFile};
 
 type At = (u16, u16);
@@ -38,7 +39,7 @@ struct Known {
 }
 
 /// How much of the news has been told.
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Told {
     events: u64,
     dispatches: u64,
@@ -46,7 +47,7 @@ struct Told {
 }
 
 pub struct Voice {
-    known: Known,
+    known: Rc<Known>,
     told: Told,
     /// The tables of `hello` as last told.
     tables: Value,
@@ -56,16 +57,25 @@ impl Voice {
     /// `path` is the scenario's in the installation, `bytes` its file.
     pub fn new(resources: &Resources, path: &str, bytes: &[u8], civ: u8) -> Result<Self, String> {
         Ok(Self {
-            known: Known {
+            known: Rc::new(Known {
                 path: path.into(),
                 saved: tot_kit::parse_sav(bytes).map_err(|e| e.to_string())?,
                 styles: CityStyles::of(&resources.rules, bytes),
                 labels: resources.labels.clone(),
                 civ,
-            },
+            }),
             told: Told::default(),
             tables: Value::Null,
         })
+    }
+
+    /// Another one that has told as much, for a copy of the game.
+    pub fn copy(&self) -> Self {
+        Self {
+            known: self.known.clone(),
+            told: self.told.clone(),
+            tables: self.tables.clone(),
+        }
     }
 
     fn ear<'a>(&'a self, s: &'a HumanSession) -> Ear<'a> {

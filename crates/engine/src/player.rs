@@ -2342,6 +2342,7 @@ pub(crate) fn fnv64(bytes: &[u8]) -> u64 {
 
 /// A game in progress: the world, its rules and events, a player per civ
 /// and the order log (decision 0003).
+#[derive(Clone)]
 pub struct Game {
     pub world: WorldState,
     pub rules: Rules,
@@ -3473,6 +3474,14 @@ impl RandomPlayer {
         } else {
             (self.rng.next_u32() as usize) % n
         }
+    }
+}
+
+/// A copy of a game has players of the same kinds who have seen nothing yet. In a draft ([`crate::human::Draft`]), for
+/// which games are copied, nobody but the person ever moves.
+impl Clone for Box<dyn Player> {
+    fn clone(&self) -> Self {
+        (**self).fresh()
     }
 }
 

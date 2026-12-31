@@ -13,6 +13,7 @@ use std::collections::VecDeque;
 use std::io::Read;
 use std::path::Path;
 
+pub mod draft;
 pub mod record;
 pub mod voice;
 pub mod words;

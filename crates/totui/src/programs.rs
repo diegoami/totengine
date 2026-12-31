@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 const TABLE: &str = include_str!("../../../docs/play/players.json");
 
 /// The Python files of the programs that a client can run beside itself.
-pub(crate) const SOURCES: [(&str, &str); 9] = [
+pub(crate) const SOURCES: [(&str, &str); 10] = [
     ("seat", include_str!("../../../tools/player/seat.py")),
     ("skills", include_str!("../../../tools/player/skills.py")),
     (
@@ -16,6 +16,10 @@ pub(crate) const SOURCES: [(&str, &str); 9] = [
     ),
     ("landwar", include_str!("../../../tools/player/landwar.py")),
     ("purse", include_str!("../../../tools/player/purse.py")),
+    (
+        "falklands",
+        include_str!("../../../tools/player/falklands.py"),
+    ),
     (
         "hannibal",
         include_str!("../../../tools/player/hannibal.py"),

@@ -14,7 +14,7 @@
     "crates/engine/src/human/checkpoint.rs": "f47c52255bd3b5ea7dd186b770481730e46036c6d5ca49f9e094a02690508a71",
     "crates/engine/src/lib.rs": "9876baaf01414216887c28cee1b34594a2aa2fdb4533093a1cb7e750f942c7de",
     "crates/tot-kit/src/rules.rs": "0442c8a63237dc07b115bb0a4847b5a40df16cfdbe281da12d540240eac733da",
-    "crates/totui/src/client/mod.rs": "9b07960f55c48a644bf183f63666816beb4c34734c54c3fe4f66392af7561566",
+    "crates/totui/src/client/mod.rs": "22b4be50d5a18879d85b1eacdab48290d2bd530d3f5791836c5fda354f232c40",
     "crates/totui/src/resources.rs": "354523eeb7d889f0529770ec14cdd3f67d38fd3f481378c3f94fda16cfe755be",
     "crates/lua-host/src/lib.rs": "3d9a956b9ae7e33f39dc05a859250bf1163481915503e7eb0f15ec942da2dd5a",
     "crates/engine/src/human/initializer.rs": "07a5545f5a0e1dd24fed4649cf7defcbcf9820d1c82859d738e24340f9038856",
@@ -37,10 +37,10 @@
     "crates/totui/src/resources/original/inspection/staged_round.rs": "f212d124feeaaa196b76c1c899146b2c90402f0213ec6352daa2dccfe993e3e7",
     "crates/engine/src/human/diplomacy.rs": "df72f389f3aa3207c8551c2a4b9f27291621426d4bf557951df550557fe98cc5",
     "crates/totui/src/client/routes.rs": "9bb4b77961e3d9bf7098a9bbd626f2e1cb349ae260729cba23d3f8a09814ad38",
-    "crates/totui/src/client/chrome.rs": "7b8d30febaa1ed91205569bcc5eb3b9252124938737f0190effd9258530d29c4",
+    "crates/totui/src/client/chrome.rs": "d67066b95f5b64897e027d759951cb23031df96e22a51f801921fde700779ac6",
     "crates/totui/src/client/desktop.rs": "5179aecd1bc294e965571276473692722e3dd4a74939bea0c1017a9a35c1c4c7",
     "crates/totui/src/client/play.js": "afb5aa37408558c81cb0752dd1201199e2790287466f9d39d4f074bee2904cf7",
-    "crates/totui/src/client/pedia.rs": "d9ad63d27dfbcced977e295f810006ac0fdc8dfef034652327247e3821d0dd07",
+    "crates/totui/src/client/pedia.rs": "e15f22a89d98b7c79dc33788a4cd6d41e85c3af8a3db4778a87c6ef55e72e2a6",
     "crates/engine/src/movement.rs": "295ffc935ae2646cd53f77ef83d0722fccdb095f7465113657a8dd1104b628bf",
     "crates/engine/src/scenario/opponent_founding.rs": "937010ec715c0560c2287b852bd2754c976b3af76c808739a67ed44923647212"
   },
@@ -842,6 +842,15 @@
         "crates/totui/src/client/play.js"
       ],
       "finding": "A merge: the Civilopedia's window is one of the windows of lists that the mouse and the map ask for. No engine code beyond both sides, no order, rule, checksum, checkpoint field or scenario admission changed by the merge."
+    },
+    {
+      "change": "The Civilopedia's menu has its seven parts",
+      "files": [
+        "crates/totui/src/client/mod.rs",
+        "crates/totui/src/client/chrome.rs",
+        "crates/totui/src/client/pedia.rs"
+      ],
+      "finding": "Client only: seven entries in the menu, each opening its part, and larger pictures of units in the list. No engine code, order, rule, checksum, checkpoint field or scenario admission changed."
     }
   ]
 }

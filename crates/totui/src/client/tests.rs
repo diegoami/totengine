@@ -4447,7 +4447,7 @@ fn civilopedia_wraps_text_and_has_the_rules_things_without_a_describe_file() {
     let f = Fixture::new();
     let mut c = f.client();
     start(&mut c);
-    button(&mut c, "Civilopedia");
+    button(&mut c, "Civilization Advances");
     assert!(matches!(c.modal, Some(Modal::Pedia { .. })), "{}", c.status);
     assert!(texts_of(&c).iter().any(|t| t == "Units"));
     assert!(!texts_of(&c).iter().any(|t| t.starts_with("Text from")));
@@ -4461,7 +4461,7 @@ fn civilopedia_browses_reads_and_returns_without_touching_the_game() {
     start(&mut c);
     founding(&mut c);
     let before = c.checkpoint().unwrap();
-    button(&mut c, "Civilopedia");
+    button(&mut c, "Civilization Advances");
     assert!(matches!(
         c.modal,
         Some(Modal::Pedia {
@@ -4597,7 +4597,7 @@ fn generated_pedia_route() {
     assert_eq!(title(&c), serde_json::Value::Null);
     // The main lookup: categories, reading, scrolling, back.
     r.menu(&mut c, "Civilopedia");
-    r.button(&mut c, "Civilopedia");
+    r.button(&mut c, "Civilization Advances");
     assert_eq!(title(&c), "Civilopedia");
     r.key(&mut c, "ArrowRight");
     r.key(&mut c, "ArrowRight");
@@ -4696,7 +4696,7 @@ fn scenario_pedia_route() {
     assert!(c.modal.is_none(), "{}", c.status);
     let before_browse = c.checkpoint().unwrap();
     r.menu(&mut c, "Civilopedia");
-    r.button(&mut c, "Civilopedia");
+    r.button(&mut c, "Civilization Advances");
     r.key(&mut c, "PageDown");
     r.expect_text(&c, "Scenario topic 12");
     r.key(&mut c, "Enter");
@@ -5029,7 +5029,7 @@ fn mouse_wheel_scrolls_lists_only_and_never_touches_the_game() {
     key(&mut c, "Escape");
     // The Civilopedia list moves one page per notch (it needs the
     // install's Describe.txt, which the asset-free fixture lacks).
-    button(&mut c, "Civilopedia");
+    button(&mut c, "Civilization Advances");
     if c.modal.is_some() {
         wheel(&mut c, 400., 1);
         assert!(matches!(c.modal, Some(Modal::Pedia { selected, .. }) if selected > 0));
@@ -5559,7 +5559,12 @@ fn map_screen_menus_and_band_reach_every_command_and_never_touch_the_game() {
         "Top 5 Cities",
         "Civilization Score",
         "Demographics",
-        "Civilopedia",
+        "Civilization Advances",
+        "City Improvements",
+        "Military Units",
+        "Governments",
+        "Terrain Types",
+        "Game Concepts",
     ] {
         assert!(labels.iter().any(|l| l == want), "no menu entry {want}");
     }

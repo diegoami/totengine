@@ -21,12 +21,24 @@ const SECTIONS: [(&str, &str); 7] = [
     ("TERRAIN_AND_RESOURCE", "Terrain"),
     ("CONCEPT", "Concepts"),
 ];
+/// The same in the menu: `Menu.txt`, `@PEDIA`.
+pub(super) const MENU: [&str; 7] = [
+    "Civilization &Advances",
+    "City &Improvements",
+    "&Wonders of the World",
+    "Military &Units",
+    "&Governments",
+    "&Terrain Types",
+    "Game &Concepts",
+];
 /// The list: so many columns of so many rows.
 const COLUMNS: usize = 3;
 const ROWS: usize = 14;
 const LIST_ROWS: usize = COLUMNS * ROWS;
 const LIST_Y: f64 = 192.;
 const ROW_H: f64 = 30.;
+/// So wide may a picture be in the list.
+const PICTURE_ROOM: f64 = 52.;
 const COLUMN_W: f64 = (WINDOW_WIDE - 16.) / COLUMNS as f64;
 /// A page: the picture at the left, the words beside it.
 const PAGE_Y: f64 = 192.;
@@ -107,10 +119,6 @@ impl Client {
         self.loaded.as_ref()?.resources.pedia.as_ref()
     }
 
-    fn pedia_unavailable() -> String {
-        "The Civilopedia is not available: start a game first".into()
-    }
-
     /// The things of a category by the Rules' names; governments and concepts by those of the text.
     fn pedia_rows(&self, section: usize) -> Vec<Row> {
         let texts = self.pedia().and_then(|p| p.section(section_name(section)));
@@ -170,12 +178,20 @@ impl Client {
         self.focus_button = self.buttons().len().saturating_sub(2);
     }
 
-    pub(super) fn open_pedia(&mut self) -> Result<(), String> {
-        let present = self.pedia_present();
-        let first = *present.first().ok_or_else(Self::pedia_unavailable)?;
+    /// Whether a part has anything in it, or why not.
+    pub(super) fn pedia_has(&self, section: usize) -> Result<(), &'static str> {
+        match self.pedia_present().contains(&section) {
+            true => Ok(()),
+            false if self.loaded.is_none() => Err("Start a game first."),
+            false => Err("These pages are the installation's."),
+        }
+    }
+
+    pub(super) fn open_pedia(&mut self, section: usize) -> Result<(), String> {
+        self.pedia_has(section)?;
         self.read_pedia_words();
         self.open(Modal::Pedia {
-            section: first,
+            section,
             selected: 0,
             reading: false,
             scroll: 0,
@@ -271,6 +287,22 @@ impl Client {
     fn fits_a_tile(&self, name: &str) -> bool {
         let sprite = self.atlas().and_then(|a| a.sprites.get(name));
         sprite.is_some_and(|s| (s.w, s.h) == (64, 32))
+    }
+
+    /// The part of its cell that a picture fills: its corner and its size.
+    fn drawn_part(&self, name: &str) -> Option<(f64, f64, f64, f64)> {
+        let s = self.atlas()?.sprites.get(name)?;
+        let seen = |i: &usize| s.rgba.get(i * 4 + 3).is_some_and(|&a| a > 0);
+        let (wide, all) = (s.w as usize, (s.w * s.h) as usize);
+        let mut bounds: Option<(usize, usize, usize, usize)> = None;
+        for i in (0..all).filter(seen) {
+            let (x, y) = (i % wide, i / wide);
+            let b = bounds.get_or_insert((x, y, x, y));
+            *b = (b.0.min(x), b.1.min(y), b.2.max(x), b.3.max(y));
+        }
+        let (x, y, right, low) = bounds?;
+        let long = |from: usize, to: usize| (to + 1 - from) as f64;
+        Some((x as f64, y as f64, long(x, right), long(y, low)))
     }
 
     /// How wide the words of a page may be.
@@ -783,13 +815,17 @@ impl Client {
             }
             let mut dx = 8.;
             if let Some((sprite, w, h)) = row.id.and_then(|id| self.pedia_picture(section, id)) {
-                let small = (26. / h).min(1.);
-                let (w, h) = ((w * small).round(), (h * small).round());
+                // What is drawn fills the row; the empty rest of its cell may reach beyond.
+                let drawn = self.drawn_part(&sprite).unwrap_or((0., 0., w, h));
+                let high = ROW_H - 2.;
+                let small = (high / drawn.3).min(PICTURE_ROOM / drawn.2).min(1.);
+                let middle =
+                    |at: f64, long: f64, room: f64| (room - long * small) / 2. - at * small;
                 draws.push(Draw::Sprite {
-                    x: x + 6. + ((52. - w) / 2.).round(),
-                    y: y + ((ROW_H - 2. - h) / 2.).round(),
-                    w,
-                    h,
+                    x: x + 6. + middle(drawn.0, drawn.2, PICTURE_ROOM),
+                    y: y + middle(drawn.1, drawn.3, high),
+                    w: w * small,
+                    h: h * small,
                     sprite,
                 });
                 dx = 64.;

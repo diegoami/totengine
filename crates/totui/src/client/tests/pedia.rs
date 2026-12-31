@@ -6,7 +6,7 @@ fn opened(f: &Fixture) -> Client {
     let mut c = f.client();
     start(&mut c);
     c.modal = None;
-    c.action(Action::Pedia).unwrap();
+    c.action(Action::Pedia(0)).unwrap();
     c
 }
 
@@ -195,7 +195,7 @@ fn the_installed_pages_are_whole() {
             _ => key(&mut c, "Enter"),
         }
     }
-    c.action(Action::Pedia).unwrap();
+    c.action(Action::Pedia(0)).unwrap();
     let (x, y, w, h) = ledger::WINDOW;
     let (mut pages, mut linked) = (0, 0);
     for section in 0..7 {
@@ -276,4 +276,29 @@ fn abilities_have_words_of_their_own() {
     let to = |b: &Bit| matches!(b, Bit::Thing(UNIT, 1, _));
     assert!(leads.iter().flatten().any(to));
     assert!(!c.page_facts(GROUND, 0).is_empty());
+}
+
+/// The menu has the seven parts as the original's, each opening there; one with nothing in it is greyed and says why.
+#[test]
+fn the_menu_has_the_parts() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    let last = |c: &Client| c.menu_items(6);
+    assert!(last(&c).iter().all(|i| i.action.is_err()), "no game yet");
+    start(&mut c);
+    c.modal = None;
+    let items = last(&c);
+    assert_eq!(items.len(), 7);
+    for (i, item) in items.into_iter().enumerate() {
+        match item.action {
+            Ok(action) => {
+                c.action(action).unwrap();
+                assert_eq!((page(&c).0, page(&c).2), (i, false), "{}", item.label);
+                key(&mut c, "Escape");
+                assert!(c.modal.is_none());
+            }
+            // Only the installation's text has governments and concepts.
+            Err(_) => assert!([4, 6].contains(&i), "{}", item.label),
+        }
+    }
 }

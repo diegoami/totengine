@@ -588,7 +588,12 @@ impl Client {
                     Action::Messages,
                 ),
             ],
-            _ => vec![item("&Civilopedia", "", Action::Pedia)],
+            _ => {
+                let part = |(i, label): (usize, &&str)| {
+                    entry(label, "", self.pedia_has(i).map(|()| Action::Pedia(i)))
+                };
+                pedia::MENU.iter().enumerate().map(part).collect()
+            }
         }
     }
 

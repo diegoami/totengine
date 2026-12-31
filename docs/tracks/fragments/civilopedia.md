@@ -17,6 +17,8 @@ stand on a stone tiled from a square of 64 pixels (`0x4ce789`), not on a dark pi
   The abilities are those of `PEDIAUNITFACTS`; without an installation they have words of ours.
 - The list has three columns of 14. The alphabet leaves out "The" and takes numbers by their size. The order chosen is not kept
   when the client closes.
+- The menu has the seven parts of `Menu.txt` `@PEDIA`, each opening there. A part with nothing in it is greyed and says why.
+- In the list a picture is scaled by the part of its cell that is drawn, for a unit's cell is mostly empty.
 - Behind it lies the resource 90 of `Tiles.dll`, a dark rosette. That is our choice, for light letters as in the reports.
 - The names within the installation's long texts are no links.
 

@@ -931,7 +931,8 @@ enum Action {
     /// Retire (`Ctrl+R`): asks first.
     Retire,
     Science,
-    Pedia,
+    /// The Civilopedia at one of its seven parts.
+    Pedia(usize),
     /// The page of a thing, by its category and its number in the Rules.
     PediaLink(usize, usize),
     PediaOrder,
@@ -3389,7 +3390,7 @@ impl Client {
             }
             Action::DismissNotices => self.notice_unread = false,
             Action::Report(family) => self.open_report(family)?,
-            Action::Pedia => self.open_pedia()?,
+            Action::Pedia(section) => self.open_pedia(section)?,
             Action::PediaSection(i) => self.pedia_section(i),
             Action::PediaLink(section, id) => self.pedia_link(section, id)?,
             Action::PediaOrder => self.pedia_order(),

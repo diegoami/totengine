@@ -1,0 +1,7 @@
+[
+ ["moves are shown without the option", "if !self.options.show_enemies {", "if false {"],
+ ["a new unit in an old place slides", "if was == owner =>", "if true =>"],
+ ["the map stays where it is", "if !self.comfortably_in_view(to, true) {", "if false {"],
+ ["the slide is always slow", "if self.options.fast_slide { FAST } else { SLIDE }", "SLIDE"],
+ ["the pause is always there", "true => Duration::ZERO,\n                false => REST", "true => REST,\n                false => REST"]
+]

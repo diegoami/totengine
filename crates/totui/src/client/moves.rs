@@ -19,6 +19,9 @@ const PICTURE: u32 = 30;
 /// Where the others' units in sight stand, by their place in the game's list.
 type Stands = HashMap<usize, (u8, (u16, u16))>;
 
+/// A unit's place in the list, where it stood if that was seen, and where it stands.
+type Step = (usize, Option<(u16, u16)>, (u16, u16));
+
 /// One move that is on the screen.
 #[derive(Debug, Clone)]
 pub(super) struct Shown {
@@ -38,7 +41,7 @@ fn stands(session: &HumanSession) -> Stands {
 }
 
 /// The unit that is somewhere else now, or in sight for the first time.
-fn moved(before: &Stands, after: &Stands) -> Option<(usize, Option<(u16, u16)>, (u16, u16))> {
+fn moved(before: &Stands, after: &Stands) -> Option<Step> {
     let mut slots: Vec<_> = after.keys().copied().collect();
     slots.sort_unstable();
     slots.into_iter().find_map(|slot| {

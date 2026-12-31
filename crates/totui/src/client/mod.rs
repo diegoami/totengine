@@ -1090,6 +1090,9 @@ pub struct Client {
     /// The turn in which a unit of the person's has had an order last ([`options`]).
     ordered_on: Option<i16>,
     tutor: tutorial::Tutor,
+    /// The advances known when the game was looked at last, and those whose page is still to be shown ([`options`]).
+    known_before: Option<tot_kit::KnownAdvances>,
+    pages_due: std::collections::VecDeque<usize>,
     /// The other civ's move that is on the screen ([`moves`]).
     shown_move: Option<moves::Shown>,
     /// The civ that hears the person's emissary.
@@ -1232,6 +1235,8 @@ impl Client {
             recruits: Default::default(),
             ordered_on: None,
             tutor: Default::default(),
+            known_before: None,
+            pages_due: Default::default(),
             shown_move: None,
             audience_with: None,
             saved_turn: None,
@@ -1562,6 +1567,8 @@ impl Client {
     fn reset_notices(&mut self) {
         (self.ordered_on, self.shown_move) = (None, None);
         self.tutor = Default::default();
+        self.known_before = None;
+        self.pages_due.clear();
         self.notice_log.clear();
         self.chronicle = watch::Chronicle::default();
         self.recruits.clear();
@@ -2419,6 +2426,7 @@ impl Client {
             self.status = error.clone();
         }
         self.sync_notices();
+        self.show_new_advances();
         self.teach();
         self.end_the_turn_by_itself();
         self.autosave();
@@ -5521,6 +5529,9 @@ impl Client {
                         // Game.txt @FINDCITY's button.
                         Modal::FindCity => "Zoom To City [Enter]",
                         Modal::Pedia { reading: false, .. } => "Read [Enter]",
+                        Modal::Pedia {
+                            back: Some(back), ..
+                        } if back.modal.is_none() => "Close [Enter]",
                         Modal::Pedia { back: Some(_), .. } => "Back to research [Enter]",
                         Modal::Pedia { .. } => "Back to list [Enter]",
                         Modal::ScenarioStart(choice) if choice.seats_open => "Watch [Enter]",

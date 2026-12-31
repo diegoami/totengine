@@ -220,7 +220,7 @@ scenario: steps, fights, cities, wonders and what a scenario's author has
 chosen. **Shift+S** switches them on and off; **Game > Game Options** has the
 volume as well. A browser lets a page be heard after your first key or click
 on it only. Without an installation, or without a sound device, the game is
-silent. **Test sound**, beside the volume, plays two
+silent. **Test**, beside the volume, plays two
 notes that need no installation, and tries the device again if it failed.
 
 **Music** plays where there are files for it: MP3 files in the folder `Music`
@@ -236,6 +236,13 @@ the music on and off, and Game Options has a volume of its own for it.
 
 The start screen has the original's loop until a game begins; **Shift+S**
 switches all sounds off.
+
+**Game Options** (menu Game) has the original's choices; the line below them tells what the framed one does, and both
+clients keep them for you. Without **Always wait at end of turn** a turn ends by itself after your last unit has moved.
+**Show enemy moves** takes the map to each foreign unit that moves in your sight while the others play, and frames its
+square; **No pause after enemy moves** and **Fast piece slide** make that quicker. **Tutorial help** gives a beginner a
+lesson when it is of use, each once in a game. **Civilopedia for Advances** opens the page of each advance you gain. Not
+there yet: the original's Instant advice.
 
 *The desktop version in WSL* is heard through Windows: WSLg (Windows 11, or a
 current WSL on Windows 10) sets `PULSE_SERVER`, and SDL finds it if the package

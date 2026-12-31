@@ -23,10 +23,12 @@ pub(super) enum GameOption {
     Tutorial,
     MouseMove,
     EnterClosesCity,
+    /// Of the Graphic Options (`@BUILDGRAPHICOPTIONS`, `0x4bb7f6`).
+    PediaForAdvances,
 }
 
 /// Each with its row in the original's box, our words for it and what it does.
-const ROWS: [(GameOption, usize, &str, &str); 10] = [
+const ROWS: [(GameOption, usize, &str, &str); 11] = [
     (
         GameOption::Sound,
         0,
@@ -87,7 +89,17 @@ const ROWS: [(GameOption, usize, &str, &str); 10] = [
         "ENTER key closes City Screen.",
         "Enter on a newly opened city window closes it. Esc always closes it.",
     ),
+    (
+        GameOption::PediaForAdvances,
+        GRAPHIC + 1,
+        "Civilopedia for Advances",
+        "A Graphic Option of the original's: each new advance opens its page.",
+    ),
 ];
+
+/// Rows from here on are those of the Graphic Options. Three have no meaning here: the clients have still pictures of units
+/// and terrain, and talk in small boxes over the map instead of a diplomacy screen.
+const GRAPHIC: usize = 100;
 
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -120,6 +132,8 @@ pub(super) struct GameOptions {
     pub(super) fast_slide: bool,
     #[serde(default)]
     pub(super) tutorial: bool,
+    #[serde(default)]
+    pub(super) pedia_for_advances: bool,
 }
 
 /// Below the sounds, which it is behind.
@@ -162,6 +176,7 @@ impl GameOptions {
                 no_pause: false,
                 fast_slide: false,
                 tutorial: false,
+                pedia_for_advances: false,
             })
     }
 
@@ -188,6 +203,7 @@ impl GameOptions {
             GameOption::Tutorial => &mut self.tutorial,
             GameOption::MouseMove => &mut self.mouse_move,
             GameOption::EnterClosesCity => &mut self.enter_closes_city,
+            GameOption::PediaForAdvances => &mut self.pedia_for_advances,
         }
     }
 }
@@ -206,6 +222,7 @@ impl Client {
             GameOption::Tutorial => o.tutorial,
             GameOption::MouseMove => o.mouse_move,
             GameOption::EnterClosesCity => o.enter_closes_city,
+            GameOption::PediaForAdvances => o.pedia_for_advances,
         }
     }
 
@@ -213,8 +230,14 @@ impl Client {
     fn option_names(&self) -> Vec<(GameOption, String)> {
         let native = self.game_box("GAMEOPTIONS").map(|b| b.options);
         let native = native.filter(|rows| rows.len() == 11).unwrap_or_default();
+        // A box of plain lines.
+        let graphic = self.game_box("BUILDGRAPHICOPTIONS").map(|b| b.text);
+        let graphic = graphic.unwrap_or_default();
         let named = |&(option, row, ours, _): &(GameOption, usize, &str, &str)| {
-            let words = native.get(row).cloned();
+            let words = match row.checked_sub(GRAPHIC) {
+                Some(row) => graphic.get(row).cloned(),
+                None => native.get(row).cloned(),
+            };
             let words = words.unwrap_or_else(|| ours.into());
             (option, words.trim_end_matches('.').to_string())
         };
@@ -275,6 +298,11 @@ impl Client {
     }
 
     pub(super) fn toggle_option(&mut self, option: GameOption) {
+        // Its row has the frame then, and what it does is told below.
+        let this = |b: &Button| matches!(b.action, Action::ToggleOption(o) if o == option);
+        if let Some(at) = self.buttons().iter().position(this) {
+            self.focus_button = at;
+        }
         match option {
             GameOption::Sound => return self.switch_sound(),
             GameOption::Music => return self.switch_music(),
@@ -290,6 +318,33 @@ impl Client {
             Ok(()) => format!("{name}: {state}."),
             Err(why) => format!("{name}: {state} for this session (not saved: {why})."),
         };
+    }
+
+    /// "Civilopedia for Advances" (`0x49e181`, `0x4a180b`): the page of each advance the person has gained, by whatever way.
+    /// It comes over the choice of the next one, and closing it goes back there.
+    pub(super) fn show_new_advances(&mut self) {
+        let Some(v) = self.whole_view().filter(|_| !self.watching()) else {
+            return;
+        };
+        let now = v.observation.techs;
+        let before = self.known_before.replace(now).unwrap_or(now);
+        if !self.options.pedia_for_advances {
+            self.pages_due.clear();
+            return;
+        }
+        let bit = |techs: &tot_kit::KnownAdvances, n: usize| techs[n / 8] >> (n % 8) & 1 != 0;
+        let new = (0..8 * now.len()).filter(|&n| bit(&now, n) && !bit(&before, n));
+        self.pages_due.extend(new);
+        let free = matches!(self.modal, None | Some(Modal::Research)) && !self.city_open;
+        while free && v.phase == Phase::Human && self.menu.is_none() {
+            let Some(advance) = self.pages_due.pop_front() else {
+                return;
+            };
+            // Without a Civilopedia there is no page, and nothing to say of it.
+            if self.pedia_for_advance(advance).is_ok() {
+                return;
+            }
+        }
     }
 
     /// Without "Always wait at end of turn" the turn ends by itself, as the original's loop over the person's units does

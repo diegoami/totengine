@@ -44,6 +44,10 @@ fn the_box_has_the_originals_rows_and_tells_what_they_do() {
     button(&mut c, "[x] Stay");
     assert!(!c.options.wait_at_end);
     assert_eq!(c.status, "Stay: off.");
+    button(&mut c, "[x] Mouse");
+    assert!(texts_of(&c)
+        .iter()
+        .any(|t| t.contains("or a drag, moves it")));
     // Kept for the next client.
     assert!(!f.client().options.wait_at_end);
 }
@@ -276,4 +280,38 @@ fn every_lesson_has_its_moment() {
     c.city = Some(v.cities[0]);
     assert_eq!(due(&c, &at(5, 4)), Some("CITYSTUFF"));
     assert_eq!(due(&c, &at(5, 3)), None);
+}
+
+/// Each new advance opens its page, over the choice of the next one, and closing it goes back.
+#[test]
+fn new_advances_open_their_page() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    for on in [false, true] {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut c = seeded_client(home.clone(), scratch.path().join("saves"));
+        start(&mut c);
+        founding(&mut c);
+        c.options.pedia_for_advances = on;
+        c.modal = None;
+        key(&mut c, "c");
+        assert!(c.modal.is_none(), "nothing is new");
+        let me = usize::from(c.view().unwrap().observation.civ);
+        let grant = |c: &mut Client, n: usize| {
+            let session = &mut c.loaded.as_mut().unwrap().session;
+            session.edit_world_for_tests(|w, _| w.techs[me][n / 8] |= 1 << (n % 8));
+        };
+        grant(&mut c, 71);
+        grant(&mut c, 84);
+        key(&mut c, "c");
+        for advance in [71, 84].into_iter().filter(|_| on) {
+            let name = c.tech_name(advance);
+            assert!(matches!(c.modal, Some(Modal::Pedia { .. })), "{}", c.status);
+            assert!(texts_of(&c).iter().any(|t| t.contains(&name)), "{name}");
+            assert!(c.buttons().iter().any(|b| b.label == "Close [Enter]"));
+            key(&mut c, "Escape");
+        }
+        assert!(c.modal.is_none(), "{on}");
+    }
 }

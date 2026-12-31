@@ -2110,11 +2110,9 @@
           "docs/evidence/README.md#Runtime city statistics and power ranking (#79/#83/#89)",
           "docs/evidence/city-statistics.json",
           "docs/evidence/client-reports-route-v1.json",
-          "docs/evidence/demographics-vectors.txt",
           "docs/evidence/diplomacy-peace.json",
           "docs/evidence/power.json",
-          "docs/evidence/report-windows.json",
-          "docs/evidence/top-five-vectors.txt"
+          "docs/evidence/report-windows.json"
         ],
         "evidence_quality": "install-backed-test",
         "implementation": "partial",

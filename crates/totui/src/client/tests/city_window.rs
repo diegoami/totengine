@@ -159,7 +159,14 @@ fn look_at_cities(c: &mut Client, whose: &str) {
         let widths: &[u32] = if i < 3 { &[1024, 1365, 1792] } else { &[1024] };
         for &width in widths {
             let fullscreen = false;
-            input(c, Input::Display { width, fullscreen });
+            input(
+                c,
+                Input::Display {
+                    width,
+                    fullscreen,
+                    tall: 768.,
+                },
+            );
             // Whatever the scenario begins with lies over the window.
             c.modal = None;
             if i < 3 {
@@ -388,7 +395,14 @@ fn a_wide_stage_has_units_and_improvements_side_by_side() {
     assert_eq!(c.works_pane(), None);
     let display = |c: &mut Client, width| {
         let fullscreen = false;
-        input(c, Input::Display { width, fullscreen });
+        input(
+            c,
+            Input::Display {
+                width,
+                fullscreen,
+                tall: 768.,
+            },
+        );
         c.modal = None;
     };
     // 1366 x 768 and 1920 x 1080.

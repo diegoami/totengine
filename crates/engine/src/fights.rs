@@ -311,4 +311,43 @@ pub(crate) mod tests {
             "{won} {lost} {promoted}"
         );
     }
+
+    /// A veteran proves nothing new, and what was noted before a battle is not of it.
+    #[test]
+    fn a_battle_is_noted_by_itself() {
+        let mut won = 0;
+        for seed in 1..20 {
+            let mut s = session(seed, &[5], &[2]);
+            s.tell_fights(true);
+            s.edit_world_for_tests(|w, _| {
+                w.units[0].veteran = true;
+                w.units[1].veteran = true;
+                let notes = w.fight_notes.as_mut().unwrap();
+                notes.blows.push(Blow {
+                    attacker_hits: true,
+                    damage: 99,
+                });
+            });
+            attack(&mut s);
+            let fights = s.take_fights();
+            assert!(fights[0].blows.iter().all(|b| b.damage == 1));
+            assert!(!fights[0].promoted);
+            won += usize::from(fights[0].attacker_won == Some(true));
+        }
+        assert!(won > 0);
+    }
+
+    #[test]
+    fn an_attacker_out_of_sight_is_noted_as_such() {
+        let mut s = session(1, &[5], &[2, 3]);
+        s.tell_fights(true);
+        s.edit_world_for_tests(|w, rules| {
+            (w.units[2].x, w.units[2].y) = (40, 20);
+            let mut hidden = |unit| {
+                w.note_attacker(rules, unit);
+                w.fight_notes.as_ref().unwrap().hidden
+            };
+            assert_eq!([0, 1, 2].map(&mut hidden), [false, false, true]);
+        });
+    }
 }

@@ -100,7 +100,7 @@ impl Client {
     }
 
     fn show_move(&mut self, slot: usize, from: Option<(u16, u16)>, to: (u16, u16)) {
-        if !self.comfortably_in_view(to, true) {
+        if !self.held() && !self.comfortably_in_view(to, true) {
             let (x, y) = self.show_map_of(to);
             self.center_on(x, y);
         }

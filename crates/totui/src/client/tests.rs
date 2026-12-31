@@ -12572,6 +12572,7 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
             | 274877906944
             // It has ships without a hold, which barbarians may sail.
             | 549755813888
+            | 1099511627776
             | SHIPS_AS_ORIGINAL
             | MOOD_AS_ORIGINAL
             | SPACESHIP

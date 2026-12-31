@@ -775,7 +775,7 @@ impl Client {
             style::TEXT_BRIGHT,
         );
         // The square's picture always stands in the corner below, except in a low bar.
-        let corner = Some((y + h - 42., 70.)).filter(|_| known && h >= 80.);
+        let corner = (known && h >= 80.).then_some((y + h - 42., 70.));
         if let Some((from, _)) = corner {
             let i = paths::stored(&v.observation, at.0, at.1);
             let ground = ground::Ground::of(self, v, (1., 1.), false, false);

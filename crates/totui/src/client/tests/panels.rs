@@ -108,7 +108,7 @@ fn assert_sound(c: &Client, whose: &str) {
     let cut = |(place, words): &(Place, String)| {
         words.ends_with('…') && within(*place, (x, y, w, h)) && c.stage_w > 1300.
     };
-    assert!(!things.iter().any(|t| cut(t)), "{whose}: the key is cut");
+    assert!(!things.iter().any(cut), "{whose}: the key is cut");
 }
 
 /// Every state on every size.

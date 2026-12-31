@@ -33,7 +33,7 @@ def run():
         auth = scratch / "Xauthority"
         auth.write_bytes(struct.pack(">H", 65535) + field(b"") + field(b"") + field(b"MIT-MAGIC-COOKIE-1") + field(cookie))
         with (scratch / "xvfb.log").open("w") as log:
-            server = subprocess.Popen(["Xvfb", "-displayfd", "1", "-screen", "0", "1400x1000x24", "-nolisten", "unix", "-listen", "tcp", "-auth", str(auth)], stdout=subprocess.PIPE, stderr=log, text=True)
+            server = subprocess.Popen(["Xvfb", "-displayfd", "1", "-screen", "0", "1400x1000x24", "-nolisten", "unix", "-listen", "tcp", "-nolisten", "inet6", "-auth", str(auth)], stdout=subprocess.PIPE, stderr=log, text=True)
             app = None
             display = None
             try:
@@ -138,6 +138,8 @@ def run():
                         key("Tab")
                     raise AssertionError(f"no focus on specialist {role}")
                 def button(label):
+                    # What the last key brought may still be on its way.
+                    wait(lambda s:has(s,label))
                     for _ in range(30):
                         s=scene(); t=next(d for d in s["draws"] if d.get("text")==label)
                         # Focused chrome (#282, style::button): a gold hairline at the
@@ -234,7 +236,7 @@ def run():
                 write("7")
                 button(start_label)
                 wait(lambda s:has(s,"Choose research"));button("Save pending choice");save_dialog("research");research()
-                key("F3");wait(lambda s:any(d.get("text","").startswith("Foreign Minister") for d in s["draws"]) and has(s,"No known contacts."))
+                key("F3");wait(lambda s:any(d.get("text","").startswith("Foreign Minister") for d in s["draws"]) and any(has(s,none) for none in ("No known contacts.","We have not yet made contact with other civilizations.")))
                 key("Escape")
                 key("b");wait(lambda s:has(s,"Name your city"));button("Save pending choice");save_dialog("founding")
                 wait(lambda s:has(s,"Name your city"));write("athenx");key("BackSpace");key("a");key("Return");wait(lambda s:s["status"]=="founded 0")
@@ -270,9 +272,13 @@ def run():
                         shutil.copyfile(production/(route["name"]+"-before.cth"),work/"saves"/(name+".cth"))
                         load(name)
                         names={"ArrowDown":"Down","ArrowUp":"Up","Enter":"Return"}
-                        for item in route["inputs"]:
+                        for at,item in enumerate(route["inputs"]):
                             if item["type"]=="key":key(names.get(item["key"],item["key"]))
-                            elif item["type"]=="click":click_at(item["x"],item["y"])
+                            elif item["type"]=="click":
+                                # A double click opens the city; after a load the map may stand elsewhere than it was recorded.
+                                follows=route["inputs"][at+1:at+2]
+                                if not (follows and follows[0]["type"]=="double_click"):click_at(item["x"],item["y"])
+                            elif item["type"]=="double_click":open_city()
                             else:raise RuntimeError("unsupported production input")
                         key("Ctrl+s");save_dialog(name+"after")
                         assert (work/"saves"/(name+"after.cth")).read_bytes()==(production/(route["name"]+"-after.cth")).read_bytes(),name

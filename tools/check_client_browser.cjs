@@ -139,7 +139,7 @@ fs.mkdirSync(out,{recursive:true});
  await page.waitForFunction(()=>frame.draws.some(d=>d.kind==='text'&&d.text==='Save pending choice'),{timeout:30000});
  await click('Save pending choice');await save('research');await research();
  await key('F3');
- if(!(await state()).draws.some(d=>d.text?.startsWith('Foreign Minister'))||!has(await state(),'No known contacts.'))throw Error('F3 contact panel missing');
+ const s3=await state();if(!s3.draws.some(d=>d.text?.startsWith('Foreign Minister'))||!['No known contacts.','We have not yet made contact with other civilizations.'].some(none=>has(s3,none)))throw Error('F3 contact panel missing');
  await key('Escape');
  await key('b');await click('Save pending choice');await save('founding');await fill('athenx');await page.keyboard.press('Backspace');await page.keyboard.type('a');await page.waitForFunction(()=>frame.entry?.value==='athena'&&!busy);await key('Enter');
  // Decision 0009 / #439: the city opens from its tile; the map screen has
@@ -235,9 +235,11 @@ fs.mkdirSync(out,{recursive:true});
    const name='production'+route.name;
    fs.copyFileSync(path.join(production,route.name+'-before.cth'),path.join(saves,name+'.cth'));
    await load(name);
-   for(const input of route.inputs){
+   for(const [at,input] of route.inputs.entries()){
     if(input.type==='key')await key(input.key.replace('Ctrl+','Control+'));
-    else if(input.type==='click'){await page.mouse.click(input.x,input.y);await idle()}
+    // A double click opens the city; after a load the map may stand elsewhere than it was recorded.
+    else if(input.type==='click'){if(route.inputs[at+1]?.type!=='double_click'){await page.mouse.click(input.x,input.y);await idle()}}
+    else if(input.type==='double_click')await openCity();
     else throw Error('unsupported production route input');
    }
    await page.screenshot({path:out+'/'+name+'.png'});

@@ -2935,6 +2935,8 @@ fn generated_city_production_fixture() {
     *cancel.last_mut().unwrap() = ("key", "Escape");
     cancel.push(("key", "Escape"));
     scenario(&mut c, &out, &mut routes, "switchcancel", &cancel);
+    // Shields would be lost: the client asks, and the change has the focus.
+    switch.push(("key", "Enter"));
     scenario(&mut c, &out, &mut routes, "switch", &switch);
     assert!(c.view().unwrap().city_production[0].stored < initial);
     let restore = picker(&mut c, 0);

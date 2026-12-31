@@ -396,7 +396,10 @@ try {
             Copy-Item (Join-Path $env:TOTENGINE_PRODUCTION_FIXTURES ($route.name+'-before.cth')) (Join-Path $env:TOTENGINE_SAVES ($name+'.cth'))
             Load-Slot $name
             foreach($item in $route.inputs) {
-                if($item.type -eq 'click'){Click-At $item.x $item.y}
+                # A double click opens the city; after a load the map may stand elsewhere than it was recorded.
+                $next=$route.inputs[[array]::IndexOf($route.inputs,$item)+1]
+                if($item.type -eq 'double_click'){Open-City}
+                elseif($item.type -eq 'click'){if($next.type -ne 'double_click'){Click-At $item.x $item.y}}
                 elseif($item.type -eq 'key'){
                     $vk=@{'ArrowDown'=40;'ArrowUp'=38;'Enter'=13;'Escape'=27}[$item.key]
                     if(-not $vk){throw ('unsupported production key '+$item.key)}

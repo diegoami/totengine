@@ -231,3 +231,40 @@ fn without_an_installation_the_box_has_words() {
     key(&mut c, "Escape");
     assert!(!matches!(c.modal, Some(Modal::Great(_))));
 }
+
+/// A city that an older save does not have yet is not lost, nor is one of a later save news.
+#[test]
+fn a_loaded_save_is_no_news() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    let save = |c: &mut Client, name: &str| {
+        key(c, "Ctrl+s");
+        edit(c, name);
+        key(c, "Enter");
+    };
+    let load = |c: &mut Client, name: &str| {
+        key(c, "Ctrl+l");
+        edit(c, name);
+        key(c, "Enter");
+        assert!(c.status.starts_with("Checkpoint restored"), "{}", c.status);
+    };
+    if matches!(c.modal, Some(Modal::Research)) {
+        key(&mut c, "Enter");
+    }
+    save(&mut c, "before");
+    founding(&mut c);
+    key(&mut c, "Escape");
+    assert!(!c.city_open);
+    save(&mut c, "after");
+    let cities = |c: &Client| c.view().unwrap().cities.len();
+    for (name, there) in [("before", 0), ("after", 1), ("before", 0)] {
+        load(&mut c, name);
+        assert_eq!(cities(&c), there);
+        for _ in 0..3 {
+            let v = c.whole_view().unwrap();
+            c.hear_great_news(&v);
+            assert!(!matches!(c.modal, Some(Modal::Great(_))), "{name}");
+        }
+    }
+}

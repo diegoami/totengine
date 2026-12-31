@@ -4028,6 +4028,8 @@ impl Client {
                             });
                             self.assets = assets;
                         }
+                        // What the save lacks was not lost: the great news begin anew.
+                        self.great = Default::default();
                         self.saved_turn = None;
                         self.recruits.clear();
                         self.report_return = None;

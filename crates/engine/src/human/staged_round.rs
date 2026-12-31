@@ -9,6 +9,12 @@ pub(super) struct StagedRound {
 }
 
 impl HumanSession {
+    /// Whether the next piece of the others' round is its end, with the turn of the scenario's scripts: in Warring States
+    /// more than a second, and no smaller pieces.
+    pub fn scripts_are_next(&self) -> bool {
+        self.phase() == Phase::Opponents && self.cursor == 8 && self.game.world.has_scripts()
+    }
+
     pub(super) fn run_staged_city_pass(&mut self, civ: u8) {
         // The witnessed per-civ turn start (import-turn-start-refresh.json):
         // civ 2's turn-50 pass begins with the native turn start clearing the

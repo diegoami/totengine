@@ -17,9 +17,9 @@ pub(super) enum Goal {
 
 /// How a watched game began, to begin it again.
 pub(super) enum Origin {
-    Scenario(ScenarioFiles, LineUp, u64),
+    Scenario(Box<ScenarioFiles>, LineUp, u64),
     World(NewGameConfig, LineUp),
-    Recorded(ScenarioFiles, Recorded, String),
+    Recorded(Box<ScenarioFiles>, Recorded, String),
 }
 
 impl Origin {

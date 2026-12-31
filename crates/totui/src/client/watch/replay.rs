@@ -41,7 +41,7 @@ impl Played {
         identity: &str,
     ) -> Result<(HumanSession, Self), String> {
         let (civ, seed) = (recorded.civ, recorded.seed);
-        let mut player = seat::begin(resources, files, civ, recorded.policy, seed, identity)?;
+        let mut player = recorded.begin(resources, files, civ, identity)?;
         // Its own game is only there to be put aside, so the simplest bot will do.
         let bots = AiPolicy::BuiltIn1.into();
         let mut screen = crate::watched::session(resources, files, civ, bots, None, seed)?;
@@ -170,25 +170,26 @@ impl Client {
         choice: &scenario::ScenarioChoice,
         mut recorded: Recorded,
     ) -> Result<(), String> {
-        let (seed, policy) = (recorded.seed, recorded.policy);
+        let (seed, opponents) = (recorded.seed, recorded.opponents);
         let seat = choice.preflight.civs.get(choice.civ);
         let civ = seat.ok_or("Choose a civilization")?.civ;
         recorded.civ = civ;
         let (resources, mut files, identity) = self.checked_scenario(choice)?;
         files.only = recorded.corrections;
         (files.difficulty, files.barbarians) = (recorded.difficulty, recorded.barbarians);
-        seat::refuses(policy, &resources, &files, civ)?;
+        seat::refuses(opponents, &resources, &files, civ)?;
         let atlas = Atlas::load(&resources)?;
         let (screen, played) = Played::begin(&resources, &files, &recorded, &identity)?;
         let side = Side::new(&played.side).the();
         let bytes = files.bytes.clone();
-        let origin = jump::Origin::Recorded(files, recorded, identity.clone());
+        let origin = jump::Origin::Recorded(Box::new(files), recorded, identity.clone());
         self.enter_scenario(resources, atlas, screen, identity, bytes)?;
-        self.begin_watching(policy.into(), seed, civ, Follow::Civ(civ), origin);
+        let opponents = opponents.against(civ);
+        self.begin_watching(opponents, seed, civ, Follow::Civ(civ), origin);
         self.status = format!(
             "Watching {} · {side} played to a plan, by recorded orders, against {} · seed {seed}",
             choice.path,
-            bot_name(policy)
+            seats::who(&opponents)
         );
         if let Some(w) = self.watch.as_mut() {
             w.played = Some(Box::new(played));

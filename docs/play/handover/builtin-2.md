@@ -1,4 +1,4 @@
-# Handover: `builtin-2`, our own AI for watched scenarios
+# Handover: `builtin-2`, our own AI for scenarios, watched or played against
 
 State of 28 December 2026. For somebody who takes the work up and knows nothing of it. The full account, with every criterion and result, is [https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/builtin-2.md](https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/builtin-2.md); section numbers below are its sections.
 

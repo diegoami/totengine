@@ -398,9 +398,24 @@ pub struct SetupMemory {
     /// The opponents chosen last for a scenario, by their policy's name; absent until somebody chooses.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scenario_opponents: Option<String>,
+    /// Who played whom in the scenarios played last, by the file's name: the last one first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scenario_seats: Vec<(String, String)>,
     /// The last choices of the new-game boxes (#567); absent in older files.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub new_game: Option<NewGameMemory>,
+}
+
+/// So many scenarios are kept with who played whom.
+pub const MOST_SEATS: usize = 50;
+
+/// The line-ups of a file that anybody may have written: those that can be read.
+pub fn seats_of(kept: &[(String, String)]) -> Vec<(String, engine::lineup::LineUp)> {
+    let read = |(path, line): &(String, String)| {
+        let line = engine::lineup::LineUp::parse(line).ok()?;
+        Some((path.clone(), line))
+    };
+    kept.iter().filter_map(read).take(MOST_SEATS).collect()
 }
 
 /// The opponents that a person can choose, by the policy's name.

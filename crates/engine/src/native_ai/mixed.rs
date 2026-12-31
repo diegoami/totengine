@@ -14,6 +14,8 @@
 //! * **Its attacks.** `builtin-1` knows no treaties and attacks whom it can. The battle then ends the
 //!   treaty and there is war, by the same rule (`0x541ef8`, `0x53ac50`) as for the original's own; else the
 //!   other civ would go on keeping a peace nobody else keeps. A capture ends treaties for everybody already.
+//! * **Its talks with a person.** It sends no emissary, brings no demand and calls for no help, as in a game that its
+//!   policy plays alone; a person can offer it peace in a war. All it does to a person is told like the others' deeds.
 //! * **A new tribe** in its place begins with empty tables and without the old one's grudges.
 //!
 //! Both happen before the first of the original's own civs in a turn, where a person's tables are worked
@@ -36,7 +38,7 @@ impl WorldState {
         }
     }
 
-    fn is_anothers(&self, civ: u8) -> bool {
+    pub(super) fn is_anothers(&self, civ: u8) -> bool {
         civ < 8 && (self.native_ai.as_ref()).is_some_and(|ai| ai.others >> civ & 1 != 0)
     }
 

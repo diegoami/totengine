@@ -369,7 +369,9 @@ impl WorldState {
             return;
         }
         for (person, other) in [(a, b), (b, a)] {
-            if self.is_human(person) && talks.watcher.viewer == person {
+            // One that another policy plays sends nobody ([`super::mixed`]).
+            let speaks = !self.is_anothers(other);
+            if self.is_human(person) && talks.watcher.viewer == person && speaks {
                 let since = self.stamp(person, other);
                 let word = self.word(person, other);
                 if word & CONTACT == 0
@@ -696,7 +698,7 @@ impl WorldState {
     }
 
     /// Two civs' units have come to stand side by side.
-    pub(super) fn meet_natively(&mut self, rules: &Rules, civ: u8, other: u8) {
+    pub(crate) fn meet_natively(&mut self, rules: &Rules, civ: u8, other: u8) {
         self.talking(|world, talks| world.talk(rules, civ, other, talks));
         self.tally(|t| t.relations.meetings += 1);
         #[cfg(test)]

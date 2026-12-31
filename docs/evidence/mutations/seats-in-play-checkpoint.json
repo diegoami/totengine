@@ -1,0 +1,5 @@
+[
+ ["another sheet is taken", "if session.sheet != sheet {", "if false {"],
+ ["the save names no sheet", "format!(\"{}{}\", self.seats, sheet.unwrap_or_default())", "format!(\"{}\", self.seats)"],
+ ["a short mark is taken", "Some(mark).filter(|m| m.len() == 16)", "Some(mark)"]
+]

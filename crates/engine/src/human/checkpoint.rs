@@ -14,6 +14,25 @@ pub const EXPERIMENTAL_CHANGED: &str =
     "This game was saved by a build of ToTEngine in which the original's AI played \
      differently, or the file was changed since. It cannot be continued.";
 
+/// Why a game does not go on or is not shown: a character plays by other settings than it did.
+pub const OTHER_SHEET: &str = "This game was played against a character of ToTEngine whose settings are others now, so it cannot go on in this version.";
+const NO_SUCH_OPPONENTS: &str =
+    "The saved game names computer players that this version does not know.";
+
+/// A line-up and the mark of its characters, as [`HumanSession::opponents_word`] writes them.
+fn read_opponents(word: &str) -> Result<(crate::lineup::LineUp, Option<u64>), String> {
+    let (seats, sheet) = match word.split_once(" sheet ") {
+        Some((seats, mark)) => {
+            let mark = Some(mark).filter(|m| m.len() == 16);
+            let mark = mark.and_then(|m| u64::from_str_radix(m, 16).ok());
+            (seats, Some(mark.ok_or(NO_SUCH_OPPONENTS)?))
+        }
+        None => (word, None),
+    };
+    let seats = crate::lineup::LineUp::parse(seats).map_err(|_| NO_SUCH_OPPONENTS)?;
+    Ok((seats, sheet))
+}
+
 impl HumanSession {
     /// Reconstructs private opponent state, receipts, decisions and partial AI
     /// turns at O(recorded work) cost. `resources` is the adapter's canonical
@@ -33,7 +52,7 @@ impl HumanSession {
             env!("CARGO_PKG_VERSION"),
             self.origin.descriptor(),
             self.human,
-            self.policy.id(),
+            self.opponents_word(),
         );
         if let Some(i) = &self.initializer {
             text.push_str(&i.descriptor());
@@ -85,6 +104,12 @@ impl HumanSession {
         ScenarioOrigin::parse(lines.next()?.strip_prefix("setup ")?)
     }
 
+    /// The opponents as a checkpoint names them.
+    fn opponents_word(&self) -> String {
+        let sheet = self.sheet.map(|mark| format!(" sheet {mark:016x}"));
+        format!("{}{}", self.seats, sheet.unwrap_or_default())
+    }
+
     /// Builds a temporary replacement. Failure cannot mutate the active session.
     /// Whether the saved game `text` was begun with these resources, by its own word.
     pub fn checkpoint_is_bound_to(text: &str, resources: &str) -> bool {
@@ -116,7 +141,10 @@ impl HumanSession {
             _ => return Err("unsupported human checkpoint version".into()),
         };
         if lines.next() != Some(&format!("engine {}", env!("CARGO_PKG_VERSION"))) {
-            let experimental = text.lines().take(6).any(|l| l == "policy original-units-1");
+            let experimental = text.lines().take(6).any(|l| {
+                l.strip_prefix("policy ")
+                    .is_some_and(|w| read_opponents(w).is_ok_and(|o| o.0.has_the_originals()))
+            });
             return Err(match experimental {
                 true => EXPERIMENTAL_CHANGED.into(),
                 false => "unsupported human checkpoint or engine version".into(),
@@ -136,15 +164,10 @@ impl HumanSession {
             .and_then(|l| l.strip_prefix("human "))
             .and_then(|n| n.parse().ok())
             .ok_or("invalid human owner")?;
-        // The opponents' policy (#261); "builtin-1" is what every pre-#261
+        // Who plays the others (#261); "builtin-1" is what every pre-#261
         // checkpoint recorded.
-        let policy = crate::campaign::AiPolicy::parse(
-            lines
-                .next()
-                .and_then(|l| l.strip_prefix("policy "))
-                .ok_or("unsupported human opponent policy")?,
-        )
-        .map_err(|_| "unsupported human opponent policy")?;
+        let word = lines.next().and_then(|l| l.strip_prefix("policy "));
+        let (seats, sheet) = read_opponents(word.ok_or(NO_SUCH_OPPONENTS)?)?;
         let initializer = if version == 3 {
             let line = lines.next().ok_or("missing scenario initializer")?;
             ScenarioInitializer::recipe_from_descriptor(line)?;
@@ -186,7 +209,11 @@ impl HumanSession {
                 if initializer.is_some() {
                     return Err("format 3 requires a scenario initializer".into());
                 }
-                Self::generated_with_policy(config, rules, human, policy)?
+                {
+                    let policy = seats.alike().filter(|_| sheet.is_none());
+                    let policy = policy.ok_or(NO_SUCH_OPPONENTS)?;
+                    Self::generated_with_policy(config, rules, human, policy)?
+                }
             }
             Origin::Scenario(o) => {
                 let (save, events) = scenario.ok_or("this checkpoint needs its scenario file")?;
@@ -205,7 +232,7 @@ impl HumanSession {
                             events,
                         },
                         human,
-                        policy,
+                        seats,
                         o.seed,
                         resources,
                         ScenarioInitializer::recipe_from_descriptor(initializer)?,
@@ -221,7 +248,7 @@ impl HumanSession {
                             events,
                         },
                         human,
-                        policy,
+                        seats,
                         o.seed,
                         None,
                         crate::human::ScenarioKnowledgeRecipe::EngineSightV1,
@@ -231,6 +258,9 @@ impl HumanSession {
                 }
             }
         };
+        if session.sheet != sheet {
+            return Err(OTHER_SHEET.into());
+        }
         if let Some(expected) = initializer {
             if session
                 .initializer
@@ -247,7 +277,7 @@ impl HumanSession {
         // The same inputs, another game: with the experimental opponent that is what an update of it
         // looks like, and a person has to be told so.
         let differs = |why: &str| -> String {
-            match policy {
+            match seats.summary() {
                 crate::campaign::AiPolicy::OriginalUnits1 => EXPERIMENTAL_CHANGED.into(),
                 _ => why.into(),
             }

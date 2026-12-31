@@ -1,0 +1,5 @@
+[
+ ["a record without a mark is taken", "(Some(_), None) => Err(\"it does not say which settings its characters played by\".into()),", "(Some(_), None) => Ok(()),"],
+ ["other settings are taken", "same_characters(&s, self.characters)?;", ""],
+ ["a short mark is read", "mark.as_str().filter(|m| m.len() == 16)", "mark.as_str()"]
+]

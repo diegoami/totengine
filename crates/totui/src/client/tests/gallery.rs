@@ -420,6 +420,25 @@ fn saving_proposes_a_name_and_loading_shows_the_newest_first() {
     assert_eq!(c.checkpoint(), saved, "{}", c.status);
 }
 
+/// The words of the game left behind do not stay with the one that is loaded over it.
+#[test]
+fn a_game_loaded_over_another_begins_with_no_words_of_that_one() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    save_as(&mut c, "one");
+    let saved = c.checkpoint();
+    let told = "told in the game left behind";
+    c.notice_log.push((c.frame().turn.unwrap(), told.into()));
+    (c.notice_unread, c.notice_turn) = (true, Some(9));
+    (c.event_seen, c.warned) = (99, Some(99));
+    c.load_game("one").unwrap();
+    assert_eq!(c.checkpoint(), saved);
+    assert!(c.notice_log.iter().all(|(_, words)| words != told));
+    assert!(c.event_seen != 99 && c.warned != Some(99));
+    assert!(c.notice_turn != Some(9));
+}
+
 #[test]
 fn an_ordinary_game_goes_on_and_begins_anew() {
     let f = Fixture::new();

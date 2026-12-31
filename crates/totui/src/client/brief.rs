@@ -943,7 +943,8 @@ impl Client {
                         add(left, y, ROOM, 30., label, go);
                     }
                 }
-                let last = choice.next_page() == Page::Front;
+                let (at, all) = choice.screens();
+                let last = at + 1 >= all;
                 let label = if last { "Done [Enter]" } else { "Next [Enter]" };
                 add(left, FOOT, 200., FOOT_H, label.into(), Action::Accept);
                 if let Some(before) = n.checked_sub(1) {

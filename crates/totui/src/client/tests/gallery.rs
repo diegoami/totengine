@@ -568,6 +568,7 @@ fn a_scenario_begins_from_one_of_its_files_and_goes_on() {
     assert!(focused(&d).starts_with("Watch"), "{}", focused(&d));
     key(&mut d, "Enter");
     assert!(d.watching(), "{}", d.status);
+    d.remember_game(None);
     let last = storage::last_game(&d.saves).unwrap();
     assert_eq!(
         last.save.as_deref(),

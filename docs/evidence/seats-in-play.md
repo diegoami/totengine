@@ -50,4 +50,4 @@ Where the original's AI cannot play against the chosen seat, the page is not off
 `human/seats_tests.rs`: Rome against Carthage's character, the Visigoths against West Rome's, two mixtures; each saved in the
 middle and gone on with equals the game that was never put aside, checkpoint for checkpoint. `client/tests/seats.rs`,
 `client/tests/replay.rs`, `client/tests/start.rs`: the choice, the save, the minister, a record shown to its board, the command line.
-Mutations: `docs/evidence/mutations/seats-in-play.json` and `seats-in-play-client.json`.
+Mutations: `docs/evidence/mutations/seats-in-play*.json`.

@@ -551,6 +551,12 @@ when a later fix added breakages.
 | `odd-rules-movement.json` | `crates/engine/src/movement.rs` | `a_road_multiplier` and `kinds_past` | 2 |
 | `odd-rules-parts.json` | `crates/engine/src/file_sets.rs` | `odd_rules_of` | 1 |
 | `scenario-difficulty.json` | `crates/engine/src/human.rs` | `difficulty_tests` | 8 |
+| `seats-in-play.json` | `crates/engine/src/human.rs` | `seats_tests` | 11 |
+| `seats-in-play-checkpoint.json` | `crates/engine/src/human/checkpoint.rs` | `seats_tests` | 3 |
+| `seats-in-play-talks.json` | `crates/engine/src/native_ai/relations.rs` | `seats_tests` | 1 |
+| `seats-in-play-client.json` | `crates/totui/src/client/seats.rs` | `seats` | 6 |
+| `seats-in-play-record.json` | `crates/totui/src/seat.rs` | `a_record` | 3 |
+| `seats-in-play-start.json` | `crates/totui/src/client/scenario.rs` | `tests::s` | 4 |
 | `scenario-leader.json` | `crates/engine/src/human.rs` | `difficulty_tests` | 6 |
 | `new-game-as-original.json` | `crates/engine/src/newgame.rs` | `original` | 5 |
 | `new-game-as-original-asked.json` | `crates/engine/src/player.rs` | `a_generated_game_begins` | 2 |

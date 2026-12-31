@@ -103,15 +103,16 @@ impl Client {
     }
 
     /// The box for `lines` beside the tile at `(px, py)`, kept on the map.
-    fn tip_box(lines: &[String], px: f64, py: f64) -> Vec<Draw> {
+    fn tip_box(&self, lines: &[String], px: f64, py: f64) -> Vec<Draw> {
         let chars = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0);
         let w = (chars as f64 * f64::from(style::TYPE_SMALL) * 0.58 + 2. * PAD).ceil();
         let h = lines.len() as f64 * LINE_H + 2. * PAD - 3.;
-        let x = (px + 26.).min(748. - w).max(16.);
-        let y = if py + 14. + h <= 676. {
+        let (mx, my, mw, mh) = self.map_rect();
+        let x = (px + 26.).min(mx + mw - 8. - w).max(mx);
+        let y = if py + 14. + h <= my + mh - 8. {
             py + 14.
         } else {
-            (py - 30. - h).max(104.)
+            (py - 30. - h).max(my + 4.)
         };
         let mut draws = vec![
             rect(x - 1., y - 1., w + 2., h + 2., style::GOLD),
@@ -140,7 +141,8 @@ impl Client {
         // The nearest of kin: what an attack would come to stands before what lies on the square.
         let odds = self.forecast_tips(v);
         let e = &self.enhancements;
-        if !(e.map_tooltips || e.path_preview)
+        if !(e.map_tooltips || !e.hide_path && self.moving)
+            || self.held()
             || self.modal.is_some()
             || self.city_open
             || self.menu.is_some()
@@ -188,7 +190,7 @@ impl Client {
             if lines.is_empty() {
                 return None;
             }
-            draws.extend(Self::tip_box(&lines, px, py));
+            draws.extend(self.tip_box(&lines, px, py));
             let (tx, ty, hw, hh, diamond) = area;
             Some(Tip {
                 x: tx,
@@ -240,7 +242,7 @@ impl Client {
     /// The route plan for the unit selected to move, when the path preview
     /// is on.
     fn path_plan(&self, v: &HumanView) -> Option<paths::Plan> {
-        if !self.enhancements.path_preview || !self.moving {
+        if self.enhancements.hide_path || !self.moving {
             return None;
         }
         let o = &v.observation;

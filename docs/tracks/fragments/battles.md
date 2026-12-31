@@ -26,6 +26,8 @@ Owner, 2026-12-31: "When I do a ground attack there is no animation, I am not ev
 - **The play** belongs to the frame (`Frame::play`): the screen meanwhile, the pictures with their times, and what follows.
   The adapters play it by themselves, so in the person's turn no tick is needed and no input is late. In the others' turn the
   next tick waits for its end.
+- **The list beside the map** has what it had before while the battle is on the screen, or a promotion would tell its end.
+- **What happened** stays under the pointer for up to eight seconds more.
 - **Lengths** (ours): 220 ms toward the enemy, up to 980 ms for all rounds, 360 ms for the end, and the words for 2.8 s (1.8 s
   for a battle between others). "Fast piece slide" halves all but the words. More than 20 rounds are drawn two and more at once.
 - **Keys**: a click, Esc, Enter and the space bar skip to the words and are spent on it, for 300 ms more too. Any other key
@@ -51,6 +53,8 @@ Owner, 2026-12-31: "When I do a ground attack there is no animation, I am not ev
 
 `engine::fights`, `engine::forecast`, `client/tests/battles.rs`, `client/tests/odds.rs`, `client/desktop.rs`, `tools/check_browser_paint.cjs` (what a key and a click do in
 the page, and that the others wait).
+
+Mutations: `docs/evidence/mutations/forecast.json` (20) and `battle-shown.json` (11).
 
 ## Registry texts
 

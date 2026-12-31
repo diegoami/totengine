@@ -483,6 +483,7 @@ fn a_battle_goes_on_in_a_window_of_another_size() {
     let input_ = Input::Display {
         width: 1500,
         fullscreen: false,
+        tall: 768.,
     };
     input(&mut c, input_);
     let after = c.play_for_tests().unwrap();
@@ -490,4 +491,97 @@ fn a_battle_goes_on_in_a_window_of_another_size() {
     assert!(after.clip.2 > before.clip.2);
     input(&mut c, Input::Focus { focused: true });
     assert_eq!(c.play_for_tests().unwrap().serial, before.serial);
+}
+
+/// While a battle goes on the list beside the map has nothing of its end, a promotion least of all.
+#[test]
+fn the_list_does_not_tell_the_end_before_the_battle_has() {
+    let f = fixture();
+    let mut promoted = 0;
+    for seed in 1..14 {
+        let mut c = f.client();
+        scene(&mut c, &[5], &[3]);
+        // The client gets to know the unit as a recruit.
+        input(&mut c, Input::Focus { focused: true });
+        luck(&mut c, seed);
+        let before = words(&c.frame().draws);
+        attack(&mut c);
+        let play = c.play_for_tests().unwrap();
+        let of = |draws: &[Draw], what: &str| words(draws).contains(what);
+        let after = c.frame().draws;
+        for told in ["is a veteran now", "hit points left"] {
+            assert!(!of(&play.scenes[0].draws, told), "{before}");
+        }
+        assert!(of(&after, "hit points left"), "{}", words(&after));
+        promoted += usize::from(of(&after, "is a veteran now"));
+        // The list itself is whole again.
+        let all = c.chronicle.words_for_tests().len();
+        assert!((1..=2).contains(&all));
+    }
+    assert!(promoted > 1, "{promoted}");
+}
+
+/// The map in the hand, the wheel and a larger window: the battle and what it has come to stay with their square, and
+/// nothing covers the two.
+#[test]
+fn a_battle_keeps_its_place_on_a_map_that_moves() {
+    use super::hand::look;
+    let f = fixture();
+    let place = |c: &Client| {
+        let play = c.play_for_tests().unwrap();
+        let after = play.after.first().unwrap();
+        let Some(Draw::Rect { x, y, w, h, .. }) = after.draws.first() else {
+            panic!("no plate")
+        };
+        // As the adapters draw it.
+        let moved = c.frame().hand.unwrap().moved;
+        let by = (moved.0 - play.moved.0, moved.1 - play.moved.1);
+        (x + by.0, y + by.1, *w, *h)
+    };
+    for (width, tall) in [(1024, 768.), (1365, 768.), (1365, 1080.), (1792, 1440.)] {
+        for level in [1., 0.5, 2.] {
+            let mut c = f.client();
+            let (at, _) = scene(&mut c, &[5], &[3]);
+            let foe = (at.0 + 2, at.1);
+            input(
+                &mut c,
+                Input::Display {
+                    width,
+                    fullscreen: false,
+                    tall,
+                },
+            );
+            c.zoom_to(level, c.anchor());
+            c.center_on(at.0, at.1);
+            attack(&mut c);
+            let play = c.play_for_tests().unwrap();
+            // Both fight on their squares, as large as on the map.
+            let first = &play.scenes[0].pictures[0].draws;
+            let size = 64. * c.zoom;
+            let units = first.iter().filter_map(|d| match d {
+                Draw::Sprite { x, w, sprite, .. } if sprite.starts_with("unit-") => Some((*x, *w)),
+                _ => None,
+            });
+            let units: Vec<_> = units.collect();
+            assert!(units.len() == 2 && units.iter().all(|u| (u.1 - size).abs() < 1e-9));
+            let (foe_x, _) = c.middle(foe);
+            assert!(units.iter().any(|u| (u.0 + size / 2. - foe_x).abs() < 1.));
+            let plate = |c: &Client| {
+                let (x, y, ..) = place(c);
+                let (px, py) = c.middle(foe);
+                (x - px, y - py)
+            };
+            let there = plate(&c);
+            for (dx, held) in [(31., true), (-54., true), (0., false)] {
+                look(&mut c, Input::Pan { dx, dy: 7., held });
+                let now = plate(&c);
+                let off = (now.0 - there.0).abs().max((now.1 - there.1).abs());
+                assert!(off < 1e-6, "{width} {tall} {level}: {there:?} {now:?}");
+            }
+            // Drawn for another size of the map it would be wrong: it goes.
+            let (x, y) = c.anchor();
+            look(&mut c, Input::Zoom { x, y, by: 1 });
+            assert!(c.play_for_tests().is_none() && c.frame().play.is_none());
+        }
+    }
 }

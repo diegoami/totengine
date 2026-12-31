@@ -14,7 +14,7 @@
     "crates/engine/src/human/checkpoint.rs": "f47c52255bd3b5ea7dd186b770481730e46036c6d5ca49f9e094a02690508a71",
     "crates/engine/src/lib.rs": "9876baaf01414216887c28cee1b34594a2aa2fdb4533093a1cb7e750f942c7de",
     "crates/tot-kit/src/rules.rs": "0442c8a63237dc07b115bb0a4847b5a40df16cfdbe281da12d540240eac733da",
-    "crates/totui/src/client/mod.rs": "1e436b93d19160363eff79203dc4a831bc31d7bc5f362e72a8dafd93aa410611",
+    "crates/totui/src/client/mod.rs": "9b07960f55c48a644bf183f63666816beb4c34734c54c3fe4f66392af7561566",
     "crates/totui/src/resources.rs": "354523eeb7d889f0529770ec14cdd3f67d38fd3f481378c3f94fda16cfe755be",
     "crates/lua-host/src/lib.rs": "3d9a956b9ae7e33f39dc05a859250bf1163481915503e7eb0f15ec942da2dd5a",
     "crates/engine/src/human/initializer.rs": "07a5545f5a0e1dd24fed4649cf7defcbcf9820d1c82859d738e24340f9038856",
@@ -30,16 +30,16 @@
     "crates/engine/src/scenario/opponent_stack.rs": "e9133e6c03c20729f65459837d20eb5640f096ce2bf2804fb99e8a4b7cdc55a0",
     "crates/engine/src/scenario/opponent_combat.rs": "91b94e39680ae19c0e963ca70c13f85bbaacec3346fe1f297199697046f0f845",
     "crates/engine/src/scenario.rs": "7bdc5190aad26cab2742ce77b87dff0bfbdda9fc352644108d98c63020a0bdae",
-    "crates/totui/src/client/storage.rs": "359625e60d36633ea580346d22e007e5f736e81baadf231d9f07d69dd8e63aad",
+    "crates/totui/src/client/storage.rs": "2c8a3b571ddf32adc50c86369710dda22eb8ee474e6afca61b58e17b21298357",
     "crates/totui/src/resources/original/inspection.rs": "29b05811918acb33796594e40e709c0e21a922ecde257be04838538ae348da91",
     "crates/totui/src/resources/original/inspection/event_tail.rs": "9b50480b2d39d410420b52632213f9bd99b20423dd73dd00a31f377e70f4da9f",
     "crates/totui/src/resources/original/inspection/evidence.rs": "a384fa0fa928efd0dbaccb16d90756373957b0bbb5556e24893af0b6365b6fd0",
     "crates/totui/src/resources/original/inspection/staged_round.rs": "f212d124feeaaa196b76c1c899146b2c90402f0213ec6352daa2dccfe993e3e7",
     "crates/engine/src/human/diplomacy.rs": "df72f389f3aa3207c8551c2a4b9f27291621426d4bf557951df550557fe98cc5",
-    "crates/totui/src/client/routes.rs": "c1c1ad15d6744551c289034600d65c70192c8cf96ad4c2db11f864298df6f3b0",
-    "crates/totui/src/client/chrome.rs": "a8c460e9c16f3a2e65b84fa3810cdd9e8676f93873bf76c34d3c502aebfff414",
-    "crates/totui/src/client/desktop.rs": "04012375d0558ac894b869bb8aaae59c2a6b6a48ca9bcc43f34779ec222ddc3d",
-    "crates/totui/src/client/play.js": "60428c216a13c245d4bc8846d1e706e7606c57ecb4c16d0fd9290608124f96d4",
+    "crates/totui/src/client/routes.rs": "9bb4b77961e3d9bf7098a9bbd626f2e1cb349ae260729cba23d3f8a09814ad38",
+    "crates/totui/src/client/chrome.rs": "7b8d30febaa1ed91205569bcc5eb3b9252124938737f0190effd9258530d29c4",
+    "crates/totui/src/client/desktop.rs": "5179aecd1bc294e965571276473692722e3dd4a74939bea0c1017a9a35c1c4c7",
+    "crates/totui/src/client/play.js": "afb5aa37408558c81cb0752dd1201199e2790287466f9d39d4f074bee2904cf7",
     "crates/totui/src/client/pedia.rs": "d9ad63d27dfbcced977e295f810006ac0fdc8dfef034652327247e3821d0dd07",
     "crates/engine/src/movement.rs": "295ffc935ae2646cd53f77ef83d0722fccdb095f7465113657a8dd1104b628bf",
     "crates/engine/src/scenario/opponent_founding.rs": "937010ec715c0560c2287b852bd2754c976b3af76c808739a67ed44923647212"
@@ -831,6 +831,17 @@
         "crates/totui/src/client/mod.rs"
       ],
       "finding": "A read-only question of the session, answered on a copy of the world; the client lists it at the beginning of a turn and has one more option. No draw of lots, trigger or action coverage, event path, order, rule, checksum, checkpoint field or scenario admission changed."
+    },
+    {
+      "change": "Join a city, Civilopedia and warnings joined with the map moved by the mouse",
+      "files": [
+        "crates/totui/src/client/mod.rs",
+        "crates/totui/src/client/routes.rs",
+        "crates/totui/src/client/chrome.rs",
+        "crates/totui/src/client/desktop.rs",
+        "crates/totui/src/client/play.js"
+      ],
+      "finding": "A merge: the Civilopedia's window is one of the windows of lists that the mouse and the map ask for. No engine code beyond both sides, no order, rule, checksum, checkpoint field or scenario admission changed by the merge."
     }
   ]
 }

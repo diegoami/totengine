@@ -90,6 +90,18 @@ fn shield_draw(draws: &mut Vec<Draw>, x: f64, y: f64, m: f64, shield: &Shield) {
 impl Client {
     /// The cities and units of a person's own game, further ones first; then the cities' words over them all.
     pub(super) fn marks_draw(&self, draws: &mut Vec<Draw>, v: &HumanView) {
+        let mut others;
+        let v = match self.staging() {
+            Some(slots) => {
+                others = v.clone();
+                others
+                    .observation
+                    .units
+                    .retain(|u| !slots.contains(&u.index));
+                &others
+            }
+            None => v,
+        };
         let o = &v.observation;
         let z = self.zoom;
         // The marks shrink with a small map, as the original's do (`0x468100`).
@@ -178,7 +190,34 @@ impl Client {
         }
     }
 
-    fn unit_draw(
+    /// A unit in a battle, with what is left of it.
+    pub(super) fn fighter_draw(
+        &self,
+        draws: &mut Vec<Draw>,
+        kind: u8,
+        civ: u8,
+        own: bool,
+        health: f64,
+        (px, py): (f64, f64),
+    ) {
+        let (z, m) = (self.zoom, self.zoom.min(1.));
+        draws.push(Draw::Sprite {
+            x: px - 32. * z,
+            y: py - 48. * z,
+            w: 64. * z,
+            h: 64. * z,
+            sprite: format!("unit-{kind}"),
+        });
+        let shield = Shield {
+            civ,
+            letter: if own { "-" } else { "" },
+            health: Some(health),
+            stack: false,
+        };
+        shield_draw(draws, px - 27. * z, py - 45. * z, m, &shield);
+    }
+
+    pub(super) fn unit_draw(
         &self,
         draws: &mut Vec<Draw>,
         v: &HumanView,

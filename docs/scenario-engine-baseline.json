@@ -781,6 +781,27 @@
         "crates/totui/src/client/routes.rs"
       ],
       "finding": "Read-only additions. The save reader also names the seven titles in a civ's block of names; the session tells the row of a civ's leader and the figures of the reports; the clients read the report pictures of Tiles.dll outside the resource identity. No trigger or action coverage, event path, order, rule, checksum, checkpoint field or scenario admission changed."
+    },
+    {
+      "change": "Battles shown to the person who plays, and the step of an own unit",
+      "files": [
+        "crates/engine/src/human.rs",
+        "crates/engine/src/lib.rs",
+        "crates/engine/src/movement.rs",
+        "crates/totui/src/client/mod.rs",
+        "crates/totui/src/client/desktop.rs",
+        "crates/totui/src/client/play.js"
+      ],
+      "finding": "The world has a field for notes of the rounds of a battle, empty unless a client asks and outside checksum and checkpoint; the session hands out those that the person fought or sees. The frame carries the pictures and both adapters play them by themselves. No draw of lots, trigger or action coverage, event path, order, rule, checksum, checkpoint field or scenario admission changed."
+    },
+    {
+      "change": "The odds before an attack, and no confirmation of our own before one",
+      "files": [
+        "crates/engine/src/human.rs",
+        "crates/engine/src/lib.rs",
+        "crates/totui/src/client/mod.rs"
+      ],
+      "finding": "A read-only question of the session, computed from the battle's own strengths and rounds; the client opens its box before an attack only where the original asks, and has two more options. No draw of lots, trigger or action coverage, event path, order, rule, checksum, checkpoint field or scenario admission changed."
     }
   ]
 }

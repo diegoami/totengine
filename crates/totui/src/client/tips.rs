@@ -145,13 +145,15 @@ impl Client {
     /// on and the map is the active surface (no dialog, no city window), with
     /// the route steps the path-preview tips point into.
     pub(super) fn map_tips(&self, v: &HumanView) -> (Vec<Tip>, Vec<RouteStep>) {
+        // The nearest of kin: what an attack would come to stands before what lies on the square.
+        let odds = self.forecast_tips(v);
         let e = &self.enhancements;
         if !(e.map_tooltips || e.path_preview)
             || self.modal.is_some()
             || self.city_open
             || self.menu.is_some()
         {
-            return Default::default();
+            return (odds, Vec::new());
         }
         let o = &v.observation;
         let plan = self.path_plan(v);
@@ -206,7 +208,7 @@ impl Client {
                 route,
             })
         };
-        let mut sprites = Vec::new();
+        let mut sprites = odds;
         let mut tiles = Vec::new();
         // Unit and city sprites stand above their tile; their rectangles win
         // over the diamonds of the tiles they overlap.

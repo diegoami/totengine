@@ -57,6 +57,8 @@ impl HumanSession {
         self.receipts.clear();
         self.fights.clear();
         self.view_cache.take();
+        let living = self.game.world.living_civs();
+        let sight = self.game.world.visible_indices(&self.game.rules, us);
         let world = &mut self.game.world;
         for (slot, u) in world.units.iter_mut().enumerate() {
             if u.id == 0 || u.owner == us {
@@ -85,10 +87,31 @@ impl HumanSession {
             };
             c.size = seen.size;
             c.owner = c.owner & !15 | u16::from(seen.owner);
-            c.buildings = [0; 5];
+            // Walls are seen where the city itself is.
+            let walls = c.buildings[1] & 1;
+            let in_sight =
+                (world.map.stored_index(c.x, c.y)).is_some_and(|i| sight.binary_search(&i).is_ok());
+            c.buildings = [0, if in_sight { walls } else { 0 }, 0, 0, 0];
             c.building = 0;
             (c.food_box, c.shield_box) = (0, 0);
             (c.flags, c.specialists) = (0, 0);
+        }
+        // Who is unknown is not extinct: something of each stays, beyond the map.
+        for civ in living {
+            if !world.civ_alive(civ) {
+                let slot = world.units.iter().position(|u| u.id == 0);
+                let mut someone = crate::Unit {
+                    id: u32::MAX - u32::from(civ),
+                    owner: civ,
+                    ..world.units[0].clone()
+                };
+                (someone.x, someone.y, someone.moves_left) = (u16::MAX, u16::MAX, 0);
+                (someone.goto, someone.carrier, someone.home) = (None, None, crate::NO_HOME);
+                match slot {
+                    Some(slot) => world.units[slot] = someone,
+                    None => world.units.push(someone),
+                }
+            }
         }
         for civ in (0..8).filter(|&civ| civ != usize::from(us)) {
             world.treasury[civ] = 0;
@@ -113,6 +136,11 @@ impl Draft {
     /// The board as the draft has it.
     pub fn session(&self) -> &HumanSession {
         &self.session
+    }
+
+    /// To be put in the place of a game that is looked at; orders are given by [`Self::attempt`].
+    pub fn session_mut(&mut self) -> &mut HumanSession {
+        &mut self.session
     }
 
     /// Gives an order to the copy. Where it comes to something unknown, or is refused, the copy is as before.
@@ -183,6 +211,7 @@ mod tests {
         let before = (s.board(), s.inputs(), s.revision);
         let mut draft = s.draft().unwrap();
         let mut wide = 0;
+        let mut came = Vec::new();
         for (dx, dy) in [
             (1, -1),
             (2, 0),
@@ -201,12 +230,13 @@ mod tests {
                 Attempt::Unknown(what) => {
                     assert!(here.is_none());
                     wide += usize::from(what == Unknown::Sight);
+                    came.push(what);
                 }
                 Attempt::Done(()) => panic!("a step that shows nothing new"),
             }
             assert_eq!(draft.session().board(), board, "as before the order");
         }
-        assert!(wide > 0);
+        assert!(wide > 0, "{came:?}");
         let stays = draft.attempt(|s| order(s, Command::Fortify { unit }));
         assert_eq!(stays, Attempt::Done(()));
         assert_ne!(draft.session().board(), s.board());
@@ -240,6 +270,7 @@ mod tests {
         (far.x, far.y) = hidden;
         world.units.extend([near, far]);
         world.treasury[2] = 777;
+        world.rng = crate::rng::Lcg64::new(7);
         s.revision += 1;
         assert!(s.view().observation.units.iter().any(|u| u.owner == 2));
         let draft = s.draft().unwrap();

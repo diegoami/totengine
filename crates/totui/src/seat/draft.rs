@@ -51,6 +51,11 @@ impl Day {
         self.draft.session()
     }
 
+    /// The copy itself, to be looked at in the place of the game.
+    pub fn session_mut(&mut self) -> &mut HumanSession {
+        self.draft.session_mut()
+    }
+
     /// The board that the draft begins with.
     pub fn morning(&mut self) -> Value {
         self.voice.state(self.draft.session(), "turn")

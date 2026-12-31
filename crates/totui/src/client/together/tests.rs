@@ -70,6 +70,7 @@ fn game_of(
     choice.seats = others.map(|o| engine::lineup::LineUp::parse(o).unwrap());
     c.start_scenario_with(&choice, Some(seed)).unwrap();
     c.stops.whole_way = false;
+    c.stops.list_first = false;
     Some(c)
 }
 
@@ -340,7 +341,7 @@ fn a_whole_game_of_proposals_is_the_programs_own() {
     let mut c = game_of(scratch.path(), seat, seed, true, None).unwrap();
     // Asked at every order, as if the person said yes each time; the boxes that only tell are closed.
     let mut asked = 0;
-    while c.together.is_some() {
+    while session(&c).deadline().is_none() && session(&c).phase() != Phase::GameOver {
         c.shown_move = None;
         if c.modal.is_some() {
             key(&mut c, "Escape");
@@ -1228,4 +1229,198 @@ fn a_game_by_hand_is_recorded() {
     for name in ["Legion", "Diplomat", "Roma\"", "Huns", "Temple"] {
         assert!(!text.contains(name), "{name}");
     }
+}
+
+/// Lets time pass until the list stands open, or something waits for the person.
+fn until_the_plan(c: &mut Client) -> bool {
+    for _ in 0..200_000 {
+        if c.modal.is_some() && c.view().unwrap().decision.is_none() {
+            key(c, "Escape");
+            continue;
+        }
+        let t = c.together.as_ref().expect("the program is gone");
+        if c.plan_open() || t.waiting.is_some() {
+            return c.plan_open();
+        }
+        c.shown_move = None;
+        send(c, Input::Tick);
+        std::thread::sleep(Duration::from_micros(200));
+    }
+    panic!("nothing comes: {}", c.status);
+}
+
+fn rome_with_plans(scratch: &Path, seed: u64) -> Option<Client> {
+    let mut c = rome(scratch, seed, true)?;
+    c.stops.list_first = true;
+    Some(c)
+}
+
+/// With everything ticked, and a yes to whatever comes besides, it is the program's own game, order for order.
+#[test]
+fn a_plan_that_is_all_ticked_is_the_programs_own_day() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome_with_plans(scratch.path(), 26201) else {
+        return;
+    };
+    let last = turn(&c) + 3;
+    let (mut lists, mut asked) = (0, 0);
+    while turn(&c) < last {
+        if until_the_plan(&mut c) {
+            lists += 1;
+            let plan = c.plan().unwrap();
+            assert_eq!(plan.turn, turn(&c));
+            assert_eq!(plan.ticked(), plan.rows.len());
+            // Every unit of the person's stands in it once.
+            let units = |r: &&plan::Row| matches!(r.whom, plan::Whom::Unit(_));
+            let all = c.view().unwrap().units.len();
+            assert_eq!(plan.rows.iter().filter(units).count(), all);
+            key(&mut c, "Enter");
+            assert!(!c.plan_open());
+        } else if turn(&c) < last {
+            asked += usize::from(!c.proposes_the_end());
+            yes(&mut c);
+        }
+    }
+    // What is asked as a turn begins comes before its list.
+    while !until_the_plan(&mut c) {
+        yes(&mut c);
+    }
+    assert_eq!(lists, 3, "one each turn");
+    let mine = plain(&record(&c));
+    let (orders, board, _) = own_game(26201, last);
+    let same = mine.iter().zip(&orders).take_while(|(a, b)| a == b).count();
+    assert_eq!((same, mine.len()), (orders.len(), orders.len()));
+    assert_eq!(session(&c).board(), board);
+    // Far less is asked than ordered.
+    eprintln!("{asked} asked of {}", orders.len());
+    assert!(asked * 8 < orders.len(), "{asked} of {}", orders.len());
+}
+
+/// What is not ticked is not done, and what the person does while the list stands open stays theirs.
+#[test]
+fn the_plan_is_the_persons_to_change() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome_with_plans(scratch.path(), 26213) else {
+        return;
+    };
+    assert!(until_the_plan(&mut c));
+    let day = turn(&c);
+    let slot = |r: &plan::Row| match r.whom {
+        plan::Whom::Unit(e) => Some(e.slot),
+        _ => None,
+    };
+    let plan = c.plan().unwrap();
+    let moves: Vec<usize> = plan.of(plan::Group::Moves).map(|r| r.0).collect();
+    let (no, mine) = (moves[0], moves[1]);
+    let (refused, own) = (
+        slot(&plan.rows[no]).unwrap(),
+        slot(&plan.rows[mine]).unwrap(),
+    );
+    let town = plan.of(plan::Group::Cities).next().unwrap().0;
+    let plan::Whom::City(city) = plan.rows[town].whom else {
+        panic!("a city's row");
+    };
+
+    // By clicks: the wheel brings the row into sight, the box is at its left.
+    let find = |c: &mut Client, n: usize| {
+        for _ in 0..200 {
+            if let Some((x, y)) = c.plan_place(n) {
+                return (x, y);
+            }
+            let (x, y) = c.plan_middle();
+            send(c, Input::Wheel { x, y, delta: 1 });
+        }
+        panic!("the row never comes");
+    };
+    let at = find(&mut c, town);
+    send(
+        &mut c,
+        Input::Click {
+            x: at.0 + 6.,
+            y: at.1 + 6.,
+        },
+    );
+    assert_eq!(c.plan().unwrap().rows[town].mark, plan::Mark::No);
+    let (x, y) = c.plan_middle();
+    for _ in 0..200 {
+        send(&mut c, Input::Wheel { x, y, delta: -1 });
+    }
+    let at = find(&mut c, no);
+    send(
+        &mut c,
+        Input::Click {
+            x: at.0 + 6.,
+            y: at.1 + 6.,
+        },
+    );
+    assert_eq!(c.plan().unwrap().rows[no].mark, plan::Mark::No);
+    let at = find(&mut c, mine);
+    for _ in 0..2 {
+        send(
+            &mut c,
+            Input::Click {
+                x: at.0 + 90.,
+                y: at.1 + 6.,
+            },
+        );
+    }
+    assert_eq!(c.active.map(|u| u.slot), Some(own));
+    assert!(c.plan_open() && c.moving, "{}", c.status);
+    key(&mut c, " ");
+    assert!(c.plan_open(), "{}", c.status);
+    assert_eq!(c.plan().unwrap().rows[mine].mark, plan::Mark::You);
+
+    key(&mut c, "Enter");
+    while turn(&c) == day {
+        if !until_the_plan(&mut c) {
+            yes(&mut c);
+        }
+    }
+    let record = record(&c);
+    let today = record["orders"].as_array().unwrap().iter();
+    let today: Vec<&Value> = today.take_while(|o| o["action"] != "end_turn").collect();
+    let of = |key: &str, n: usize| today.iter().filter(|o| o[key] == n).count();
+    assert_eq!(of("unit", refused), 0);
+    assert_eq!(of("city", city.slot), 0);
+    let by_me: Vec<_> = today.iter().filter(|o| o["unit"] == own).collect();
+    assert!(!by_me.is_empty() && by_me.iter().all(|o| o["by"] == "person"));
+    let refusals = record["together"]["refused"].as_array().unwrap();
+    assert!(refusals
+        .iter()
+        .any(|r| r["answer"] == "not ticked" && r["order"]["unit"] == refused));
+}
+
+/// The person ends the turn while the list stands open: nothing of it is done, and the next turn has its own.
+#[test]
+fn a_plan_is_for_its_turn_only() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome_with_plans(scratch.path(), 26214) else {
+        return;
+    };
+    assert!(until_the_plan(&mut c));
+    let day = turn(&c);
+    key(&mut c, "Ctrl+n");
+    while turn(&c) == day {
+        if c.modal.is_some() {
+            key(&mut c, "Enter");
+        }
+        c.shown_move = None;
+        send(&mut c, Input::Tick);
+    }
+    while !until_the_plan(&mut c) {
+        assert!(waiting(&c).asked.is_some(), "only what the game asks");
+        yes(&mut c);
+    }
+    assert_eq!(c.plan().unwrap().turn, turn(&c));
+    let record = record(&c);
+    let orders = record["orders"].as_array().unwrap().iter();
+    let orders: Vec<_> = orders.filter(|o| o["action"].is_string()).collect();
+    assert_eq!(orders.len(), 1, "only the person's end of the turn");
+    // One by one instead, and by hand.
+    key(&mut c, "Escape");
+    assert!(!until_the_plan(&mut c), "no second list by itself");
+    key(&mut c, "Shift+l");
+    assert!(until_the_plan(&mut c), "but when it is asked for");
+    key(&mut c, "j");
+    assert!(!c.plan_open() && !c.program_leads());
 }

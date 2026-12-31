@@ -473,6 +473,9 @@ impl WorldState {
     }
 
     fn await_talk(&mut self, person: u8, civ: u8, cause: Cause) {
+        if self.is_anothers(civ) {
+            return;
+        }
         if let Some(ai) = &mut self.native_ai {
             let meeting = Meeting { person, civ, cause };
             if !ai.waiting.contains(&meeting) {
@@ -619,10 +622,11 @@ impl WorldState {
     }
 
     /// The line of `@ATTITUDES` for how `civ` likes the person, as the Foreign Minister says it (`0x42754d`): weighed on a
-    /// copy, for the weighing leaves marks. `None` under a policy without moods.
+    /// copy, for the weighing leaves marks. `None` under a policy without moods, and for a
+    /// civ that another policy plays: it goes by none.
     pub(crate) fn mood_towards(&self, rules: &Rules, civ: u8, person: u8) -> Option<u8> {
         self.native_ai.as_ref()?;
-        if self.is_human(civ) {
+        if self.is_human(civ) || self.is_anothers(civ) {
             return None;
         }
         let mut copy = self.clone();

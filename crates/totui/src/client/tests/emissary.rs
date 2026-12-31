@@ -16,7 +16,7 @@ fn policy(c: &Client) -> String {
     line.into()
 }
 
-fn small(f: &Fixture, seed: &str) -> Client {
+pub(super) fn small(f: &Fixture, seed: &str) -> Client {
     let mut c = f.client();
     (c.civs, c.size, c.seed) = (4, 1, seed.into());
     button(&mut c, "Opponents: built-in");
@@ -228,7 +228,7 @@ fn the_advance_of_an_exchange_is_taken_from_a_list() {
     assert!(found);
 }
 
-fn has_text(c: &Client, wanted: &str) -> bool {
+pub(super) fn has_text(c: &Client, wanted: &str) -> bool {
     texts_of(c).iter().any(|t| t.contains(wanted))
 }
 

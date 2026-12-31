@@ -67,6 +67,12 @@ fn a_wrong_word_says_what_fits() {
         ("--watch=x|--speed=5", "4 fastest"),
         ("--watch=x|--bots=nobody", "original-units-1,3=builtin-1"),
         ("--watch=x|--bots=builtin-1,8=builtin-1", "1 to 7"),
+        ("--as=2", "--as goes with --play=FILE"),
+        ("--watch=x|--as=2", "--as goes with --play=FILE"),
+        ("--play=x|--watch=x", "--watch does not go with --play"),
+        ("--play=x|--turn=3", "--turn does not go with --play"),
+        ("--play=x|--as=", "--as needs a value"),
+        ("--replay=x|--play=x", "--play does not go with --replay"),
     ] {
         let why = asked(line).unwrap_err();
         assert!(why.contains(tells), "{line}: {why}");
@@ -124,8 +130,11 @@ fn it_is_the_game_of_the_start_box() {
     assert_eq!(one.0, bots);
     assert_eq!(one, two);
 
+    // What a command says is for its game alone.
+    assert!(a.scenario_seats.is_empty() && !b.scenario_seats.is_empty());
     let whole = Path::new(&a.home).join(FILE).display().to_string();
-    let mut c = client(scratch.path()).unwrap();
+    let other = tempfile::tempdir().unwrap();
+    let mut c = client(other.path()).unwrap();
     start(&mut c, &format!("--watch={whole}|--seed=16")).unwrap();
     assert!(c.status.contains("the original's AI plays every civ") && c.status.contains("seed 16"));
 }
@@ -232,4 +241,45 @@ fn a_scenario_without_objectives_says_so() {
     c.pick_scenario("Old/DISCOVER.SCN").unwrap();
     assert!(shown(&c));
     assert_no_overlaps(&c, "a start box without objectives");
+}
+
+/// A person's game from the command line, with other computer players for single civs.
+#[test]
+fn a_person_plays_from_the_command_line() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = client(scratch.path()) else {
+        return;
+    };
+    let line = format!(
+        "--play={FILE}|--seed=16|--as=visigoths|--bots=original-units-1,1=character-1,3=builtin-2"
+    );
+    start(&mut c, &line).unwrap();
+    assert!(!c.watching());
+    let session = &c.loaded.as_ref().unwrap().session;
+    let bots = "original-units-1,1=character-1,3=builtin-2";
+    assert_eq!(session.seats().to_string(), bots);
+    assert_eq!(session.scenario_origin().unwrap().seed, 16);
+    let own = session.view().observation.civ;
+    assert_eq!(session.player_of(own), None);
+    for (more, tells) in [
+        (
+            "--as=nobody",
+            "--as=nobody: no such civilization. These fit: ",
+        ),
+        (
+            "--as=1|--bots=original-units-1,3=character-1",
+            "no character for civilization 3",
+        ),
+    ] {
+        let why = start(&mut c, &format!("--play={FILE}|{more}")).unwrap_err();
+        assert!(why.contains(tells) && !why.contains("everybody"), "{why}");
+    }
+    // The person's own civ needs none.
+    start(
+        &mut c,
+        &format!("--play={FILE}|--as=1|--bots=original-units-1,1=character-1"),
+    )
+    .unwrap();
+    let session = &c.loaded.as_ref().unwrap().session;
+    assert_eq!(session.seats(), AiPolicy::OriginalUnits1.into());
 }

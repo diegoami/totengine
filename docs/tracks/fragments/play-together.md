@@ -26,6 +26,8 @@ Owner, 2026-12-31: a decent AI for a scenario, play with it, record it, and impr
   the cities come to the same. City orders come in at most two blocks a turn.
 - All ticked, against the program's own game: the Falklands to the end 766 of 766 orders, The Fall of Rome 3,101 of 3,101 and Hannibal 6,504 of 6,504 over 20 turns (`whole_plans`, ignored). About
   ten orders a turn are asked besides, of 155 in Rome and 325 in Hannibal.
+- **Who knows this scenario** (`Page::Knowers`, `Page::Plan` in `client/brief.rs`; `programs::about`): all rows of the table for the scenario. "Watch it play" runs the program live and nothing
+  stops it: a recorded game belongs to its build and would soon play otherwise.
 - **Reasons**: `Seat.because` in a program; only `beside.py` passes them on.
 - **What held only for rome.py**: the runner's names clashed with a program's own (`day` of hannibal.py), hence `beside_…` and a test over the whole table; and a program that learns from the
   day's news (`hear`) hears them again when its day begins again.

@@ -770,7 +770,7 @@ impl Client {
                 sprite: picture_name("card", &format!("{mark:x}"), w, PICTURE_H),
             });
         }
-        if crate::programs::knows(&s.path()).next().is_some() {
+        if crate::programs::knows(s.path()).next().is_some() {
             let (words, size) = ("♦ play it with a program", style::TYPE_FINE);
             let wide = style::letters_width(words, size) * style::WIDEST + 12.;
             let top = y + PICTURE_H - 18.;

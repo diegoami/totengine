@@ -13,6 +13,9 @@ the next version of the program is made from what you did otherwise. Three progr
    conditions. The choice also sets the original's AI as your opponent, because the program was measured against that; the options have others.
 4. **Begin**.
 
+**Who knows this scenario** on the same page shows every program that knows it: how often each has won and under which conditions, its **plan** to read, **Play with it**,
+and **Watch it play**: then it plays its side alone and you look on. Any key or click stops it; from then on it asks you.
+
 ## The plan of the day
 
 Each turn begins with a list of all that the program would do. Nothing of it is done yet.

@@ -135,7 +135,50 @@ impl Program {
     /// Its plan as it stands in the documents, without the signs of the page.
     pub fn plan_text(&self) -> String {
         let text = PLANS.iter().find(|p| p.0 == self.plan).map_or("", |p| p.1);
-        text.replace("**", "").replace('`', "")
+        let mut rest = text.replace("**", "").replace('`', "");
+        // "[the words](where they lead)": the words.
+        let mut out = String::new();
+        while let Some((before, link)) = rest.split_once('[') {
+            out.push_str(before);
+            let whole = link
+                .split_once("](")
+                .filter(|(words, _)| !words.contains(['[', '\n']))
+                .and_then(|(words, after)| Some((words, after.split_once(')')?.1)));
+            match whole {
+                Some((words, after)) => {
+                    out.push_str(words);
+                    rest = after.to_string();
+                }
+                None => {
+                    out.push('[');
+                    rest = link.to_string();
+                }
+            }
+        }
+        out + &rest
+    }
+
+    /// The measurements before the newest, each with its conditions.
+    pub fn older_records(&self) -> Vec<String> {
+        let older = self.measured.iter().skip(1);
+        older
+            .map(|m| {
+                let note = match m.note.is_empty() {
+                    true => String::new(),
+                    false => format!("; {}", m.note),
+                };
+                format!(
+                    "Before that: {} of {} (seeds {}), on {}, against {}, {}, build {}{note}.",
+                    m.won,
+                    m.of,
+                    m.seeds,
+                    levels(m.difficulty, m.barbarians),
+                    opponents(&m.against),
+                    m.day,
+                    m.build,
+                )
+            })
+            .collect()
     }
 
     /// Its record in two lines, with its conditions. `own` is the commit of this build.
@@ -257,7 +300,15 @@ mod tests {
             let there = |file: &str| root.join(file).is_file();
             assert!(there(&format!("tools/player/{}.py", p.module)), "{}", p.id);
             assert!(there(&p.plan), "{}: {}", p.id, p.plan);
-            assert!(p.plan_text().len() > 500, "{}: its plan can be read", p.id);
+            let plan = p.plan_text();
+            assert!(plan.len() > 500, "{}: its plan can be read", p.id);
+            assert!(!plan.contains("]("), "{}: links are words", p.id);
+            for (older, m) in p.older_records().iter().zip(p.measured.iter().skip(1)) {
+                assert!(
+                    older.contains(&m.build) && older.contains(&m.seeds),
+                    "{older}"
+                );
+            }
             for m in &p.measured {
                 assert!(there(&m.page), "{}: {}", p.id, m.page);
                 assert!(m.won <= m.of && m.of > 0, "{}", p.id);

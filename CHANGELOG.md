@@ -5,6 +5,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ## [Unreleased]
 
+### Added
+
+- **Warnings in time**, an addition of ours. As your turn begins, the list of events says what the next turn will bring your cities if nothing changes: which runs out of food now, which will starve or fall into disorder, which could grow but for an aqueduct or a sewer, and which finishes something with nothing to build after it. A click leads to the city. The game's own rules are asked, not a guess. "Warn of what the next turn brings the cities" in Game Options turns it off.
+- **Settlers and Engineers can join a city**, as in the original: **B** in it, or Orders > Join City. The city has one citizen more and the unit is gone. It works only below the size that needs an aqueduct (8 in the usual rules). A city that is not yours takes them too, after a question. Programs that play a seat have it as `join_city`.
+
 ### Fixed
 
 - **You can build ships and aircraft.** The list of production left them out, although the game had long known them; only the computer players built any. Ships are offered in cities by open water, as in the original.
@@ -14,6 +19,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Changed
 
+- **The Civilopedia has pictures and links.** Every page shows its unit, improvement, wonder, advance or ground from your installation. What a thing needs, allows, replaces or becomes are links, by click or by Tab and Enter, and Esc comes back page by page. A unit's page says what it can do and until when it is built. The window is as wide as the reports, with 42 names at once instead of 12, in alphabetical order or as in the rules (O). The menu opens each of its seven parts, as in the original.
 - **The report windows look as in the original.** F1 to F9 and F11 share one wide window with a tab for each report, and behind the rows stands the dark picture that Test of Time has for that report, from your installation. City Status has the cities, their food, shields and trade and what they build as pictures. Wonders of the World is grouped by age, each wonder with its picture and in the colour of its owner, lost ones dim and struck through. The Science Advisor shows all advances you know, page by page with the icon of their kind, the flasks gathered so far and how often a discovery comes. A click on a city opens it. The Defense Minister has the units' pictures with their special abilities, and the casualties on a page of their own, with those of the civs you have an embassy with. The Attitude Advisor shows every citizen's face, the Trade Advisor what each kind of building costs you, and on a second page what your cities supply and demand. The Foreign Minister names the leaders with their titles, each in the colour of their people. Without an installation the windows stand on plain stone.
 - **Demographics (F11) are the original's**: approval, population, GNP, goods, land, literacy, disease, pollution, life expectancy, family size, military service, income and productivity, each with your rank, and whose the best is where an embassy tells. Before, there were five lines of our own.
 - **The top five cities (F8) are chosen as in the original**: by size, happy and unhappy citizens, and ten for each wonder. Before, size alone counted. The window shows the citizens and the wonders as pictures.

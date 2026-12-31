@@ -354,6 +354,9 @@ that waits for its order; the city window has them all.
   as fast, and Settlers on the same tile and job pool their work. The game
   refuses with the original's reasons (a needed advance, no water nearby,
   nothing to improve).
+- **Settlers and Engineers can join a city**: **B** in one, or **Orders > Join City**. The unit is gone and the city has one
+  citizen more. As in the original that is done at once, and only while the city is smaller than the size that needs an
+  aqueduct (8 in the usual rules), whether it has one or not. In a city that is not yours the game asks first.
 - When you found a city, its name is proposed: the next one of your tribe's list in
   the installation's `City.txt`, and after its end one of the common names. Type
   another if you like; the list goes on all the same. The computer players name their cities
@@ -780,9 +783,12 @@ round do not pollute at all.
 - **F7 Wonders** has all wonders of the world that stand or stood, by their age,
   each in the colour of its owner; lost ones are dim and struck through. As in the original, wonders
   whose effect has ended are not marked.
-- **Civilopedia** shows your installation's own reference text by
-  category. It needs a ToT installation; the Open demo has no
-  Civilopedia text.
+- **Civilopedia** has a page for every advance, improvement, wonder, unit, government, ground and concept, by the rules in
+  force: a scenario's own names, figures and pictures, and its own text where it brings one. A page has the thing's picture,
+  its figures, what a unit can do, what an advance needs and leads to, and below that the text of your installation. Names in
+  blue lead to their pages: click them, or go to them with **Tab** and press **Enter**. **Esc** comes back, page by page.
+  **Left** and **Right** go to the page before and the next. The list is in alphabetical order; **O** puts it in the order of
+  the rules. The open demo has no original text and shows the figures alone.
 
 ![ToTEngine today — the F6 science advisor: the running project, the goal setter and the available and known advances](manual/screenshots/science.png)
 
@@ -873,6 +879,11 @@ is the film (**H**).
 
 ### Messages and help
 
+- **Warnings in time** (ours): as your turn begins, the list says what the next one will bring your cities if nothing changes.
+  A city that *runs out of food this turn* needs more food now: once its stores are empty it starves next turn, whatever you
+  do. It also names cities that will fall into disorder, that could grow but for an aqueduct or a sewer, and that finish a
+  building or a wonder with nothing to build after it. A click leads to the city. Enemies may still change it. **Game Options >
+  Warn of what the next turn brings the cities** turns this off.
 - **?** (or **Game > Keys**) shows the keyboard help with every
   supported original key and the ToTEngine additions.
 - **Messages** (World menu) lists every notice of the session, newest

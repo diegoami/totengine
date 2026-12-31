@@ -497,32 +497,31 @@ fn reports_open_while_a_choice_waits() {
 }
 
 /// The Fall of Rome as it begins, for the West Romans: what the original's own sums make of the file, once the player's
-/// cities have been worked.
+/// cities have been worked. The scenario's opening events draw lots, so the seed is given: with 7 nobody appears, with 5 a
+/// warlord of the Francs, who stands on a square that would be counted.
 #[test]
 fn demographics_of_the_fall_of_rome() {
     use engine::demographics::Line;
     let Ok(home) = std::env::var("CIVTOT_HOME") else {
         return;
     };
-    let scratch = tempfile::tempdir().unwrap();
-    let mut c = seeded_client(home, scratch.path().join("saves"));
-    if c.pick_scenario("FallRome/ROMFALL.scn").is_err() {
+    let home = std::path::Path::new(&home);
+    let loaded = crate::resources::Resources::load_scenario(home, "FallRome/ROMFALL.scn");
+    let Ok((resources, files)) = loaded else {
         return;
+    };
+    let identity = resources.scenario_identity();
+    let policy = engine::campaign::AiPolicy::OriginalUnits1;
+    for (seed, appear, squares) in [(7, 0, 1004), (5, 1, 1003)] {
+        let session = crate::seat::begin(&resources, &files, 1, policy, seed, &identity).unwrap();
+        assert_eq!(session.view().event_texts.len(), appear, "seed {seed}");
+        let report = session.any_report(engine::human::ReportFamily::Demographics);
+        let engine::human::Report::Demographics(shown) = report else {
+            panic!()
+        };
+        let of = |line| shown.iter().find(|s| s.line == line).unwrap();
+        let (land, productivity) = (of(Line::Land), of(Line::Productivity));
+        assert_eq!((land.own, land.rank), (squares, 2), "seed {seed}");
+        assert_eq!((productivity.own, productivity.rank), (52, 2));
     }
-    // With a seed of its own: a scenario begun by hand has a random one, and with one in ten of them the land is a unit more
-    // or less.
-    let Some(Modal::ScenarioStart(choice)) = c.modal.clone() else {
-        panic!("{}", c.status);
-    };
-    let (resources, files, identity) = c.checked_scenario(&choice).unwrap();
-    let (civ, policy) = (choice.preflight.civs[choice.civ].civ, choice.policy);
-    let session = crate::seat::begin(&resources, &files, civ, policy, 7, &identity).unwrap();
-    let report = session.any_report(engine::human::ReportFamily::Demographics);
-    let engine::human::Report::Demographics(shown) = report else {
-        panic!()
-    };
-    let of = |line| shown.iter().find(|s| s.line == line).unwrap();
-    let (land, productivity) = (of(Line::Land), of(Line::Productivity));
-    assert_eq!((land.own, land.rank), (1004, 2));
-    assert_eq!((productivity.own, productivity.rank), (52, 2));
 }

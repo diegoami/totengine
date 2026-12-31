@@ -87,7 +87,8 @@ fn rome(scratch: &Path) -> Option<Client> {
     c.pick_scenario(file).unwrap();
     // The bot and the rules of these expectations, whatever the engine proposes.
     if let Some(Modal::ScenarioStart(choice)) = &mut c.modal {
-        (choice.wants, choice.picked) = (AiPolicy::BuiltIn1, true);
+        choice.picked = true;
+        choice.wants = AiPolicy::BuiltIn1;
         choice.settle();
         choice.totpp_rules = false;
     }

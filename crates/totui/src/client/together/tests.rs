@@ -1696,3 +1696,60 @@ fn enter_begins_whatever_side_is_chosen() {
         assert!(c.holds_the_answer(), "side {side}");
     }
 }
+
+/// The page of those who know the scenario: each with its record and plan, and from it one plays with it or looks on.
+#[test]
+fn who_knows_the_scenario_can_be_read_asked_and_watched() {
+    let Some(home) = home() else { return };
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = Client::with_fallback(home, scratch.path().join("saves"), None);
+    c.pick_scenario(ROME).unwrap();
+    // Another side first: the page chooses the program's own.
+    c.action(Action::ScenarioCiv(3)).unwrap();
+    let press = |c: &mut Client, label: &str| {
+        let button = c.buttons().into_iter().find(|b| b.label.contains(label));
+        let button = button.unwrap_or_else(|| panic!("no {label}"));
+        let (x, y) = (button.x + 5., button.y + 5.);
+        send(c, Input::Click { x, y });
+    };
+    press(&mut c, "Who knows");
+    press(&mut c, "Read its plan");
+    let mut pages = 0;
+    while c.buttons().iter().any(|b| b.label.starts_with("Next")) {
+        press(&mut c, "Next");
+        pages += 1;
+        assert!(pages < 30);
+    }
+    assert!(pages > 0, "a plan of several screens");
+    key(&mut c, "Enter");
+    press(&mut c, "Watch it play");
+    let begun = turn(&c);
+    assert_eq!(c.view().unwrap().observation.civ, 1);
+    let since = Instant::now();
+    while turn(&c) < begun + 2 {
+        assert!(since.elapsed() < Duration::from_secs(240), "{}", c.status);
+        let t = c.together.as_ref().expect("the program");
+        assert!(t.waiting.is_none(), "nothing is asked");
+        c.shown_move = None;
+        if let Some(t) = &mut c.together {
+            // Nobody reads here.
+            t.boxed = t.boxed.map(|b| b - Duration::from_secs(9));
+        }
+        assert!(c.program_ticks() || c.advancing || c.modal.is_none());
+        send(&mut c, Input::Tick);
+    }
+    // A key stops it, and from then on it asks.
+    while c.modal.is_some() || c.view().unwrap().phase != Phase::Human {
+        if let Some(t) = &mut c.together {
+            t.boxed = t.boxed.map(|b| b - Duration::from_secs(9));
+        }
+        c.shown_move = None;
+        send(&mut c, Input::Tick);
+    }
+    key(&mut c, " ");
+    assert!(!c.program_plays_on() && c.program_leads());
+    until_the_plan(&mut c);
+    let orders = record(&c);
+    let orders = orders["orders"].as_array().unwrap();
+    assert!(orders.iter().all(|o| o["by"] == "program"));
+}

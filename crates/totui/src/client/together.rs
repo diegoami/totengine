@@ -30,6 +30,8 @@ use words::{Sort, Words};
 
 /// A program that says nothing for so long has lost its way.
 const PATIENCE: Duration = Duration::from_secs(60);
+/// So long a box stands open before one who only looks on.
+const READ: Duration = Duration::from_secs(5);
 /// So long may one tick work for a program that plays on.
 const WORK: Duration = Duration::from_millis(40);
 const MOMENT: Duration = Duration::from_millis(15);
@@ -101,6 +103,10 @@ pub(super) struct Together {
     today: BTreeSet<(i16, Sort)>,
     /// The same, ended by a No or an order by hand, until it is told.
     ended: BTreeSet<(i16, Sort)>,
+    /// The person only looks on: nothing stops it but a key or a click, and boxes that tell something close by themselves.
+    alone: bool,
+    /// Since when such a box stands open.
+    boxed: Option<Instant>,
     /// Why it has stopped playing on.
     stopped: Option<String>,
     /// Its day on a copy, as long as that goes on, and the list that came of it.
@@ -174,6 +180,9 @@ impl Client {
         let Some(t) = &self.together else {
             return false;
         };
+        if t.alone && t.mode == Mode::PlaysOn && self.box_that_tells() {
+            return true;
+        }
         let human = self.view().is_some_and(|v| v.phase != Phase::Opponents);
         human
             && t.waiting.is_none()
@@ -182,6 +191,37 @@ impl Client {
             && self.modal.is_none()
             && !self.city_open
             && self.menu.is_none()
+    }
+
+    /// The program plays its side, and the person looks on.
+    pub(super) fn look_on_as_it_plays(&mut self) {
+        if let Some(t) = &mut self.together {
+            (t.alone, t.mode) = (true, Mode::PlaysOn);
+        }
+        self.status = "The program plays, and you look on. Any key or click stops it.".into();
+    }
+
+    /// A box that only tells something and asks nothing.
+    fn box_that_tells(&self) -> bool {
+        let asked = self.view().is_none_or(|v| v.decision.is_some());
+        let over = (self.loaded.as_ref()).is_none_or(|l| l.session.deadline().is_some());
+        self.modal.is_some() && !asked && !over && self.long_move().is_none()
+    }
+
+    /// For one who looks on such a box goes after a time to read it.
+    fn turn_the_page(&mut self) -> bool {
+        let tells = self.box_that_tells();
+        let Some(t) = self.together.as_mut().filter(|t| t.alone && tells) else {
+            return false;
+        };
+        let since = *t.boxed.get_or_insert_with(Instant::now);
+        if since.elapsed() >= READ {
+            t.boxed = None;
+            if let Err(why) = self.action(Action::Cancel) {
+                self.status = why;
+            }
+        }
+        true
     }
 
     pub(super) fn program_plays_on(&self) -> bool {
@@ -243,6 +283,8 @@ impl Client {
             today: BTreeSet::new(),
             ended: BTreeSet::new(),
             stopped: None,
+            alone: false,
+            boxed: None,
             drafting: None,
             plan: None,
             listed: None,
@@ -497,7 +539,7 @@ impl Client {
         let boxed = self.modal.is_some() || self.city_open || self.menu.is_some();
         match &mut self.together {
             Some(t) if meant && !boxed && t.mode == Mode::PlaysOn => {
-                t.mode = Mode::Asks;
+                (t.mode, t.alone) = (Mode::Asks, false);
                 t.stopped = Some("You have stopped it.".into());
                 self.status = "The program asks again before each order.".into();
                 true
@@ -780,6 +822,9 @@ impl Client {
 
     /// One tick for the program: tells it what has happened, hears what it wants, and takes that at once while it plays on.
     pub(super) fn together_tick(&mut self) {
+        if self.turn_the_page() {
+            return;
+        }
         let begun = Instant::now();
         let quick = self.plan().is_some_and(|p| p.doing && p.quick);
         while self.program_ticks() && (quick || !self.shows_a_move()) {
@@ -1007,6 +1052,7 @@ impl Client {
         let sort = Sort::of(&order, asked.as_ref()).filter(|_| words.may_pass());
         let passes = (self.together.as_ref())
             .is_some_and(|t| sort.is_some_and(|sort| t.today.contains(&(turn, sort))));
+        let passes = passes || self.together.as_ref().is_some_and(|t| t.alone);
         let stop = (words.matters.iter().copied()).find(|m| !passes && self.stops.stops(*m));
         let about = self.loaded.as_ref().map_or_else(Default::default, |l| {
             crate::seat::record::whereabouts(&l.session, &order)
@@ -1185,7 +1231,7 @@ impl Client {
 
     fn stop_for(&mut self, matter: Matter, why: &str) {
         let stops = self.stops.stops(matter);
-        if let Some(t) = self.together.as_mut().filter(|_| stops) {
+        if let Some(t) = self.together.as_mut().filter(|t| stops && !t.alone) {
             if t.mode == Mode::PlaysOn {
                 t.mode = Mode::Asks;
                 t.stopped = Some(why.into());

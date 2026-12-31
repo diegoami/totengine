@@ -32,6 +32,42 @@ pub(crate) const SOURCES: [(&str, &str); 10] = [
     ("beside", include_str!("../../../tools/player/beside.py")),
 ];
 
+/// The plans, to be read before a game.
+const PLANS: [(&str, &str); 8] = [
+    (
+        "docs/play/rome/strategy.md",
+        include_str!("../../../docs/play/rome/strategy.md"),
+    ),
+    (
+        "docs/play/falklands/strategy.md",
+        include_str!("../../../docs/play/falklands/strategy.md"),
+    ),
+    (
+        "docs/play/hannibal/road-diary.md",
+        include_str!("../../../docs/play/hannibal/road-diary.md"),
+    ),
+    (
+        "docs/play/hannibal/strategy.md",
+        include_str!("../../../docs/play/hannibal/strategy.md"),
+    ),
+    (
+        "docs/play/ae3500/strategy.md",
+        include_str!("../../../docs/play/ae3500/strategy.md"),
+    ),
+    (
+        "docs/play/ae3500-hand/strategy.md",
+        include_str!("../../../docs/play/ae3500-hand/strategy.md"),
+    ),
+    (
+        "docs/play/independence/strategy.md",
+        include_str!("../../../docs/play/independence/strategy.md"),
+    ),
+    (
+        "docs/play/alexander/strategy.md",
+        include_str!("../../../docs/play/alexander/strategy.md"),
+    ),
+];
+
 /// What a row can be used for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -94,6 +130,12 @@ impl Program {
     /// It can sit beside a person here.
     pub fn plays_with_me(&self) -> bool {
         self.uses.contains(&Use::PlaysWithMe)
+    }
+
+    /// Its plan as it stands in the documents, without the signs of the page.
+    pub fn plan_text(&self) -> String {
+        let text = PLANS.iter().find(|p| p.0 == self.plan).map_or("", |p| p.1);
+        text.replace("**", "").replace('`', "")
     }
 
     /// Its record in two lines, with its conditions. `own` is the commit of this build.
@@ -170,6 +212,26 @@ pub fn all() -> &'static [Program] {
     })
 }
 
+/// All rows of a scenario, whatever they can be used for, the best first: who plays with a person, then who wins most.
+pub fn about(path: &str) -> Vec<&'static Program> {
+    let here = tail(path);
+    let mut out: Vec<_> = (all().iter())
+        .filter(|p| tail(&p.scenario) == here)
+        .collect();
+    let part = |p: &Program| {
+        let m = p.measured.first();
+        m.map_or(0, |m| m.won * 1000 / m.of.max(1))
+    };
+    out.sort_by_key(|p| std::cmp::Reverse((p.plays_with_me(), part(p))));
+    out
+}
+
+/// Folder and file, by which a scenario is known in any installation.
+fn tail(path: &str) -> Vec<String> {
+    let parts: Vec<String> = path.split('/').map(str::to_ascii_lowercase).collect();
+    parts[parts.len().saturating_sub(2)..].to_vec()
+}
+
 /// The program that can sit beside a person in this seat. The scenario is known by its folder and file.
 pub fn beside(path: &str, civ: u8) -> Option<&'static Program> {
     knows(path).find(|p| p.civ == civ)
@@ -177,10 +239,6 @@ pub fn beside(path: &str, civ: u8) -> Option<&'static Program> {
 
 /// All programs that can sit beside a person in this scenario, each in its own seat.
 pub fn knows(path: &str) -> impl Iterator<Item = &'static Program> {
-    let tail = |path: &str| {
-        let parts: Vec<String> = path.split('/').map(str::to_ascii_lowercase).collect();
-        parts[parts.len().saturating_sub(2)..].to_vec()
-    };
     let here = tail(path);
     let knows = move |p: &&Program| p.plays_with_me() && tail(&p.scenario) == here;
     all().iter().filter(knows)
@@ -199,6 +257,7 @@ mod tests {
             let there = |file: &str| root.join(file).is_file();
             assert!(there(&format!("tools/player/{}.py", p.module)), "{}", p.id);
             assert!(there(&p.plan), "{}: {}", p.id, p.plan);
+            assert!(p.plan_text().len() > 500, "{}: its plan can be read", p.id);
             for m in &p.measured {
                 assert!(there(&m.page), "{}: {}", p.id, m.page);
                 assert!(m.won <= m.of && m.of > 0, "{}", p.id);
@@ -242,6 +301,12 @@ mod tests {
             .collect();
         assert_eq!(sides, [6]);
         assert_eq!(knows("Other/ROMFALL.scn").count(), 0);
+        let road: Vec<_> = about("Scenario/Hannibal/Hannibal.scn")
+            .iter()
+            .map(|p| &p.id)
+            .collect();
+        assert_eq!(road, ["hannibal-road", "hannibal"]);
+        assert!(about("Other/ROMFALL.scn").is_empty());
         // Of two programs for one seat it is the one that says it can.
         let road = beside("Scenario/Hannibal/Hannibal.scn", 6).unwrap();
         assert_eq!(road.id, "hannibal-road");

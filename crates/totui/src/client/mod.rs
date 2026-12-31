@@ -858,6 +858,7 @@ enum Action {
     Choice,
     /// A page of a scenario's start box.
     StartPage(brief::Page),
+    Knower(usize, brief::Knower),
     /// What its author told before it began.
     AboutScenario,
     /// What its author wrote beside it for the player.
@@ -4383,6 +4384,27 @@ impl Client {
                 .into();
             }
             Action::Together(what) => self.together_does(what)?,
+            Action::Knower(n, what) => {
+                let side = match &self.modal {
+                    Some(Modal::ScenarioStart(choice)) => choice.knowers().get(n).and_then(|p| {
+                        let mut civs = choice.preflight.civs.iter();
+                        civs.position(|c| c.civ == p.civ)
+                    }),
+                    _ => None,
+                };
+                let side = side.ok_or("This side is not in this start of the scenario")?;
+                self.action(Action::ScenarioCiv(side))?;
+                if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
+                    choice.companion = false;
+                    choice.next_companion();
+                    choice.looks_on = what == brief::Knower::Watch;
+                    choice.page = brief::Page::Front;
+                }
+                self.focus_the_answer();
+                if what == brief::Knower::Watch {
+                    self.action(Action::Accept)?;
+                }
+            }
             Action::PlayWith => {
                 if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
                     choice.next_companion();

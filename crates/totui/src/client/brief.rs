@@ -24,6 +24,19 @@ pub(super) enum Page {
     Picture,
     /// Which of the scenario's own files it begins from.
     Starts(usize),
+    /// Who knows this scenario: a program on each screen.
+    Knowers(usize),
+    /// The plan of one of them, and the screen of it.
+    Plan(usize, usize),
+}
+
+/// What can be done with a program of that page.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Knower {
+    /// The person takes its side, and it sits beside.
+    Play,
+    /// It plays its side, and the person looks on.
+    Watch,
 }
 
 const ROOM: f64 = 600.;
@@ -506,6 +519,8 @@ impl ScenarioChoice {
             Page::Manual(n) => (n, self.manual_pages().len()),
             Page::Different(n) => (n, self.different_pages().len()),
             Page::Starts(n) => (n, self.files.len().div_ceil(STARTS)),
+            Page::Knowers(n) => (n, self.knowers().len()),
+            Page::Plan(who, n) => (n, self.plan_pages(who).len()),
             Page::Front | Page::Options | Page::Leader | Page::Picture => (0, 1),
         }
     }
@@ -518,8 +533,49 @@ impl ScenarioChoice {
             Page::Manual(_) if n + 1 < all => Page::Manual(n + 1),
             Page::Different(_) if n + 1 < all => Page::Different(n + 1),
             Page::Starts(_) if n + 1 < all => Page::Starts(n + 1),
+            Page::Knowers(_) if n + 1 < all => Page::Knowers(n + 1),
+            Page::Plan(who, _) if n + 1 < all => Page::Plan(who, n + 1),
+            Page::Plan(who, _) => Page::Knowers(who),
             _ => Page::Front,
         }
+    }
+
+    pub(super) fn knowers(&self) -> Vec<&'static crate::programs::Program> {
+        crate::programs::about(&self.path)
+    }
+
+    fn plan_pages(&self, who: usize) -> Vec<Vec<String>> {
+        let text = (self.knowers().get(who)).map_or_else(String::new, |p| p.plan_text());
+        let mut lines: Vec<String> = Vec::new();
+        // The documents break their lines where it suits them: a paragraph is one until an empty line or a new point.
+        let mut whole = String::new();
+        let end = |whole: &mut String, lines: &mut Vec<String>| {
+            if !whole.is_empty() {
+                lines.extend(plain_wrap(whole, style::TYPE_SMALL, ROOM));
+                whole.clear();
+            }
+        };
+        for line in text.lines() {
+            let words = line.trim();
+            let point = words.starts_with(['-', '#', '|'])
+                || words
+                    .split_once(". ")
+                    .is_some_and(|w| w.0.parse::<u8>().is_ok());
+            if words.is_empty() || point {
+                end(&mut whole, &mut lines);
+            }
+            if words.is_empty() {
+                lines.push(String::new());
+                continue;
+            }
+            if !whole.is_empty() {
+                whole.push(' ');
+            }
+            whole.push_str(words.trim_start_matches('#').trim_start());
+        }
+        end(&mut whole, &mut lines);
+        let most = ((FOOT - TOP + 6.) / SMALL) as usize;
+        lines.chunks(most).map(<[String]>::to_vec).collect()
     }
 
     /// The lines about the program that knows the side chosen, and how much room they take with their button.
@@ -749,6 +805,13 @@ impl Client {
                     let y = choice.under_the_civs() + 20.;
                     add(left, y, 376., 28., label, Action::PlayWith);
                 }
+                if !choice.knowers().is_empty() {
+                    let label = "Who knows this scenario ▸".into();
+                    let y =
+                        choice.under_the_civs() + if choice.program().is_some() { 20. } else { 0. };
+                    let x = left + ROOM - 216.;
+                    add(x, y - 2., 216., 28., label, page(Page::Knowers(0)));
+                }
                 let reads = !choice.manual.is_empty();
                 // The options name the opponents, and need the room for it.
                 let (wide, right) = if reads { (276., 172.) } else { (296., 296.) };
@@ -843,7 +906,25 @@ impl Client {
                     Action::Accept,
                 );
             }
-            Page::Words(n) | Page::Manual(n) | Page::Different(n) | Page::Starts(n) => {
+            Page::Words(n)
+            | Page::Manual(n)
+            | Page::Different(n)
+            | Page::Starts(n)
+            | Page::Knowers(n)
+            | Page::Plan(_, n) => {
+                let who = choice.knowers().get(n).copied();
+                if let Some(p) = who.filter(|_| matches!(choice.page, Page::Knowers(_))) {
+                    let mut x = left;
+                    let mut row = |label: &str, action| {
+                        add(x, FOOT - 48., 190., 32., label.into(), action);
+                        x += 205.;
+                    };
+                    if p.plays_with_me() {
+                        row("Play with it", Action::Knower(n, Knower::Play));
+                        row("Watch it play", Action::Knower(n, Knower::Watch));
+                    }
+                    row("Read its plan", page(Page::Plan(n, 0)));
+                }
                 if let Page::Starts(n) = choice.page {
                     let rows = choice
                         .files
@@ -870,6 +951,8 @@ impl Client {
                         Page::Words(_) => Page::Words(before),
                         Page::Manual(_) => Page::Manual(before),
                         Page::Starts(_) => Page::Starts(before),
+                        Page::Knowers(_) => Page::Knowers(before),
+                        Page::Plan(who, _) => Page::Plan(who, before),
                         _ => Page::Different(before),
                     };
                     add(
@@ -1114,6 +1197,47 @@ impl Client {
             Page::Starts(_) => {
                 head(&paged("From where it begins".into()), draws);
                 small(150., &choice.title, style::TEXT_DIM, draws);
+            }
+            Page::Knowers(n) => {
+                head(&paged("Who knows this scenario".into()), draws);
+                small(150., &choice.title, style::TEXT_DIM, draws);
+                let Some(who) = choice.knowers().get(n).copied() else {
+                    return;
+                };
+                let mut letters = who.name.chars();
+                let first = letters.next().into_iter().flat_map(char::to_uppercase);
+                let name: String = first.chain(letters).collect();
+                draws.push(text(
+                    left,
+                    TOP + 4.,
+                    &name,
+                    style::TYPE_TITLE,
+                    style::TEXT_BRIGHT,
+                ));
+                let mut said = vec![format!("It plays the {}.", who.side)];
+                said.extend(who.record(crate::seat::own_commit()));
+                said.extend(Some(who.note.clone()).filter(|n| !n.is_empty()));
+                said.push(match who.plays_with_me() {
+                    true => "It can sit beside you and propose its orders, or play alone while you look on: any key or click stops it, and then it asks you.".into(),
+                    false => "It cannot sit beside you yet. Its plan can be read.".into(),
+                });
+                let mut y = TOP + 36.;
+                for part in &said {
+                    for line in plain_wrap(part, style::TYPE_SMALL, ROOM) {
+                        small(y, &line, style::TEXT, draws);
+                        y += SMALL;
+                    }
+                    y += 6.;
+                }
+            }
+            Page::Plan(who, _) => {
+                let name = choice.knowers().get(who).map_or("", |p| p.name.as_str());
+                head(&paged(format!("The plan of {name}")), draws);
+                small(150., &choice.title, style::TEXT_DIM, draws);
+                let pages = choice.plan_pages(who);
+                for (i, line) in pages.get(at).into_iter().flatten().enumerate() {
+                    small(TOP + i as f64 * SMALL, line, style::TEXT, draws);
+                }
             }
             Page::Different(_) => {
                 head(&paged("What is different here".into()), draws);

@@ -506,6 +506,17 @@ impl Client {
         out
     }
 
+    /// The same with what the city counts for, where objectives decide.
+    fn counting_city_cell(&self, slot: usize, name: &str) -> Cell {
+        let mut out = self.city_cell(slot, name);
+        let words = self.view().and_then(|v| self.objective_words(&v, slot));
+        if let Some(words) = words {
+            out[0].dy = -8.;
+            out.push(words_at(54., 9., &words, style::TYPE_SMALL, style::GOLD));
+        }
+        out
+    }
+
     /// What is in production: its picture and its name. Units and wonders in the colours the original gives them.
     fn item_cell(&self, item: i8) -> (Cell, String) {
         let name = self.item_name(item);
@@ -531,7 +542,7 @@ impl Client {
             let turns = r.turns.map_or("–".into(), |n| n.to_string());
             TableRow {
                 cells: vec![
-                    self.city_cell(r.city.slot, &r.name),
+                    self.counting_city_cell(r.city.slot, &r.name),
                     number(r.size),
                     figure(&format!("{:+}", r.food_surplus), "yield-food"),
                     figure(&r.shields.to_string(), "yield-shield"),

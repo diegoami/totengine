@@ -95,6 +95,42 @@ impl ObjectiveScore {
     }
 }
 
+/// A city that counts in a scenario that objectives decide.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CityObjective {
+    pub city: usize,
+    /// 1, or 3 for a major one, or 0 where only its wonders count.
+    pub worth: i32,
+    pub wonders: i32,
+}
+
+impl CityObjective {
+    /// What it adds to its owner's tally. The original writes it behind the city's name, "OBJECTIVEx3", in the city's window
+    /// (`0x4ea961`) and in Find City (`0x40bc28`, `0x40d382`), counted by `0x42fe1c` (static).
+    pub fn points(self, rule: ObjectiveCountRule) -> i32 {
+        let worth = match self.worth {
+            3 if rule != ObjectiveCountRule::TotppMajorObjectives => 0,
+            points => points,
+        };
+        worth + self.wonders
+    }
+}
+
+/// Whether objectives decide the scenario (`0x607640` & `0x80`, `0x5f5e50` & 2).
+pub(crate) fn by_objectives(world: &WorldState) -> bool {
+    world.research_settings.flags & 0x80 != 0
+        && world.ai_state.scenario_flags.is_some_and(|f| f & 2 != 0)
+}
+
+/// The wonders of the city in `slot`, where they count as objectives (`0x42fe4a..0x42fe89`).
+pub(crate) fn counted_wonders(world: &WorldState, slot: usize) -> i32 {
+    if world.ai_state.scenario_flags.is_none_or(|f| f & 4 == 0) {
+        return 0;
+    }
+    let here = |&&wonder: &&i16| usize::try_from(wonder) == Ok(slot);
+    world.wonders.iter().filter(here).count() as i32
+}
+
 /// What a scenario's end shows for one seat ([`crate::deadline::Deadline::board`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ScenarioResult {
@@ -116,9 +152,7 @@ pub fn scenario_result(
     rule: ObjectiveCountRule,
 ) -> Option<ScenarioResult> {
     let score = final_score(&score_inputs(board, rules, seat, 0));
-    let by_objectives = board.research_settings.flags & 0x80 != 0
-        && board.ai_state.scenario_flags.is_some_and(|f| f & 2 != 0);
-    if !by_objectives {
+    if !by_objectives(board) {
         return Some(ScenarioResult {
             objectives: None,
             score,
@@ -191,17 +225,12 @@ pub fn objective_score(
         if city.city_id == 0 {
             continue;
         }
-        *tally += match worth(city) {
-            3 if rule != ObjectiveCountRule::TotppMajorObjectives => 0,
-            points => points,
+        let one = CityObjective {
+            city: slot,
+            worth: worth(city),
+            wonders: counted_wonders(world, slot),
         };
-        if options & 4 != 0 {
-            *tally += world
-                .wonders
-                .iter()
-                .filter(|&&wonder| usize::try_from(wonder) == Ok(slot))
-                .count() as i32;
-        }
+        *tally += one.points(rule);
     }
     let (deciding, verdict) = objective_verdict(thresholds, seat, &tallies);
     Some(ObjectiveScore {

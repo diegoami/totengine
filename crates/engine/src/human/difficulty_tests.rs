@@ -4,10 +4,10 @@ use super::*;
 use crate::campaign::AiPolicy;
 use crate::scenario::is_scenario_file;
 
-const RESOURCES: &str = "totengine-scenario-dependencies 1\n";
+pub(super) const RESOURCES: &str = "totengine-scenario-dependencies 1\n";
 const ROME: &str = "Scenario/FallRome/ROMFALL.scn";
 
-struct Files {
+pub(super) struct Files {
     path: String,
     save: Vec<u8>,
     rules: Rules,
@@ -15,7 +15,7 @@ struct Files {
 }
 
 impl Files {
-    fn of(path: &str) -> Option<Self> {
+    pub(super) fn of(path: &str) -> Option<Self> {
         let home = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from)?;
         let file = home.join(path);
         let save = std::fs::read(&file).ok()?;
@@ -37,7 +37,7 @@ impl Files {
         self.events.clone().map(crate::events::EventEngine::new)
     }
 
-    fn input(&self) -> ScenarioInput<'_> {
+    pub(super) fn input(&self) -> ScenarioInput<'_> {
         ScenarioInput {
             path: &self.path,
             snapshot: &self.save,
@@ -67,7 +67,7 @@ impl Files {
         HumanSession::watch_scenario_begun(self.input(), 1, bot, None, 7, (0, start)).unwrap()
     }
 
-    fn restore(&self, text: &str) -> Result<HumanSession, String> {
+    pub(super) fn restore(&self, text: &str) -> Result<HumanSession, String> {
         let files = Some((self.save.as_slice(), self.events()));
         HumanSession::restore_with(self.rules.clone(), RESOURCES, text, files)
     }
@@ -82,7 +82,7 @@ fn files() -> Option<Files> {
 }
 
 /// Ends turns with the first of every choice.
-fn play(s: &mut HumanSession, turns: i16) {
+pub(super) fn play(s: &mut HumanSession, turns: i16) {
     let until = s.game.world.turn + turns;
     for _ in 0..100_000 {
         if s.game.world.turn >= until || s.game.world.game_over.is_some() {
@@ -109,6 +109,14 @@ fn play(s: &mut HumanSession, turns: i16) {
                 decision: id,
                 reply: TalksReply::Leave,
             },
+            Some(Decision::Ransom { id, .. }) => Command::AnswerRansom {
+                decision: id,
+                pay: false,
+            },
+            Some(Decision::Government { id, ref eligible }) => Command::Government {
+                decision: id,
+                government: eligible[0],
+            },
             Some(other) => panic!("{other:?}"),
         };
         let request = Request {
@@ -122,7 +130,7 @@ fn play(s: &mut HumanSession, turns: i16) {
     panic!("no end");
 }
 
-fn setup(text: &str) -> &str {
+pub(super) fn setup(text: &str) -> &str {
     text.lines().find(|l| l.starts_with("setup ")).unwrap()
 }
 

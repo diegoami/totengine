@@ -82,7 +82,11 @@ impl Client {
         let mut before = look(&l.session);
         let mut seen = None;
         let begun = Instant::now();
-        for _ in 0..items {
+        for done in 0..items {
+            // That takes long: first the screen says so ([`Client::feedback`]).
+            if done > 0 && l.session.scripts_are_next() {
+                break;
+            }
             if l.session.advance(1) == 0 || l.session.phase() != Phase::Opponents {
                 break;
             }

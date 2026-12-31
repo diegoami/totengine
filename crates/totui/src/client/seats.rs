@@ -1,6 +1,5 @@
-//! Who plays whom in a watched scenario: a page of the start box with a bot for each civ, and the signs
-//! that tell the bots apart in the picture. The person who plays has one policy against them, and
-//! saves name one; so this is for watching only.
+//! Who plays whom in a scenario: a page of the start box with a bot for each civ, and the signs that tell the bots apart in
+//! the picture. The person's own civ is the person's; given to a bot as well, the scenario is watched.
 use super::scenario::ScenarioChoice;
 use super::*;
 use engine::lineup::LineUp;
@@ -53,21 +52,98 @@ pub(super) fn who(lineup: &LineUp) -> String {
     bots.iter().map(named).collect::<Vec<_>>().join(" · ")
 }
 
+/// Who plays the civs of a game against a person, in words: the most of them first, then the others by name.
+pub(super) fn said(lineup: &LineUp, civs: &[(u8, String)]) -> String {
+    let mut groups: Vec<(AiPolicy, Vec<&str>)> = Vec::new();
+    for (civ, name) in civs {
+        let bot = lineup.of(*civ);
+        match groups.iter_mut().find(|g| g.0 == bot) {
+            Some(group) => group.1.push(name.trim()),
+            None => groups.push((bot, vec![name.trim()])),
+        }
+    }
+    // Of equals the first.
+    groups.sort_by_key(|g| std::cmp::Reverse(g.1.len()));
+    let mut groups = groups.into_iter();
+    let Some((most, _)) = groups.next() else {
+        return "Against you: nobody".into();
+    };
+    let name = watch::bot_name(most);
+    let rest = groups.map(|(bot, who)| format!("{}: {}", who.join(", "), watch::bot_name(bot)));
+    let rest: Vec<String> = rest.collect();
+    match rest.is_empty() {
+        true => format!("Against you: {name}"),
+        false => format!("Against you: {name}; but {}", rest.join("; ")),
+    }
+}
+
 /// The bot after this one at a click on `civ`'s; a character only where one is written.
 fn next(bot: AiPolicy, civ: u8, characters: u8) -> AiPolicy {
     match bot {
         AiPolicy::OriginalUnits1 if characters >> civ & 1 != 0 => AiPolicy::Character1,
         AiPolicy::Character1 => AiPolicy::BuiltIn1,
-        // Only here and by name: a person does not play against it yet.
+        // Only here and by name; the button of the opponents has the two others.
         AiPolicy::BuiltIn1 => AiPolicy::BuiltIn2,
         _ => setup::other_opponents(bot),
     }
 }
 
 impl ScenarioChoice {
-    /// Who plays each civ when the scenario is watched.
+    /// The civ of the person who plays.
+    pub(super) fn own_civ(&self) -> u8 {
+        self.preflight.civs.get(self.civ).map_or(1, |c| c.civ)
+    }
+
+    /// Who plays each civ when the scenario is watched; the person's own the rule of the others, unless a bot has it.
     pub(super) fn lineup(&self) -> LineUp {
-        self.seats.unwrap_or_else(|| self.bot().into())
+        let all = self.seats.unwrap_or_else(|| self.bot().into());
+        match self.given {
+            true => all,
+            false => all.against(self.own_civ()),
+        }
+    }
+
+    /// Who plays the others when the person plays.
+    pub(super) fn against(&self) -> LineUp {
+        let all = self.seats.unwrap_or_else(|| self.policy.into());
+        all.against(self.own_civ())
+    }
+
+    /// The civs against the person, with their names.
+    pub(super) fn others(&self) -> Vec<(u8, String)> {
+        let civs = self
+            .preflight
+            .civs
+            .iter()
+            .filter(|c| c.civ != self.own_civ());
+        civs.map(|c| (c.civ, c.name.clone())).collect()
+    }
+
+    /// The one bot of all others, if they have one.
+    pub(super) fn one_for_all(&self) -> Option<AiPolicy> {
+        let lineup = self.against();
+        let mut bots = self.others().into_iter().map(|c| lineup.of(c.0));
+        let first = bots.next().unwrap_or(self.policy);
+        bots.all(|b| b == first).then_some(first)
+    }
+
+    /// Takes a line-up of an earlier game, as far as this file has it: a character only where one is written.
+    pub(super) fn take_seats(&mut self, earlier: LineUp) {
+        if !self.offers_original() {
+            return;
+        }
+        let none = |civ: &u8| self.characters >> civ & 1 == 0;
+        let gone = (1..8).filter(|c| earlier.of(*c) == AiPolicy::Character1 && none(c));
+        let seats = gone.fold(earlier, |all, civ| all.with(civ, AiPolicy::OriginalUnits1));
+        // Whole, with the seat this person has now: a mixture is there again for another side.
+        let two = [AiPolicy::OriginalUnits1, AiPolicy::BuiltIn1];
+        match seats.alike().filter(|bot| two.contains(bot)) {
+            Some(bot) => {
+                (self.seats, self.wants) = (None, bot);
+                self.settle();
+            }
+            None => self.seats = Some(seats),
+        }
     }
 }
 
@@ -79,10 +155,18 @@ pub(super) struct Page {
     /// The civs with a character, a bit each, and those of them whose army is ToTEngine's own.
     characters: u8,
     our_armies: u8,
+    /// The person's own civ, if one sits there.
+    own: Option<u8>,
+    /// Whether it can be the person's at all: a new world has this page for watching alone.
+    played: Option<u8>,
 }
 
 impl Page {
     pub(super) fn of_scenario(choice: &ScenarioChoice) -> Self {
+        let own = choice.own_civ();
+        let sits = (!choice.given).then_some(own);
+        // Nobody plays the person's civ, so its character is not offered.
+        let offered = |civs: u8| civs & !sits.map_or(0, |civ| 1 << civ);
         let civs = choice.preflight.civs.iter();
         let row = |c: &engine::scenario::ScenarioCiv| {
             let has = format!("{} cities, {} units", c.cities, c.units);
@@ -91,9 +175,14 @@ impl Page {
         Self {
             about: choice.path.clone(),
             civs: civs.map(row).collect(),
-            lineup: choice.lineup(),
-            characters: choice.characters,
-            our_armies: choice.our_armies,
+            lineup: match choice.given {
+                true => choice.lineup(),
+                false => choice.against(),
+            },
+            characters: offered(choice.characters),
+            our_armies: offered(choice.our_armies),
+            own: sits,
+            played: Some(own),
         }
     }
 }
@@ -108,6 +197,8 @@ impl Client {
             lineup: self.world_lineup(),
             characters: 0,
             our_armies: 0,
+            own: None,
+            played: None,
         }
     }
 
@@ -131,10 +222,28 @@ impl Client {
             Choice::Open | Choice::Back => None,
         };
         if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
+            if !choice.offers_original() {
+                return;
+            }
+            let own = choice.own_civ();
+            let now = Page::of_scenario(choice);
             match what {
-                Choice::Open => choice.seats_open = choice.offers_original(),
+                Choice::Open => choice.seats_open = true,
                 Choice::Back => choice.seats_open = false,
-                _ => choice.seats = changed(choice.lineup(), choice.characters),
+                Choice::Civ(civ) if civ == own && !choice.given => {
+                    // A click on "you" gives the place to a bot: the scenario is watched then.
+                    choice.seats = Some(now.lineup.with(own, AiPolicy::OriginalUnits1));
+                    choice.given = true;
+                }
+                Choice::Civ(civ) if civ == own && now.lineup.of(own) == AiPolicy::BuiltIn2 => {
+                    choice.given = false;
+                }
+                Choice::All(bot) if !choice.given => {
+                    // As the button of the opponents has it.
+                    (choice.seats, choice.wants, choice.picked) = (None, bot, true);
+                    choice.settle();
+                }
+                _ => choice.seats = changed(now.lineup, now.characters),
             }
         } else if matches!(self.modal, Some(Modal::WorldSeats)) {
             match what {
@@ -171,13 +280,17 @@ pub(super) fn buttons(page: &Page) -> Vec<Button> {
     };
     let mut out: Vec<Button> = heads.into_iter().enumerate().map(head).collect();
     for (i, (civ, name, _)) in page.civs.iter().enumerate() {
+        let y = FIRST + i as f64 * STEP;
+        if page.own == Some(*civ) {
+            out.push(button(516., y, 296., "you".into(), Choice::Civ(*civ)));
+            continue;
+        }
         let bot = page.lineup.of(*civ);
         // A character is one civilization's and bears its name.
         let label = match bot {
             AiPolicy::Character1 => format!("{} {name}, our character", sign(bot)),
             _ => format!("{} {}", sign(bot), watch::bot_name(bot)),
         };
-        let y = FIRST + i as f64 * STEP;
         out.push(button(516., y, 296., label, Choice::Civ(*civ)));
     }
     out
@@ -187,7 +300,13 @@ pub(super) fn draws(page: &Page, draws: &mut Vec<Draw>) {
     let mut line = |x, y, words: &str, size, ink| draws.push(text(x, y, words, size, ink));
     let bright = style::TEXT_BRIGHT;
     line(212., 150., &page.about, style::TYPE_BODY, bright);
-    let what = "For watching. A click on a civilization's bot changes it.";
+    let what = match (page.played, page.own) {
+        (None, _) => "For watching. A click on a civilization's bot changes it.",
+        (_, Some(_)) => {
+            "A click on a civilization's bot changes it. One on \"you\" gives your place to a bot, to watch."
+        }
+        _ => "Bots have all the places, so you watch. More clicks on your own bring you back.",
+    };
     line(212., 172., what, style::TYPE_SMALL, style::TEXT);
     for (i, (_, name, has)) in page.civs.iter().enumerate() {
         let y = FIRST + i as f64 * STEP + 5.;

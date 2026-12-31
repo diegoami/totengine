@@ -13,7 +13,7 @@ fn main() {
         } else if let Some(value) = arg.strip_prefix("--port=") {
             port = value.parse().expect("invalid port")
         } else {
-            eprintln!("usage: totplay [--no-open] [--port=N] [--watch=FILE ...]");
+            eprintln!("usage: totplay [--no-open] [--port=N] [--watch=FILE ...] [--play=FILE ...]");
             return;
         }
     }

@@ -1,6 +1,7 @@
 """The other end of the seat (crates/totui/examples/seat.rs): a player's program, or a person at a prompt.
 
-As a library: `Seat(scenario, civ, seed)` starts the engine (`difficulty=0..5` and `barbarians=0..3` for others than the file's), `act(action, ...)` gives an order and returns its result,
+As a library: `Seat(scenario, civ, seed, policy)` starts the engine (`policy` is one for all the others, or with exceptions by
+number, `original-units-1,6=character-1`; `difficulty=0..5` and `barbarians=0..3` for others than the file's), `act(action, ...)` gives an order and returns its result,
 and `Seat.state` is what the seat sees now. `on_question` answers what the game asks.
 
 A person's prompt on top of it is `hand.py`. Orders accepted since the start stand in `Seat.orders`; `replay` gives
@@ -20,13 +21,14 @@ class Over(Exception):
 
 
 class Seat:
-    def __init__(self, scenario, civ, seed, policy="original-units-1", program=None, corrections=None, difficulty=None, barbarians=None):
+    def __init__(self, scenario, civ, seed, policy="original-units-1", program=None, corrections=None, difficulty=None, barbarians=None, characters=None):
         program = program or os.environ.get("SEAT", f"{ROOT}/target/release/examples/seat")
         self.start = {"scenario": scenario, "civ": civ, "seed": seed, "policy": policy}
         self.pipe = subprocess.Popen([program, scenario, str(civ), str(seed), policy]
                                      + ([] if corrections is None else [f"corrections={corrections}"])
                                      + ([] if difficulty is None else [f"difficulty={difficulty}"])
-                                     + ([] if barbarians is None else [f"barbarians={barbarians}"]),
+                                     + ([] if barbarians is None else [f"barbarians={barbarians}"])
+                                     + ([] if characters is None else [f"characters={characters}"]),
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
         self.civ, self.orders, self.messages, self.over = civ, [], [], None
         self.state, self.squares = None, {}
@@ -145,7 +147,7 @@ class Seat:
         """The game as a file to show it again, with the build it is made with and, if it is over, the board it ended on."""
         board = (self.over or {}).get("board")
         known = {"board": board, "commit": self.hello.get("commit"), "corrections": self.hello.get("corrections"),
-                 "difficulty": self.hello.get("difficulty"),
+                 "characters": self.hello.get("characters"), "difficulty": self.hello.get("difficulty"),
                  "barbarian_level": self.hello.get("barbarian_level")}
         return {**self.start, **{k: v for k, v in known.items() if v is not None}, "orders": self.orders}
 
@@ -204,7 +206,10 @@ def replay(path, show=None, initial=None):
         def on_question(self, q):
             return next(answers)
 
+    if "character-1" in game["policy"] and not game.get("characters"):
+        raise ValueError(f"{path} does not say which settings its characters played by")
     seat = Again(game["scenario"], game["civ"], game["seed"], game["policy"], corrections=game.get("corrections"),
+                 characters=game.get("characters"),
                  difficulty=game.get("difficulty"), barbarians=game.get("barbarian_level"))
     if initial:
         initial(seat)

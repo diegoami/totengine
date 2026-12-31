@@ -119,6 +119,9 @@ impl Client {
         if let Some(words) = self.standing() {
             ledger::say_centred(draws, 194., &words, body, style::TEXT_BRIGHT);
         }
+        if let Some(who) = self.who_plays_them() {
+            ledger::say(draws, (x, 624.), &who, small, style::TEXT_DIM, room);
+        }
         if let Some(why) = self.no_emissary(v) {
             ledger::say(draws, (x, 644.), why, small, style::TEXT_DIM, room);
         }
@@ -140,6 +143,7 @@ impl Client {
             let mut words: Vec<String> = Vec::new();
             words.extend(civ.and_then(|c| self.mood_word(c)));
             words.extend(self.treaty_word(contact));
+            words.extend(self.own_bot(id));
             match civ.map(|c| &c.known) {
                 Some(Some(k)) => words.extend([
                     self.government_word(k.government),
@@ -153,6 +157,23 @@ impl Client {
             let words = words.join(" · ");
             ledger::say(draws, (x, y + 22.), &words, small, style::TEXT, room);
         }
+    }
+
+    /// Who plays all the others, where it is one computer player.
+    fn who_plays_them(&self) -> Option<String> {
+        let seats = self.loaded.as_ref()?.session.seats();
+        let bot = seats.alike()?;
+        Some(format!("Against you: {}.", watch::bot_name(bot)))
+    }
+
+    /// Who plays this civ, where each has a computer player of its own.
+    fn own_bot(&self, civ: u8) -> Option<String> {
+        let session = &self.loaded.as_ref()?.session;
+        if session.seats().alike().is_some() {
+            return None;
+        }
+        let bot = session.player_of(civ)?;
+        Some(format!("{} {}", seats::sign(bot), watch::bot_name(bot)))
     }
 
     /// "Emperor Theodosius of the East Romans", as the original has every civ in contact (`0x4274e1..0x427530`).
@@ -193,7 +214,8 @@ impl Client {
         let session = &self.loaded.as_ref()?.session;
         let answers = v.contacts.iter().map(|c| session.audience(c.civilization));
         let talk = session.policy() == engine::campaign::AiPolicy::OriginalUnits1;
-        no_emissary(&answers.collect::<Vec<_>>(), talk)
+        let mixed = session.seats().alike().is_none();
+        no_emissary(&answers.collect::<Vec<_>>(), talk, mixed)
     }
 
     /// All that the embassy tells, page by page; then the minister is there again.
@@ -261,8 +283,13 @@ impl Client {
 }
 
 /// What to say of the answers for all civs in contact. `talk`: the original's players, who come to talk by themselves in
-/// older games too, where nobody can be sent to them.
-fn no_emissary(answers: &[Result<(), &'static str>], talk: bool) -> Option<&'static str> {
+/// older games too, where nobody can be sent to them. `mixed`: each civ has a computer player of its own, and only the
+/// original's receive anybody.
+fn no_emissary(
+    answers: &[Result<(), &'static str>],
+    talk: bool,
+    mixed: bool,
+) -> Option<&'static str> {
     use engine::human::{A_QUESTION_IS_OPEN, NOBODY_HAS_MOVED, NO_SUCH_TALKS, TALKS_FORBIDDEN};
     let some = |why| answers.contains(&Err(why));
     let all = |why| !answers.is_empty() && answers.iter().all(|a| *a == Err(why));
@@ -270,6 +297,12 @@ fn no_emissary(answers: &[Result<(), &'static str>], talk: bool) -> Option<&'sta
         Some("A question is open. Answer it before you send an emissary.")
     } else if some(NOBODY_HAS_MOVED) {
         Some("You can send an emissary when the others have moved for the first time.")
+    } else if mixed && all(NO_SUCH_TALKS) {
+        Some("Nobody you have met receives emissaries. In a war you can offer peace.")
+    } else if mixed && some(NO_SUCH_TALKS) && some(TALKS_FORBIDDEN) {
+        Some("ToTEngine's own players receive no emissaries, and this scenario does not let you talk to others.")
+    } else if mixed && some(NO_SUCH_TALKS) {
+        Some("ToTEngine's own players receive no emissaries. In a war you can offer them peace.")
     } else if all(TALKS_FORBIDDEN) {
         Some("This scenario does not let you talk to anybody.")
     } else if some(TALKS_FORBIDDEN) {
@@ -290,7 +323,7 @@ fn a_scenario_that_forbids_talks_is_named_as_the_reason() {
         Err(TALKS_FORBIDDEN),
         Err("no contact with this civilization"),
     );
-    let said = |answers: &[_]| no_emissary(answers, true).unwrap_or_default();
+    let said = |answers: &[_]| no_emissary(answers, true, false).unwrap_or_default();
     assert!(said(&[no, no]).ends_with("talk to anybody."));
     assert!(said(&[no, Ok(())]).starts_with("Where the button is missing"));
     assert!(said(&[no, Err(A_QUESTION_IS_OPEN)]).starts_with("A question is open"));
@@ -298,7 +331,13 @@ fn a_scenario_that_forbids_talks_is_named_as_the_reason() {
     assert_eq!(said(&[]), "");
     let none = [Err(NO_SUCH_TALKS)];
     assert!(said(&none).contains("theirs may come to you"));
-    assert!(no_emissary(&none, false)
+    assert!(no_emissary(&none, false, false)
         .unwrap()
         .contains("neither send nor receive"));
+    let mixed = |answers: &[_]| no_emissary(answers, true, true).unwrap_or_default();
+    let ours = Err(NO_SUCH_TALKS);
+    assert!(mixed(&none).starts_with("Nobody you have met"));
+    assert!(mixed(&[ours, Ok(())]).ends_with("offer them peace."));
+    assert!(mixed(&[ours, no]).ends_with("talk to others."));
+    assert_eq!(mixed(&[Ok(())]), "");
 }

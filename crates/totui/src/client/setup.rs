@@ -521,10 +521,10 @@ fn row_rect(step: Step, row: usize, top: f64) -> (f64, f64, f64, f64) {
 /// scenario's preflight.
 pub(super) fn opponents_label(policy: AiPolicy) -> String {
     match policy {
-        AiPolicy::OriginalUnits1 => "Opponents: the original's AI",
-        _ => "Opponents: built-in",
+        AiPolicy::OriginalUnits1 => "Opponents: the original's AI".into(),
+        AiPolicy::BuiltIn1 | AiPolicy::AiV1 => "Opponents: built-in".into(),
+        bot => format!("Opponents: {}", watch::bot_name(bot)),
     }
-    .into()
 }
 
 /// The other choice.

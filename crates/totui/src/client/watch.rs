@@ -199,7 +199,10 @@ impl Client {
         self.tell_of_the_lot(drawn);
         // The next game is another one unless the player types this seed again.
         self.seed = random_seed().unwrap_or_default();
-        let origin = jump::Origin::Scenario(files, lineup, seed);
+        if self.keep_seats(choice) {
+            self.remember_setup(None);
+        }
+        let origin = jump::Origin::Scenario(Box::new(files), lineup, seed);
         self.begin_watching(lineup, seed, viewer, Follow::Civ(viewer), origin);
         self.status = format!(
             "Watching {} · {}{} · seed {seed}",

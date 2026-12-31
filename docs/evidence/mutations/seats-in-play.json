@@ -1,0 +1,13 @@
+[
+ ["a person's civ stays in the line-up", "let lineup = lineup.into().against(human);", "let lineup = lineup.into();"],
+ ["the characters have no settings", "game.world.cast = Self::shipped_cast(save, lineup)?;", "let _ = Self::shipped_cast(save, lineup)?;"],
+ ["a character nobody has written plays", "seats >> c & 1 != 0 && !cast.has(c)", "seats >> c & 1 != 0 && cast.has(c) && false"],
+ ["our own army counts as the original's", "(seats.others() | game.world.cast.our_armies())", "(seats.others())"],
+ ["one player for all", "Some(seats.of(civ).player_in(&game, seed, civ)?)", "Some(policy.player_in(&game, seed, civ)?)"],
+ ["nobody is told apart from the original's own", "seats.has_the_originals() && others != 0", "seats.has_the_originals() && others == 0"],
+ ["a world of one's own takes any policy", "if AiPolicy::parse(policy.id()).is_err() {", "if false {"],
+ ["an heir keeps the character", "AiPolicy::Character1 if self.is_an_heir(civ) =>", "AiPolicy::Character1 if false =>"],
+ ["an heir of our army is the original's", "match self.our_armies >> civ & 1 {", "match 0 & civ {"],
+ ["the heir keeps the settings", "self.game.world.cast.forget(civ);", ""],
+ ["the person's own civ has a player", "self.watch.is_some() || civ != self.human).then", "self.watch.is_some() || civ != 0).then"]
+]

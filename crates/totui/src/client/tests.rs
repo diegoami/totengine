@@ -7476,7 +7476,7 @@ fn installed_victory_input_fixture() {
             "initial_phase": format!("{:?}", captured.phase), "cursor": captured.cursor,
             "saved_turn": captured.saved_turn, "saved_player": captured.player_civ,
             "saved_active": captured.active_civ, "multiplayer": captured.multiplayer,
-            "seed": captured.source.seed, "policy": captured.policy.id(),
+            "seed": captured.source.seed, "policy": captured.policy.to_string(),
             "snapshot_fingerprint": format!("{:016x}", captured.source.fingerprint),
             "initial_world": format!("{:016x}", captured.initial_world),
             "initial_knowledge": format!("{:016x}", captured.initial_knowledge),

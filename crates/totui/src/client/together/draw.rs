@@ -6,8 +6,8 @@ const PAD: f64 = 10.;
 const LINE: f64 = 17.;
 const KEY_H: f64 = 28.;
 const KEY_GAP: f64 = 5.;
-/// Room for the head, five lines, the chance and three rows of keys, whatever is proposed: nothing jumps about.
-const HIGH: f64 = 262.;
+/// Room for the head, the lines, the chance and up to four rows of keys, whatever is proposed: nothing jumps about.
+const HIGH: f64 = 284.;
 /// Where nobody sits here yet, or the card has only keys.
 const LOW: f64 = 44.;
 const MOST_LINES: usize = 6;
@@ -76,6 +76,10 @@ impl Client {
                 ]);
             }
             (None, _) => rows.push(vec![]),
+        }
+        if let Some(sort) = t.waiting.as_ref().and_then(Proposal::sort) {
+            let label = format!("Yes to all {} today", sort.name());
+            rows.push(vec![(label, "Shift+Y", Do::YesToAll)]);
         }
         rows.push(match t.mode {
             Mode::ByHand => vec![key("Play on", "Shift+J", Do::PlayOn)],
@@ -191,6 +195,9 @@ impl Client {
         let chance = waiting.and_then(|p| p.words.chance.as_ref());
         if chance.is_some() {
             free -= 1;
+        }
+        if waiting.and_then(Proposal::sort).is_some() {
+            free -= 2;
         }
         for (words, color) in lines {
             let whole = [Part::new(words, color)];
@@ -351,6 +358,17 @@ impl Client {
                 draws.push(text(x + 20., y + 14., title, style::TYPE_TITLE, bright));
                 let words = "It plays without asking until one of the ticked things comes up.";
                 draws.push(text(x + 20., y + 46., words, small, style::TEXT));
+                // Measured: docs/play/rome/judged.md.
+                for (n, words) in [
+                    "A No alone weakens the program: the unit then stands idle.",
+                    "Better give it an order of your own.",
+                ]
+                .iter()
+                .enumerate()
+                {
+                    let y = y + h - 48. + n as f64 * LINE;
+                    draws.push(text(x + 232., y, words, style::TYPE_FINE, style::TEXT_DIM));
+                }
             }
         }
         true

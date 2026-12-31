@@ -16,6 +16,7 @@ Each order of the program stands in the panel at the right of the map, with an a
 | Key | What it does |
 | --- | --- |
 | Enter | Do it |
+| Shift+Y | At a sale, a purchase, or an order for production, research or rates: yes to all of this kind for the rest of the turn |
 | N | No. The program leaves this unit or city alone for the rest of the turn |
 | Esc | I play. The program waits |
 | J | Go on: the program has the word again. It looks at the board and begins its day anew |
@@ -25,7 +26,12 @@ Each order of the program stands in the panel at the right of the map, with an a
 
 - Your ordinary orders work at any time. Whoever gives one plays, until J.
 - **What stops it** in the panel chooses what "matters": an attack, a purchase, a sale, a loss, an enemy who comes into sight and
-  so on. The choice is kept for the next game.
+  so on. At first everything stops it, the end of the turn too: no turn ends without you. The choice is kept for the next game.
+- **A No alone makes the program weaker.** The unit then stands idle for the turn. If you know something better, give the unit that
+  order yourself, then J. In three test games in which one order in thirty was refused and nothing was given instead, the
+  program won one; without refusals it won all six.
+- **Yes to all sales today** (Shift+Y, also for purchases, production, research and rates) holds until the turn ends, you say No or you play
+  yourself. It is never offered for an attack, a war, disbanding, a unit that is used up or a city left without a guard.
 - A program walks step by step. So a yes to a unit's first step is also one to the rest of its way that turn, as long as nothing on
   it matters. That can be switched off in the same box.
 - During a game **J** brings the program, and **Play alone** in the panel sends it away. After loading a save it is away; J brings
@@ -35,8 +41,9 @@ Each order of the program stands in the panel at the right of the map, with an a
 
 ## The record
 
-**Every game of a scenario is recorded, also one without a program.** The file is written as each turn begins, after each remark, and at
-the end. **Game > Save the Record of This Game** writes it at once and shows where it is, in full. It lies beside the folder of
+**Every game of a scenario is recorded, also one without a program.** The file is written after each of your orders,
+answers and remarks, so it is complete however the game is closed. While the program plays on by itself it is written once a second. The
+moves of the others at a turn's end come with the next turn. **Game > Save the Record of This Game** writes it at once and shows where it is, in full. It lies beside the folder of
 your saves: `~/.local/share/totengine/records/` on Linux and WSL, `%LOCALAPPDATA%\totengine\records\` on Windows. A name looks like
 `ROMFALL-civ1-seed12345.orders`.
 

@@ -570,6 +570,188 @@ fn it_plays_on_until_something_matters() {
     assert_eq!(session(&c).inputs(), inputs, "the key has only stopped it");
 }
 
+/// Nobody has chosen anything: each turn's end is the person's. A choice of a form from before that is not taken up.
+#[test]
+fn the_end_of_the_turn_stops_it() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path(), 26208, true) else {
+        return;
+    };
+    for m in Matter::ALL {
+        assert!(c.stops.stops(m), "{m:?}");
+        if m != Matter::EndOfTurn {
+            c.stops.flip(m);
+        }
+    }
+    until_it_asks(&mut c);
+    let day = turn(&c);
+    key(&mut c, "Shift+j");
+    until_it_asks(&mut c);
+    assert!(c.proposes_the_end() && !c.program_plays_on());
+    assert_eq!(turn(&c), day);
+
+    let kept: Value = serde_json::to_value(&c.stops).unwrap();
+    let read = |v: &Value| {
+        let saves = scratch.path().join("other/saves");
+        std::fs::create_dir_all(&saves).unwrap();
+        std::fs::write(saves.with_file_name("together.json"), v.to_string()).unwrap();
+        std::fs::write(saves.join("together.json"), v.to_string()).unwrap();
+        Client::with_fallback(home().unwrap(), saves, None).stops
+    };
+    assert!(!read(&kept).stops(Matter::Attack));
+    let mut old = kept;
+    old.as_object_mut().unwrap().remove("form");
+    assert!(read(&old).stops(Matter::Attack));
+}
+
+/// One yes for all sales of the turn: for no other sort, and not after a No nor on the next turn.
+#[test]
+fn a_yes_to_all_of_a_sort_is_for_that_and_for_today() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path(), 26203, true) else {
+        return;
+    };
+    let is = |c: &Client, action: &str| waiting(c).order["action"] == action;
+    let of = |c: &Client, action: &str| {
+        let record = record(c);
+        let orders = record["orders"].as_array().unwrap();
+        orders.iter().filter(|o| o["action"] == action).count()
+    };
+    let to_a_sale = |c: &mut Client| loop {
+        until_it_asks(c);
+        if is(c, "sell") || c.proposes_the_end() {
+            break;
+        }
+        yes(c);
+    };
+    to_a_sale(&mut c);
+    assert!(is(&c, "sell"));
+    // A No takes the word back.
+    key(&mut c, "Shift+y");
+    until_it_asks(&mut c);
+    assert!(!is(&c, "sell"), "all sales go through");
+    let sold = of(&c, "sell");
+    assert!(sold > 1, "{sold}");
+    assert!(!c.together.as_ref().unwrap().today.is_empty());
+    assert_eq!(c.together.as_ref().unwrap().mode, Mode::Asks);
+    key(&mut c, "n");
+    assert!(c.together.as_ref().unwrap().today.is_empty());
+
+    // Each other order is asked for, and at an attack the key is nothing more than a yes.
+    let day = turn(&c);
+    let mut asked = 0;
+    loop {
+        until_it_asks(&mut c);
+        if c.proposes_the_end() {
+            break;
+        }
+        asked += 1;
+        let sort = waiting(&c).sort();
+        let grave = waiting(&c).words.matters.iter().any(|m| {
+            !matches!(
+                m,
+                Matter::Sale | Matter::Purchase | Matter::Realm | Matter::Question
+            )
+        });
+        assert!(!(grave && sort.is_some()));
+        let before = c.together.as_ref().unwrap().today.clone();
+        assert!(
+            sort.is_none_or(|s| !before.contains(&(day, s))),
+            "{sort:?} asks again"
+        );
+        key(&mut c, "Shift+y");
+        if sort.is_none() {
+            assert_eq!(c.together.as_ref().unwrap().today, before);
+        }
+    }
+    assert!(asked > 5, "{asked}");
+    assert_eq!(turn(&c), day);
+    assert!(!c.together.as_ref().unwrap().today.is_empty());
+    yes(&mut c);
+    until_it_asks(&mut c);
+    assert!(turn(&c) > day);
+    // On the new day the same sorts are asked for again.
+    let mut again = 0;
+    while !c.proposes_the_end() {
+        again += usize::from(waiting(&c).sort().is_some());
+        yes(&mut c);
+        until_it_asks(&mut c);
+    }
+    assert!(again > 1, "{again}");
+}
+
+/// However the client ends, what the person has said and ordered is in the file.
+#[test]
+fn the_file_has_everything_at_any_time() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path(), 26209, true) else {
+        return;
+    };
+    let filed = |c: &Client| {
+        let k = c.keeper.as_ref().unwrap();
+        std::fs::read_to_string(&k.path).unwrap_or_default()
+    };
+    let same = |c: &Client, what: &str| {
+        let text = c.keeper.as_ref().unwrap().record.text(session(c));
+        assert_eq!(filed(c), text, "{what}");
+    };
+    until_it_asks(&mut c);
+    assert_eq!(filed(&c), "", "no order, no file");
+    for n in 0..12 {
+        yes(&mut c);
+        same(&c, "a yes");
+        until_it_asks(&mut c);
+        if n % 4 == 3 && !c.proposes_the_end() {
+            key(&mut c, "n");
+            same(&c, "a no");
+            until_it_asks(&mut c);
+        }
+    }
+    key(&mut c, "Escape");
+    let v = c.view().unwrap();
+    let unit = c.ready_units(&v)[0];
+    (c.active, c.moving) = (Some(unit), true);
+    let before = filed(&c);
+    key(&mut c, " ");
+    assert_ne!(filed(&c), before);
+    same(&c, "by hand");
+    // The turn is ended by hand, and nothing comes after: all before it is there, and it is played again.
+    let before = filed(&c);
+    key(&mut c, "Ctrl+n");
+    while c.modal.is_some() && c.view().unwrap().phase == Phase::Human {
+        key(&mut c, "Enter");
+    }
+    assert_eq!(c.view().unwrap().phase, Phase::Opponents);
+    assert!(filed(&c).len() >= before.len());
+    replayed(&filed(&c));
+
+    // While it plays on without asking, the file follows once a second.
+    while c.view().unwrap().phase != Phase::Human || c.modal.is_some() {
+        if c.modal.is_some() {
+            key(&mut c, "Escape");
+        }
+        c.shown_move = None;
+        send(&mut c, Input::Tick);
+    }
+    for m in Matter::ALL {
+        c.stops.flip(m);
+    }
+    key(&mut c, "Shift+j");
+    let (mut last, mut writes, begun) = (filed(&c), 0, Instant::now());
+    while begun.elapsed() < Duration::from_secs(4) {
+        if c.modal.is_some() {
+            key(&mut c, "Escape");
+        }
+        c.shown_move = None;
+        send(&mut c, Input::Tick);
+        let now = filed(&c);
+        if now != last {
+            (last, writes) = (now, writes + 1);
+        }
+    }
+    assert!(writes > 0);
+}
+
 #[test]
 fn enter_never_ends_the_turn_beside_a_program() {
     let scratch = tempfile::tempdir().unwrap();

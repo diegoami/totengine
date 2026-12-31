@@ -1,72 +1,20 @@
 [
-  [
-    "the person's own order does not take the word",
-    "if ordered && self.program_leads() {",
-    "if false && ordered && self.program_leads() {"
-  ],
-  [
-    "a refusal is not told as the person's",
-    "        out[\"refused\"] = json!(true);",
-    "        out[\"refused\"] = json!(false);"
-  ],
-  [
-    "Enter ends the turn when the program proposes it",
-    "Some(p) if p.ends_the_turn() => self.status = end.into(),",
-    "Some(p) if p.ends_the_turn() && false => self.status = end.into(),"
-  ],
-  [
-    "No to the end of the turn goes on asking",
-    "if p.asked.is_some() || p.ends_the_turn() {",
-    "if p.asked.is_some() {"
-  ],
-  [
-    "patience has no end",
-    "if t.silent > t.patience {",
-    "if t.silent > t.patience * 1000 {"
-  ],
-  [
-    "what was said before the person played still counts",
-    "            t.stale = !(action == \"begun\" && said[\"count\"] == t.begun);\n            return true;",
-    "            t.stale = !(action == \"begun\" && said[\"count\"] == t.begun);\n            if t.stale && action != \"begun\" { t.stale = false; } else { return true; }"
-  ],
-  [
-    "an order that the game refuses is proposed",
-    "if let Some(why) = seat::problem(&l.session, &said) {",
-    "if let Some(why) = seat::problem(&l.session, &said).filter(|_| false) {"
-  ],
-  [
-    "news are told twice",
-    "q[\"messages\"] = json!(std::mem::take(&mut t.told));",
-    "q[\"messages\"] = json!(t.told.clone());"
-  ],
-  [
-    "the state does not follow the end of a turn",
-    "if over.is_none() && ends {",
-    "if over.is_none() && ends && false {"
-  ],
-  [
-    "a key that stops it is also an order",
-    "Some(t) if meant && !boxed && t.mode == Mode::PlaysOn => {\n                t.mode = Mode::Asks;\n                t.stopped = Some(\"You have stopped it.\".into());\n                self.status = \"The program asks again before each order.\".into();\n                true",
-    "Some(t) if meant && !boxed && t.mode == Mode::PlaysOn => {\n                t.mode = Mode::Asks;\n                t.stopped = Some(\"You have stopped it.\".into());\n                self.status = \"The program asks again before each order.\".into();\n                false"
-  ],
-  [
-    "it plays on whatever matters",
-    "            true => stop.is_some(),",
-    "            true => false,"
-  ],
-  [
-    "it plays on through what does not matter too",
-    "            true => stop.is_some(),",
-    "            true => true,"
-  ],
-  [
-    "the order comes instead of nothing",
-    "            // It comes instead of what stood there.\n            self.refuse(\"by hand\");",
-    "            // It comes instead of what stood there.\n            if let Some(t) = &mut self.together { t.waiting = None; }"
-  ],
-  [
-    "the record has the program's order as the person's",
-    "                    k.record.program(&l.session, order, Some(p.number));",
-    "                    k.record.person(&l.session);"
-  ]
+ ["the person's own order does not take the word", "if ordered && self.program_leads() {", "if false && ordered && self.program_leads() {"],
+ ["a refusal is not told as the person's", "        out[\"refused\"] = json!(true);", "        out[\"refused\"] = json!(false);"],
+ ["Enter ends the turn when the program proposes it", "Some(p) if p.ends_the_turn() => self.status = end.into(),", "Some(p) if p.ends_the_turn() && false => self.status = end.into(),"],
+ ["No to the end of the turn goes on asking", "if p.asked.is_some() || p.ends_the_turn() {", "if p.asked.is_some() {"],
+ ["patience has no end", "if t.silent > t.patience {", "if t.silent > t.patience * 1000 {"],
+ ["what was said before the person played still counts", "            t.stale = !(action == \"begun\" && said[\"count\"] == t.begun);\n            return true;", "            t.stale = !(action == \"begun\" && said[\"count\"] == t.begun);\n            if t.stale && action != \"begun\" { t.stale = false; } else { return true; }"],
+ ["an order that the game refuses is proposed", "if let Some(why) = seat::problem(&l.session, &said) {", "if let Some(why) = seat::problem(&l.session, &said).filter(|_| false) {"],
+ ["news are told twice", "q[\"messages\"] = json!(std::mem::take(&mut t.told));", "q[\"messages\"] = json!(t.told.clone());"],
+ ["the state does not follow the end of a turn", "if over.is_none() && ends {", "if over.is_none() && ends && false {"],
+ ["a key that stops it is also an order", "Some(t) if meant && !boxed && t.mode == Mode::PlaysOn => {\n                t.mode = Mode::Asks;\n                t.stopped = Some(\"You have stopped it.\".into());\n                self.status = \"The program asks again before each order.\".into();\n                true", "Some(t) if meant && !boxed && t.mode == Mode::PlaysOn => {\n                t.mode = Mode::Asks;\n                t.stopped = Some(\"You have stopped it.\".into());\n                self.status = \"The program asks again before each order.\".into();\n                false"],
+ ["it plays on whatever matters", "            true => stop.is_some(),", "            true => false,"],
+ ["it plays on through what does not matter too", "            true => stop.is_some(),", "            true => true,"],
+ ["the order comes instead of nothing", "            // It comes instead of what stood there.\n            self.refuse(\"by hand\");", "            // It comes instead of what stood there.\n            if let Some(t) = &mut self.together { t.waiting = None; }"],
+ ["the record has the program's order as the person's", "                    k.record.program(&l.session, order, Some(p.number));", "                    k.record.person(&l.session);"],
+ ["a yes to all of a sort lasts beyond the turn", "        self.view().map_or(0, |v| v.observation.turn)", "        0"],
+ ["a No leaves the yes to all of a sort", "        t.going = None;\n        t.today.clear();\n        t.stopped = None;", "        t.going = None;\n        t.stopped = None;"],
+ ["a yes to all of a sort is one to this order only", "t.today.extend(sort.map(|sort| (turn, sort)));", "let _ = (turn, sort);"],
+ ["nothing is written after an order or a No", "        self.write_what_is_new();\n", "\n"]
 ]

@@ -68,6 +68,11 @@ impl Record {
         self.orders.len()
     }
 
+    /// How much there is: orders, and refusals with remarks. Neither ever becomes less.
+    pub fn size(&self) -> (usize, usize) {
+        (self.orders.len(), self.refused.len() + self.remarks.len())
+    }
+
     /// Up to where the game's inputs are in it.
     pub fn taken_up(&self) -> usize {
         self.seen.0

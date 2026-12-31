@@ -23,7 +23,7 @@ mod words;
 
 pub(super) use keeper::{Keeper, Stops};
 pub(super) use words::Matter;
-use words::Words;
+use words::{Sort, Words};
 
 /// A program that says nothing for so long has lost its way.
 const PATIENCE: Duration = Duration::from_secs(60);
@@ -67,6 +67,10 @@ impl Proposal {
     fn ends_the_turn(&self) -> bool {
         self.order["action"] == "end_turn"
     }
+
+    fn sort(&self) -> Option<Sort> {
+        Sort::of(&self.order, self.asked.as_ref()).filter(|_| self.words.may_pass())
+    }
 }
 
 pub(super) struct Together {
@@ -90,6 +94,8 @@ pub(super) struct Together {
     known: BTreeSet<(usize, u8, u8)>,
     /// The unit whose way has been taken with its first step, for this turn.
     going: Option<Entity>,
+    /// The sorts of orders that the person has let pass for the rest of a turn, and that turn.
+    today: BTreeSet<(i16, Sort)>,
     /// Why it has stopped playing on.
     stopped: Option<String>,
 }
@@ -100,6 +106,8 @@ pub(super) enum Do {
     Switch,
     Off,
     Yes,
+    /// To this one, and to all others of its sort for the rest of the turn.
+    YesToAll,
     No,
     ByHand,
     GoOn,
@@ -206,6 +214,7 @@ impl Client {
             stale: false,
             known: BTreeSet::new(),
             going: None,
+            today: BTreeSet::new(),
             stopped: None,
         }));
         self.look_out();
@@ -249,6 +258,15 @@ impl Client {
                 Ok(())
             }
             Do::Yes => self.say_yes(),
+            Do::YesToAll => {
+                let turn = self.turn_now();
+                if let Some(t) = &mut self.together {
+                    let seen = t.waiting.as_ref().filter(|p| p.since.elapsed() >= SEEN);
+                    let sort = seen.and_then(Proposal::sort);
+                    t.today.extend(sort.map(|sort| (turn, sort)));
+                }
+                self.say_yes()
+            }
             Do::No => self.say_no(),
             Do::ByHand => {
                 self.by_hand();
@@ -344,6 +362,7 @@ impl Client {
                 }
                 Some(self.together_does(Do::ByHand))
             }
+            "Shift+y" if waits => Some(self.together_does(Do::YesToAll)),
             // In a game on several maps N goes to another one, and there Shift+N is the No.
             "n" if waits && self.maps() == 1 => Some(self.together_does(Do::No)),
             "Shift+n" if waits => Some(self.together_does(Do::No)),
@@ -439,6 +458,10 @@ impl Client {
         let l = self.loaded.as_mut().ok_or("Start a game first")?;
         let command = seat::command(&l.session, order);
         let fighters = command.ok().and_then(|c| self.who_fights(&c, &v));
+        if ends {
+            // While the others move the board is between two turns, and until the next begins nothing is written.
+            self.write_the_record();
+        }
         let l = self.loaded.as_mut().ok_or("Start a game first")?;
         if let Some(k) = &mut self.keeper {
             k.record.person(&l.session);
@@ -516,6 +539,7 @@ impl Client {
     fn refuse(&mut self, how: &str) -> Option<Proposal> {
         let t = self.together.as_mut()?;
         t.going = None;
+        t.today.clear();
         t.stopped = None;
         let p = t.waiting.take()?;
         if let Some(k) = &mut self.keeper {
@@ -548,9 +572,9 @@ impl Client {
             t.silent = Duration::ZERO;
         }
         self.status = match p.order["unit"].is_u64() {
-            true => "No. The program leaves this unit alone for today.",
+            true => "No. The program leaves this unit idle today. Better move it yourself.",
             false if p.order["city"].is_u64() => {
-                "No. The program leaves this city alone for today."
+                "No. The program leaves this city as it is today. Better order something yourself."
             }
             false => "No. The program does not ask for it again today.",
         }
@@ -569,6 +593,7 @@ impl Client {
     fn play_by_hand(&mut self) {
         if let Some(t) = &mut self.together {
             t.mode = Mode::ByHand;
+            t.today.clear();
             t.asked = None;
             t.told.clear();
         }
@@ -645,6 +670,7 @@ impl Client {
             k.record.person(&l.session);
         }
         self.keep_the_record();
+        self.write_what_is_new();
     }
 
     /// The program answers the game's questions now, so that they open no box of their own.
@@ -827,6 +853,10 @@ impl Client {
         self.propose(said, None, words)
     }
 
+    fn turn_now(&self) -> i16 {
+        self.view().map_or(0, |v| v.observation.turn)
+    }
+
     fn propose(&mut self, order: Value, asked: Option<Asked>, words: Words) -> bool {
         let number = match &mut self.keeper {
             Some(k) => {
@@ -835,7 +865,10 @@ impl Client {
             }
             None => 0,
         };
-        let stop = words.matters.iter().copied().find(|m| self.stops.stops(*m));
+        let sort = Sort::of(&order, asked.as_ref()).filter(|_| words.may_pass());
+        let passes = (self.together.as_ref())
+            .is_some_and(|t| sort.is_some_and(|sort| t.today.contains(&(self.turn_now(), sort))));
+        let stop = (words.matters.iter().copied()).find(|m| !passes && self.stops.stops(*m));
         let about = self.loaded.as_ref().map_or_else(Default::default, |l| {
             crate::seat::record::whereabouts(&l.session, &order)
         });
@@ -847,7 +880,7 @@ impl Client {
         let same = words.unit.is_some() && t.going == words.unit && order["action"] == "move";
         let waits = match on {
             true => stop.is_some(),
-            false => !same || !words.matters.is_empty(),
+            false => !passes && (!same || !words.matters.is_empty()),
         };
         if on && waits {
             t.mode = Mode::Asks;

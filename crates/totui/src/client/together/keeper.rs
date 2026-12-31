@@ -6,6 +6,7 @@ use crate::seat::record::{Game, Record};
 use crate::seat::Settings;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
+use std::time::{Duration, Instant};
 
 pub(in crate::client) struct Keeper {
     pub(super) record: Record,
@@ -13,12 +14,40 @@ pub(in crate::client) struct Keeper {
     /// The turn that has been written, and whether the end of the game has.
     turn: Option<i16>,
     ended: bool,
+    /// What was in the file when it was written last, and when that was.
+    written: (usize, usize),
+    since: Instant,
 }
+
+impl Keeper {
+    fn new(record: Record, path: PathBuf) -> Self {
+        Self {
+            written: record.size(),
+            record,
+            path,
+            turn: None,
+            ended: false,
+            since: Instant::now(),
+        }
+    }
+
+    fn write(&mut self, session: &HumanSession) -> Result<(), String> {
+        self.record.write(session, &self.path)?;
+        (self.written, self.since) = (self.record.size(), Instant::now());
+        Ok(())
+    }
+}
+
+/// So often at most while a program plays on without asking.
+const OFTEN: Duration = Duration::from_secs(1);
+/// The number of the file's form. One of an older form is not read: the end of a turn did not stop the program then.
+const FORM: u8 = 2;
 
 /// Which matters stop a program that plays on.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(in crate::client) struct Stops {
+    form: u8,
     /// Those that do not, so that a new one stops until somebody switches it off.
     passes: BTreeSet<Matter>,
     /// A yes to a unit's first step is one to the rest of its way today, as far as nothing on it matters.
@@ -28,7 +57,8 @@ pub(in crate::client) struct Stops {
 impl Default for Stops {
     fn default() -> Self {
         Self {
-            passes: BTreeSet::from([Matter::EndOfTurn]),
+            form: FORM,
+            passes: BTreeSet::new(),
             whole_way: true,
         }
     }
@@ -52,7 +82,8 @@ impl Stops {
     pub(in crate::client) fn load(saves: &Path) -> Self {
         let read = || {
             let text = std::fs::read_to_string(Self::path(saves)?).ok()?;
-            serde_json::from_str(&text).ok()
+            let stops: Self = serde_json::from_str(&text).ok()?;
+            (stops.form == FORM).then_some(stops)
         };
         read().unwrap_or_default()
     }
@@ -105,12 +136,7 @@ impl Client {
         if let Some(l) = &self.loaded {
             record.person(&l.session);
         }
-        self.keeper = Some(Keeper {
-            record,
-            path,
-            turn: None,
-            ended: false,
-        });
+        self.keeper = Some(Keeper::new(record, path));
         self.keep_the_record();
     }
 
@@ -158,12 +184,7 @@ impl Client {
                 (record, Record::free_path(&game, &folder))
             }
         };
-        self.keeper = Some(Keeper {
-            record,
-            path,
-            turn: None,
-            ended: false,
-        });
+        self.keeper = Some(Keeper::new(record, path));
         self.keep_the_record();
     }
 
@@ -185,9 +206,21 @@ impl Client {
         }
         k.record.person(&l.session);
         if !k.record.is_empty() {
-            if let Err(why) = k.record.write(&l.session, &k.path) {
+            if let Err(why) = k.write(&l.session) {
                 self.status = format!("The record of this game was not written: {why}.");
             }
+        }
+    }
+
+    /// After each input: whatever the person has said or ordered, and each yes, is in the file at once, so that it is there
+    /// however the client ends. Only of a program that plays on up to a second may be missing.
+    pub(super) fn write_what_is_new(&mut self) {
+        let plays_on = self.program_plays_on();
+        let new = self.keeper.as_ref().is_some_and(|k| {
+            k.written != k.record.size() && (!plays_on || k.since.elapsed() > OFTEN)
+        });
+        if new {
+            self.write_the_record();
         }
     }
 
@@ -228,7 +261,7 @@ impl Client {
             // Nobody has ordered anything yet: no file for a game that is only looked at.
             return;
         }
-        let done = k.record.write(&l.session, &k.path);
+        let done = k.write(&l.session);
         let path = k.path.display().to_string();
         match done {
             Ok(()) if over && !k.ended => {
@@ -249,7 +282,7 @@ impl Client {
         };
         k.record.person(&l.session);
         let turn = l.session.view().observation.turn;
-        k.record.write(&l.session, &k.path)?;
+        k.write(&l.session)?;
         let remarks = k.record.remarks();
         let path = k.path.display().to_string();
         self.show_where_the_record_is(&path, Some((turn, remarks)));
@@ -303,7 +336,7 @@ impl Client {
         let proposal = proposal.as_ref().map(|(n, order)| (*n, order));
         k.record.person(&l.session);
         k.record.remark(&l.session, &text, unit, place, proposal);
-        k.record.write(&l.session, &k.path)?;
+        k.write(&l.session)?;
         self.modal = None;
         self.status = "Your remark is in the record of this game.".into();
         Ok(())

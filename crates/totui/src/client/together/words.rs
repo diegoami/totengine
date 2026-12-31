@@ -58,6 +58,55 @@ impl Matter {
     }
 }
 
+/// Orders of one sort, which the person can let pass for the rest of the turn with one yes. Attacks, wars, disbanding,
+/// what uses a unit up and what leaves a city without a guard are of none.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum Sort {
+    Sales,
+    Purchases,
+    Production,
+    Research,
+    Rates,
+}
+
+impl Sort {
+    pub(super) fn of(order: &Value, asked: Option<&Asked>) -> Option<Self> {
+        match asked {
+            Some(Asked::Decision(Decision::Research { .. })) => return Some(Self::Research),
+            Some(Asked::Decision(Decision::Rates { .. })) => return Some(Self::Rates),
+            Some(_) => return None,
+            None => {}
+        }
+        Some(match order["action"].as_str()? {
+            "sell" => Self::Sales,
+            "buy" => Self::Purchases,
+            "build" | "work" | "specialist" => Self::Production,
+            "research_goal" => Self::Research,
+            "rates" => Self::Rates,
+            _ => return None,
+        })
+    }
+
+    pub(super) fn name(self) -> &'static str {
+        match self {
+            Self::Sales => "sales",
+            Self::Purchases => "purchases",
+            Self::Production => "production",
+            Self::Research => "research",
+            Self::Rates => "rates",
+        }
+    }
+}
+
+impl Words {
+    /// Whether nothing about it is more than the sale, the purchase or the question that it is.
+    pub(super) fn may_pass(&self) -> bool {
+        use Matter::{Purchase, Question, Realm, Sale};
+        let plain = [Purchase, Sale, Realm, Question];
+        self.matters.iter().all(|m| plain.contains(m))
+    }
+}
+
 /// An order as the person sees it.
 #[derive(Debug, Clone, Default)]
 pub(super) struct Words {

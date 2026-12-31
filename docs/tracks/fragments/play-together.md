@@ -13,6 +13,9 @@ Owner, 2026-12-31: a decent AI for a scenario, play with it, record it, and impr
 - **Refused beforehand.** `HumanSession::refusal` tries an order on a copy of the world and tells only the refusal; what the game would not take is no proposal.
 - **The record** is made from the session's own journal (`HumanSession::given`), so every order of a person is in it; `seat::words` names every `Command`
   without a wildcard. Marks over the journal find the record again after loading.
+- **Nothing is lost at a close.** The file is written after every input that adds an order, an answer, a No or a remark, under another name and then renamed; while the
+  program plays on once a second. So no signal and no closing code is needed: a window ended by SIGTERM had its last No in the file.
+- **The end of the turn stops the program** until the person chooses otherwise. "Yes to all of this kind today" (`Sort`) holds for one turn, until a No or an order by hand.
 - **Ticks have no receipts** beside a program, as in a watched game: a client takes 100,000 inputs, half an hour of ticks.
 - **Enter never ends a turn** while a program sits there; `required()` opens no box while the program is asked.
 - Not covered: games of generated worlds have no record; a program that is brought back after loading remembers nothing.
@@ -22,7 +25,7 @@ Owner, 2026-12-31: a decent AI for a scenario, play with it, record it, and impr
 - `cargo test -p totui --lib`: `client::together`, `client::tests::replay::a_persons_game_is_recorded_and_shown_again`, `seat::words`, `programs`; `cargo test -p engine --lib human::given`.
 - `python3 -m unittest discover -s tools/player -p 'test_beside.py'`, part of `make test`.
 - A whole game, ignored because it takes minutes: `TOTENGINE_OWN_GAME=FILE cargo test --release -p totui --lib -- --ignored a_whole_game`.
-- Mutations: `together.json`, `together-record.json`, `together-words.json`, `together-given.json`.
+- Mutations: `together.json`, `together-record.json`, `together-words.json`, `together-given.json`, `together-keeper.json`.
 
 ## Registry texts
 

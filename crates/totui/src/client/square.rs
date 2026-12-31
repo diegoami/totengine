@@ -133,7 +133,7 @@ impl Client {
             let c = v.observation.cities.iter().find(|c| (c.x, c.y) == at)?;
             let whose = self.people(&v, c.owner);
             let mut words = format!("{} · size {} · {whose}", c.name, c.size);
-            for more in self.objective_words(&v, c.index) {
+            if let Some(more) = self.objective_words(&v, c.index) {
                 words = format!("{words} · {more}");
             }
             Some(words)

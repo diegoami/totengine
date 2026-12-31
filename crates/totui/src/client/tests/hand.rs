@@ -535,7 +535,13 @@ fn the_right_button_tells_of_a_square_and_the_middle_one_centres_it() {
         texts.collect::<Vec<_>>().join("\n")
     };
     let told = words(&c);
-    for wanted in ["Athena · size", "from Athena", "moves", "hp", "Open city"] {
+    for wanted in [
+        "Athena · size",
+        "from Athena",
+        " move",
+        "no orders",
+        "Open city",
+    ] {
         assert!(told.contains(wanted), "{wanted}: {told}");
     }
     // Nothing is drawn over a unit's picture and words.

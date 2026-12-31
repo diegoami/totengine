@@ -120,8 +120,9 @@ fn a_border_is_dragged_kept_and_put_back() {
     resize(&mut c, false, None);
     resize(&mut c, true, None);
     assert_eq!((c.band(), c.side().unwrap().1), (top, side));
-    // The city window lies over the usual bar.
-    resize(&mut c, false, Some(250.));
+    // The city window leaves a low bar's lines whole: the bar has its usual size meanwhile.
+    resize(&mut c, false, Some(100.));
+    assert!(c.band() < chrome::BAND_H);
     founding(&mut c);
     open_city(&mut c);
     assert_eq!(c.band(), chrome::BAND_H);

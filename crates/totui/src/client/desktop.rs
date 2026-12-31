@@ -1,5 +1,5 @@
 //! Native SDL presentation: direct calls to the shared controller; no HTTP.
-use super::battles::{Play, Press};
+use super::battles::{Play, Press, LINGER};
 use super::hand::{release, Drag, Grip, Release, WHEEL_PAN};
 use super::{map_drag_press, stage_width, Client, Draw, Input, HEIGHT, WIDTH};
 use sdl2::{
@@ -834,11 +834,27 @@ struct Playing {
     /// The number of the last one that is over.
     over: u64,
     skipped: Option<Instant>,
+    /// How long the pointer has kept the words of this one.
+    lent: Duration,
 }
 impl Playing {
+    /// The words under the pointer stay: the clock stands still for the time since the last look.
+    fn linger(&mut self, pointer: Option<(f64, f64)>, since: Duration) {
+        let held = |(play, ms): (&Arc<Play>, u32)| pointer.is_some_and(|at| play.is_held(ms, at));
+        if self.lent < Duration::from_millis(LINGER.into()) && self.gone().is_some_and(held) {
+            self.lent += since;
+            if let Some(n) = &mut self.now {
+                n.1 += since;
+            }
+        }
+    }
     /// Each is played once, however often its frame comes.
     fn take(&mut self, play: Option<Arc<Play>>, gone: u32) {
         let play = play.filter(|p| p.serial != self.over);
+        let same = |p: &Arc<Play>| self.now.as_ref().is_some_and(|n| n.0.serial == p.serial);
+        if !play.as_ref().is_some_and(same) {
+            self.lent = Duration::ZERO;
+        }
         self.now = play.map(|play| match &self.now {
             Some((old, begun)) if old.serial == play.serial => (play, *begun),
             _ => {
@@ -998,6 +1014,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
     // What the pointer was over at this place and revision.
     let (mut pointed, mut under) = (None, None);
     let mut playing = Playing::default();
+    let mut last_look = Instant::now();
     // The press was one on a battle.
     let mut press_skips = false;
     // Map tooltips (#284) show once the pointer has rested this long; any
@@ -1455,6 +1472,13 @@ pub fn run(mut client: Client) -> Result<(), String> {
             Some((play, gone)) => playing.take(Some(play), gone),
             None => playing.take(None, 0),
         }
+        if playing.now.is_some() {
+            // Its words go along with a dragged map.
+            let (dx, dy) = playing.shift(client.hand().as_ref()).unwrap_or_default();
+            let at = (f64::from(pointer.0) - dx, f64::from(pointer.1) - dy);
+            playing.linger(pointer_inside.then_some(at), last_look.elapsed());
+        }
+        last_look = Instant::now();
         if client.ticks() && !playing.in_a_scene() {
             id += 1;
             let _ = client.input(client.revision, id, Input::Tick);
@@ -1678,6 +1702,7 @@ mod tests {
         let picture = |ms| super::super::battles::Picture {
             ms,
             draws: Vec::new(),
+            held: Some((10., 10., 50., 50.)),
         };
         let scene = super::super::battles::Scene {
             draws: Vec::new(),
@@ -1715,6 +1740,18 @@ mod tests {
         assert!(!now.press(None) && now.gone().is_none());
         now.take(None, 0);
         assert!(now.gone().is_none());
+        // Under the pointer the words stay, for a while.
+        let second = Duration::from_secs(1);
+        now.take(play(4, true), 59_000);
+        now.linger(Some((20., 20.)), second);
+        assert!(now.gone().unwrap().1 < 58_900);
+        now.linger(Some((70., 20.)), second);
+        now.linger(None, second);
+        assert!(now.gone().unwrap().1 >= 57_900);
+        (0..20).for_each(|_| now.linger(Some((20., 20.)), second));
+        assert_eq!(now.lent, 8 * second);
+        now.take(play(5, true), 0);
+        assert!(now.lent.is_zero());
     }
 
     #[test]

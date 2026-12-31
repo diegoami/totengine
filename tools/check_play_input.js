@@ -46,6 +46,7 @@ class Host {
     return {
       revision: this.revision, phase: this.watching ? "Opponents" : "Human", advancing: this.watching, watching: this.watching,
       wait: 5, city_click: null, turn: 1, entry: null, status: "", assets: "test", width: 1024, fullscreen: false, draws,
+      ...(this.play ? { play: this.play, gone: 0 } : {}),
       hand: this.map ? {
         map: MAP, over: this.box ? [BOX] : [], unit: [[UNIT[0] - 20, UNIT[1] - 40, 40, 40]], tile: [[...UNIT, 32, 16]],
         overview: this.overview ? DISC : null, across: this.across && room(this.across, dx), down: room(this.down, dy),
@@ -390,6 +391,63 @@ const cases = {
     await p.page.keyboard.up("Alt");
     await p.rest();
     near(p.host.moved, [0, -100], "up and down");
+    await p.close();
+  },
+  async "a press on a battle only skips it, and what it came to goes along with the map"(browser) {
+    const p = await open(browser, { late: 20 });
+    const mark = (color, x, y) => ({ kind: "rect", x: x - 10, y: y - 10, w: 20, h: 20, color });
+    // The scene has the map elsewhere; the plate afterwards is the red mark of these cases.
+    const begin = async (serial, ms, holds = true) => {
+      p.host.posts.length = 0;
+      const [mx, my] = p.host.moved;
+      p.host.play = {
+        serial, clip: MAP, moved: [mx, my], stops: [ms], holds, boxed: false,
+        scenes: [{ draws: [mark("#ffff00", 300, 300)], pictures: [{ ms, draws: [mark("#ff0000", 120, 400)] }] }],
+        after: [{ ms: 4000, draws: [mark("#ff0000", DOT[0] + mx, DOT[1] + my)] }],
+      };
+      p.host.revision++;
+      await p.page.evaluate(() => refresh());
+    };
+    let serial = 1;
+    for (const button of ["left", "right", "middle"]) {
+      for (const [from, to] of [[[100, 600], [300, 500]], [UNIT, [400, 460]], [[100, 600], [101, 600]]]) {
+        await begin(serial++, 20000);
+        near(await p.dot(), [120, 400], "the battle");
+        await p.move(...from);
+        await p.down(button);
+        await p.move(...to);
+        await p.up(button);
+        await p.rest();
+        assert.deepEqual(p.host.orders(), [], button + " is no order");
+        assert.deepEqual(p.host.sent("pan"), [], button + " does not drag");
+        near(await p.dot(), [DOT[0] + p.host.moved[0], DOT[1] + p.host.moved[1]], "skipped");
+        // Its keys and clicks are still the battle's for a moment.
+        await pause(350);
+      }
+    }
+    // Afterwards the map is dragged as ever, and the plate with it.
+    await p.move(100, 600);
+    await p.down();
+    await p.move(190, 560);
+    near(await p.dot(), [590, 260], "both marks together");
+    await p.up();
+    await p.rest();
+    near(await p.dot(), [590, 260], "and at rest");
+    // The wheel waits for the battle.
+    await begin(serial++, 20000);
+    await p.move(200, 400);
+    await p.page.mouse.wheel(0, -120);
+    await p.rest();
+    assert.equal(p.host.zoom, 1);
+    // The step of one's own unit does not hold the hand up.
+    await begin(serial++, 20000, false);
+    await p.move(100, 600);
+    await p.down();
+    await p.move(130, 600);
+    near(await p.dot(), [620, 260], "at once");
+    await p.up();
+    await p.rest();
+    assert.deepEqual(p.host.orders(), []);
     await p.close();
   },
   async "a right click acts only on the screen that was seen, and the window's size is told"(browser) {

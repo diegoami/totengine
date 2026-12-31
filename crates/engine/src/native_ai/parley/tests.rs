@@ -305,6 +305,12 @@ fn replay_with(vectors: &'static str, kind: &str, rules: &Rules) -> BTreeMap<Str
             let numbers = [s.war.into(), s.price, s.fear, s.mood, s.firmness.into()];
             found = Some(numbers.map(|n: i32| n.to_string()).join(","));
             Ok(())
+        } else if f.get("barred").is_some_and(|barred| *barred == "1") {
+            w.native_ai.as_mut().unwrap().barred[usize::from(person)] = 1 << civ;
+            let cause = Cause::Audience;
+            let window = w.open_window(rules, Meeting { person, civ, cause }, &[]);
+            assert_eq!(window, (Vec::new(), None, None));
+            Ok(())
         } else if kind == "audience" {
             w.hold_audience(rules, person, civ, &mut table)
         } else if kind == "demand" {

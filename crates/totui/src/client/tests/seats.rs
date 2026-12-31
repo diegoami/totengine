@@ -400,7 +400,8 @@ fn the_minister_names_the_players() {
     ] {
         assert!(shows(&c, words), "{words}");
     }
-    assert!(shows(&c, "those of the original's AI may come to you"));
+    // Only the original's receive anybody.
+    assert!(shows(&c, "ToTEngine's own players receive no emissaries"));
     assert!(!shows(&c, "Against you"));
     // One for all is said once.
     c.pick_scenario(FILE).unwrap();

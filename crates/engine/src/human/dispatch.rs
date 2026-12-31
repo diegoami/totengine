@@ -397,8 +397,10 @@ impl Game {
     }
 }
 
-/// Why no emissary can be sent ([`HumanSession::audience`]): the opponents of this game have no moods, or it is a scenario.
+/// Why no emissary can be sent ([`HumanSession::audience`]): the opponents of this game have no moods.
 pub const NO_SUCH_TALKS: &str = "this game's opponents have no such talks";
+/// The scenario's NEGOTIATION events or its scripts do not let the person address this civ (`0x4279fc`).
+pub const TALKS_FORBIDDEN: &str = "the scenario forbids talks with this civilization";
 /// The opponents of a new game have not moved yet, and know nobody.
 pub const NOBODY_HAS_MOVED: &str = "the opponents have not moved yet";
 /// Another question comes first.
@@ -475,9 +477,8 @@ impl HumanSession {
         if civ == self.human {
             return Err("this is the person's own civilization");
         }
-        let generated = matches!(self.origin, super::Origin::Generated { .. });
         let whole = world.corrections & crate::native_ai::parley::whole::TALKS != 0;
-        if !generated || !whole || !self.policy_of(civ).runs_the_originals() {
+        if !whole || !self.policy_of(civ).runs_the_originals() {
             return Err(NO_SUCH_TALKS);
         }
         if world.native_ai.is_none() {
@@ -490,6 +491,9 @@ impl HumanSession {
             || world.diplomacy[usize::from(self.human)][usize::from(civ)] & 1 == 0
         {
             return Err("no contact with this civilization");
+        }
+        if self.talks_forbidden(civ) {
+            return Err(TALKS_FORBIDDEN);
         }
         if self.decision.is_some() || world.talk_is_due() {
             return Err(A_QUESTION_IS_OPEN);

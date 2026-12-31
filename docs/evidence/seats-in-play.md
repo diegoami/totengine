@@ -18,7 +18,7 @@ written `policy original-units-1` as before.
 | Hannibal's character | watched: counted as the original's, though its army is ours | in a person's game counted as ours, for it would neither age its treaties nor renew its tables. Watched games stay as they were. Arena, 20 games, seeds 7000 to 7019: Carthage won all 20 with either |
 | Emissaries of a meeting, `relations.rs` `talk` | every computer civ comes | only the original's (and the characters on it); one of ours is met without a word, as in a game of its policy alone |
 | Demands and an ally's call for help, `parley.rs` `await_talk` | every computer civ | the same |
-| Sending an emissary, `dispatch.rs` `audience` | the session's policy | the civ's own. Scenarios still have no audiences, whoever plays |
+| Sending an emissary, `dispatch.rs` `audience` | the session's policy | the civ's own: in a mixed scenario the original's players receive emissaries, unless its author forbids the talk, and ours do not. F3 says which it is |
 | Peace talks a person offers | any civ at war | unchanged |
 | Moods, `mood_towards` | every computer civ | none for a civ of ours: its AI goes by none |
 | News of the others' moves, `reports_moves` | with `original-units-1` | of all civs, if the original's AI plays any; without it none, as before |

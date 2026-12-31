@@ -176,8 +176,10 @@ there you choose the other ones for one game at a time.
   withdraw, end an alliance, give gold, an advance or a unit, exchange knowledge, or pay
   it for a war against another. Every request costs its patience; when none is left it
   ends the talk or throws your envoy out. A tribute can be asked for once in a talk, and
-  is paid only if the last talk was at least eight turns ago. The built-in opponents and
-  scenarios have no such talks; there F3 offers peace.
+  is paid only if the last talk was at least eight turns ago. In a scenario it is the same,
+  unless its author forbids you to talk to a civilization, as in the original: Constantine
+  allows no talks at all, and Hannibal hardly any. F3 says so. The built-in opponents have no such talks;
+  there F3 offers peace.
 - **An emissary may ask to see you** when units of the two of you come to stand side by
   side, yours or theirs. You can send him away. If you receive him he may offer or demand
   advances, ask for gold, offer a cease-fire or a lasting peace, sometimes with gold or an
@@ -1166,7 +1168,7 @@ watch, and further clicks bring you back. The first page of the box says who pla
 Minister (**F3**). **Opponents** chooses one player for all again. Where the original's AI cannot play against your side there is nothing to choose, and the options say why. The choice is kept for each scenario; a saved game goes on
 against the players it began with.
 
-ToTEngine's own AIs know no treaties: they send no emissaries, and when one attacks a civilization it is at peace
+ToTEngine's own AIs know no treaties: they neither send nor receive emissaries, and when one attacks a civilization it is at peace
 with, the two are at war. You can offer them peace in a war. While you watch, the list shows each one's sign. A new tribe in a
 fallen civilization's place, or one born of a civil war, gets the player chosen for that place; a character is
 written for one civilization, and whoever comes after it has the AI the character ran on, without its plan.

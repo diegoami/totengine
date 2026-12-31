@@ -158,6 +158,19 @@ fn only_the_originals_players_send_somebody() {
         "neither theirs nor the person's"
     );
     assert!(s.reports_moves());
+    s.ask_corrections().unwrap();
+    for civ in 2..8 {
+        s.game.world.diplomacy[1][civ] |= 1;
+    }
+    // Its author forbids the talk with some; that is another answer.
+    let answers: Vec<_> = (2..8).map(|civ| s.audience(civ)).collect();
+    let without: Vec<_> = (2..8)
+        .zip(&answers)
+        .filter(|a| *a.1 == Err(NO_SUCH_TALKS))
+        .map(|a| a.0)
+        .collect();
+    assert_eq!(without, [3u8], "{answers:?}");
+    assert!(answers.contains(&Ok(())), "{answers:?}");
     let rules = &s.game.rules;
     let moods = [2, 3, 4].map(|civ| s.game.world.mood_towards(rules, civ, 1).is_some());
     assert_eq!(moods, [true, false, true], "ToTEngine's own has none");

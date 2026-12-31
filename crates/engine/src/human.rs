@@ -5095,7 +5095,7 @@ mod ship_tests;
 pub use crate::native_ai::parley::{About, AudienceChoice};
 use dispatch::Foreign;
 pub use dispatch::{Deed, Dispatch, PactNews, Side, Work};
-pub use dispatch::{A_QUESTION_IS_OPEN, NOBODY_HAS_MOVED, NO_SUCH_TALKS};
+pub use dispatch::{A_QUESTION_IS_OPEN, NOBODY_HAS_MOVED, NO_SUCH_TALKS, TALKS_FORBIDDEN};
 
 mod checkpoint;
 pub use checkpoint::EXPERIMENTAL_CHANGED;

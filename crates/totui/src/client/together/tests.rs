@@ -31,6 +31,16 @@ fn key(c: &mut Client, key: &str) {
 
 /// The West Romans of The Fall of Rome against the original's AI, with the program or without.
 fn rome(scratch: &Path, seed: u64, companion: bool) -> Option<Client> {
+    rome_against(scratch, seed, companion, None)
+}
+
+/// The same with each other civ's own player.
+fn rome_against(
+    scratch: &Path,
+    seed: u64,
+    companion: bool,
+    others: Option<&str>,
+) -> Option<Client> {
     let mut c = Client::with_fallback(home()?, scratch.join("saves"), None);
     c.pick_scenario(ROME).unwrap();
     let Some(Modal::ScenarioStart(mut choice)) = c.modal.take() else {
@@ -46,7 +56,8 @@ fn rome(scratch: &Path, seed: u64, companion: bool) -> Option<Client> {
     choice.next_companion();
     assert_eq!(choice.policy, AiPolicy::OriginalUnits1);
     choice.companion = companion;
-    c.start_scenario_with(&choice, seed).unwrap();
+    choice.seats = others.map(|o| engine::lineup::LineUp::parse(o).unwrap());
+    c.start_scenario_with(&choice, Some(seed)).unwrap();
     c.stops.whole_way = false;
     Some(c)
 }
@@ -187,7 +198,7 @@ fn own_game(seed: u64, last: i16) -> (Vec<Value>, u64, Vec<String>) {
 fn replayed(text: &str) -> u64 {
     let mut recorded = Recorded::parse(text).unwrap();
     let (r, f, identity) = files();
-    let mut s = seat::begin(&r, &f, 1, recorded.policy, recorded.seed, &identity).unwrap();
+    let mut s = recorded.begin(&r, &f, 1, &identity).unwrap();
     while recorded.step(&mut s).unwrap() {}
     assert!(!recorded.unfinished());
     s.board()
@@ -710,7 +721,8 @@ fn the_fog_is_told_to_nobody() {
 #[test]
 fn a_game_by_hand_is_recorded() {
     let scratch = tempfile::tempdir().unwrap();
-    let Some(mut c) = rome(scratch.path(), 26206, false) else {
+    let others = "original-units-1,3=builtin-1";
+    let Some(mut c) = rome_against(scratch.path(), 26206, false, Some(others)) else {
         return;
     };
     let mut done = 0;
@@ -782,6 +794,7 @@ fn a_game_by_hand_is_recorded() {
     let record = record(&c);
     let orders = record["orders"].as_array().unwrap();
     assert!(orders.iter().all(|o| o["by"] == "person"));
+    assert_eq!(record["policy"], others);
     let has = |action: &str| orders.iter().any(|o| o["action"] == action);
     for action in [
         "move",

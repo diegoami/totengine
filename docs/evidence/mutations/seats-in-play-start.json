@@ -1,0 +1,6 @@
+[
+ ["the command's line-up is kept", "if !choice.keeps_seats {", "if false {"],
+ ["the choice is not kept", "self.scenario_seats.insert(0, (choice.path.clone(), seats));", "let _ = seats;"],
+ ["a mixture stays after one for all", "self.scenario_seats.retain(|s| s.0 != choice.path);", ""],
+ ["the seed of the command is lost", "Some(seed) => seed,\n            None => random_seed()", "Some(_) => 1,\n            None => random_seed()"]
+]

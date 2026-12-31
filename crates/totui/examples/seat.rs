@@ -7,9 +7,9 @@
 //!
 //! SCENARIO lies in the installation of `CIVTOT_HOME`, CIV is a number, POLICY plays every other seat
 //! (`original-units-1` without one). `tools/player/seat.py` is the other end, for a person at a prompt too.
-use engine::campaign::AiPolicy;
 use engine::events::EventEngine;
 use engine::human::{HumanSession, Phase};
+use engine::lineup::LineUp;
 use serde_json::{json, Value};
 use std::io::{BufRead, Write};
 use std::path::Path;
@@ -55,12 +55,12 @@ impl Files {
         self.files.event_engine()
     }
 
-    fn start(&self, civ: u8, policy: AiPolicy, seed: u64) -> Result<HumanSession, String> {
+    fn start(&self, civ: u8, opponents: LineUp, seed: u64) -> Result<HumanSession, String> {
         seat::begin(
             &self.resources,
             &self.files,
             civ,
-            policy,
+            opponents,
             seed,
             &self.identity,
         )
@@ -231,19 +231,24 @@ fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let [path, civ, seed, rest @ ..] = args.as_slice() else {
         return Err(
-            "seat SCENARIO CIV SEED [POLICY [totpp=off] [corrections=NUMBER] [difficulty=0..5] [barbarians=0..3]]"
+            "seat SCENARIO CIV SEED [POLICY [totpp=off] [corrections=NUMBER] [difficulty=0..5] [barbarians=0..3] [characters=MARK]]"
                 .into(),
         );
     };
     let civ: u8 = civ.parse().map_err(|_| "CIV is a number")?;
     let seed: u64 = seed.parse().map_err(|_| "SEED is a number")?;
-    let policy = AiPolicy::parse(rest.first().map_or("original-units-1", String::as_str))?;
+    let opponents = LineUp::parse(rest.first().map_or("original-units-1", String::as_str))?;
     let mut f = Files::load(path, civ)?;
-    let mut again = false;
+    let (mut again, mut characters) = (false, None);
     for word in rest.iter().skip(1) {
         // What a person had chosen besides, as a record of their game has it.
         if let Some(text) = word.strip_prefix("settings=") {
             f.choose(text, civ, seed)?;
+            continue;
+        }
+        if let Some(mark) = word.strip_prefix("characters=") {
+            let mark = u64::from_str_radix(mark, 16);
+            characters = Some(mark.map_err(|_| "characters=MARK, as a recorded game has it")?);
             continue;
         }
         if word == "again" {
@@ -266,8 +271,9 @@ fn main() -> Result<(), String> {
             },
         }
     }
-    seat::refuses(policy, &f.resources, &f.files, civ)?;
-    let s = f.start(civ, policy, seed)?;
+    seat::refuses(opponents, &f.resources, &f.files, civ)?;
+    let s = f.start(civ, opponents, seed)?;
+    seat::same_characters(&s, characters.or(s.sheet_mark()))?;
     let voice = Voice::new(&f.resources, &f.files.path, &f.files.bytes, civ)?;
     let mut seat = Seat {
         f,

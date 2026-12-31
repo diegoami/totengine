@@ -1,4 +1,5 @@
 //! A scenario of our own whose script asks things and listens to keys, played as a person does it in the window.
+use super::emissary::{has_text, small};
 use super::*;
 
 const SCRIPT: &str = "
@@ -447,4 +448,37 @@ fn scripts_change_the_ground() {
     assert!(c.frame().assets == cold && ground(&c) == winter);
     let told = |l: &&(i16, String)| l.1.contains("cannot be shown: Terrain/none.bmp");
     assert_eq!(c.notice_log.iter().filter(told).count(), 1);
+}
+
+/// The end of a round, which a script can make long, is announced before it begins, and only in a scenario with scripts.
+#[test]
+fn a_script_at_work_is_announced() {
+    let f = Fixture::new();
+    let words = "The scenario's own script is working …";
+    let mut c = begun_with(&f, "civ.scen.onTurn(function() end)");
+    on(&mut c);
+    let mut plain = small(&f, "13");
+    for (c, scripts) in [(&mut c, true), (&mut plain, false)] {
+        let turn = |c: &Client| c.view().unwrap().observation.turn;
+        let (first, mut told) = (turn(c), 0);
+        assert!(!has_text(c, words));
+        for _ in 0..400 {
+            if turn(c) > first {
+                break;
+            }
+            match &c.modal {
+                Some(Modal::Research) => research(c),
+                Some(_) => key(c, "Enter"),
+                None if c.view().unwrap().phase == Phase::Opponents => {
+                    let before = has_text(c, words);
+                    input(c, Input::Tick);
+                    assert!(!before || turn(c) > first, "said, and then it is done");
+                    told += usize::from(before);
+                }
+                None => key(c, "Ctrl+n"),
+            }
+        }
+        assert_eq!((turn(c), told), (first + 1, usize::from(scripts)));
+        assert!(!has_text(c, words));
+    }
 }

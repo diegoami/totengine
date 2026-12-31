@@ -3,10 +3,10 @@
 //! recorded game to show it again. The words are in `docs/play/protocol.md`.
 
 use crate::resources::{Resources, ScenarioFiles};
-use engine::campaign::AiPolicy;
 use engine::human::{
     Command, Decision, Entity, HumanSession, Phase, Request, ScenarioInput, TalksReply,
 };
+use engine::lineup::LineUp;
 use engine::player::OrderResult;
 use serde_json::Value;
 use std::collections::VecDeque;
@@ -19,12 +19,12 @@ pub mod words;
 
 type At = (u16, u16);
 
-/// Begins a person's game of a scenario as both clients do.
+/// Begins a person's game of a scenario as both clients do. `opponents` is one policy for all, or who plays whom.
 pub fn begin(
     resources: &Resources,
     files: &ScenarioFiles,
     civ: u8,
-    policy: AiPolicy,
+    opponents: impl Into<LineUp>,
     seed: u64,
     identity: &str,
 ) -> Result<HumanSession, String> {
@@ -34,7 +34,7 @@ pub fn begin(
         rules: resources.rules.clone(),
         events: files.event_engine(),
     };
-    let mut s = HumanSession::scenario_begun(input, civ, policy, seed, identity, files.start())?;
+    let mut s = HumanSession::scenario_begun(input, civ, opponents, seed, identity, files.start())?;
     // First, for an event of the opening turn may need one.
     s.ask_corrections_but(files.unwanted())?;
     // The events of the turn the scenario begins on, as in the original.
@@ -618,8 +618,10 @@ pub struct Recorded {
     /// The seat that was played.
     pub civ: u8,
     pub seed: u64,
-    /// Who played the others.
-    pub policy: AiPolicy,
+    /// Who played the others: one policy for all, or with others for single civs.
+    pub opponents: LineUp,
+    /// The mark of the characters' settings ([`HumanSession::sheet_mark`]), if any of them played.
+    pub characters: Option<u64>,
     /// The checksum of the board it ended on; older files do not name it.
     pub board: Option<u64>,
     /// The commit of the build it was made with, if the file names one.
@@ -668,7 +670,15 @@ impl Recorded {
         };
         let civ = u8::try_from(count("civ")?).ok();
         let civ = civ.filter(|c| (1..8).contains(c));
-        let policy = word("policy")?;
+        let opponents = LineUp::parse(&word("policy")?)?;
+        let characters = match &v["characters"] {
+            Value::Null => None,
+            mark => {
+                let mark = mark.as_str().filter(|m| m.len() == 16);
+                let mark = mark.and_then(|m| u64::from_str_radix(m, 16).ok());
+                Some(mark.ok_or("the mark of its characters is none")?)
+            }
+        };
         let all = (v["orders"].as_array()).ok_or("it is no recorded game: orders are missing")?;
         if all.len() > MOST_ORDERS {
             return Err("it has too many orders for a recorded game".into());
@@ -715,7 +725,8 @@ impl Recorded {
             scenario: word("scenario")?,
             civ: civ.ok_or("its civilization is not one from 1 to 7")?,
             seed: count("seed")?,
-            policy: AiPolicy::parse(&policy)?,
+            opponents,
+            characters,
             board,
             commit,
             corrections,
@@ -732,6 +743,19 @@ impl Recorded {
             answers,
             given: 0,
         })
+    }
+
+    /// The game at its beginning, against the opponents it was played against and no others.
+    pub fn begin(
+        &self,
+        resources: &Resources,
+        files: &ScenarioFiles,
+        civ: u8,
+        identity: &str,
+    ) -> Result<HumanSession, String> {
+        let s = begin(resources, files, civ, self.opponents, self.seed, identity)?;
+        same_characters(&s, self.characters)?;
+        Ok(s)
     }
 
     /// The next thing to happen: an item of the others' moves, an answer or an order. False when the game is over, or
@@ -782,14 +806,25 @@ impl Recorded {
     }
 }
 
-/// Why this policy does not play against a person in this seat.
+/// Whether the characters of a game are those a record names, by the mark of their settings.
+pub fn same_characters(s: &HumanSession, named: Option<u64>) -> Result<(), String> {
+    match (s.sheet_mark(), named) {
+        (now, then) if now == then => Ok(()),
+        (Some(_), None) => Err("it does not say which settings its characters played by".into()),
+        _ => Err(
+            "it was played against a character of ToTEngine whose settings are others now".into(),
+        ),
+    }
+}
+
+/// Why these opponents do not play against a person in this seat.
 pub fn refuses(
-    policy: AiPolicy,
+    opponents: impl Into<LineUp>,
     resources: &Resources,
     files: &ScenarioFiles,
     civ: u8,
 ) -> Result<(), String> {
-    if policy != AiPolicy::OriginalUnits1 {
+    if !opponents.into().against(civ).has_the_originals() {
         return Ok(());
     }
     let saved = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
@@ -845,6 +880,27 @@ mod tests {
             for wrong in [Value::from("hard"), (-1).into(), 300.into(), 1.5.into()] {
                 assert!(record(wrong.clone()).is_err(), "{wrong}");
             }
+        }
+    }
+
+    #[test]
+    fn a_record_names_who_played_whom() {
+        use engine::campaign::AiPolicy::{Character1, OriginalUnits1};
+        let record = |policy: &str, characters: Value| {
+            let game = serde_json::json!({
+                "scenario": "a.scn", "civ": 1, "seed": 2, "policy": policy, "orders": [], "characters": characters,
+            });
+            Recorded::parse(&game.to_string()).map(|r| (r.opponents, r.characters))
+        };
+        let odd = LineUp::from(OriginalUnits1).with(6, Character1);
+        let mark = "00000000000000ab";
+        let line = "original-units-1,6=character-1";
+        assert_eq!(record(line, mark.into()), Ok((odd, Some(0xab))));
+        let all = LineUp::from(OriginalUnits1);
+        assert_eq!(record("original-units-1", Value::Null), Ok((all, None)));
+        assert!(record("nobody", Value::Null).is_err());
+        for wrong in [Value::from("ab"), 171.into(), "x0000000000000ab".into()] {
+            assert!(record(line, wrong.clone()).is_err(), "{wrong}");
         }
     }
 }

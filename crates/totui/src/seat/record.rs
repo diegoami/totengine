@@ -3,8 +3,8 @@
 //! person can order is missing, and it has numbers and places where the installation has names.
 
 use super::{own_commit, words, Settings};
-use engine::campaign::AiPolicy;
 use engine::human::{Command, HumanSession, Phase};
+use engine::lineup::LineUp;
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 
@@ -14,7 +14,8 @@ pub struct Game {
     pub scenario: String,
     pub civ: u8,
     pub seed: u64,
-    pub policy: AiPolicy,
+    /// Who plays the others.
+    pub opponents: LineUp,
     pub settings: Settings,
 }
 
@@ -197,9 +198,12 @@ impl Record {
         let hex = |sum: u64| format!("{sum:016x}");
         let mut out = json!({
             "scenario": self.game.scenario, "civ": self.game.civ, "seed": self.game.seed,
-            "policy": self.game.policy.id(), "corrections": s.corrections_in_force(),
+            "policy": self.game.opponents.to_string(), "corrections": s.corrections_in_force(),
             "difficulty": s.difficulty(), "barbarian_level": s.barbarian_level(), "orders": self.orders,
         });
+        if let Some(mark) = s.sheet_mark() {
+            out["characters"] = json!(hex(mark));
+        }
         if let Some(commit) = own_commit() {
             out["commit"] = json!(commit);
         }
@@ -229,7 +233,7 @@ impl Record {
         let same = v["scenario"] == game.scenario.as_str()
             && v["civ"] == game.civ
             && v["seed"] == game.seed
-            && v["policy"] == game.policy.id();
+            && v["policy"] == game.opponents.to_string();
         let t = v["together"].as_object().filter(|_| same)?;
         let list = |key: &str| t.get(key).and_then(Value::as_array).cloned();
         let marks: Vec<Mark> = serde_json::from_value(t.get("marks")?.clone()).ok()?;

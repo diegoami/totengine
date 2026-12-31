@@ -89,7 +89,7 @@ impl Client {
             scenario: origin.path.clone(),
             civ: session.view().observation.civ,
             seed: origin.seed,
-            policy: session.policy(),
+            opponents: session.seats(),
             settings,
         })
     }

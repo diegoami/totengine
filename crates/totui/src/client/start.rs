@@ -1,6 +1,7 @@
 //! A watched game from the command line, without a click:
 //! `totplay --watch=FallRome/ROMFALL.scn --seed=16 --bots=original-units-1`. Both clients take the same words. It is
-//! what the start box does when "Watch" is chosen there: the same files, seed and bots play the same game.
+//! what the start box does when "Watch" is chosen there: the same files, seed and bots play the same game. With `--play` in
+//! place of `--watch` a person plays it, as after "Begin".
 //!
 //! A word that does not fit is answered with what is wrong and what would fit, and nothing starts.
 
@@ -21,18 +22,26 @@ To watch a scenario play itself:
   --totpp=WHAT   the rules the scenario asks ToTPP for: scenario (followed, the default) or off
   --film         only the map, with captions and the civs (the key H)
   --turn=N       plays on to this turn at once, without telling (the key G)
+To play a scenario yourself:
+  --play=FILE    the scenario, in place of --watch; with --seed, --bots, --difficulty, --barbarians and --totpp as above
+  --as=CIV       whom you play: a civilization's name or number (the default is that of the start box)
 To watch a recorded game, where one side is played by its orders:
-  --replay=FILE  the file with its orders, in place of --watch, --seed, --bots, --difficulty and --barbarians
+  --replay=FILE  the file with its orders, in place of --watch, --play, --seed, --bots, --difficulty and --barbarians
 CIVTOT_HOME names the Test of Time folder.";
 
 const BOTS: &str = "\
 These fit: original-units-1 (the original's AI) and builtin-1 (ToTEngine's own), for all civilizations, \
-or with others for single ones by their number: original-units-1,3=builtin-1";
+or with others for single ones by their number: original-units-1,3=builtin-1. For single ones there are also builtin-2 \
+(ToTEngine's new one) and, where the scenario has one of ours, character-1";
 
 /// What `--watch` and the words with it ask for.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Watch {
     file: String,
+    /// A person plays it; else it is watched.
+    play: bool,
+    /// Whom the person plays.
+    own: Option<String>,
     /// The orders of a recorded game, in place of a scenario.
     replay: Option<String>,
     seed: Option<u64>,
@@ -62,6 +71,8 @@ pub fn watch_of(args: &mut Vec<OsString>) -> Result<Option<Watch>, String> {
         };
         if ![
             "--watch",
+            "--play",
+            "--as",
             "--replay",
             "--seed",
             "--bots",
@@ -93,6 +104,8 @@ pub fn watch_of(args: &mut Vec<OsString>) -> Result<Option<Watch>, String> {
         let value = value.filter(|v| !v.is_empty()).ok_or_else(needs)?;
         match name {
             "--watch" => file = Some(value.to_string()),
+            "--play" => (file, watch.play) = (Some(value.to_string()), true),
+            "--as" => watch.own = Some(value.to_string()),
             "--replay" => watch.replay = Some(value.to_string()),
             "--seed" => {
                 let seed = value.parse();
@@ -149,6 +162,8 @@ pub fn watch_of(args: &mut Vec<OsString>) -> Result<Option<Watch>, String> {
     if watch.replay.is_some() {
         let has = [
             "--watch",
+            "--play",
+            "--as",
             "--seed",
             "--bots",
             "--totpp",
@@ -162,9 +177,22 @@ pub fn watch_of(args: &mut Vec<OsString>) -> Result<Option<Watch>, String> {
         }
         return Ok(Some(watch));
     }
+    let has = |word: &str| seen.iter().any(|s| s == word);
+    if watch.play {
+        let shown = ["--watch", "--follow", "--speed", "--film", "--turn"];
+        if let Some(word) = shown.into_iter().find(|w| has(w)) {
+            return Err(format!(
+                "{word} does not go with --play: you play it yourself.\n\n{USAGE}"
+            ));
+        }
+    } else if has("--as") {
+        return Err(format!("--as goes with --play=FILE.\n\n{USAGE}"));
+    }
     match (file, seen.first()) {
         (Some(file), _) => Ok(Some(Watch { file, ..watch })),
-        (None, Some(first)) => Err(format!("{first} goes with --watch=FILE.\n\n{USAGE}")),
+        (None, Some(first)) => Err(format!(
+            "{first} goes with --watch=FILE or --play=FILE.\n\n{USAGE}"
+        )),
         (None, None) => Ok(None),
     }
 }
@@ -202,19 +230,41 @@ impl Client {
             let follow = self.start_replay(file, watch.follow.as_deref())?;
             return self.begin_showing(follow, watch);
         }
-        let file = self
-            .scenario_named(&watch.file)
-            .map_err(|why| format!("--watch={}: {why}", watch.file));
+        let file = self.scenario_named(&watch.file).map_err(|why| {
+            let word = if watch.play { "--play" } else { "--watch" };
+            format!("{word}={}: {why}", watch.file)
+        });
         let file = file?;
-        let wrong = |why: String| format!("{file} cannot be watched: {why}");
+        let wrong = |why: String| match watch.play {
+            true => format!("{file} cannot be played: {why}"),
+            false => format!("{file} cannot be watched: {why}"),
+        };
         self.pick_scenario(&file).map_err(wrong)?;
         let Some(Modal::ScenarioStart(mut choice)) = self.modal.take() else {
             return Err(wrong("the client has no start box for it".into()));
         };
-        if let Some(bots) = watch.bots {
-            can_play(&bots, &choice).map_err(wrong)?;
-            choice.seats = Some(bots);
+        let civs: Vec<_> = (choice.preflight.civs.iter())
+            .map(|c| (c.civ, c.name.clone()))
+            .collect();
+        if let Some(who) = &watch.own {
+            let own = named(who, &civs).ok_or_else(|| no_such("--as", who, &civs, ""))?;
+            choice.civ = civs.iter().position(|c| c.0 == own).unwrap_or(choice.civ);
+            choice.settle();
         }
+        if let Some(mut bots) = watch.bots {
+            if watch.play {
+                bots = bots.against(choice.own_civ());
+                let none = |civ: &u8| bots.characters() & !choice.characters & 1 << civ != 0;
+                if let Some(civ) = (1..8).find(none) {
+                    return Err(wrong(format!(
+                        "there is no character for civilization {civ}"
+                    )));
+                }
+            }
+            can_play(&bots, &choice).map_err(wrong)?;
+            (choice.seats, choice.given) = (Some(bots), !watch.play);
+        }
+        choice.keeps_seats = false;
         choice.totpp_rules = watch.totpp.unwrap_or(true);
         let asked = watch.difficulty.is_some() || watch.barbarians.is_some();
         if asked && choice.difficulty.filed.is_none() {
@@ -224,9 +274,9 @@ impl Client {
         }
         choice.difficulty.choose(watch.difficulty);
         choice.barbarians.choose(watch.barbarians);
-        let civs: Vec<_> = (choice.preflight.civs.iter())
-            .map(|c| (c.civ, c.name.clone()))
-            .collect();
+        if watch.play {
+            return self.start_scenario_with(&choice, watch.seed).map_err(wrong);
+        }
         let follow = (watch.follow.as_deref())
             .map(|who| followed(who, &civs))
             .transpose()?;
@@ -284,7 +334,7 @@ impl Client {
     pub fn show_start_error(&mut self, why: &str) {
         let lines = why.lines().filter(|l| !l.is_empty());
         self.open(Modal::Notice {
-            title: "This cannot be watched",
+            title: "This cannot be started",
             lines: lines.map(str::to_string).collect(),
         });
     }
@@ -311,18 +361,25 @@ pub(super) fn followed(who: &str, civs: &[(u8, String)]) -> Result<Follow, Strin
     {
         return Ok(Follow::Everybody);
     }
+    let found = named(who, civs).map(Follow::Civ);
+    found.ok_or_else(|| no_such("--follow", who, civs, ", everybody"))
+}
+
+/// The civ of this name or number.
+fn named(who: &str, civs: &[(u8, String)]) -> Option<u8> {
     let same = |(civ, name): &&(u8, String)| {
-        who.parse() == Ok(*civ) || who.to_lowercase() == name.to_lowercase()
+        who.parse() == Ok(*civ) || who.to_lowercase() == name.trim().to_lowercase()
     };
-    if let Some((civ, _)) = civs.iter().find(same) {
-        return Ok(Follow::Civ(*civ));
-    }
+    civs.iter().find(same).map(|c| c.0)
+}
+
+fn no_such(word: &str, who: &str, civs: &[(u8, String)], more: &str) -> String {
     let names: Vec<_> = civs
         .iter()
         .map(|(n, name)| format!("{name} ({n})"))
         .collect();
-    Err(format!(
-        "--follow={who}: no such civilization. These fit: {}, everybody",
+    format!(
+        "{word}={who}: no such civilization. These fit: {}{more}",
         names.join(", ")
-    ))
+    )
 }

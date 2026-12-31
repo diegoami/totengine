@@ -279,9 +279,11 @@ impl ScenarioChoice {
         }
         // Who plays against one is said first.
         if self.offers_original() {
-            let who = match self.policy {
-                AiPolicy::OriginalUnits1 => "opponents the original's AI",
-                _ => "opponents built-in",
+            let who = match self.one_for_all() {
+                Some(AiPolicy::OriginalUnits1) => "opponents the original's AI",
+                Some(AiPolicy::BuiltIn1 | AiPolicy::AiV1) => "opponents built-in",
+                Some(bot) => &format!("opponents {}", watch::bot_name(bot)),
+                None => "opponents each its own AI",
             };
             parts.insert(0, who.into());
         }
@@ -374,6 +376,18 @@ impl ScenarioChoice {
         ))
     }
 
+    /// Why nobody can choose who plays whom here; none where one can.
+    fn no_seats(&self) -> Option<String> {
+        if self.offers_original() {
+            return None;
+        }
+        let why = self.refused.get(self.civ).cloned().flatten();
+        let why = why.map_or(String::new(), |why| format!(", for {why}"));
+        Some(format!(
+            "Who plays whom cannot be chosen: only ToTEngine's own AI can play against you here{why}."
+        ))
+    }
+
     /// What a player must know before beginning, in lines of the width `room`.
     fn notes(&self, replaces: bool, room: f64) -> Vec<String> {
         let mut notes = Vec::new();
@@ -394,6 +408,9 @@ impl ScenarioChoice {
         // Said at once to whoever would have the original's.
         let wanted = self.wants == AiPolicy::OriginalUnits1;
         notes.extend(self.refusal().filter(|_| wanted));
+        if self.offers_original() && self.one_for_all().is_none() {
+            notes.push(seats::said(&self.against(), &self.others()) + ".");
+        }
         let known = self.preflight.gaps.iter().filter(|g| known_first(g));
         notes.extend(known.filter_map(|g| self.said(g)));
         let lines = |n: &String| plain_wrap(n, style::TYPE_SMALL, room);
@@ -409,7 +426,7 @@ impl ScenarioChoice {
                 "Left out by your choice, though the scenario asks ToTPP for it: {left}"
             ));
         }
-        let original = self.policy == AiPolicy::OriginalUnits1;
+        let original = self.against().has_the_originals();
         for gap in &self.preflight.gaps {
             if gap.starts_with("Its author made it to be played as") {
                 continue;
@@ -511,7 +528,7 @@ impl ScenarioChoice {
             return (Vec::new(), 0.);
         };
         let mut said = program.record(crate::seat::own_commit());
-        if self.companion && self.policy != AiPolicy::OriginalUnits1 {
+        if self.companion && self.one_for_all() != Some(AiPolicy::OriginalUnits1) {
             said.push("Your opponents are others than in those games: see Options.".into());
         }
         let lines = plain_wrap(&said.join(" "), style::TYPE_SMALL, ROOM);
@@ -904,11 +921,15 @@ impl Client {
             out.push((label, why.into(), Action::AllMaps));
         }
         if choice.offers_original() {
-            let label = setup::opponents_label(choice.policy);
+            let label = match choice.one_for_all() {
+                Some(bot) => setup::opponents_label(bot),
+                None => "Opponents: each its own AI".into(),
+            };
             let why = "The original's AI negotiates, sends emissaries and may see the whole map, as in the original. ToTEngine's own sends nobody.";
             out.push((label, why.into(), Action::Opponents));
             let open = Action::Seats(seats::Choice::Open);
-            let why = "For watching only: a computer player for each civilization.";
+            let why =
+                "Another computer player for single civilizations, in the game you play or watch.";
             out.push(("Who plays whom…".into(), why.into(), open));
         }
         out
@@ -1037,7 +1058,15 @@ impl Client {
             Page::Options => {
                 head("Options", draws);
                 small(150., &choice.title, style::TEXT_DIM, draws);
-                for (i, (_, why, _)) in self.start_options(choice).iter().enumerate() {
+                let options = self.start_options(choice);
+                if let Some(why) = choice.no_seats() {
+                    let y = 176. + options.len() as f64 * 64.;
+                    let lines = plain_wrap(&why, style::TYPE_SMALL, ROOM);
+                    for (n, line) in lines.iter().enumerate() {
+                        small(y + n as f64 * SMALL, line, style::TEXT_DIM, draws);
+                    }
+                }
+                for (i, (_, why, _)) in options.iter().enumerate() {
                     let lines = plain_wrap(why, style::TYPE_SMALL, 310.);
                     for (n, line) in lines.iter().enumerate() {
                         let y = 176. + i as f64 * 64. + n as f64 * SMALL;
@@ -1058,7 +1087,7 @@ impl Client {
                     p.turn,
                     p.width * 2,
                     p.height,
-                    choice.policy.id()
+                    choice.against()
                 );
                 small(150. + SMALL, &size, style::TEXT_DIM, draws);
                 let pages = choice.different_pages();

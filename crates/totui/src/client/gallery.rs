@@ -452,12 +452,11 @@ impl Client {
                         self.open_card(&path)?;
                         // Against the same opponents as the game that is repeated.
                         let same = (self.last.as_ref())
-                            .and_then(|l| storage::opponents(&l.about.opponents));
+                            .and_then(|l| engine::lineup::LineUp::parse(&l.about.opponents).ok());
                         if let (Some(Modal::ScenarioStart(choice)), Some(same)) =
                             (&mut self.modal, same)
                         {
-                            choice.wants = same;
-                            choice.settle();
+                            choice.take_seats(same);
                         }
                     }
                     None if !all.installed => self.act(Action::Start)?,

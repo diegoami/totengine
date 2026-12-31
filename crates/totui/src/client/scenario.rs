@@ -58,6 +58,10 @@ pub(super) struct ScenarioChoice {
     /// For watching, a bot for each seat instead of one for all; its page is open.
     pub seats: Option<engine::lineup::LineUp>,
     pub seats_open: bool,
+    /// The person's own place has a bot too: the scenario is watched.
+    pub given: bool,
+    /// The line-up is to be there the next time; not one of the command line.
+    pub keeps_seats: bool,
     /// The civs our sheet for the scenario has a character for ([`engine::character`]), a bit each.
     pub characters: u8,
     /// Those of them that ToTEngine's own army plays, with a plan ([`engine::character::Character::has_our_army`]).
@@ -104,6 +108,10 @@ impl ScenarioChoice {
         self.companion = !self.companion;
         if self.companion && self.offers_original() {
             self.wants = AiPolicy::OriginalUnits1;
+            if self.seats.take().is_some() {
+                // The line-up chosen for other games stays as it was.
+                (self.given, self.keeps_seats) = (false, false);
+            }
             self.settle();
         }
     }
@@ -121,8 +129,8 @@ impl ScenarioChoice {
         }
     }
 
-    /// Who plays every civ when the scenario is watched: the person's choice, else the original's
-    /// AI where it can.
+    /// Who plays every civ when the scenario is watched and nobody has chosen otherwise: the original's AI where it can,
+    /// for a saved game of the original's too, against which a person begins with ToTEngine's own.
     pub(super) fn bot(&self) -> AiPolicy {
         if self.offers_original() && !self.picked {
             AiPolicy::OriginalUnits1
@@ -492,6 +500,8 @@ impl Client {
             picked: false,
             seats: None,
             seats_open: false,
+            given: false,
+            keeps_seats: true,
             totpp: engine::totpp::asked(&resources.rules),
             totpp_rules: true,
             characters,
@@ -500,6 +510,11 @@ impl Client {
         })));
         if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
             choice.settle();
+            // As this scenario was played or watched last.
+            let earlier = self.scenario_seats.iter().find(|s| s.0 == choice.path);
+            if let Some((_, seats)) = earlier.filter(|_| asked) {
+                choice.take_seats(*seats);
+            }
         }
         self.focus_the_answer();
         Ok(())
@@ -535,15 +550,19 @@ impl Client {
 
     /// Starts the game the preflight showed.
     pub(super) fn start_scenario(&mut self, choice: &ScenarioChoice) -> Result<(), String> {
-        let seed: u64 = random_seed()?.parse().map_err(|_| "seed")?;
-        self.start_scenario_with(choice, seed)
+        self.start_scenario_with(choice, None)
     }
 
+    /// The same with this seed, or a random one.
     pub(super) fn start_scenario_with(
         &mut self,
         choice: &ScenarioChoice,
-        seed: u64,
+        seed: Option<u64>,
     ) -> Result<(), String> {
+        let seed: u64 = match seed {
+            Some(seed) => seed,
+            None => random_seed()?.parse().map_err(|_| "seed")?,
+        };
         let (resources, mut files, drawn) = self.drawn_scenario(choice, seed)?;
         (files.woman, files.leader) = choice.leader.chosen();
         let identity = resources.scenario_identity();
@@ -553,14 +572,17 @@ impl Client {
             .civs
             .get(choice.civ)
             .ok_or("Choose a civilization")?;
-        let policy = choice.policy;
-        let session = crate::seat::begin(&resources, &files, civ.civ, policy, seed, &identity)?;
+        let against = choice.against();
+        let session = crate::seat::begin(&resources, &files, civ.civ, against, seed, &identity)?;
         self.enter_scenario(resources, atlas, session, identity, files.bytes)?;
         self.tell_of_the_lot(drawn);
         self.remember_game(None);
         if choice.picked {
             // Chosen by hand: so the next scenario begins.
             self.scenario_opponents = Some(choice.wants);
+        }
+        let other = self.keep_seats(choice);
+        if choice.picked || other {
             self.remember_setup(None);
         }
         self.opening = true;
@@ -569,10 +591,10 @@ impl Client {
             "{}: you play the {}{}. Its author's words are in the menu Game, {}.",
             choice.title,
             civ.name.trim(),
-            if choice.policy == AiPolicy::OriginalUnits1 {
-                ", against the original's AI".to_string()
-            } else {
-                String::new()
+            match choice.one_for_all() {
+                Some(AiPolicy::OriginalUnits1) => ", against the original's AI".to_string(),
+                Some(AiPolicy::BuiltIn1 | AiPolicy::AiV1) => String::new(),
+                _ => format!(", against {}", seats::who(&against)),
             } + &choice.chosen_levels(),
             match choice.manual.is_empty() {
                 true => "About this scenario",
@@ -589,6 +611,21 @@ impl Client {
             }
         }
         Ok(())
+    }
+
+    /// Notes who plays whom in this scenario, for the next time; whether that is new. Where all are alike there is nothing
+    /// to note.
+    pub(super) fn keep_seats(&mut self, choice: &ScenarioChoice) -> bool {
+        if !choice.keeps_seats {
+            return false;
+        }
+        let before = self.scenario_seats.clone();
+        self.scenario_seats.retain(|s| s.0 != choice.path);
+        if let Some(seats) = choice.seats {
+            self.scenario_seats.insert(0, (choice.path.clone(), seats));
+            self.scenario_seats.truncate(storage::MOST_SEATS);
+        }
+        self.scenario_seats != before
     }
 
     /// Which files a new game has, where they were drawn by lot; the original keeps such a line of the events in its

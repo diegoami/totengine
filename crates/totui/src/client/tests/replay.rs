@@ -4,6 +4,7 @@ use super::super::watch::Follow;
 use super::*;
 use crate::resources::Resources;
 use crate::seat::{self, Recorded};
+use engine::lineup::LineUp;
 use serde_json::{json, Value};
 
 const FILE: &str = "FallRome/ROMFALL.scn";
@@ -39,22 +40,21 @@ pub(super) fn home(scratch: &Path) -> Option<PathBuf> {
     Some(home)
 }
 
-fn begin(home: &Path, civ: u8, only: Option<u64>) -> HumanSession {
+fn begin(home: &Path, civ: u8, only: Option<u64>, against: LineUp) -> HumanSession {
     let (mut resources, mut files) = Resources::load_scenario(home, FILE).unwrap();
     resources.use_events_of(&mut files, civ);
     files.only = only;
     let identity = resources.scenario_identity();
-    let policy = AiPolicy::BuiltIn1;
-    seat::begin(&resources, &files, civ, policy, 5, &identity).unwrap()
+    seat::begin(&resources, &files, civ, against, 5, &identity).unwrap()
 }
 
 /// Plays the seat for the whole scenario, some steps and the ends of turns, and writes it down as `seat.py` does.
 pub(super) fn record(home: &Path, civ: u8) -> Value {
-    record_by(home, civ, None)
+    record_by(home, civ, None, AiPolicy::BuiltIn1.into())
 }
 
-fn record_by(home: &Path, civ: u8, only: Option<u64>) -> Value {
-    let mut s = begin(home, civ, only);
+fn record_by(home: &Path, civ: u8, only: Option<u64>, against: LineUp) -> Value {
+    let mut s = begin(home, civ, only, against);
     let mut orders = Vec::new();
     let mut moved = 0;
     while s.deadline().is_none() {
@@ -63,6 +63,11 @@ fn record_by(home: &Path, civ: u8, only: Option<u64>) -> Value {
         }
         if s.deadline().is_some() {
             break;
+        }
+        if let Some(unit) = s.long_move_question() {
+            let go_on = Command::LongMove { unit, go_on: true };
+            seat::submit(&mut s, go_on).unwrap();
+            continue;
         }
         if let Some(d) = s.view().decision {
             let a = json!({ "answer": seat::proposed(&d) });
@@ -96,7 +101,11 @@ fn record_by(home: &Path, civ: u8, only: Option<u64>) -> Value {
     }
     assert!(moved > 3, "{moved} steps");
     let board = format!("{:016x}", s.deadline().unwrap().board.checksum());
-    json!({"scenario": FILE, "civ": civ, "seed": 5, "policy": "builtin-1", "board": board, "orders": orders})
+    let mark = s.sheet_mark().map(|m| format!("{m:016x}"));
+    json!({
+        "scenario": FILE, "civ": civ, "seed": 5, "policy": against.to_string(), "board": board, "orders": orders,
+        "characters": mark,
+    })
 }
 
 struct Shown {
@@ -238,10 +247,10 @@ fn a_recorded_game_is_played_by_its_own_corrections() {
         return;
     };
     // For civ 2 the first round begins otherwise by this one, `engine::first_round::PLAYER_BEGINS`.
-    let all = begin(&home, 2, None).corrections_in_force();
+    let all = begin(&home, 2, None, AiPolicy::BuiltIn1.into()).corrections_in_force();
     let last = 536870912;
     assert!(all & last != 0);
-    let mut game = record_by(&home, 2, Some(all & !last));
+    let mut game = record_by(&home, 2, Some(all & !last), AiPolicy::BuiltIn1.into());
     let end = |game: &Value| {
         let mut shown = show(scratch.path(), &home, game, "|--speed=4").unwrap();
         shown.end_of_it().join("\n")
@@ -416,7 +425,7 @@ fn no_order_of_a_strange_file_stops_the_client() {
         -1,
         -40,
     ];
-    let mut s = begin(&home, 1, None);
+    let mut s = begin(&home, 1, None, AiPolicy::BuiltIn1.into());
     let mut taken = 0;
     for (i, action) in actions.split_whitespace().enumerate() {
         for (k, n) in numbers.into_iter().enumerate() {
@@ -445,7 +454,7 @@ fn no_order_of_a_strange_file_stops_the_client() {
                     assert_ne!(s.advance(256), 0);
                 }
                 if s.deadline().is_some() {
-                    s = begin(&home, 1, None);
+                    s = begin(&home, 1, None, AiPolicy::BuiltIn1.into());
                 }
             }
         }
@@ -472,6 +481,37 @@ fn the_words_that_do_not_go_with_a_recorded_game() {
     }
 }
 
+/// A game against a line-up is shown against the same one, its character by the same settings, to the same board.
+#[test]
+fn a_recorded_game_has_its_own_opponents() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(home) = home(scratch.path()) else {
+        return;
+    };
+    let line = "original-units-1,1=character-1,3=builtin-2,4=builtin-1";
+    let mut game = record_by(&home, 5, None, LineUp::parse(line).unwrap());
+    assert_eq!(game["policy"], line);
+    let mut shown = show(scratch.path(), &home, &game, "").unwrap();
+    let status = &shown.client.status;
+    let who = "against ● the original's AI · ◊ a ToTEngine character · □ ToTEngine's new AI";
+    assert!(status.contains(who), "{status}");
+    let told = shown.end_of_it();
+    let board = game["board"].as_str().unwrap();
+    assert!(
+        told.iter()
+            .any(|l| l.contains("The board is the recorded one")),
+        "{board}: {told:?}"
+    );
+    for (mark, tells) in [
+        (Value::Null, "does not say which settings"),
+        ("0123456789abcdef".into(), "whose settings are others now"),
+    ] {
+        game["characters"] = mark;
+        let why = show(scratch.path(), &home, &game, "").err().unwrap();
+        assert!(why.contains(tells), "{why}");
+    }
+}
+
 /// A game played with the program, to the end of a scenario of three turns: the record is shown to where it stops in the
 /// middle, and to the end when it is whole; and the person is told where it is.
 #[test]
@@ -486,7 +526,7 @@ fn a_persons_game_is_recorded_and_shown_again() {
         panic!("no start box");
     };
     choice.next_companion();
-    c.start_scenario_with(&choice, 26207).unwrap();
+    c.start_scenario_with(&choice, Some(26207)).unwrap();
     let (mut middle, mut boxes, mut taken) = (None, Vec::new(), 0);
     let (mut path, mut whole) = (PathBuf::new(), Value::Null);
     for _ in 0..400_000 {

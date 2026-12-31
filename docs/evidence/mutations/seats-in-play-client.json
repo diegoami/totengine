@@ -1,0 +1,8 @@
+[
+ ["the character of one's own civ is offered", "let offered = |civs: u8| civs & !sits.map_or(0, |civ| 1 << civ);", "let offered = |civs: u8| civs;"],
+ ["a character without a sheet is taken", "gone.fold(earlier,", "gone.take(0).fold(earlier,"],
+ ["the place given to a bot stays with it", "choice.given = false;", ""],
+ ["a click on you changes nothing", "choice.given = true;", ""],
+ ["the others are named with one's own", ".filter(|c| c.civ != self.own_civ())", ".filter(|c| c.civ != 0)"],
+ ["the fewest come first", "std::cmp::Reverse(g.1.len())", "g.1.len()"]
+]

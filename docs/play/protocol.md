@@ -41,6 +41,11 @@ is shown again: as a result by `replay`, and on the map by both clients with `--
 order, and an answer stands before the order that brought the question. `crates/totui/src/seat.rs` reads them for all.
 `hand.py` is a prompt for a person.
 
+The others: POLICY is one for all of them, or with exceptions by civilization number, as `original-units-1,6=character-1` or
+`original-units-1,2=builtin-2`. Characters are those ToTEngine ships for the scenario. A record names the line-up (`policy`) and, if a
+character plays, the mark of its settings (`characters`, 16 hex digits; also in `hello`). `replay` and both clients refuse a record
+whose characters play by other settings now, and one with a character that names no mark. The seat's own entry does not count.
+
 **A person's game** has the same kind of record ([playing together](together.md)), written by the clients. Beyond a program's it has:
 
 - `by` in each order (`program` or `person`), `proposal` with the number of the proposal it was, and `instead_of` with that of the

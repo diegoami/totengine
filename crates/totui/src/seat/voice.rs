@@ -290,7 +290,7 @@ impl Ear<'_> {
                 "protagonist": t.protagonist()})
         });
         json!({
-            "type": "hello", "version": 2, "commit": super::own_commit(), "corrections": self.s.corrections_in_force(), "player": self.known.civ, "civ": self.known.civ,
+            "type": "hello", "version": 2, "commit": super::own_commit(), "characters": self.s.sheet_mark().map(|m| format!("{m:016x}")), "corrections": self.s.corrections_in_force(), "player": self.known.civ, "civ": self.known.civ,
             "difficulty": self.s.difficulty(),
             "barbarian_level": self.s.barbarian_level(),
             "difficulty_of_file": self.known.saved.difficulty,

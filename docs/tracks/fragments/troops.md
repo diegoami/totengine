@@ -36,7 +36,7 @@ A demand comes at most once in a turn from a civ, and only if the unit was count
 
 ## For programs that play
 
-The demand is a `Decision::Emissary` with the key `VIOLATOR` or `VIOLATORS`: `about.city`, `about.units`; yes withdraws. The seat proposes yes. A new command: `Command::Expel { unit, to }`, in the seat `expel` with `unit` and `to`.
+The demand is a `Decision::Emissary` with the key `VIOLATOR` or `VIOLATORS`: `about.city`, `about.units`; yes withdraws. In the seat it is a question `emissary` whose `default` is 1, to withdraw, unlike the other questions of an emissary, for a no is a war; it has the `city`'s name and `troops` with `unit`, `at` and `goes_to` (null: it stays). `tools/player/skills.py`, which refuses what it does not know, withdraws; `caesar.py` refuses everything, as before. Beside a program the client says what a no means. A new command: `Command::Expel { unit, to }`, in the seat `expel` with `unit` and `to`.
 
 ## Texts for the shared registries
 
@@ -52,6 +52,6 @@ The demand is a `Decision::Emissary` with the key `VIOLATOR` or `VIOLATORS`: `ab
 
 **docs/evidence/mutations/README.md** (under `crates/engine/src/`)
 
-> `troops.json` (`native_ai/parley/troops.rs`, filter `native_troops`): 28; `troops-session.json` (the same file, `native_marks`): 2; `troops-game.json` (the same file, `troops_tests`): 3; `expel.json` (`expel.rs`, `an_envoy_is_sent`): 2.
+> `troops.json` (`native_ai/parley/troops.rs`, filter `native_troops`): 28; `troops-session.json` (the same file, `native_marks`): 2; `troops-game.json` (the same file, `troops_tests`): 3; `expel.json` (`expel.rs`, `an_envoy_is_sent`): 2; `troops-seat.json` (`crates/totui/src/seat/voice.rs`, `a_program_without`): 1.
 
 **Changed expectations**: the list of all bits in `air.rs`, where 2^40 is held for the lab session's work; `tests/person_against_ai.rs` leaves the correction out, as its seeds were found without it; the number of the corrections in one test of `native_ai/tests/scenarios.rs` grows by 2199023255552. The probe's prices of a ship's parts now stand in the rules of the audience replays too.

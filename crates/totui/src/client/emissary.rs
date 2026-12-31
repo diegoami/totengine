@@ -672,7 +672,7 @@ impl Client {
     }
 
     /// Which units would go to which city, before the person answers.
-    fn where_the_troops_go(&self, civ: u8) -> String {
+    pub(super) fn where_the_troops_go(&self, civ: u8) -> String {
         let session = self.loaded.as_ref().map(|l| &l.session);
         let mut lines: Vec<(String, usize)> = Vec::new();
         for unit in session.map_or(Vec::new(), |s| s.troops_in_question(civ)) {

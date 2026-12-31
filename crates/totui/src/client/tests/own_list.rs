@@ -259,9 +259,23 @@ fn a_click_opens_a_long_message_whole() {
     assert_eq!(c.checkpoint().unwrap(), before, "presentation only");
 }
 
-/// Fall of Rome, one turn: the list names each city that was lost while the others moved.
+/// Fall of Rome, one turn: the list names each city that was lost while the others moved, whoever they are.
 #[test]
 fn the_list_accounts_for_every_lost_city_of_fall_of_rome() {
+    every_lost_city_is_told(AiPolicy::BuiltIn1, |name| {
+        format!(" take {name} from the West Romans")
+    });
+}
+
+/// The original's AI tells the plunder as well.
+#[test]
+fn the_list_accounts_for_every_city_lost_to_the_originals_ai() {
+    every_lost_city_is_told(AiPolicy::OriginalUnits1, |name| {
+        format!(" capture {name}. ")
+    });
+}
+
+fn every_lost_city_is_told(opponents: AiPolicy, told_so: impl Fn(&str) -> String) {
     let file = "FallRome/ROMFALL.scn";
     let Some(home) = std::env::var_os("CIVTOT_HOME") else {
         eprintln!("skipping: CIVTOT_HOME unset");
@@ -276,6 +290,7 @@ fn the_list_accounts_for_every_lost_city_of_fall_of_rome() {
     let home = home.to_string_lossy().into_owned();
     let mut c = Client::with_fallback(home, scratch.path().join("saves"), None);
     c.seed = "3".into();
+    c.scenario_opponents = Some(opponents);
     c.pick_scenario(file).unwrap();
     key(&mut c, "Enter");
     assert!(c.loaded.is_some() && c.modal.is_none(), "{}", c.status);
@@ -320,9 +335,7 @@ fn the_list_accounts_for_every_lost_city_of_fall_of_rome() {
         "a turn in which nothing falls shows nothing"
     );
     for name in &lost {
-        let told = there
-            .iter()
-            .filter(|l| l.contains(&format!(" take {name} from the West Romans")));
+        let told = there.iter().filter(|l| l.contains(&told_so(name)));
         assert_eq!(told.count(), 1, "{name}: {there:#?}");
     }
     let sum = there

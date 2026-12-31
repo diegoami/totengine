@@ -111,6 +111,7 @@ fn plain(c: &Command, next: Option<&Command>) -> Option<Value> {
         Command::BribeUnit { unit, to, sabotage } => {
             json!({"action": "bribe", "unit": unit.slot, "to": [to.0, to.1], "sabotage": sabotage})
         }
+        Command::JoinCity { unit } => json!({"action": "join_city", "unit": unit.slot}),
         Command::BeginFound { unit } => json!({"action": "found_city", "unit": unit.slot}),
         Command::TerrainJob { unit, job } => match job {
             work::ROAD => json!({"action": "road", "unit": unit.slot}),
@@ -288,6 +289,7 @@ mod tests {
             Command::CloseProduction { city },
             Command::RenameCity { city, name },
             Command::BeginFound { unit },
+            Command::JoinCity { unit },
             Command::Rates { science: 6, tax: 3 },
             Command::Goal { advance: Some(4) },
             Command::Goal { advance: None },

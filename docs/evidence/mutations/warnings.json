@@ -1,0 +1,13 @@
+[
+ ["what others hear is said", "c.city_id != 0 && c.map_id == 0 && (c.owner & 15) as u8 == civ", "c.city_id != 0 && c.map_id == 0"],
+ ["empty stores are not said", "let hunger = hunger.or(empty.then_some(Warning::StoresRunOut));", ""],
+ ["empty stores before hunger", "hunger.or(empty.then_some(Warning::StoresRunOut))", "empty.then_some(Warning::StoresRunOut).or(hunger)"],
+ ["stores of nothing are empty", "(next.cities[city].food_box as i16) < 0", "(next.cities[city].food_box as i16) <= 0"],
+ ["a riot that goes on", "calm && *t == CityTold::Disorder", "*t == CityTold::Disorder"],
+ ["another city's words", "sum.told.iter().filter(|t| t.0 == city)", "sum.told.iter().filter(|t| t.0 != city)"],
+ ["every work has an end", "built.filter(|_| next.has_nothing_to_build(city))", "built"],
+ ["the city as it is now", "built.filter(|_| next.has_nothing_to_build(city))", "built.filter(|_| self.has_nothing_to_build(city))"],
+ ["the pass of another civ", "next.civ_city_phases(rules, civ,", "next.civ_city_phases(rules, civ ^ 7,"],
+ ["units come to an end", "..=0 => false,", "..=0 => true,"],
+ ["wonders have no end", "is_none_or(|&w| w != -1)", "is_some_and(|&w| w == -1)"]
+]

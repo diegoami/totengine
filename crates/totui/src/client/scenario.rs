@@ -45,9 +45,14 @@ pub(super) struct ScenarioChoice {
     /// Index into `preflight.civs`.
     pub civ: usize,
     pub policy: AiPolicy,
-    /// The seats of `preflight.civs` against which the original's AI (experimental) can play this file; a click
-    /// chooses it.
+    /// The seats of `preflight.civs` against which the original's AI can play this file.
     pub original: Vec<bool>,
+    /// Why not, for each seat of a scenario against which it cannot.
+    pub refused: Vec<Option<String>>,
+    /// Whom the person wants to play against where there is a choice; `policy` follows it ([`ScenarioChoice::settle`]).
+    pub wants: AiPolicy,
+    /// ToTEngine's own AI, as it can read these Rules.
+    pub own_ai: AiPolicy,
     /// `policy` is the person's own choice: it holds for watching too ([`ScenarioChoice::bot`]).
     pub picked: bool,
     /// For watching, a bot for each seat instead of one for all; its page is open.
@@ -62,6 +67,8 @@ pub(super) struct ScenarioChoice {
     /// The rows the scenario asks ToTPP for that a game can follow ([`engine::totpp`]), and whether this one is to.
     pub totpp: Vec<&'static str>,
     pub totpp_rules: bool,
+    /// Its start files, where its card has several; one of them is `path`.
+    pub files: Vec<crate::resources::gallery::Start>,
     /// The starting date in the scenario's own labels (#330).
     pub date: Option<String>,
     /// The scenario's name, and what its author tells before it begins.
@@ -96,8 +103,8 @@ impl ScenarioChoice {
     pub(super) fn next_companion(&mut self) {
         self.companion = !self.companion;
         if self.companion && self.offers_original() {
-            self.policy = AiPolicy::OriginalUnits1;
-            self.picked = true;
+            self.wants = AiPolicy::OriginalUnits1;
+            self.settle();
         }
     }
 
@@ -115,13 +122,21 @@ impl ScenarioChoice {
     }
 
     /// Who plays every civ when the scenario is watched: the person's choice, else the original's
-    /// AI where it can. A person who plays gets it only by choosing it.
+    /// AI where it can.
     pub(super) fn bot(&self) -> AiPolicy {
         if self.offers_original() && !self.picked {
             AiPolicy::OriginalUnits1
         } else {
             self.policy
         }
+    }
+
+    /// The opponents as wanted, or ToTEngine's own where the original's AI cannot play.
+    pub(super) fn settle(&mut self) {
+        self.policy = match self.wants {
+            AiPolicy::OriginalUnits1 if self.offers_original() => AiPolicy::OriginalUnits1,
+            _ => self.own_ai,
+        };
     }
 
     /// Whether the original's AI can play against the seat chosen now.
@@ -187,6 +202,13 @@ impl Client {
         if inspecting {
             // The inspector's own name rule and lookup: offer nothing they refuse.
             retain_selectable_saves(&home, &mut self.scenarios);
+        }
+        // During a game it has the scenarios of the start screen; the single files are listed from its options.
+        if !inspecting && self.loaded.is_some() {
+            let named = self.card_paths();
+            if !named.is_empty() {
+                self.scenarios = named;
+            }
         }
         if self.scenarios.is_empty() {
             return Err(if inspecting {
@@ -377,16 +399,8 @@ impl Client {
         let our_armies = bits(&|cast, c| cast.of(c.into()).has_our_army());
         let scenario =
             engine::scenario::is_scenario_file(&sav) || engine::scenario::is_scenario_save(&sav);
-        if let Some(why) = seats
-            .get(civ)
-            .and_then(|&c| blocker(c))
-            .filter(|_| scenario)
-        {
-            preflight.gaps.insert(
-                1.min(preflight.gaps.len()),
-                format!("The original's AI (experimental) is not offered here: {why}"),
-            );
-        }
+        let refused = seats.iter().map(|&c| blocker(c).filter(|_| scenario));
+        let refused: Vec<Option<String>> = refused.collect();
         if !meant.is_empty() {
             // After what is said of the files themselves.
             let turn = |g: &String| g.starts_with("Starts a fresh engine turn");
@@ -419,13 +433,26 @@ impl Client {
             false => leader::Leader::default(),
         };
         let about = brief::introduction(home, &files.path, &sav, resources.labels.as_ref());
+        // A file without a name of its own is called as on its card.
+        let title = match (&sav.scenario_name, asked) {
+            (None, true) => self.scenario_title(&files.path),
+            _ => about.title,
+        };
+        let home = self.scenario_home()?;
+        let all = self.catalogue();
+        let card = all.of(&files.path).map(|n| &all.scenarios[n]);
+        let files_of_it = card.map(|s| s.starts.clone()).filter(|s| s.len() > 1);
+        // The other starts of a scenario lie in a folder below its picture.
+        let picture = brief::Picture::of(home, &files.path)
+            .or_else(|| brief::Picture::of(home, card?.path()));
         self.open(Modal::ScenarioStart(Box::new(ScenarioChoice {
+            files: files_of_it.unwrap_or_default(),
             date,
-            title: about.title,
+            title,
             intro: about.text,
             manual: crate::resources::readme::beside(home, &files.path),
             manual_read: std::cell::OnceCell::new(),
-            picture: brief::Picture::of(home, &files.path),
+            picture,
             meant,
             page: brief::Page::Front,
             companion: false,
@@ -454,6 +481,14 @@ impl Client {
             civ,
             policy,
             original,
+            refused,
+            // A scenario begins against the original's AI, or whom the person has chosen last; a saved game of the
+            // original's as before.
+            wants: match asked {
+                true => self.scenario_opponents.unwrap_or(AiPolicy::OriginalUnits1),
+                false => AiPolicy::BuiltIn1,
+            },
+            own_ai: policy,
             picked: false,
             seats: None,
             seats_open: false,
@@ -463,6 +498,9 @@ impl Client {
             our_armies,
             winnable: !scenario || crate::watched::can_be_won(&sav),
         })));
+        if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
+            choice.settle();
+        }
         self.focus_the_answer();
         Ok(())
     }
@@ -519,19 +557,20 @@ impl Client {
         let session = crate::seat::begin(&resources, &files, civ.civ, policy, seed, &identity)?;
         self.enter_scenario(resources, atlas, session, identity, files.bytes)?;
         self.tell_of_the_lot(drawn);
+        self.remember_game(None);
+        if choice.picked {
+            // Chosen by hand: so the next scenario begins.
+            self.scenario_opponents = Some(choice.wants);
+            self.remember_setup(None);
+        }
         self.opening = true;
         self.begin_the_record(choice.settings());
-        let several = if choice.all_maps {
-            " (experimental)"
-        } else {
-            ""
-        };
         self.status = format!(
             "{}: you play the {}{}. Its author's words are in the menu Game, {}.",
             choice.title,
             civ.name.trim(),
             if choice.policy == AiPolicy::OriginalUnits1 {
-                format!(", against the original's AI{several}")
+                ", against the original's AI".to_string()
             } else {
                 String::new()
             } + &choice.chosen_levels(),
@@ -618,7 +657,7 @@ impl Client {
         snapshot: Vec<u8>,
     ) -> Result<(), String> {
         let assets = storage::nonce()?;
-        (self.together, self.keeper) = (None, None);
+        self.leave_the_record();
         self.report_return = None;
         self.reset_notices();
         let city_styles = CityStyles::of(&resources.rules, &snapshot);
@@ -949,7 +988,10 @@ impl Client {
                         ROW_Y + row as f64 * ROW_STEP,
                         600.,
                         30.,
-                        path.clone(),
+                        match modal {
+                            Modal::Scenarios if self.loaded.is_some() => self.card_line(path),
+                            _ => path.clone(),
+                        },
                         Action::ScenarioPick(path.clone()),
                     );
                 }
@@ -977,17 +1019,18 @@ impl Client {
                 } else {
                     "experimental: gaps are listed before starting"
                 };
+                let what = match (modal, self.loaded.is_some()) {
+                    (Modal::OriginalSaves, _) => "saves in Original",
+                    (_, true) => "scenarios",
+                    (_, false) => "files in the installation",
+                };
                 draws.push(text(
                     212.,
                     150.,
                     &format!(
                         "{} {} · page {} of {pages} · {mode}",
                         self.scenarios.len(),
-                        if matches!(modal, Modal::OriginalSaves) {
-                            "saves in Original"
-                        } else {
-                            "files in the installation"
-                        },
+                        what,
                         self.page + 1
                     ),
                     style::TYPE_SMALL,

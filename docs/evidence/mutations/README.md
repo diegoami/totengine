@@ -499,6 +499,8 @@ when a later fix added breakages.
 | `journey.json` | `crates/engine/src/journey.rs` | `journey::` | 6 |
 | `journey-list.json` | `crates/engine/src/goto_list.rs` | `journey::` | 1 |
 | `journey-goto.json` | `crates/engine/src/goto.rs` | `journey::` | 1 |
+| `warnings.json` | `crates/engine/src/warnings.rs` | `warnings::` | 11 |
+| `join-city.json` | `crates/engine/src/join_city.rs` | `join_city` | 11 |
 | `city-transporter.json` | `crates/engine/src/city_transporter.rs` | `city_transporter` | 10 |
 | `barbarian-way.json` | `crates/engine/src/barbarian_unit.rs` | `barbarians_go` | 1 |
 | `barbarian-way-turn.json` | `crates/engine/src/barbarian_turn.rs` | `barbarians_go` | 1 |
@@ -511,6 +513,8 @@ when a later fix added breakages.
 | `valor.json` | `crates/totui/src/client/valor.rs` | `valor` (`-p totui --lib`) | 5 |
 | `autosave.json` | `crates/totui/src/client/autosave.rs` | `reports_and_saves` (`-p totui --lib`) | 2 |
 | `autosave-files.json` | `crates/totui/src/client/storage.rs` | `reports_and_saves` (`-p totui --lib`) | 4 |
+| `start-screen.json` | `crates/totui/src/client/gallery.rs` | `tests::gallery` (`-p totui --lib`) | 8 |
+| `saves.json` | `crates/totui/src/client/saves.rs` | `tests::gallery` (`-p totui --lib`) | 5 |
 | `city-reports.json` | `crates/totui/src/client/city_reports.rs` | `reports_and_saves` (`-p totui --lib`) | 4 |
 | `city-fetch.json` | `crates/engine/src/original_production/effects.rs` | `native_city_fetch` | 8 |
 | `city-fetch-world.json` | `crates/engine/src/native_ai/production/queries.rs` | `a_computers_city_fetches` | 1 |

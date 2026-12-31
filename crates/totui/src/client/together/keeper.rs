@@ -167,6 +167,36 @@ impl Client {
         self.keep_the_record();
     }
 
+    /// The window is being closed.
+    #[cfg(feature = "desktop")]
+    pub(in crate::client) fn closes(&mut self) {
+        self.write_the_record();
+        self.together = None;
+    }
+
+    /// Writes what has been ordered since the turn began: the person leaves the game, or takes up another.
+    pub(in crate::client) fn write_the_record(&mut self) {
+        let (Some(l), Some(k)) = (&self.loaded, &mut self.keeper) else {
+            return;
+        };
+        // In the others' moves the board is between two turns, and a record stops at one's own.
+        if l.session.phase() == Phase::Opponents || k.ended {
+            return;
+        }
+        k.record.person(&l.session);
+        if !k.record.is_empty() {
+            if let Err(why) = k.record.write(&l.session, &k.path) {
+                self.status = format!("The record of this game was not written: {why}.");
+            }
+        }
+    }
+
+    /// The same, and nobody plays any more.
+    pub(in crate::client) fn leave_the_record(&mut self) {
+        self.write_the_record();
+        (self.together, self.keeper, self.record_is_saved) = (None, None, None);
+    }
+
     /// Writes the record as a turn begins, and at the end of the game.
     pub(super) fn keep_the_record(&mut self) {
         let Some(v) = self.whole_view() else { return };

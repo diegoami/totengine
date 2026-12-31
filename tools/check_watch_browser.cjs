@@ -35,12 +35,15 @@ const problems=[];
  const until=(what,test,arg,timeout=60000)=>page.waitForFunction(test,arg,{timeout}).catch(async()=>{throw Error(what+': '+(await state()).status+' | '+await page.evaluate(()=>error.textContent))});
  const shot=name=>page.screenshot({path:path.join(out,name+'.png')});
  await page.bringToFront();await settled();
- await click('Generated seed');await settled();await page.locator('#entry').fill(seed);
+ // The page reports its width first, and the buttons move with it.
+ await until('the width',()=>frame.width===wantedWidth()&&!busy);await settled();
+ await click('Options');await settled();await click('Generated seed');await settled();await page.locator('#entry').fill(seed);
  await until('seed',s=>frame.entry?.value===s&&!busy,seed);
  await click('Open scenario');await settled();
  for(let n=0;n<40&&!(await texts()).includes(scenario);n++){await page.keyboard.press('PageDown');await settled()}
  await click(scenario);await settled();await shot('1-start-box');
- if(bot==='own'){await click('Opponents: ');await settled();await click('Opponents: ');await settled()}
+ // Who plays has its place on the box's own page of options.
+ if(bot==='own'){await click('Options');await settled();for(let n=0;n<2;n++){await click('Opponents: ');await settled()}await click('Done [Enter]');await settled()}
  await click('Watch: ');
  await until('the game begins',()=>frame.watching&&frame.turn!==null);
  await page.waitForTimeout(6000);await shot('2-normal');

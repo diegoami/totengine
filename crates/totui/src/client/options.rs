@@ -5,7 +5,7 @@
 use super::*;
 
 const FORMAT: &str = "totengine-game-options 1";
-const ROW: f64 = 23.;
+const ROW: f64 = 21.5;
 const TOP: f64 = 158.;
 /// Under the rows: the two pages that belong to them, then what the framed row does.
 const PAGES: f64 = 508.;
@@ -30,10 +30,12 @@ pub(super) enum GameOption {
     PediaForAdvances,
     /// Ours: the boxes with a picture for great news ([`great`]).
     GreatNews,
+    /// Ours: what the next turn will bring the cities ([`warnings`]).
+    Warnings,
 }
 
 /// Each with its row in the original's box, our words for it and what it does.
-const ROWS: [(GameOption, usize, &str, &str); 15] = [
+const ROWS: [(GameOption, usize, &str, &str); 16] = [
     (
         GameOption::Sound,
         0,
@@ -124,6 +126,12 @@ const ROWS: [(GameOption, usize, &str, &str); 15] = [
         "Pictures for great news",
         "A box for a city lost or taken, a wonder, a civil war, a people destroyed. Off: the list tells it.",
     ),
+    (
+        GameOption::Warnings,
+        OURS,
+        "Warn of what the next turn brings the cities.",
+        "In the list, as a turn begins: hunger, disorder, a limit to growth, nothing left to build.",
+    ),
 ];
 
 /// Rows from here on are those of the Graphic Options. Three have no meaning here: the clients have still pictures of units
@@ -157,6 +165,8 @@ pub(super) struct GameOptions {
     pub(super) wait_at_end: bool,
     #[serde(default = "on")]
     pub(super) great_news: bool,
+    #[serde(default = "on")]
+    pub(super) warnings: bool,
     #[serde(default)]
     pub(super) show_enemies: bool,
     #[serde(default)]
@@ -220,6 +230,7 @@ impl GameOptions {
                 tutorial: false,
                 pedia_for_advances: false,
                 great_news: true,
+                warnings: true,
             })
     }
 
@@ -251,6 +262,7 @@ impl GameOptions {
             GameOption::EnterClosesCity => &mut self.enter_closes_city,
             GameOption::PediaForAdvances => &mut self.pedia_for_advances,
             GameOption::GreatNews => &mut self.great_news,
+            GameOption::Warnings => &mut self.warnings,
         }
     }
 }
@@ -274,6 +286,7 @@ impl Client {
             GameOption::EnterClosesCity => o.enter_closes_city,
             GameOption::PediaForAdvances => o.pedia_for_advances,
             GameOption::GreatNews => o.great_news,
+            GameOption::Warnings => o.warnings,
         }
     }
 

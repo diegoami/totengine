@@ -247,7 +247,7 @@ fn a_loaded_save_is_no_news() {
         key(c, "Ctrl+l");
         edit(c, name);
         key(c, "Enter");
-        assert!(c.status.starts_with("Checkpoint restored"), "{}", c.status);
+        assert!(c.status == format!("Loaded: {name}"), "{}", c.status);
     };
     if matches!(c.modal, Some(Modal::Research)) {
         key(&mut c, "Enter");

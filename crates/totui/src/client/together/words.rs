@@ -344,12 +344,13 @@ impl Client {
                     w.lines.push("You are not at war with them.".into());
                 }
             }
-            "bribe" | "mission" | "help_wonder" | "trade_route" | "found_city" => {
+            "bribe" | "mission" | "help_wonder" | "trade_route" | "found_city" | "join_city" => {
                 w.what = match action {
                     "bribe" => "Bribe",
                     "mission" => "Mission",
                     "help_wonder" => "Help a wonder",
                     "trade_route" => "Trade route",
+                    "join_city" => "Join the city",
                     _ => "Found a city",
                 }
                 .into();

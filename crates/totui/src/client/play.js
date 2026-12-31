@@ -301,8 +301,10 @@ function drawCanvas() {
   ctx.clearRect(0, 0, stageW, 768);
   ctx.imageSmoothingEnabled = false;
   const shows = playShows(), tip = look || shows?.under ? null : hoverTip();
+  // Neither a tip nor a brightened button lies on a battle.
+  const lit = litShown = look || shows?.under ? null : litUnder();
   // A battle's scene has the map where it was then, wherever the hand has it now.
-  drawAll(shows?.under || (tip ? paintedFrame.draws.concat(tipDraws(tip)) : paintedFrame.draws), shows?.under ? [0, 0] : lookOffset());
+  drawAll(shows?.under || paintedFrame.draws.concat(lit?.draws || [], tip ? tipDraws(tip) : []), shows?.under ? [0, 0] : lookOffset());
   if (!shows) return;
   ctx.save();
   ctx.beginPath();
@@ -429,6 +431,13 @@ function hoverTip() {
   }
   return null;
 }
+// What brightens at once under the pointer: a button of the start screen.
+let litShown = null;
+function litUnder() {
+  if (!hover || !document.hasFocus()) return null;
+  return (paintedFrame?.lit || []).find((t) => hover.x >= t.x && hover.x < t.x + 2 * t.hw &&
+    hover.y >= t.y && hover.y < t.y + 2 * t.hh) || null;
+}
 // A shown tip's route markers (path preview) walk back along each step's
 // parent, as the desktop client's tip_draws does, then the tip's own draws.
 function tipDraws(tip) {
@@ -453,6 +462,7 @@ canvas.addEventListener("mousemove", (e) => {
   const x = (e.clientX - r.left) / scale, y = (e.clientY - r.top) / scale;
   if (hover && hover.x === x && hover.y === y) return;
   hover = { x, y, rested: false };
+  if (litUnder() !== litShown) drawCanvas();
   restartHover();
 });
 canvas.addEventListener("mouseleave", () => { hover = null; restartHover(); drawCanvas(); });
@@ -665,7 +675,7 @@ canvas.addEventListener("wheel", restartHover, { passive: true });
 setInterval(() => {
   if (paintedFrame?.draws.some(d => (d.kind === "unit_sprite" || d.kind === "cursor") && d.blink)) drawCanvas();
 }, 100);
-let paintSerial = 0, pixelsSent = 0;
+let paintSerial = 0, pixelsSent = 0, selectAll = false;
 // Sound (#322). Browsers let a page be heard after its first key or click only.
 let audio = null, loudness = null, heard = null, soundsOf = "", playing = 0;
 const soundBuffers = new Map(), SOUNDS_AT_ONCE = 5;
@@ -872,6 +882,7 @@ async function paint(next) {
       entry.value = meta.value;
       entry.dataset.field = meta.id;
       editPending = false;
+      selectAll = !!meta.all;
     } else if (!editPending && !awaitingEdit) entry.value = meta.value;
     Object.assign(entry.style, {
       left: meta.x + "px",
@@ -881,6 +892,9 @@ async function paint(next) {
     });
     entry.hidden = false;
     if (document.activeElement !== entry) entry.focus({ preventScroll: true });
+    // A proposal gives way to the first letter typed.
+    if (selectAll) entry.select();
+    selectAll = false;
   } else {
     editPending = false;
     entry.hidden = true;
@@ -957,13 +971,27 @@ function textUnsent() {
 function shownText() {
   return entry.hidden ? null : entry.value;
 }
+// Keys on the start screen are typed into its search: they wait for one another in their order, and for no picture.
+// What comes after the search has been left is for a screen nobody has seen, and is dropped.
+let typedKeys = [], wakePaint = null;
+function sendTyped() {
+  if (busy || !typedKeys.length) return;
+  if (!frame?.typing) typedKeys = [];
+  else send(typedKeys.shift(), id(), null, true);
+}
 // What a player does to the screen that is seen.
 const ACTS = ["key", "click", "right_click", "middle_click", "drag", "double_click"];
 // Inputs that do not depend on what is on screen.
 const UNSEEN_OK = ["focus", "display", "tick", "pixels", "music_over", "pan", "zoom", "overview", "scroll", "border"];
-async function send(input, requestId = id(), focusRequest = null) {
+async function send(input, requestId = id(), focusRequest = null, typed = false) {
   // Nothing this page sends is accepted any more (#291).
   if (!frame || staleHost) return;
+  if (frame.typing && input.type === "key" && !typed) {
+    pendingDoubleClick = lastClick = null;
+    typedKeys.push(input);
+    wakePaint?.();
+    return sendTyped();
+  }
   const ticking = frame.ticks && (loading() || inFlight?.input.type === "tick");
   if ((frame.watching || ticking && entry.hidden) &&
       ["key", "click", "right_click", "middle_click", "wheel"].includes(input.type) && (loading() || busy)) {
@@ -991,7 +1019,7 @@ async function send(input, requestId = id(), focusRequest = null) {
   // The second press of a double click belongs to the click in flight; the
   // host checks that gesture against the screen of the first press.
   const secondPress = input.type === "double_click" && busy && inFlight?.id === input.first_click;
-  if (!UNSEEN_OK.includes(input.type) && !secondPress && loading()) {
+  if (!UNSEEN_OK.includes(input.type) && !typed && !secondPress && loading()) {
     if (input.type === "edit") {
       // Never replayed: put the field back to what the painted screen holds.
       editPending = false;
@@ -1034,7 +1062,7 @@ async function send(input, requestId = id(), focusRequest = null) {
   }
   busy = true;
   // Screen input carries the revision the player saw.
-  const seen = UNSEEN_OK.includes(input.type) ? frame : paintedFrame || frame;
+  const seen = typed || UNSEEN_OK.includes(input.type) ? frame : paintedFrame || frame;
   const request = { revision: seen.revision, id: requestId, input };
   inFlight = request;
   let receivedFrame = false;
@@ -1066,7 +1094,12 @@ async function send(input, requestId = id(), focusRequest = null) {
       receivedFrame = true;
     } else {
       showError("");
-      await paint(data);
+      // The next letter does not wait for the pictures of this one.
+      const next = new Promise((resolve) => { wakePaint = resolve; });
+      const painting = paint(data);
+      if (data.typing && typedKeys.length) painting.catch(() => {});
+      else await Promise.race([painting, next]);
+      wakePaint = null;
       receivedFrame = true;
       focusAccepted = focusRequest !== null;
     }
@@ -1113,6 +1146,7 @@ async function send(input, requestId = id(), focusRequest = null) {
         send(focusClick.input, focusClick.requestId);
       } else showError("The screen changed before the click was sent; try again", true);
     } else sendPendingWatch();
+    sendTyped();
     tellLook();
     if (afterLook && !busy && !(look && !look.held)) {
       const { input: next, requestId, seen, text, look: then } = afterLook;

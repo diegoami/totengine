@@ -51,6 +51,7 @@ mod tutorial;
 mod units;
 mod valor;
 mod watch;
+mod words;
 use crate::resources::Resources;
 pub use atlas::{Atlas, Sprite};
 use engine::campaign::AiPolicy;
@@ -738,6 +739,8 @@ fn pillage_label(entry: u8) -> &'static str {
 }
 #[derive(Clone)]
 enum Action {
+    /// The list of all own units on a square.
+    UnitsAt((u16, u16)),
     /// A page of a scenario's start box.
     StartPage(brief::Page),
     /// What its author told before it began.
@@ -1194,6 +1197,8 @@ pub struct Client {
     /// The map on the screen, 0 the first ([`maps`]).
     map_shown: usize,
     fallback_pack: Option<PathBuf>,
+    /// What has been typed in an open list of cities ([`Client::type_in_list`]).
+    typed: String,
     /// By which rule the installation counts objectives ([`objectives`]).
     counted: objectives::Counted,
 }
@@ -1318,6 +1323,7 @@ impl Client {
             assets: "none".into(),
             map_shown: 0,
             fallback_pack,
+            typed: String::new(),
             counted: Default::default(),
         }
     }
@@ -1437,6 +1443,7 @@ impl Client {
         self.modal_id += 1;
         self.page = 0;
         self.choice = None;
+        self.typed.clear();
         self.entry.clear();
         self.focus_button = if matches!(self.modal, Some(Modal::Name)) {
             1
@@ -2796,6 +2803,9 @@ impl Client {
             if let Some(result) = self.pedia_key(key) {
                 return result;
             }
+            if self.type_in_list(key) {
+                return Ok(());
+            }
             match key {
                 "ArrowDown" | "ArrowUp" => {
                     let choices = self.current_choices();
@@ -2808,8 +2818,9 @@ impl Client {
                     } else {
                         at.map_or(choices.len() - 1, |i| i.saturating_sub(1))
                     };
-                    self.page = next / 12;
-                    self.focus_button = next % 12;
+                    let rows = self.rows_to_a_page();
+                    self.page = next / rows;
+                    self.focus_button = next % rows;
                     self.action(Action::Choose(choices[next].0))
                 }
                 "PageDown" | "PageUp" if matches!(self.modal, Some(Modal::Script(_))) => {
@@ -3352,7 +3363,7 @@ impl Client {
                 } else if matches!(self.modal, Some(Modal::Scenarios | Modal::OriginalSaves)) {
                     self.scenarios.len().saturating_sub(1) / scenario::SCENARIO_ROWS
                 } else {
-                    self.current_choices().len().saturating_sub(1) / 12
+                    self.current_choices().len().saturating_sub(1) / self.rows_to_a_page()
                 };
                 // A report has no pages of its own: `page` still holds the
                 // file list's page, for Back.
@@ -4391,6 +4402,7 @@ impl Client {
                 .ok_or("Inspect an own unit first")?;
                 self.select_at(at)?;
             }
+            Action::UnitsAt(at) => self.select_at(at)?,
             Action::Unit(unit) => {
                 self.clicked = Some(unit);
                 let v = self.view().ok_or("Start a game first")?;
@@ -4992,11 +5004,9 @@ impl Client {
                 }
             }
             Some(Modal::CityUnit { unit }) => {
-                let name = format!(
-                    "{} #{}",
-                    self.unit_label(unit.slot).unwrap_or_else(|| "unit".into()),
-                    unit.slot
-                );
+                let words = self.whole_view();
+                let words = words.and_then(|v| self.unit_words(&v, unit.slot));
+                let name = words.map_or_else(|| "the unit".into(), |w| w.title());
                 vec![
                     (0, format!("Activate {name} and close city screen")),
                     (1, format!("Disband {name}")),
@@ -5012,17 +5022,9 @@ impl Client {
                             .iter()
                             .any(|e| e.slot == u.index && v.units.contains(e))
                 })
-                .map(|u| {
-                    (
-                        u.index as i32,
-                        format!(
-                            "{}{} #{} · moves {}",
-                            chrome::auto(&v, u.index),
-                            self.item_name(u.type_id as i8),
-                            u.index,
-                            u.moves_left
-                        ),
-                    )
+                .filter_map(|u| {
+                    let words = self.unit_words(&v, u.index)?;
+                    Some((u.index as i32, words.title()))
                 })
                 .collect(),
             Some(Modal::Caravan { items, .. }) => items
@@ -5348,11 +5350,15 @@ impl Client {
                         add(rb.x, rb.y, rb.w, rb.h, rb.label, rb.action);
                     }
                 }
+                Modal::Units { .. } => {
+                    for rb in self.stack_buttons() {
+                        add(rb.x, rb.y, rb.w, rb.h, rb.label, rb.action);
+                    }
+                }
                 Modal::Research
                 | Modal::Goal
                 | Modal::Government { .. }
                 | Modal::CityUnit { .. }
-                | Modal::Units { .. }
                 | Modal::Airlift { .. }
                 | Modal::GoTo { .. }
                 | Modal::FindCity
@@ -6153,6 +6159,7 @@ impl Client {
                 }
                 .to_string(),
             };
+            let typed = format!("You typed: {} · Backspace takes a letter back", self.typed);
             let left = match modal {
                 Modal::Production { .. } => production::LEFT,
                 _ => 212.,
@@ -6257,6 +6264,10 @@ impl Client {
                         Modal::Production { .. } => {
                             "Arrow keys select · Enter builds it · H explains it · Esc changes nothing"
                         }
+                        _ if self.is_list_of_cities() && self.typed.is_empty() => {
+                            "Type the first letters, or select with the arrow keys · Enter accepts · Esc closes"
+                        }
+                        _ if self.is_list_of_cities() => &typed,
                         _ => "Arrow keys select · Enter accepts · Esc returns to inspection",
                     },
                     style::TYPE_SMALL,
@@ -6383,12 +6394,15 @@ impl Client {
             } else {
                 row_size(b.y)
             };
-            let shown = matches!(self.modal, Some(Modal::Production { .. }))
-                && matches!(b.action, Action::Choose(_));
+            let (behind_picture, down) = match (&self.modal, &b.action) {
+                (Some(Modal::Production { .. }), Action::Choose(_)) => (production::NAME, 7.),
+                (Some(Modal::Units { .. }), Action::Choose(_)) => (units::NAME, 2.),
+                _ => (7., 7.),
+            };
             draws.push(text(
-                b.x + if shown { production::NAME } else { 7. },
+                b.x + behind_picture,
                 // A smaller label keeps the same visual centre.
-                b.y + 7. + f64::from(style::TYPE_BODY.saturating_sub(size)) / 2.,
+                b.y + down + f64::from(style::TYPE_BODY.saturating_sub(size)) / 2.,
                 &b.label,
                 size,
                 if primary {
@@ -6402,6 +6416,11 @@ impl Client {
         if let (Some(Modal::Production { city }), Some(v)) = (&self.modal, &view) {
             let start = draws.len();
             self.production_draws(&mut draws, v, *city);
+            shift(&mut draws[start..], self.dx());
+        }
+        if let (Some(Modal::Units { .. }), Some(v)) = (&self.modal, &view) {
+            let start = draws.len();
+            self.stack_draws(&mut draws, v);
             shift(&mut draws[start..], self.dx());
         }
         if map_screen && !self.filming() {
@@ -6569,6 +6588,9 @@ impl Client {
     }
 
     fn feedback(&self) -> String {
+        if let Some(said) = words::sentence(&self.status) {
+            return said.into();
+        }
         match self.status.as_str() {
             "moved" => "Unit moved".into(),
             "movement exhausted" => {
@@ -6737,29 +6759,45 @@ impl Client {
                     what.into()
                 }
             }
+            s if s.starts_with("unloaded ") => "The units aboard are awake.".into(),
+            s if s.starts_with("disbanded ") => match s.split_whitespace().nth(1) {
+                None | Some("0") => "The unit is disbanded.".into(),
+                Some(shields) => {
+                    format!("The unit is disbanded; the city gains {shields} shields.")
+                }
+            },
+            s if s.starts_with("home-city-set ") => {
+                let slot = s.split_whitespace().nth(1).and_then(|n| n.parse().ok());
+                let v = self.whole_view();
+                let city = v.and_then(|v| {
+                    let mut all = v.observation.cities.into_iter();
+                    all.find(|c| Some(c.index) == slot)
+                });
+                match city {
+                    Some(city) => format!("{} is the unit's home city now.", city.name),
+                    None => "The unit has a new home city.".into(),
+                }
+            }
             s if s.starts_with("rested ") => {
                 "Our unit rests in the allied city: its movement is spent and it repairs.".into()
             }
-            "citizens-set" => "Citizen assignment updated immediately.".into(),
-            "prod-set" => "Production changed".into(),
-            "production-closed" => "Production workspace closed.".into(),
-            "production-bought" => {
-                "Purchase paid; item completes during the next production phase.".into()
-            }
-            s if s.starts_with("improvement-sold ") => {
-                "Improvement sold; city totals refreshed.".into()
-            }
-            "research-set" => "Research selected".into(),
-            "rates-set" => "Rates updated; city finance refreshed.".into(),
+            "citizens-set" => "The citizens work as you say.".into(),
+            "prod-set" => "The city builds it from now on.".into(),
+            "production-closed" => "Back on the map.".into(),
+            "production-bought" => "It is paid for and will be done next turn.".into(),
+            s if s.starts_with("improvement-sold ") => "The building is sold.".into(),
+            "research-set" => "Our scientists begin their work.".into(),
+            "rates-set" => "The new rates are in force.".into(),
             "government-set" => "Government changed.".into(),
             "revolution-started" => "The old government has fallen. Anarchy has begun.".into(),
-            "ended" => "Your turn ended; opponents are playing".into(),
-            "skipped" => "Unit skipped for this turn".into(),
+            "ended" => "Your turn has ended; the others move.".into(),
+            "skipped" => "The unit stays where it is this turn.".into(),
             "crossed" => format!("The unit is in the {} now.", self.map_name(self.map_shown)),
             s if s.starts_with("founded ") => "City founded".into(),
             s if s.starts_with("attack won") => "You won the battle".into(),
             s if s.starts_with("attack lost") => "You lost the battle".into(),
-            s if s.starts_with("occupied ") => "City occupation completed".into(),
+            s if s.starts_with("occupied ") && s.ends_with(" 1") => "The city is destroyed.".into(),
+            s if s.starts_with("occupied ") => "The city is ours.".into(),
             s => s.into(),
         }
     }

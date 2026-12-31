@@ -54,3 +54,16 @@ faces in the *Happy* pane without the pictures of the buildings that cause a ste
 | After a city is founded by its Settlers: the box `@FOUNDED`, the hint `@FIRSTPRODUCT` at the first city where hints are on, and the city's window. It asks nothing about production by itself | `0x547b7d`, `0x547b8f..0x547bd7`, `0x547be4..0x547c04` | *static* |
 
 Ours: the headings between the kinds, the cost beside the turns, and no box "Found New City": the window says the same.
+
+## Units by name, and small things (findings 9, 10, 18, 20; faults 3 to 7)
+
+- `client/units.rs` words a unit: name, veteran, order, home, place, moves. Every list and tooltip asks it, so that no number of the program is shown. The list
+  of a square's units has nine to a page; the panel shows two keys and the way to the list where there are more than three.
+- `engine::order_help::UnitOrder` and `HumanSession::order_problem` answer whether an order of the menu would be taken. The checks are the orders' own, split
+  off from them without a change (`fortify_problem`, `sentry_problem`, `job_problem`, `automate_problem`). `the_menu_and_the_engine_agree` tries four orders with
+  every kind of unit of West Rome against the engine.
+- `client/words.rs` has a sentence for each short answer of the engine and of the client. A test reads the engine's sources for refusals and fails where one has
+  none. The short words themselves are unchanged, for logs and tests go by them.
+- The label "Go Home To Nearest City" outside a city is the original's (labels 58 and 59); that it is chosen by the unit standing in a city was not read.
+
+Not here: joining a city with Settlers. The original's menu has it ("Join City", label 51); the client has no such order.

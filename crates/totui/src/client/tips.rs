@@ -91,15 +91,9 @@ impl Client {
                 .get(u.type_id as usize)
                 .map_or_else(|| format!("Unit {}", u.type_id), ToString::to_string);
             let vet = if u.veteran { " (veteran)" } else { "" };
-            lines.push(if u.owner == o.civ {
-                format!(
-                    "{}{name}{vet} #{} · moves {}",
-                    chrome::auto(v, u.index),
-                    u.index,
-                    moves_text(u.moves_left, o.movement_parts)
-                )
-            } else {
-                format!("{name}{vet} · {}", self.people(v, u.owner))
+            lines.push(match self.unit_words(v, u.index) {
+                Some(w) => format!("{} · {} · {} · {}", w.title(), w.from(), w.order, w.moves),
+                None => format!("{name}{vet} · {}", self.people(v, u.owner)),
             });
         }
         if units.len() > STACK_LINES {

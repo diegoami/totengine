@@ -299,10 +299,18 @@ that waits for its order; the city window has them all.
 - With one of your units selected in **Moving**, the info panel shows the
   original's unit block: its icon with a health bar, **Moves:** to its
   right, the order (NONE, Fortifying, Fortified, Sentry or Go To), your unit's
-  nationality, and its name with the terrain it stands on. The **Loc:**
+  nationality, and its name with the terrain it stands on; beside them its home
+  city and whether it is a veteran. The **Loc:**
   line is a **Viewing** detail, so **V** shows it; the end-of-turn prompt
   does not share that line.
-- **A** activates the inspected unit or opens a chooser for a stack.
+- **A** activates the inspected unit or opens a chooser for a stack: all your
+  units on the square, each with its picture, name, home city, order and moves.
+  The panel shows the first of them as keys; where there are more than three, the
+  last key, **All … units here**, opens the same list.
+- The menu **Orders** offers what the unit in hand can do where it stands. The rest
+  is grey, and a click on it says why at the bottom of the screen.
+- In a list of cities (**Find City**, **Go To**, airlift) **type the first letters**
+  of a name to go to it; Backspace takes one back.
   **W** waits (cycles to your other ready units), **Space** skips the
   active unit's remaining moves, **C** centers the map on it.
 - **F** fortifies the active unit: it shows **Fortifying** this turn and

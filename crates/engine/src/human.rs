@@ -2997,6 +2997,16 @@ impl HumanSession {
             }))
     }
 
+    /// Why the own unit cannot be given the order as it stands, for a menu that greys it.
+    pub fn order_problem(
+        &self,
+        unit: Entity,
+        order: crate::order_help::UnitOrder,
+    ) -> Result<(), &'static str> {
+        self.unit(unit)?;
+        (self.game.world).order_problem(&self.game.rules, self.human, unit.slot, order)
+    }
+
     /// What the Pillage command (`Shift+P`) offers the own unit `unit`
     /// (#561, [`crate::pillage`]): the refusal it shows, or the menu entries
     /// (a pick is asked for from two entries up) and the incident gate.

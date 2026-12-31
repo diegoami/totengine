@@ -1,5 +1,6 @@
 mod asking;
 mod audience;
+mod by_name;
 mod city_window;
 mod emissary;
 mod facts;
@@ -635,6 +636,12 @@ pub(super) fn founding(c: &mut Client) {
         key(c, "Escape");
     }
     c.city_open = false;
+}
+/// The words on the key of a unit on the inspected square.
+fn stack_key(c: &Client, unit: Entity) -> String {
+    let keys = c.stack_keys(&c.view().unwrap()).into_iter();
+    let mut own = keys.filter(|k| matches!(k.2, Action::Unit(e) if e == unit));
+    own.next().expect("a key for the unit").0
 }
 /// Goes with the arrow keys from the row that is chosen to that at `at`.
 fn arrows_to(c: &mut Client, at: usize) {
@@ -2173,7 +2180,7 @@ fn original_bindings_activation_mouse_stacking_and_blink_are_inert_or_validated(
     // Click the visible upper half of the unit, above its ground diamond.
     input(&mut c, Input::Click { x: 380., y: 350. });
     assert_eq!(c.inspect, Some(origin));
-    let label = c.stack_key(&c.view().unwrap(), entity);
+    let label = stack_key(&c, entity);
     button(&mut c, &label);
     assert!(
         c.moving,
@@ -2344,7 +2351,7 @@ fn generated_warrior_mouse_fixture() {
     c.moving = false;
     c.center();
     input(&mut c, Input::Click { x: 380., y: 390. });
-    let label = c.stack_key(&c.view().unwrap(), actor);
+    let label = stack_key(&c, actor);
     button(&mut c, &label);
     assert!(c.moving);
     input(
@@ -2627,7 +2634,7 @@ fn generated_selection_fixture() {
     let p = point(&c, a, 0.);
     click_point(&mut c, p);
     assert!(matches!(c.modal, Some(Modal::Units { .. })));
-    button(&mut c, &format!("#{} ·", b.slot));
+    c.choice = Some(b.slot as i32);
     key(&mut c, "Enter");
     let (dx, dy) = land_step(&c, b);
     c.step(dx, dy).unwrap();
@@ -5241,9 +5248,10 @@ fn map_tooltips_are_opt_in_describe_the_filtered_view_and_never_touch_the_game()
         );
         assert!(
             text.iter()
-                .any(|l| l.contains(&format!("#{} · moves", own.index))),
+                .any(|l| l.contains(" · no orders · ") && l.ends_with(" move")),
             "{text:?}"
         );
+        assert!(!text.iter().any(|l| l.contains('#')), "{text:?}");
     }
     // Every tip is a known tile and its box stays on the map.
     for t in &frame.tips {
@@ -12717,7 +12725,8 @@ fn k_automates_settlers_until_they_are_activated() {
         assert_eq!(c.view().unwrap().automated, [unit.slot]);
         assert_eq!(moves_of(&c, unit), 0, "it went to work at once");
         assert_eq!((c.active, c.moving), (Some(other), true), "the next unit");
-        assert!(!panel(&c, &auto), "{:?}", texts_of(&c));
+        // The unit in hand is the other; the one at work has at most a key beside it.
+        assert!(!texts_of(&c).contains(&auto), "{:?}", texts_of(&c));
         key(&mut c, " ");
         end_round(&mut c);
         // The turn begins with the unit still at work; the player is asked for the other alone.

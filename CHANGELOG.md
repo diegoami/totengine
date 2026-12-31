@@ -23,6 +23,10 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **Where does this number come from?** Rest the pointer on a figure in the city's window, and a box tells what it is made of: squares, trade routes, distance to the capital, buildings, wonders, units.
 - **Choosing what to build shows what one needs to know**: pictures, the cost in shields and the turns of everything, attack, defence and moves of units, and with H the Civilopedia's page. Units, improvements and wonders stand apart in the original's order, and the list begins at what is built now.
 - **A city you found opens its window at once**, as in the original.
+- **Units have names, not numbers.** Lists and tooltips show each unit's picture, name, veteran mark, home city, order and moves; "#62" and "moves 15" are gone. All units of a square can be chosen: the panel shows two and leads to the list of all. The panel tells the home city of the unit in hand.
+- **The Orders menu greys what the unit in hand cannot do** and says why; outside a city it says "Go Home To Nearest City".
+- **Answers are sentences** that say why: "The unit cannot go there: the ground, the coast or another people's units bar the way" for "move refused", and so for every refusal. After retiring, the panel says so and no longer "scenario event".
+- **Type the first letters** in Find City, Go To and the airlift's list to go to a city.
 - The tooltips of the map name the people whose a city or a unit is; before, they said "civ 2".
 - **Leaders have their own titles**, as in the original: the Huns' Rugila is a warlord and West Rome's ruler an emperor under the same monarchy, by the leader's row in the rules or the scenario's file.
 

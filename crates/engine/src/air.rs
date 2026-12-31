@@ -467,8 +467,12 @@ pub(crate) mod tests {
         );
         // None is given twice, and none is left out between the first and the last.
         assert!(bits.iter().all(|b| b.is_power_of_two()));
-        assert_eq!(bits.iter().fold(0, |all, b| all | b), (1 << 39) - 1);
-        assert_eq!(bits.len(), 39);
+        // 2^39 and 2^40 are given to work that is not here yet.
+        let given = 3 << 39;
+        let all = bits.iter().fold(given, |all, b| all | b);
+        assert_eq!(all, (1 << 42) - 1);
+        assert!(bits.iter().all(|b| b & given == 0));
+        assert_eq!(bits.len(), 40);
         // The number has 64 bits, but a recording is JSON, whose numbers some programs read exactly up to 2^53 only.
         assert!(bits.iter().all(|b| *b < 1 << 53));
     }

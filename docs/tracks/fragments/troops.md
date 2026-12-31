@@ -54,4 +54,4 @@ The demand is a `Decision::Emissary` with the key `VIOLATOR` or `VIOLATORS`: `ab
 
 > `troops.json` (`native_ai/parley/troops.rs`, filter `native_troops`): 28; `troops-session.json` (the same file, `native_marks`): 2; `troops-game.json` (the same file, `an_army_beside`): 2; `expel.json` (`expel.rs`, `an_envoy_is_sent`): 2.
 
-**Changed expectations**: the number of the corrections in one test of `native_ai/tests/scenarios.rs` grows by 2199023255552. The probe's prices of a ship's parts now stand in the rules of the audience replays too.
+**Changed expectations**: the list of all bits in `air.rs`, where 2^39 and 2^40 are held for the lab session's work; `tests/person_against_ai.rs` leaves the correction out, as its seeds were found without it; the number of the corrections in one test of `native_ai/tests/scenarios.rs` grows by 2199023255552. The probe's prices of a ship's parts now stand in the rules of the audience replays too.

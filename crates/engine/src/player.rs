@@ -1269,18 +1269,23 @@ impl WorldState {
     fn sight_of<'a>(
         &'a self,
         rules: &Rules,
+        sees_far: &impl Fn(u8) -> bool,
         u: &'a crate::Unit,
     ) -> impl Iterator<Item = usize> + 'a {
-        let t = usize::from(u.type_id);
-        let far = self.corrections & FAR_SIGHT != 0
-            && rules.unit_flags(t).unwrap_or(0) & EXTENDED_SIGHT != 0;
-        let domain = rules.unit_domain(t).unwrap_or(0);
+        let far = self.corrections & FAR_SIGHT != 0 && sees_far(u.type_id);
+        let domain = match far {
+            true => rules.unit_domain(usize::from(u.type_id)).unwrap_or(0),
+            false => 0,
+        };
         let place = move |(k, &(dx, dy)): (usize, &(i32, i32))| {
+            let near = k < 8 || (dx, dy) == (0, 0);
+            if !near && !far {
+                return None;
+            }
             let y = u16::try_from(i32::from(u.y) + dy).ok()?;
             let i = (self.map).stored_index(self.column(i32::from(u.x) + dx) as u16, y)?;
-            let near = k < 8 || (dx, dy) == (0, 0);
             let ocean = self.map.terrain[i] & 15 == 10;
-            (near || far && (domain == 1 || ocean == (domain == 2))).then_some(i)
+            (near || domain == 1 || ocean == (domain == 2)).then_some(i)
         };
         crate::refresh::SIGHT.iter().enumerate().filter_map(place)
     }
@@ -1291,8 +1296,9 @@ impl WorldState {
         if self.map.stored_w == 0 {
             return Vec::new();
         }
+        let sees_far = rules.types_with_flag(EXTENDED_SIGHT);
         for u in self.units.iter().filter(|u| u.id != 0 && u.owner == civ) {
-            for i in self.sight_of(rules, u) {
+            for i in self.sight_of(rules, &sees_far, u) {
                 seen[i] = true;
             }
         }
@@ -1338,10 +1344,11 @@ impl WorldState {
             let own = |u: &crate::Unit| u.id != 0 && u.owner == civ && (u.x, u.y) == (x, y);
             return self.units.iter().any(own);
         };
+        let sees_far = rules.types_with_flag(EXTENDED_SIGHT);
         self.units
             .iter()
             .filter(|u| u.id != 0 && u.owner == civ && u.y.abs_diff(y) <= 4)
-            .any(|u| self.sight_of(rules, u).any(|i| i == tile))
+            .any(|u| self.sight_of(rules, &sees_far, u).any(|i| i == tile))
             || self.cities.iter().any(|c| {
                 c.city_id != 0
                     && (c.owner & 0x0F) as u8 == civ
@@ -2357,8 +2364,8 @@ pub struct Game {
 /// The correction ([`WorldState::corrections`]) by which units with extended sight see two tiles far. Without it every unit
 /// sees its eight neighbours. A game whose Rules have such units asks for it.
 pub(crate) const FAR_SIGHT: u64 = 1 << 38;
-/// The type flag "two space visibility".
-const EXTENDED_SIGHT: u32 = 1;
+/// The bit of the type flag "two space visibility".
+const EXTENDED_SIGHT: u32 = 0;
 
 impl Game {
     /// Boot an engine-designed fresh world, without any reference save.
@@ -2884,8 +2891,9 @@ impl Game {
                 crate::barbarian_unit::PROWLERS,
             )
             | when(
-                (0..self.rules.unit_types())
-                    .any(|t| self.rules.unit_flags(t).unwrap_or(0) & (EXTENDED_SIGHT | 8) != 0),
+                (0..self.rules.unit_types()).any(|t| {
+                    self.rules.unit_flags(t).unwrap_or(0) & (1 << EXTENDED_SIGHT | 8) != 0
+                }),
                 FAR_SIGHT,
             )
             | when(self.is_filed_otherwise(), crate::filed::AS_FILED)

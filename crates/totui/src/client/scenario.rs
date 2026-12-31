@@ -114,8 +114,10 @@ fn restore_loaded(
     let atlas = Atlas::load(&resources)?;
     let others = maps::others(&resources)?;
     let city_styles = CityStyles::of(&resources.rules, &files.bytes);
+    let civ_titles = leader::stored_titles(&files.bytes);
     Ok(Loaded {
         city_styles,
+        civ_titles,
         resources,
         atlas,
         others,
@@ -569,10 +571,12 @@ impl Client {
         self.report_return = None;
         self.reset_notices();
         let city_styles = CityStyles::of(&resources.rules, &snapshot);
+        let civ_titles = leader::stored_titles(&snapshot);
         let others = maps::others(&resources)?;
         self.map_shown = 0;
         self.loaded = Some(Loaded {
             city_styles,
+            civ_titles,
             others,
             resources,
             atlas,

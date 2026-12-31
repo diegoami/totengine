@@ -21,6 +21,8 @@ pub struct ForeignReport {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ForeignCiv {
     pub civ: u8,
+    /// How it is ruled, for the title of its leader alone, which the original gives of every civ in contact (`0x4274e1`).
+    pub ruled: u8,
     /// The line of `@ATTITUDES`, 0 for worship to 8; `None` where the game's rules for the computer civs have no moods.
     pub mood: Option<u8>,
     /// What the embassy tells; without one nothing.
@@ -63,6 +65,7 @@ impl HumanSession {
             civs: met
                 .map(|civ| ForeignCiv {
                     civ,
+                    ruled: world.governments[usize::from(civ)],
                     mood: world.mood_towards(&self.game.rules, civ, self.human),
                     known: (everywhere || words[usize::from(civ)] & EMBASSY != 0)
                         .then(|| self.intelligence(civ)),

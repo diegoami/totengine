@@ -20,15 +20,16 @@ and cheats, and some are done in our own words. "None found" means that a search
 | City: change production (177–179, 354) | each item with its turns; units with attack, defence, moves and hit points; help for the item | the same, without the help | there |
 | City: a change of kind (`PRODCHANGE`) | asks before shields are lost | the same, and how many | there |
 | City: automatic production (`AUTOMODE`, `ADVICE`) | an advisor chooses | none | missing |
-| **City Status F1** | cities with food, shields, trade and what they build | the same and more, sortable | there |
-| **Defense Minister F2** (352–355) | statistics by unit type; a page of casualties | statistics; no casualties, the engine keeps none | lacking |
-| Foreign Minister F3 (145–158, 336; `REPORTFOREIGN`, `INTELLCITY`) | our power and reputation; each civ with embassy, attitude, treaty, government, treasury, advances, cities; an audience | the same but the audience (8 below); the attitude where the computer civs have moods, not in a scenario yet | there |
-| Attitude F4, Trade F5 | the mood of each city; trade, upkeep, supply and demand | tables; no supply and demand there, but in the city | there |
-| Science F6 (374–379) | advances, goal, turns to the next | the same | there |
-| Wonders F7 (`WONDERS`) | all wonders, in whose city, also those lost; those out of date by name | the same, but not which are out of date | there |
-| Top five F8 (348) | the five with their owners' names and their wonders | the same, but only how many wonders | there |
-| **Score F9** (411–422) | citizens, achievements, wonders, objectives; the total | a table of all civs | lacking |
-| **Demographics F11** (381–411) | 13 lines: approval, population, income, land area, literacy, disease, pollution, life expectancy ... with the rank | five lines of our own choice | lacking |
+| **City Status F1** | cities as pictures with food, shields, trade and what they build | the same on the original's picture, with more figures, sortable | there |
+| **Defense Minister F2** (344–363) | statistics by unit type with pictures and abilities; a page of casualties, one's own and those that an embassy tells of | the same, and the support | there |
+| Foreign Minister F3 (141–158, 336; `REPORTFOREIGN`, `INTELLCITY`) | our power and reputation; each civ in contact with its leader's title and name, attitude, treaty, treasury, and at the two lowest levels its army; an audience | the same but the size of the armies; the attitude where the computer civs have moods, not in a scenario yet. The intelligence report is words alone | there |
+| Attitude F4 (337) | each city with the faces of its citizens | the same, and in figures | there |
+| Trade F5 (338, 364–369) | trade by city, the cost of each kind of building, the totals; on demand who supplies and demands a commodity | the same; supply and demand by city, not by commodity | there |
+| Science F6 (374–379) | the project with its flasks, turns to a discovery, all advances with their icons, the goal | the same, and what can be taken up next. The original's second colour for the advances one was first to discover is not there: the engine does not keep who was first | there |
+| Wonders F7 (`WONDERS`) | all wonders by age with picture, city and owner, also those lost; it says nothing of those out of date (`0x427ecb`, *static*: no question about an advance in it) | the same | there |
+| Top five F8 (341) | the five with their owners' names, their citizens and wonders as pictures; chosen by size, mood and wonders (`0x42954b`, *native*) | the same | there |
+| **Score F9** (403–411, 433–439) | citizens and wonders as pictures, each part of the score, the total; by objectives how many there are, whose, what each outcome needs and which it would be now | the same; a second page of ours compares all civs | there |
+| **Demographics F11** (373–402) | 13 lines with the rank, and the best other where an embassy tells (`0x429d77`, *native*) | the same | there |
 | Spaceships F12 (`SPACESHIPS`, 206–221) | the ship as a picture and in figures, its parts, the launch, everybody's ship | the same, without the films | there |
 | Casualty Timeline Ctrl+D | the losses of all over time | none | missing |
 | Tax rate | rates with their effect | the same, with locks | there |
@@ -88,8 +89,8 @@ The original has a box for each; most can be switched off (`MESSAGEOPTIONS`).
 6. **Before the attack**, the question to a tired unit, and promotion: done with 5.
 7. **Autosave each turn, City Report Options**: done with 5.
 8. **An audience of one's own**: exchange, gifts, alliance, tribute. Large, and it touches rules: how a computer civ answers must be read in the program first. Plan: `docs/tracks/audience-plan.md`.
-9. Demographics as in the original; the city's waste and corruption; the map of supported units.
-10. Casualties (the engine must keep them, and saved games with it), historians, rating and hall of fame.
+9. Demographics as in the original: done (`docs/tracks/fragments/report-windows.md`); the city's waste and corruption; the map of supported units.
+10. Historians, rating and hall of fame.
 11. Films, automatic production, archaeologists.
 
 1 to 7 change no rules, 1 perhaps the engine's notices. 8 and 10 do more.

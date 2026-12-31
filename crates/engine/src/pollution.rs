@@ -47,7 +47,7 @@ const HYDRO_PLANT: usize = 20;
 const NUCLEAR_PLANT: usize = 21;
 const SOLAR_PLANT: usize = 29;
 /// The wonder that counts as a clean power plant.
-const HOOVER_DAM: usize = 22;
+pub(crate) const HOOVER_DAM: usize = 22;
 
 /// Industrialization, Automobile, Mass Production, Plastics.
 const INDUSTRIAL: [usize; 4] = [37, 5, 48, 62];
@@ -68,6 +68,17 @@ const WARMS_ABOVE: i8 = 16;
 /// waste (`shields`); `hoover` when its civ has a working Hoover Dam and `knows` its civ's
 /// advances. It can be negative.
 pub fn intensity(city: &City, shields: i32, hoover: bool, knows: impl Fn(usize) -> bool) -> i32 {
+    let (divisor, factor) = burdens(city, hoover, knows);
+    let industry = if city.has_building(SOLAR_PLANT) {
+        0
+    } else {
+        shields / divisor - 20
+    };
+    industry + ((i32::from(city.size as u8 as i8) * factor) >> 2)
+}
+
+/// What the city's shields are divided by (`0x653878`) and what its size counts for in quarters (`0x653844`).
+pub(crate) fn burdens(city: &City, hoover: bool, knows: impl Fn(usize) -> bool) -> (i32, i32) {
     let solar = city.has_building(SOLAR_PLANT);
     let mut factor = 0;
     if !city.has_building(MASS_TRANSIT) {
@@ -82,18 +93,13 @@ pub fn intensity(city: &City, shields: i32, hoover: bool, knows: impl Fn(usize) 
             factor -= 1;
         }
     }
-    let industry = if solar {
-        0
-    } else {
-        let clean = hoover || city.has_building(HYDRO_PLANT) || city.has_building(NUCLEAR_PLANT);
-        let divisor = match (city.has_building(RECYCLING_CENTER), clean) {
-            (true, _) => 3,
-            (false, true) => 2,
-            (false, false) => 1,
-        };
-        shields / divisor - 20
+    let clean = hoover || city.has_building(HYDRO_PLANT) || city.has_building(NUCLEAR_PLANT);
+    let divisor = match (city.has_building(RECYCLING_CENTER) || solar, clean) {
+        (true, _) => 3,
+        (false, true) => 2,
+        (false, false) => 1,
     };
-    industry + ((i32::from(city.size as u8 as i8) * factor) >> 2)
+    (divisor, factor)
 }
 
 /// Who watches: the civ at the screen (`0x67a6e0`), and whether notices are off (`0x6031b8`, a

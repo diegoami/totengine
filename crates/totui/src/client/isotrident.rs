@@ -408,5 +408,9 @@ pub(super) fn atlas(r: &Resources) -> Result<Atlas, String> {
     }
     // Isotrident's ground already contains woods, hills and mountains.
     let overlays = BTreeMap::new();
-    Ok(Atlas { sprites, overlays })
+    Ok(Atlas {
+        sprites,
+        overlays,
+        backdrops: Default::default(),
+    })
 }

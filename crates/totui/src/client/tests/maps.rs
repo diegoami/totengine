@@ -145,11 +145,11 @@ fn orders_are_for_the_map_in_sight() {
     assert_eq!((c.active, c.active_position()), (Some(unit), None));
     // Its people are counted, and the turn is not over, though none of them is in sight.
     assert!(
-        has(&c, "1C 1U") && !has(&c, "End of Turn"),
+        has(&c, " · 1 city · 1 unit") && !has(&c, "End of Turn"),
         "{:?}",
         texts(&c)
     );
-    assert!(!c.buttons().iter().any(|b| matches!(b.action, Action::End)));
+    assert!(has(&c, "End turn · 1 waits"));
     let known = c
         .view()
         .unwrap()

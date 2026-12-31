@@ -54,7 +54,7 @@ impl Client {
     }
 
     /// Science per turn at the current rates, when the engine can quote it.
-    fn science_per_turn(&self, v: &HumanView) -> Option<i32> {
+    pub(super) fn science_per_turn(&self, v: &HumanView) -> Option<i32> {
         let r = v.rates?;
         let q = self
             .loaded

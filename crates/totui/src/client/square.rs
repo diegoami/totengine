@@ -24,15 +24,20 @@ impl Client {
         let Some(at) = self.pointed_at(x, y) else {
             return Ok(());
         };
-        self.modal = None;
         self.moving = false;
-        self.inspect = Some(at);
         self.center_on(at.0, at.1);
         self.stay_here();
+        self.tell_square(at);
+        Ok(())
+    }
+
+    /// Its box, for the unit in hand as well.
+    pub(super) fn tell_square(&mut self, at: (u16, u16)) {
+        self.modal = None;
+        self.inspect = Some(at);
         self.page = 0;
         self.open(Modal::Square { at });
         self.status = self.square_words(at);
-        Ok(())
     }
 
     /// The middle button: the square into the middle, and nothing else.

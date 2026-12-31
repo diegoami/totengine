@@ -36,6 +36,7 @@ mod news;
 mod objectives;
 mod odds;
 mod options;
+mod panels;
 mod paths;
 mod result;
 mod scenario;
@@ -824,7 +825,9 @@ enum Action {
     /// To the place that great news speaks of.
     GreatPlace,
     /// The list of all own units on a square.
-    UnitsAt((u16, u16)),
+    SquareAt((u16, u16)),
+    /// The choice that must be made.
+    Choice,
     /// A page of a scenario's start box.
     StartPage(brief::Page),
     /// What its author told before it began.
@@ -4604,7 +4607,8 @@ impl Client {
                 self.modal = None;
                 self.action(Action::OpenCity)?;
             }
-            Action::UnitsAt(at) => self.select_at(at)?,
+            Action::SquareAt(at) => self.tell_square(at),
+            Action::Choice => self.required(),
             Action::GreatPlace => self.show_great_place(),
             Action::Unit(unit) => {
                 self.clicked = Some(unit);
@@ -6714,12 +6718,13 @@ impl Client {
             ));
         }
         let (play, gone) = self.playing().unzip();
-        let (tips, route) = view
-            .as_ref()
-            .map_or_else(Default::default, |v| match self.city_open {
-                true => (self.city_tips(v), Vec::new()),
-                false => self.map_tips(v),
-            });
+        let (mut tips, route) =
+            view.as_ref()
+                .map_or_else(Default::default, |v| match self.city_open {
+                    true => (self.city_tips(v), Vec::new()),
+                    false => self.map_tips(v),
+                });
+        tips.extend(view.as_ref().map_or_else(Vec::new, |v| self.panel_tips(v)));
         Frame {
             city_click: self.pending_city_click.map(|g| g.first),
             turn: view.as_ref().map(|v| v.observation.turn),

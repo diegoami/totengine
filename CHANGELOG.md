@@ -10,9 +10,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **Keep your armies off your neighbours' land.** In new games the original's AI notices your troops near its cities while you are at peace: it warns
   you, then demands that they leave. Yes sends them to your nearest city, no means war. The box says which unit would go where.
 - **A neighbour's lone Diplomat or Spy** near a city of yours can be sent home, instead of attacked. In new games.
-- **Play together with a program that knows the scenario.** For the West Romans of The Fall of Rome a program proposes its orders, with an arrow on the
-  map and the chance of an attack. You say yes or no, say yes to all of a kind for the turn, play by hand and give control back, or let it play on
-  until something matters. It never ends your turn by itself. [How it is played](docs/play/together.md). Needs Python 3.
+- **Play together with a program that knows the scenario**: with the West Romans of The Fall of Rome, the British of the Falklands War and the
+  Carthaginians of Hannibal. A program proposes its orders with their reasons, with an arrow on the map and the chance of an attack. You say yes or
+  no, say yes to all of a kind for the turn, play by hand and give control back, or let it play on until something matters. It never ends your turn by
+  itself. [How it is played](docs/play/together.md). Needs Python 3.
+- **The plan of the day**: each turn begins with a list of all that the program would do, with odds and reasons, and of every unit that stays. You tick
+  what is to be done, or take a unit or a city over yourself. **Shift+L** makes a new one.
 - **Every game of a scenario is recorded**, with a program or without: who gave each order, what you refused, and your remarks. **Game > Save the Record
   of This Game** says where the file lies; it can be watched again on the map and handed on to make the program better.
 - **Emissaries in scenarios.** Against the original's AI you can send an emissary (F3) in a scenario too, unless its author forbids you to talk to

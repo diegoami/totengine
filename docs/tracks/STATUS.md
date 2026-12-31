@@ -417,6 +417,8 @@ Pull request 1026 merged: each opponent of a person's scenario can have its own 
 
 Pull request 1027 merged: a person plays The Fall of Rome together with the West Roman program, and every scenario game is recorded. Gate at efcc7116: Rust 2187 passed, 0 failed, 32 ignored; desktop 651 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. The page for the player is docs/play/together.md.
 
+Pull request 1028 merged: the original's AI minds a person's troops near its cities, and envoys can be sent home (2^41, new games). Gate at 27d35f85: Rust 2195 passed, 0 failed, 32 ignored; desktop 653 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Not yet tried by hand in a window.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

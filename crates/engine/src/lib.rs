@@ -60,6 +60,7 @@ pub mod explore;
 pub mod ferry_helpers;
 pub mod ferry_search;
 pub mod fertility;
+pub mod fights;
 pub mod file_sets;
 mod filed;
 pub mod finance;
@@ -468,6 +469,8 @@ pub struct WorldState {
     pub(crate) ship_parts_owed: Vec<u8>,
     /// What has happened to spaceships and has not been told; not part of the checksum.
     pub(crate) ship_news: Vec<spaceship::News>,
+    /// What a client shows of the battles, if one asked; not part of the checksum.
+    pub(crate) fight_notes: Option<fights::Notes>,
     /// How many cities each leader has named, from the save; only a game with `city_lists` goes on counting.
     pub(crate) name_counters: [u8; 21],
     /// The lists new cities are named from ([`human::Command::CityNames`]); not part of the checksum, as names are not.
@@ -591,6 +594,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         sent: Vec::new(),
         ship_parts_owed: Vec::new(),
         ship_news: Vec::new(),
+        fight_notes: None,
         name_counters: sav.name_counters,
         city_lists: None,
         elsewhere: several_maps::Elsewhere::of(sav),

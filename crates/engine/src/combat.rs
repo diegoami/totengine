@@ -436,7 +436,7 @@ pub struct Outcome {
 /// the trailing draw. `reroll` is the defender-favouring second roll the
 /// original enables in a few barbarian/difficulty cases.
 pub fn resolve(rng: &mut CrtRand, att: Fighter, def: Fighter, reroll: bool) -> Outcome {
-    fight_rounds(rng, att, def, reroll, false)
+    fight_rounds(rng, att, def, reroll, false, None)
 }
 
 /// The rounds of a battle: to the death, or `one` alone, which the winner of the battle wins (Simplified Combat, game flag
@@ -447,6 +447,7 @@ fn fight_rounds(
     mut def: Fighter,
     reroll: bool,
     one: bool,
+    mut blows: Option<&mut Vec<crate::fights::Blow>>,
 ) -> Outcome {
     let mut decided = false;
     let mut rounds = 0;
@@ -469,6 +470,16 @@ fn fight_rounds(
             att.damage += def.firepower;
         }
         rounds += 1;
+        if let Some(blows) = &mut blows {
+            blows.push(crate::fights::Blow {
+                attacker_hits: attacker_wins,
+                damage: if attacker_wins {
+                    att.firepower
+                } else {
+                    def.firepower
+                },
+            });
+        }
         if one {
             decided = attacker_wins;
             break;
@@ -991,7 +1002,14 @@ impl crate::WorldState {
             .native_ai
             .as_mut()
             .is_some_and(|ai| std::mem::take(&mut ai.surprise));
-        self.fight(rules, attacker_idx, x, y, surprise)
+        if let Some(notes) = &mut self.fight_notes {
+            notes.blows.clear();
+        }
+        let battle = self.fight(rules, attacker_idx, x, y, surprise);
+        if let Some(battle) = &battle {
+            self.note_battle(rules, attacker_idx, battle);
+        }
+        battle
     }
 
     /// [`Self::attack`], and whether it is a [surprise](Self::surprise_attack).
@@ -1071,7 +1089,8 @@ impl crate::WorldState {
             Some(fought) => fought.outcome,
             None => {
                 let one = self.game_flags & GAME_FLAG_PERSISTENT_DAMAGE == 0;
-                fight_rounds(&mut self.combat_rng, fa, fd, second_roll, one)
+                let blows = self.fight_notes.as_mut().map(|n| &mut n.blows);
+                fight_rounds(&mut self.combat_rng, fa, fd, second_roll, one, blows)
             }
         };
         // Then the defender goes first, and the attacker after it (`0x544648`, `0x544985`).

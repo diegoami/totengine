@@ -29,9 +29,16 @@ impl HumanSession {
         if self.watch.is_some() {
             return moves(self);
         }
+        let near = |s: &Self, at: (u16, u16)| s.game.world.sees_now(s.human, at.0, at.1);
         let before = Before::new(&self.game.world);
         let (turn, after) = (self.game.world.turn, self.foreign.serial);
         let result = moves(self);
+        let fought = self.new_fights();
+        for fight in fought {
+            if self.concerns_the_person(&fight) || near(self, fight.at) {
+                self.fights.push(fight);
+            }
+        }
         let world = &self.game.world;
         let battle = before.battle(world, &self.game.rules, civ);
         let told = self.reports_moves();
@@ -49,6 +56,42 @@ impl HumanSession {
         self.sights.serial += new.len() as u64;
         self.sights.list.extend(new);
         result
+    }
+}
+
+impl HumanSession {
+    /// Whether battles are to be told ([`crate::fights`]), for a client that shows them.
+    pub fn tell_fights(&mut self, tell: bool) {
+        let notes = &mut self.game.world.fight_notes;
+        if tell != notes.is_some() {
+            *notes = tell.then(Default::default);
+            self.fights.clear();
+        }
+    }
+
+    fn new_fights(&mut self) -> Vec<crate::fights::Fight> {
+        let notes = self.game.world.fight_notes.as_mut();
+        notes.map_or_else(Vec::new, |n| std::mem::take(&mut n.fights))
+    }
+
+    fn concerns_the_person(&self, f: &crate::fights::Fight) -> bool {
+        let theirs = |s: &crate::fights::Side| s.owner == self.human;
+        theirs(&f.attacker)
+            || f.defender.as_ref().is_some_and(theirs)
+            || f.fell.iter().any(|u| u.1 == self.human)
+    }
+
+    /// The battles since the last time, those that the person's civ fought or saw.
+    pub fn take_fights(&mut self) -> Vec<crate::fights::Fight> {
+        let own = self.new_fights().into_iter();
+        let own: Vec<_> = own.filter(|f| self.concerns_the_person(f)).collect();
+        self.fights.extend(own);
+        std::mem::take(&mut self.fights)
+    }
+
+    /// Whether there is a battle to take.
+    pub fn has_fights(&self) -> bool {
+        !self.fights.is_empty()
     }
 }
 

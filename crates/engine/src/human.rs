@@ -678,6 +678,8 @@ pub struct HumanSession {
     /// News of the computer civs and the talk that waits for an answer.
     foreign: Box<Foreign>,
     sights: Sights,
+    /// Battles that a client has not taken yet; not in a checkpoint.
+    fights: Vec<crate::fights::Fight>,
     /// Entries of the event engine's text log already examined.
     event_cursor: usize,
     /// Nobody plays: every civ has a computer player ([`HumanSession::watch_scenario`]).
@@ -2173,6 +2175,7 @@ impl HumanSession {
             event_pictures: Vec::new(),
             foreign: Box::default(),
             sights: Sights::default(),
+            fights: Vec::new(),
             event_cursor: 0,
             watch: None,
             replaying: false,

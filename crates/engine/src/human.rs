@@ -573,6 +573,9 @@ pub struct HumanView {
     pub cities: Vec<Entity>,
     /// Identities only for cities present in the filtered observation.
     pub known_cities: Vec<Entity>,
+    /// Those of them that count as objectives, by slot, each as last seen: nothing where the scenario does not decide by
+    /// objectives.
+    pub objectives: Vec<crate::victory::CityObjective>,
     pub production_choices: Vec<(Entity, Vec<i8>)>,
     /// (visible unit slot, current HP, maximum HP), filtered before transport.
     pub unit_health: Vec<(usize, u32, u32)>,
@@ -640,6 +643,9 @@ pub struct HumanSession {
     view_cache: std::cell::RefCell<Option<(u64, HumanView)>>,
     known_tiles: Vec<Option<crate::player::TileView>>,
     known_cities: BTreeMap<usize, (u32, crate::player::CityView)>,
+    /// What each city was worth as an objective when it was last seen, by slot with the city's id. No checkpoint has it: it
+    /// follows from the journal as the cities do.
+    seen_worth: BTreeMap<usize, (u32, i32)>,
     origin: Origin,
     initializer: Option<ScenarioInitializer>,
     // Shared execution rules. A version-specific continuation reads the
@@ -2125,6 +2131,7 @@ impl HumanSession {
             initial_living,
             known_tiles,
             known_cities: BTreeMap::new(),
+            seen_worth: BTreeMap::new(),
             view_cache: std::cell::RefCell::new(None),
             origin,
             initializer: None,
@@ -3297,6 +3304,7 @@ impl HumanSession {
                     },
                 })
                 .collect(),
+            objectives: self.objectives_seen(&observation.cities),
             production_choices: observation
                 .cities
                 .iter()
@@ -3328,6 +3336,49 @@ impl HumanSession {
                 .collect(),
             observation,
         }
+    }
+
+    /// The known cities that count, by what was last seen of them; which wonders stand where is known to all (F7).
+    fn objectives_seen(
+        &self,
+        cities: &[crate::player::CityView],
+    ) -> Vec<crate::victory::CityObjective> {
+        let w = &self.game.world;
+        if !crate::victory::by_objectives(w) {
+            return Vec::new();
+        }
+        let seen = |c: &crate::player::CityView| {
+            let there = &w.cities[c.index];
+            let id = self.known_cities.get(&c.index).map(|k| k.0);
+            let same = c.owner == self.human || id.is_none_or(|id| id == there.city_id);
+            let old = self.seen_worth.get(&c.index).filter(|s| Some(s.0) == id);
+            let worth = match old {
+                Some(&(_, worth)) if c.owner != self.human => worth,
+                _ if same => crate::victory::worth(there),
+                _ => 0,
+            };
+            let wonders = if same {
+                crate::victory::counted_wonders(w, c.index)
+            } else {
+                0
+            };
+            let one = crate::victory::CityObjective {
+                city: c.index,
+                worth,
+                wonders,
+            };
+            (worth + wonders > 0).then_some(one)
+        };
+        cities.iter().filter_map(seen).collect()
+    }
+
+    /// What each figure of an own city is made of; nothing of the cities of others.
+    pub fn city_sources(&self, city: Entity) -> Option<crate::city_sources::CitySources> {
+        let there = self.game.world.cities.get(city.slot)?;
+        if there.city_id != city.id {
+            return None;
+        }
+        (self.game.world).city_sources(&self.game.rules, self.human, city.slot)
     }
 
     fn city_routes(&self, index: usize) -> Vec<CityRoute> {
@@ -3497,6 +3548,8 @@ impl HumanSession {
                         .get(&index)
                         .is_none_or(|(id, _)| *id != c.city_id))
             {
+                let worth = crate::victory::worth(c);
+                self.seen_worth.insert(index, (c.city_id, worth));
                 self.known_cities.insert(
                     index,
                     (

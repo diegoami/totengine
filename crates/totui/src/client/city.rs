@@ -418,6 +418,11 @@ impl Client {
             style::TYPE_SMALL,
             style::TEXT_BRIGHT,
         ));
+        if let Some(words) = self.objective_words(v, c.index) {
+            let x = TITLE.0 + TITLE.2 - 14. - ledger::width(&words, style::TYPE_BODY);
+            let y = TITLE.1 + 52.;
+            draws.push(text(x, y, &words, style::TYPE_BODY, style::GOLD));
+        }
         draws.push(text(
             TITLE.0 + 14.,
             TITLE.1 + 56.,

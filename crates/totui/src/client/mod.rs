@@ -28,6 +28,7 @@ mod minister;
 mod moves;
 mod music;
 mod news;
+mod objectives;
 mod options;
 mod paths;
 mod result;
@@ -1193,6 +1194,8 @@ pub struct Client {
     /// The map on the screen, 0 the first ([`maps`]).
     map_shown: usize,
     fallback_pack: Option<PathBuf>,
+    /// By which rule the installation counts objectives ([`objectives`]).
+    counted: objectives::Counted,
 }
 impl Client {
     pub fn new(home: String, saves: PathBuf) -> Self {
@@ -1316,6 +1319,7 @@ impl Client {
             assets: "none".into(),
             map_shown: 0,
             fallback_pack,
+            counted: Default::default(),
         }
     }
     fn load_resources(&self) -> Result<(Resources, Atlas), String> {
@@ -5086,18 +5090,11 @@ impl Client {
                 .map(|(city, label)| (city.slot as i32, label.clone()))
                 .collect(),
             Some(Modal::FindCity) => {
-                let mut cities: Vec<_> = v
-                    .observation
-                    .cities
-                    .iter()
-                    .map(|c| (c.index as i32, c.name.clone()))
-                    .collect();
-                cities.sort_by(|a, b| {
-                    a.1.to_lowercase()
-                        .cmp(&b.1.to_lowercase())
-                        .then(a.0.cmp(&b.0))
-                });
-                cities
+                let mut cities: Vec<_> = v.observation.cities.iter().collect();
+                cities.sort_by_cached_key(|c| (c.name.to_lowercase(), c.index));
+                (cities.into_iter())
+                    .map(|c| (c.index as i32, self.city_row(&v, c)))
+                    .collect()
             }
             Some(Modal::GoTo { list, .. }) => list
                 .offers

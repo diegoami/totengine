@@ -33,7 +33,7 @@ and cheats, and some are done in our own words. "None found" means that a search
 | Spaceships F12 (`SPACESHIPS`, 206–221) | the ship as a picture and in figures, its parts, the launch, everybody's ship | the same, without the films | there |
 | Casualty Timeline Ctrl+D | the losses of all over time | none | missing |
 | Tax rate | rates with their effect | the same, with locks | there |
-| Find City | the list | the same | there |
+| Find City | the list, with "OBJECTIVE" at a city that counts (`0x40bc28`, *static*) | the same, and whose the city is | there |
 | Research, goal, government | the choice, with help for each (`HELPON`) | the choice; help for research alone | there |
 | Civilopedia (128–141, 667–678) | the text and the figures: cost, attack, defence, moves, what it needs, what it allows, what a ground yields | the same, by the Rules in force; no pictures there | there |
 | The panel of the unit | moves, home, terrain, stack | the same | there |

@@ -80,11 +80,9 @@ impl Client {
             lines.push(features.join(" · "));
         }
         if let Some(c) = o.cities.iter().find(|c| (c.x, c.y) == (x, y)) {
-            lines.push(if c.owner == o.civ {
-                format!("{} · size {} · yours", c.name, c.size)
-            } else {
-                format!("{} · size {} · civ {}", c.name, c.size, c.owner)
-            });
+            let whose = self.people(v, c.owner);
+            lines.push(format!("{} · size {} · {whose}", c.name, c.size));
+            lines.extend(self.objective_words(v, c.index));
         }
         let names = rules.unit_names();
         let units: Vec<_> = o.units.iter().filter(|u| (u.x, u.y) == (x, y)).collect();
@@ -101,7 +99,7 @@ impl Client {
                     moves_text(u.moves_left, o.movement_parts)
                 )
             } else {
-                format!("{name}{vet} · civ {}", u.owner)
+                format!("{name}{vet} · {}", self.people(v, u.owner))
             });
         }
         if units.len() > STACK_LINES {

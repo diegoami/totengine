@@ -992,6 +992,12 @@ A scenario whose file sets no last turn, as Cradle of Blood's, never comes to
 a result: it goes on until you stop, or until one of its events ends it. The
 box before the start says so.
 
+**Which cities count** is marked in a scenario that objectives decide: with a gold
+sign beside the city's name on the map (♦, or ♦3 where it counts for three), and as
+"Objective" or "Objective x3" in the city's window, in **Find City** (Shift+C), which
+also says whose it is, and in **City Status** (F1). Wonders count where the scenario
+says so. Only cities you know are marked, as you last saw them.
+
 ### Watching a scenario play itself
 
 New to this? [The short way](watching.md) is one page: the commands, and the few keys you need.

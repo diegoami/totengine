@@ -6,6 +6,7 @@ mod jump;
 mod maps;
 mod marks;
 mod music;
+mod objectives;
 mod on_the_ground;
 mod options;
 mod own_list;

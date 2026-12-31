@@ -17,6 +17,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **The top five cities (F8) are chosen as in the original**: by size, happy and unhappy citizens, and ten for each wonder. Before, size alone counted. The window shows the citizens and the wonders as pictures.
 - **Civilization Score (F9) is your own score**, with your citizens, your wonders and every part of it. In a scenario that decides by objectives it says how many there are, how many are yours, what each victory and defeat needs and how you stand. The table of all civilizations is the second page (V), and it tells the figures of others only where you have an embassy.
 - In reports without cities, Enter closes the window.
+- **Objectives are marked.** In a scenario that objectives decide, the city's window, Find City and City Status (F1) say "Objective", or "Objective x3" where a city counts for more, with its wonders where they count. Find City says whose the city is, too, and on the map a gold sign stands beside its name. Of cities you do not know nothing is told, and of others what you saw last.
+- The tooltips of the map name the people whose a city or a unit is; before, they said "civ 2".
 - **Leaders have their own titles**, as in the original: the Huns' Rugila is a warlord and West Rome's ruler an emperor under the same monarchy, by the leader's row in the rules or the scenario's file.
 
 ### Clients

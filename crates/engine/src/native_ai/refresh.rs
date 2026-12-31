@@ -84,7 +84,7 @@ impl WorldState {
                 y: i32::from(unit.y),
                 type_id,
                 owner: unit.owner as i8,
-                vis: self.noticed_by(index),
+                vis: self.noticed_by(rules, index),
                 order: unit.orders,
                 prev: -1,
                 next: -1,

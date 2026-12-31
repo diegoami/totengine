@@ -100,7 +100,7 @@ impl Thought<'_> {
                         | if u.veteran { 0x2000 } else { 0 }
                         | if u.automated { 0x8000 } else { 0 };
                     // The bombing pass tests only this aircraft's owner's visibility bit.
-                    (record, self.noticed(w, slot) & 1 << owner)
+                    (record, self.noticed(rules, w, slot) & 1 << owner)
                 })
                 .collect()
         } else {

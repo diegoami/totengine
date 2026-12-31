@@ -578,7 +578,7 @@ impl WorldState {
         if self.units[unit].id != 0 {
             self.refresh_native_unit_notes(rules, unit, civ);
         }
-        self.reveal(civ);
+        self.reveal(rules, civ);
     }
 }
 
@@ -872,9 +872,9 @@ mod tests {
             assert!(yes);
             let rider = &passage.units[slots.iter().position(|&s| s == unit).unwrap()];
             assert_eq!(rider.seen, if city { 1 << 3 } else { 0 });
-            assert_eq!(w.noticed_by(unit), 0b1110_0100);
+            assert_eq!(w.noticed_by(&rules, unit), 0b1110_0100);
             w.cross_to(&rules, 1, unit, 2).unwrap();
-            assert_eq!(w.noticed_by(unit), rider.seen, "city {city}");
+            assert_eq!(w.noticed_by(&rules, unit), rider.seen, "city {city}");
         }
     }
 }

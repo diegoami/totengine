@@ -1,0 +1,10 @@
+{
+  "probe": "tools/sight_check.py",
+  "edition": "ToT 1.1 (civ2.bak, unpatched)",
+  "source": "native probe",
+  "routine": "0x41f8a7..0x41fa2a",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "contexts": 600,
+  "more_than_nine_tiles": 339,
+  "vectors_sha256": "022243b37bb1755a614d20be824a8c734ab2c1ab25a8d5d86b5f0b46955e0f5b"
+}

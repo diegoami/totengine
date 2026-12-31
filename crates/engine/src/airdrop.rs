@@ -303,7 +303,7 @@ impl WorldState {
         };
         let captured =
             city.map(|city| self.paradrop_capture(rules, events.as_deref_mut(), unit, city));
-        self.reveal(civ);
+        self.reveal(rules, civ);
         let Some(out) = captured else {
             return OrderResult::Paradropped;
         };

@@ -215,7 +215,7 @@ impl WorldState {
         {
             return false;
         }
-        self.noticed_by(unit) & self.human_mask != 0
+        self.noticed_by(rules, unit) & self.human_mask != 0
             || self.asking_live_units(|w| w.ferry_site_rival(x, y, civ).is_some())
     }
 
@@ -365,7 +365,7 @@ impl WorldState {
             rec: UnitRecord {
                 flags: memory.flags,
                 spent: self.movement_spent(rules, unit).1,
-                b0b: self.noticed_in(keeps_noticed.then_some(&ai.units), unit),
+                b0b: self.noticed_in(rules, keeps_noticed.then_some(&ai.units), unit),
                 step: memory.step,
                 mission: memory.mission,
                 goto: self.units[unit]
@@ -574,7 +574,7 @@ impl WorldState {
         match effect {
             SettlerEffect::FoundCity => {
                 if self.found_native_city(rules, unit).is_ok() {
-                    self.reveal(civ);
+                    self.reveal(rules, civ);
                     self.tally(|t| t.settler_foundings += 1);
                 }
             }
@@ -621,8 +621,12 @@ struct Thought<'a> {
 }
 
 impl Thought<'_> {
-    fn noticed(&self, w: &WorldState, unit: usize) -> u8 {
-        w.noticed_in(self.keeps_noticed.then_some(self.unit_memories), unit)
+    fn noticed(&self, rules: &Rules, w: &WorldState, unit: usize) -> u8 {
+        w.noticed_in(
+            rules,
+            self.keeps_noticed.then_some(self.unit_memories),
+            unit,
+        )
     }
 
     fn f(&self, off: u32) -> i32 {
@@ -1227,7 +1231,7 @@ impl Thought<'_> {
         if self.f(0x104) == i32::from(PARTISANS) {
             let visible = (0..w.units.len())
                 .filter(|&i| w.units[i].id != 0)
-                .map(|i| (i, self.noticed(w, i)))
+                .map(|i| (i, self.noticed(rules, w, i)))
                 .collect();
             let hunt = w.ferry_partisan_scan(
                 rules,

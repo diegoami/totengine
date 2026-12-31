@@ -953,9 +953,9 @@ impl WorldState {
     }
 
     /// The civs that have noticed a unit (record `+0x0b`).
-    pub fn script_noticed(&self, unit: usize) -> u8 {
+    pub fn script_noticed(&self, rules: &Rules, unit: usize) -> u8 {
         if self.units.get(unit).is_some_and(|u| u.id != 0) {
-            self.noticed_by(unit)
+            self.noticed_by(rules, unit)
         } else {
             0
         }

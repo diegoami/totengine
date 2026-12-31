@@ -25,32 +25,37 @@ impl WorldState {
     }
 
     /// The civs that have noticed the unit.
-    pub(crate) fn noticed_by(&self, unit: usize) -> u8 {
+    pub(crate) fn noticed_by(&self, rules: &tot_kit::Rules, unit: usize) -> u8 {
         let kept = self
             .native_ai
             .as_ref()
             .filter(|ai| self.keeps_noticed_in(ai));
-        self.noticed_in(kept.map(|ai| &ai.units[..]), unit)
+        self.noticed_in(rules, kept.map(|ai| &ai.units[..]), unit)
     }
 
     /// The same where the state is out of the world, as during a run of the unit AI: `kept` is its memory of the units, or
     /// none where the byte is not kept.
-    pub(super) fn noticed_in(&self, kept: Option<&[UnitMemory]>, unit: usize) -> u8 {
+    pub(super) fn noticed_in(
+        &self,
+        rules: &tot_kit::Rules,
+        kept: Option<&[UnitMemory]>,
+        unit: usize,
+    ) -> u8 {
         let id = self.units[unit].id;
         match kept {
             Some(units) => units
                 .get(unit)
                 .filter(|m| m.id == id)
                 .map_or(0, |m| m.noticed),
-            None => self.watchers(unit),
+            None => self.watchers(rules, unit),
         }
     }
 
     /// The civs that see the unit's tile now.
-    pub(crate) fn watchers(&self, unit: usize) -> u8 {
+    pub(crate) fn watchers(&self, rules: &tot_kit::Rules, unit: usize) -> u8 {
         let u = &self.units[unit];
         (1..8u8)
-            .filter(|&civ| civ != u.owner && self.sees_now(civ, u.x, u.y))
+            .filter(|&civ| civ != u.owner && self.sees_now(rules, civ, u.x, u.y))
             .fold(0, |mask, civ| mask | 1 << civ)
     }
 
@@ -61,10 +66,18 @@ impl WorldState {
         }
     }
 
+    /// More civs notice the unit, where the game keeps who has.
+    pub(crate) fn add_noticed(&mut self, unit: usize, civs: u8) {
+        if self.keeps_noticed() {
+            let noticed = self.memory_of(unit).noticed;
+            self.set_noticed(unit, noticed | civs);
+        }
+    }
+
     /// `0x56ae5b`: one civ notices the unit, unless it is its own.
     pub(crate) fn notice(&mut self, unit: usize, civ: u8) {
         if civ < 8 && self.units[unit].owner != civ {
-            self.set_noticed(unit, self.noticed_by(unit) | 1 << civ);
+            self.add_noticed(unit, 1 << civ);
         }
     }
 

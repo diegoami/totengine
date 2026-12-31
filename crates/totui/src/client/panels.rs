@@ -545,7 +545,11 @@ impl Client {
             session.ground_look(v, self.map_shown, at)
         });
         if let Some(c) = o.cities.iter().find(|c| (c.x, c.y) == at) {
-            let whose = self.people(v, c.owner);
+            // An own one stands on what is told as our own land.
+            let whose = match c.owner == o.civ {
+                true => String::new(),
+                false => self.people(v, c.owner),
+            };
             lines.push(joined([
                 c.name.clone(),
                 format!("size {}", c.size),

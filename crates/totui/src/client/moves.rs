@@ -71,17 +71,22 @@ impl Client {
         let Some(l) = self.loaded.as_mut() else {
             return;
         };
-        if !self.options.show_enemies {
-            l.session.advance(items);
-            return;
-        }
-        let mut before = stands(&l.session);
+        let shows = self.options.show_enemies;
+        let look = |s: &HumanSession| match shows {
+            true => stands(s),
+            false => Stands::new(),
+        };
+        let mut before = look(&l.session);
         let mut seen = None;
         for _ in 0..items {
             if l.session.advance(1) == 0 || l.session.phase() != Phase::Opponents {
                 break;
             }
-            let after = stands(&l.session);
+            // A battle has its own pictures ([`super::battles`]).
+            if l.session.has_fights() {
+                return;
+            }
+            let after = look(&l.session);
             seen = moved(&before, &after);
             before = after;
             if seen.is_some() {
@@ -115,7 +120,7 @@ impl Client {
     }
 
     /// A step on the map, not a flight or a way to another map.
-    fn slides(&self, from: (u16, u16), to: (u16, u16)) -> bool {
+    pub(super) fn slides(&self, from: (u16, u16), to: (u16, u16)) -> bool {
         let ((a, (_, y)), (b, (_, y2))) = (
             engine::several_maps::split(from),
             engine::several_maps::split(to),
@@ -124,7 +129,7 @@ impl Client {
     }
 
     /// How far `from` lies beside `to`, the shorter way round.
-    fn across(&self, from: (u16, u16), to: (u16, u16)) -> f64 {
+    pub(super) fn across(&self, from: (u16, u16), to: (u16, u16)) -> f64 {
         let dx = f64::from(from.0) - f64::from(to.0);
         let Some(o) = self.view().map(|v| v.observation) else {
             return dx;

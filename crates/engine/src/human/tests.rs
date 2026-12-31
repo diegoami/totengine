@@ -4284,6 +4284,20 @@ fn a_submarine_is_seen_by_those_who_can_find_it() {
     assert_eq!(shown(&s), 0);
 }
 
+/// The panel with the odds gives no hidden submarine away: it says nothing there, as on empty sea, until it is found.
+#[test]
+fn the_odds_say_nothing_of_a_hidden_submarine() {
+    let to = (12, 10);
+    let mut blind = at_sea("000000000000000", to, false);
+    let finds = at_sea("100000000000000", to, false);
+    let odds = |s: &HumanSession| s.preview_battle(s.view().units[0], to).is_some();
+    assert!(!odds(&blind));
+    assert!(odds(&finds));
+    let unit = blind.view().units[0];
+    send(&mut blind, Command::Move { unit, to });
+    assert!(odds(&blind));
+}
+
 /// A person's ship runs into a submarine it does not see: it stops with its movement, nobody fights, and the next step is an
 /// attack. A computer's fights at once.
 #[test]

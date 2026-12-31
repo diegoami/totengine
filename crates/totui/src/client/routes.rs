@@ -308,6 +308,7 @@ impl Client {
             }
             Modal::Science
             | Modal::Notice { .. }
+            | Modal::Great(_)
             | Modal::Help
             | Modal::Contacts
             | Modal::ShipView(_)

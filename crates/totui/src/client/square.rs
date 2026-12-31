@@ -1,6 +1,5 @@
 //! What the right button tells of a square: its ground, its city and every unit on it that the person sees, own ones to
 //! be taken in hand at a click.
-use super::tips::moves_text;
 use super::*;
 
 const WIDE: f64 = 430.;
@@ -67,57 +66,34 @@ impl Client {
         let mut units: Vec<_> = o.units.iter().filter(|u| (u.x, u.y) == at).collect();
         units.sort_by_key(|u| (place(u.index), u.index));
         let row = |u: &engine::player::UnitView| {
-            let vet = if u.veteran { ", veteran" } else { "" };
-            let name = format!(
-                "{}{}{vet}",
-                chrome::auto(&v, u.index),
-                self.item_name(u.type_id as i8)
-            );
-            let health = v.unit_health.iter().find(|h| h.0 == u.index);
-            let health = health.map(|h| format!("{}/{} hp", h.1, h.2));
-            let mut about = Vec::new();
-            if u.owner == o.civ {
-                let orders = o.unit_orders.iter().find(|(slot, _)| *slot == u.index);
-                about.push(match orders.map_or(0xff, |o| o.1) {
-                    0xff => "no order".to_string(),
-                    order => chrome::order_text(order).to_string(),
-                });
-                let home = v
-                    .unit_homes
-                    .iter()
-                    .find(|h| h.0 == u.index)
-                    .and_then(|h| h.1);
-                let home = home.and_then(|c| o.cities.iter().find(|w| w.index == c));
-                about.push(home.map_or("no home".into(), |c| format!("from {}", c.name)));
-                about.push(format!(
-                    "moves {}",
-                    moves_text(u.moves_left, o.movement_parts)
-                ));
-            } else {
-                about.push(self.people(u.owner));
-            }
-            about.extend(health);
+            // Own ones in the same words as in every other list.
+            let (name, about) = match self.unit_words(&v, u.index) {
+                Some(w) => (
+                    w.title(),
+                    format!("{} · {} · {}", w.from(), w.order, w.moves),
+                ),
+                None => {
+                    let vet = if u.veteran { " (veteran)" } else { "" };
+                    let health = v.unit_health.iter().find(|h| h.0 == u.index);
+                    let health = health.filter(|h| h.1 < h.2);
+                    let health =
+                        health.map_or_else(String::new, |h| format!(" · {}/{} hp", h.1, h.2));
+                    let about = format!("{}{health}", self.people(&v, u.owner));
+                    (format!("{}{vet}", self.item_name(u.type_id as i8)), about)
+                }
+            };
             let own = v.units.iter().find(|e| e.slot == u.index);
             Row {
                 kind: u.type_id,
                 owner: u.owner,
                 name,
-                about: about.join(" · "),
+                about,
                 own: own
                     .copied()
                     .filter(|_| u.owner == o.civ && !self.watching()),
             }
         };
         units.into_iter().map(row).collect()
-    }
-
-    fn people(&self, civ: u8) -> String {
-        if civ == 0 {
-            return "Barbarians".into();
-        }
-        let names = self.loaded.as_ref().map(|l| l.session.names_of(civ).plural);
-        let names = names.filter(|n| !n.is_empty());
-        names.unwrap_or_else(|| format!("Civilization {civ}"))
     }
 
     pub(super) fn square_pages(&self, at: (u16, u16)) -> usize {
@@ -139,7 +115,7 @@ impl Client {
     }
 
     /// Before a wide stage's centring, as all boxes.
-    pub(super) fn square_draw(&self, draws: &mut Vec<Draw>) -> bool {
+    pub(super) fn told_square_draw(&self, draws: &mut Vec<Draw>) -> bool {
         let Some(Modal::Square { at }) = self.modal else {
             return false;
         };
@@ -155,12 +131,12 @@ impl Client {
         draws.push(text(x + 16., y + 10., &words, size, style::TEXT_BRIGHT));
         let town = self.view().and_then(|v| {
             let c = v.observation.cities.iter().find(|c| (c.x, c.y) == at)?;
-            Some(format!(
-                "{} · size {} · {}",
-                c.name,
-                c.size,
-                self.people(c.owner)
-            ))
+            let whose = self.people(&v, c.owner);
+            let mut words = format!("{} · size {} · {whose}", c.name, c.size);
+            for more in self.objective_words(&v, c.index) {
+                words = format!("{words} · {more}");
+            }
+            Some(words)
         });
         let town = town.unwrap_or_else(|| match self.square_rows(at).len() {
             0 => "No unit is seen here.".into(),
@@ -170,7 +146,7 @@ impl Client {
         draws.push(text(
             x + 16.,
             y + 32.,
-            &town,
+            &ledger::cut(&town, style::TYPE_SMALL, w - 32.),
             style::TYPE_SMALL,
             style::TEXT,
         ));
@@ -203,14 +179,14 @@ impl Client {
             draws.push(text(
                 x + 68.,
                 y + 2.,
-                &row.name,
+                &ledger::cut(&row.name, style::TYPE_BODY, w - 92.),
                 style::TYPE_BODY,
                 style::TEXT_BRIGHT,
             ));
             draws.push(text(
                 x + 68.,
                 y + 20.,
-                &row.about,
+                &ledger::cut(&row.about, style::TYPE_FINE, w - 92.),
                 style::TYPE_FINE,
                 style::TEXT,
             ));

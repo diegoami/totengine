@@ -353,7 +353,7 @@ impl Client {
 }
 
 /// "CITY STATUS" as a title among ours; what is not all capitals stays as it is.
-fn capitals(s: &str) -> String {
+pub(super) fn capitals(s: &str) -> String {
     if s.chars().any(char::is_lowercase) {
         return s.trim().into();
     }

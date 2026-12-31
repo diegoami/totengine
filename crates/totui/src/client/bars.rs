@@ -39,26 +39,13 @@ impl Bar {
     }
 }
 
-/// A text that ends where its room does.
-pub(super) fn fit(s: &str, size: u32, room: f64) -> String {
-    // Some faces are a little wider than the measure.
-    let wide = |s: &str| style::letters_width(s, size) * 1.06;
-    if wide(s) <= room {
-        return s.into();
-    }
-    let mut out = s.to_string();
-    while !out.is_empty() && wide(&out) + wide("…") > room {
-        out.pop();
-    }
-    out.trim_end().to_string() + "…"
-}
-
 impl Client {
-    /// Height of the top bar. The city window lies over the usual one.
+    /// Height of the top bar.
     pub(super) fn band(&self) -> f64 {
         match self.enhancements.band {
             0 => BAND_H,
-            _ if self.city_open => BAND_H,
+            // Of a low one the city window would cut a line.
+            h if self.city_open => f64::from(h).clamp(BAND_H, BAND.1),
             h => f64::from(h).clamp(BAND.0, BAND.1),
         }
     }
@@ -66,7 +53,7 @@ impl Client {
     /// Width of the side bar that has this usual one.
     pub(super) fn side_width(&self, usual: f64) -> f64 {
         let own = f64::from(self.enhancements.side);
-        if own == 0. || self.city_open {
+        if own == 0. {
             return usual;
         }
         // In a watched game the list of the civs has a width of its own.
@@ -226,7 +213,7 @@ impl Client {
         }
         // Where the two meet.
         let (x, y, w, h) = self.map_rect();
-        if !self.filming() {
+        if !self.filming() && !self.city_open {
             draws.push(rect(x + w, y + h, BAR, BAR, style::INSET));
         }
     }
@@ -302,9 +289,9 @@ impl Client {
         let half = (end - 24.) / 2.;
         let size = style::TYPE_SMALL;
         let y = EDGE + 8.;
-        let words = fit(&self.edge_words(v), size, half);
+        let words = ledger::cut(&self.edge_words(v), size, half);
         draws.push(text(12., y, &words, size, style::TEXT_BRIGHT));
-        let told = fit(&self.feedback(), size, half);
+        let told = ledger::cut(&self.feedback(), size, half);
         draws.push(text(24. + half, y, &told, size, style::GOLD));
     }
 }

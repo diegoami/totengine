@@ -251,22 +251,26 @@ impl Client {
                 self.pan_by((*dx, *dy), &hand);
             }
             (Input::Zoom { x, y, by }, Some(hand)) => {
+                self.end_the_play();
                 if hand.wheel && matches!(hand.at(*x, *y), Some(Grip::Map | Grip::Unit)) {
                     self.zoom_at((*x, *y), (*by).clamp(-16, 16));
                 }
             }
             (Input::Overview { x, y }, Some(hand)) if hand.overview.is_some() => {
+                self.end_the_play();
                 self.holding.held = false;
                 self.overview_to(*x, *y);
                 self.pan = self.inside(self.pan);
                 self.hand_moved_the_camera();
             }
             (Input::Scroll { down, to }, Some(_)) => {
+                self.end_the_play();
                 self.holding.held = false;
                 self.scroll_to(usize::from(*down), *to);
                 self.hand_moved_the_camera();
             }
             (Input::Border { side, to, done }, Some(hand)) => {
+                self.end_the_play();
                 if hand.borders[usize::from(*side)].is_some() {
                     self.move_border(*side, *to, *done);
                     self.hand_moved_the_camera();
@@ -276,6 +280,10 @@ impl Client {
         }
         self.revision += 1;
         Ok(true)
+    }
+
+    pub(super) fn hand_moved(&self) -> (f64, f64) {
+        self.holding.moved
     }
 
     pub(super) fn held(&self) -> bool {

@@ -589,7 +589,7 @@ impl Client {
         self.assets = assets;
         self.advancing = self.view().is_some_and(|v| v.phase == Phase::Opponents);
         self.city_panel = CityPanel::Info;
-        self.city_panel_page = 0;
+        self.first_city_pages();
         self.editing.clear();
         self.active = None;
         self.city = None;

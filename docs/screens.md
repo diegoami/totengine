@@ -14,10 +14,10 @@ and cheats, and some are done in our own words. "None found" means that a search
 
 | Original | What it shows | Ours | State |
 |---|---|---|---|
-| **City** | resources with waste and corruption (71–78, 97–101), citizens, the squares, units supported and present, improvements, food | the same panels; waste and corruption are not shown | lacking |
+| **City** | resources with waste and corruption (71–78, 97–101), citizens, the squares, units supported and present, improvements, food | the same panels, with the rows of icons of the original's own rows (`0x4df300..0x4e0d20`, *static*) and a face for each citizen; what each figure is made of when the pointer rests on it is ours | there |
 | City: *Happy* (461) | the happiness of the citizens step by step, with what causes it | a panel with the steps | there |
 | City: *Map* (460) | where the city's supported units stand | none | missing |
-| City: change production (177–179, 354) | each item with its turns; units with attack, defence, moves and hit points; help for the item | the same, without the help | there |
+| City: change production (177–179, 354) | each item with its turns; units with attack, defence, moves and hit points; help for the item; it begins at the present item (`0x4ec3ea`, *static*) | the same, with the cost and the kinds apart | there |
 | City: a change of kind (`PRODCHANGE`) | asks before shields are lost | the same, and how many | there |
 | City: automatic production (`AUTOMODE`, `ADVICE`) | an advisor chooses | none | missing |
 | **City Status F1** | cities as pictures with food, shields, trade and what they build | the same on the original's picture, with more figures, sortable | there |
@@ -33,10 +33,10 @@ and cheats, and some are done in our own words. "None found" means that a search
 | Spaceships F12 (`SPACESHIPS`, 206–221) | the ship as a picture and in figures, its parts, the launch, everybody's ship | the same, without the films | there |
 | Casualty Timeline Ctrl+D | the losses of all over time | none | missing |
 | Tax rate | rates with their effect | the same, with locks | there |
-| Find City | the list | the same | there |
+| Find City | the list, with "OBJECTIVE" at a city that counts (`0x40bc28`, *static*) | the same, and whose the city is | there |
 | Research, goal, government | the choice, with help for each (`HELPON`) | the choice; help for research alone | there |
 | Civilopedia (128–141, 667–678) | the text and the figures: cost, attack, defence, moves, what it needs, what it allows, what a ground yields | the same, by the Rules in force; no pictures there | there |
-| The panel of the unit | moves, home, terrain, stack | the same | there |
+| The panel of the unit | moves, home, terrain, stack | the same; the stack's units with picture and order, and a list of all | there |
 | Audience (`DIPLOMACYMENU`, `FAVORMENU`, `GIFTMENU`) | one asks for one: alliance, peace, tribute, withdrawal, exchange, maps, gifts of gold, advances and units | the same against the original's opponents in an ordinary game, without the exchange of maps; elsewhere the offer of peace | like it, but maps |
 | Historians (`HISTORIANS`, `HISTORYRANK`, `0x4705ef`) | now and then the civs in order of wealth, power ... | none | missing |
 | End of the game: rating, hall of fame (420–422, 450) | the rating with a title, the table of past games | our own last screen with objectives and points; no hall of fame | lacking |
@@ -58,15 +58,17 @@ The original has a box for each; most can be switched off (`MESSAGEOPTIONS`).
 | A unit cannot be supported (`SUPPORT`) | the same | there |
 | An improvement sold because the treasury is empty (`INHOCK`) | the same | there |
 | A city needs an aqueduct to grow (`FURTHERGROWTH`) | the same, also at the size where the original opens a tutorial page | there |
-| Something is built; a wonder begun, finished, lost | in the list | there |
+| Something is built; a wonder begun, finished, lost | in the list; a wonder finished has a box with a picture | there |
 | Production moved on to a later unit (`UPGRADED`) | none found | missing |
 | Another civ learns an advance (`CIVADVANCE`) | none | missing |
 | A new order can be given now (`NEWFORTRESS`, `NEWRAILROAD` ...) | none | missing |
-| A unit is promoted (`PROMOTED`) | in the list, with its place to click | there |
+| A unit is promoted (`PROMOTED`) | in the list, with its place to click, and at the square after the battle | there |
+| A battle (`0x541425`) | round by round on the map, then what happened at its square, then in the messages; [battles](tracks/fragments/battles.md) | there |
 | A tired unit is to attack (`FATIGUE`) | asked in the attack's own box | there |
 | Enemies land near a city (`LANDING`) | none found | missing |
 | "Withdraw your troops" (`ADMIRECITY`, `INTRUDERS`) | none, as the manual says | missing |
-| Pollution, warming, meltdown, envoys, treaties, cities taken, civil war | in the list | there |
+| Pollution, warming, meltdown, envoys, treaties | in the list | there |
+| Cities taken (`CITYCAPTURE`, with picture 70 or 71, `0x4c558f`, *static*), civil war (`SCHISM`), a people destroyed (`DESTROYED`) | in the list, and a box with a picture for one's own cities, civil war and the end of a people | there |
 
 ## Menus
 
@@ -89,7 +91,7 @@ The original has a box for each; most can be switched off (`MESSAGEOPTIONS`).
 6. **Before the attack**, the question to a tired unit, and promotion: done with 5.
 7. **Autosave each turn, City Report Options**: done with 5.
 8. **An audience of one's own**: exchange, gifts, alliance, tribute. Large, and it touches rules: how a computer civ answers must be read in the program first. Plan: `docs/tracks/audience-plan.md`.
-9. Demographics as in the original: done (`docs/tracks/fragments/report-windows.md`); the city's waste and corruption; the map of supported units.
+9. Demographics as in the original: done (`docs/tracks/fragments/report-windows.md`); the city's waste and corruption: done (`docs/tracks/fragments/city-window.md`); the map of supported units.
 10. Historians, rating and hall of fame.
 11. Films, automatic production, archaeologists.
 

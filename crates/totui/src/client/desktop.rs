@@ -1,4 +1,5 @@
 //! Native SDL presentation: direct calls to the shared controller; no HTTP.
+use super::battles::{Play, Press};
 use super::hand::{release, Drag, Grip, Release, WHEEL_PAN};
 use super::{map_drag_press, stage_width, Client, Draw, Input, HEIGHT, WIDTH};
 use sdl2::{
@@ -10,6 +11,7 @@ use sdl2::{
 };
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 /// Input may continue within the received dialog/city, but must never follow a
@@ -822,6 +824,79 @@ fn drag_map<'t>(
         .try_for_each(|d| painter.paint(canvas, client, d))
 }
 
+/// So long after a battle was skipped its keys are still those of a person who means the battle; `play.js` has the same.
+const PLAY_GRACE: Duration = Duration::from_millis(300);
+
+/// The battle or step that goes on by itself.
+#[derive(Default)]
+struct Playing {
+    now: Option<(Arc<Play>, Instant)>,
+    /// The number of the last one that is over.
+    over: u64,
+    skipped: Option<Instant>,
+}
+impl Playing {
+    /// Each is played once, however often its frame comes.
+    fn take(&mut self, play: Option<Arc<Play>>, gone: u32) {
+        let play = play.filter(|p| p.serial != self.over);
+        self.now = play.map(|play| match &self.now {
+            Some((old, begun)) if old.serial == play.serial => (play, *begun),
+            _ => {
+                let gone = Duration::from_millis(gone.into());
+                let now = Instant::now();
+                (play, now.checked_sub(gone).unwrap_or(now))
+            }
+        });
+    }
+    fn gone(&self) -> Option<(&Arc<Play>, u32)> {
+        let (play, begun) = self.now.as_ref()?;
+        let gone = u32::try_from(begun.elapsed().as_millis()).unwrap_or(u32::MAX);
+        Some((play, gone))
+    }
+    fn in_a_scene(&self) -> bool {
+        self.gone().is_some_and(|(p, ms)| ms < p.scenes_ms())
+    }
+    /// How far the hand has moved the map since the pictures were made.
+    fn shift(&self, hand: Option<&super::hand::Hand>) -> Option<(f64, f64)> {
+        let (play, hand) = (&self.now.as_ref()?.0, hand?);
+        Some((hand.moved.0 - play.moved.0, hand.moved.1 - play.moved.1))
+    }
+    fn holds(&self) -> bool {
+        self.in_a_scene() && self.now.as_ref().is_some_and(|n| n.0.holds)
+    }
+    fn end(&mut self) {
+        if let Some((play, _)) = self.now.take() {
+            self.over = play.serial;
+        }
+    }
+    /// Whether a key, or a click (`None`), is spent on the battle.
+    fn press(&mut self, key: Option<&str>) -> bool {
+        let skips = key.is_none_or(|k| matches!(k, "Escape" | "Enter" | " "));
+        if skips && self.skipped.is_some_and(|at| at.elapsed() < PLAY_GRACE) {
+            return true;
+        }
+        let Some((play, ms)) = self.gone() else {
+            return false;
+        };
+        match play.press(ms, key) {
+            Press::Passes => false,
+            Press::Ends => {
+                self.end();
+                false
+            }
+            Press::Skips(to) => {
+                let to = Duration::from_millis(to.into());
+                let now = Instant::now();
+                self.skipped = Some(now);
+                if let Some(n) = &mut self.now {
+                    n.1 = now.checked_sub(to).unwrap_or(now);
+                }
+                true
+            }
+        }
+    }
+}
+
 /// So many pictures are kept as textures; the next frame makes those it needs anew.
 const PICTURES_KEPT: usize = 8192;
 
@@ -922,6 +997,9 @@ pub fn run(mut client: Client) -> Result<(), String> {
     let (mut shown_shape, mut captured) = (0, false);
     // What the pointer was over at this place and revision.
     let (mut pointed, mut under) = (None, None);
+    let mut playing = Playing::default();
+    // The press was one on a battle.
+    let mut press_skips = false;
     // Map tooltips (#284) show once the pointer has rested this long; any
     // click or key restarts the wait, so a tip never hides what was clicked.
     let mut rested_since = Instant::now();
@@ -1051,7 +1129,9 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     ) =>
                 {
                     pointer = (x, y);
-                    let hand = client.hand();
+                    // On a battle it only skips that.
+                    let spent = playing.holds() && playing.press(None);
+                    let hand = client.hand().filter(|_| !spent);
                     let taken =
                         hand.and_then(|h| Drag::begin(&h, false, f64::from(x), f64::from(y)));
                     drag = taken.map(|d| (d, mouse_btn));
@@ -1097,6 +1177,8 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     // (scale, letterbox and high-DPI). Mapping them again
                     // double-scaled every click at non-1x sizes (#292).
                     pointer = (x, y);
+                    // On a battle it only skips that: no click and no drag.
+                    press_skips = playing.holds();
                     let hand = client.hand();
                     let at = (f64::from(x), f64::from(y));
                     let grip = hand.as_ref().and_then(|h| h.at(at.0, at.1));
@@ -1105,12 +1187,16 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     let taken =
                         hand.and_then(|h| Drag::begin(&h, true, f64::from(x), f64::from(y)));
                     drag = taken.map(|d| (d, sdl2::mouse::MouseButton::Left));
+                    if press_skips {
+                        drag = None;
+                    }
                     // A press on a border is no click.
                     if matches!(grip, Some(Grip::Band | Grip::Side)) {
                         press = None;
                     }
                     // A double click on a border gives the bar its usual size back.
-                    if clicks == 2 && matches!(grip, Some(Grip::Band | Grip::Side)) {
+                    if clicks == 2 && !press_skips && matches!(grip, Some(Grip::Band | Grip::Side))
+                    {
                         drag = None;
                         looks.push(Input::Border {
                             side: grip == Some(Grip::Side),
@@ -1130,6 +1216,9 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     press.take().and_then(|(at, shift, clicks, from, unit)| {
                         pointer = (x, y);
                         let to = (f64::from(x), f64::from(y));
+                        if press_skips {
+                            return Some(Input::Click { x: to.0, y: to.1 });
+                        }
                         match release(client.hand().as_ref(), unit, from, to) {
                             Release::Still => (),
                             Release::GoTo => return Some(Input::Drag { x: to.0, y: to.1 }),
@@ -1157,7 +1246,8 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     precise_y,
                     ..
                 } if wheel_on_map(&client, pointer, (precise_x, precise_y), shift_held, alt)
-                    .is_some() =>
+                    .is_some()
+                    && !playing.holds() =>
                 {
                     let way = if direction == sdl2::mouse::MouseWheelDirection::Flipped {
                         -1.
@@ -1276,7 +1366,18 @@ pub fn run(mut client: Client) -> Result<(), String> {
                 }
                 _ => None,
             };
-            if let Some(input) = input {
+            let spent = match &input {
+                Some(Input::Key { key }) => playing.press(Some(key)),
+                Some(
+                    Input::Click { .. }
+                    | Input::DoubleClick { .. }
+                    | Input::Drag { .. }
+                    | Input::RightClick { .. }
+                    | Input::MiddleClick { .. },
+                ) => playing.press(None) || std::mem::take(&mut press_skips),
+                _ => false,
+            };
+            if let Some(input) = input.filter(|_| !spent) {
                 id += 1;
                 let _ = batch.submit(&mut client, id, revision, input);
             }
@@ -1287,6 +1388,10 @@ pub fn run(mut client: Client) -> Result<(), String> {
                 Some(hand) if client.focused => {
                     let (x, y) = (f64::from(pointer.0), f64::from(pointer.1));
                     looks.extend(d.to(&hand, x, y, true));
+                    // One's own unit is where it goes: its way is not waited for.
+                    if d.going && playing.in_a_scene() && !playing.holds() {
+                        playing.end();
+                    }
                     if d.going && *button == sdl2::mouse::MouseButton::Left {
                         press = None;
                     }
@@ -1345,7 +1450,12 @@ pub fn run(mut client: Client) -> Result<(), String> {
             // Beyond the window's edge the hand still holds the map.
             mouse.capture(captured);
         }
-        if client.ticks() {
+        // What the events have brought is played before the others go on.
+        match client.playing() {
+            Some((play, gone)) => playing.take(Some(play), gone),
+            None => playing.take(None, 0),
+        }
+        if client.ticks() && !playing.in_a_scene() {
             id += 1;
             let _ = client.input(client.revision, id, Input::Tick);
         }
@@ -1353,6 +1463,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
             break;
         }
         let mut frame = client.frame();
+        playing.take(frame.play.clone(), frame.gone);
         let why = speaker.hear(&frame.sounds, frame.drums.as_ref(), frame.volume, |name| {
             client.sound(name)
         });
@@ -1399,8 +1510,15 @@ pub fn run(mut client: Client) -> Result<(), String> {
                     .map(|data| (PathBuf::from(p).with_extension("painted.json"), data))
             });
         let revision = frame.revision;
-        let mut draws = super::atlas::together(std::mem::take(&mut frame.draws));
+        let shows = playing.gone().and_then(|(play, ms)| {
+            let (under, over) = play.at(ms)?;
+            Some((under.map(<[Draw]>::to_vec), over.to_vec(), play.clip))
+        });
+        let (under, over, clip) = shows.map_or((None, Vec::new(), None), |s| (s.0, s.1, Some(s.2)));
+        let in_a_scene = under.is_some();
+        let mut draws = super::atlas::together(under.unwrap_or(std::mem::take(&mut frame.draws)));
         if pointer_inside
+            && !in_a_scene
             && client.focused
             && (rested_since.elapsed().as_millis() >= super::TIP_DELAY_MS
                 // The way of a unit that is dragged to where it shall go.
@@ -1415,7 +1533,10 @@ pub fn run(mut client: Client) -> Result<(), String> {
         // While only the hand moves the map, the picture of it that is there moves.
         let map = draws.iter().position(|d| matches!(d, Draw::Map { .. }));
         let end = draws.iter().position(|d| matches!(d, Draw::MapEnd));
-        let dragged = (drag.as_ref()).is_some_and(|d| d.0.going && d.0.grip() == Grip::Map);
+        let dragged =
+            !in_a_scene && (drag.as_ref()).is_some_and(|d| d.0.going && d.0.grip() == Grip::Map);
+        // What a battle has come to goes along with its square.
+        let shift = playing.shift(frame.hand.as_ref()).filter(|_| !in_a_scene);
         if let (Some(from), Some(to), Some(hand), true) = (map, end, &frame.hand, dragged) {
             let inside: Vec<_> = draws.drain(from..=to).collect();
             let rest = draws.split_off(from);
@@ -1428,6 +1549,14 @@ pub fn run(mut client: Client) -> Result<(), String> {
         }
         for draw in draws {
             painter.paint(&mut canvas, &client, draw)?;
+        }
+        if let Some((x, y, w, h)) = clip {
+            canvas.set_clip_rect(Rect::new(x as i32, y as i32, w as u32, h as u32));
+            let (dx, dy) = shift.unwrap_or_default();
+            for draw in over {
+                painter.paint(&mut canvas, &client, moved(draw, (-dx, -dy)))?;
+            }
+            canvas.set_clip_rect(None);
         }
         if let Some(entry) = client.entry_meta() {
             if entry.id == editor.field && client.focused {
@@ -1539,6 +1668,53 @@ mod tests {
         assert_eq!(up, Some((0., (0., WHEEL_PAN))), "with Alt");
         c.action(super::super::Action::Load).unwrap();
         assert_eq!(wheel(&c, (0., 1.), false), None, "the list's");
+    }
+
+    /// A frame that comes again does not begin its battle anew, and a skipped one leaves its keys alone for a moment.
+    #[test]
+    fn a_battle_is_played_once() {
+        use super::{Play, Playing};
+        use std::sync::Arc;
+        let picture = |ms| super::super::battles::Picture {
+            ms,
+            draws: Vec::new(),
+        };
+        let scene = super::super::battles::Scene {
+            draws: Vec::new(),
+            pictures: vec![picture(60_000)],
+        };
+        let play = |serial, holds| {
+            Some(Arc::new(Play {
+                serial,
+                clip: (0., 0., 9., 9.),
+                moved: (0., 0.),
+                scenes: vec![scene.clone()],
+                after: vec![picture(60_000)],
+                stops: vec![60_000],
+                holds,
+                boxed: false,
+            }))
+        };
+        let mut now = Playing::default();
+        assert!(!now.press(Some("Enter")));
+        now.take(play(1, true), 0);
+        assert!(now.in_a_scene() && now.holds());
+        assert!(now.press(None), "a click skips it");
+        assert!(!now.in_a_scene() && now.press(Some(" ")), "pressed twice");
+        assert!(!now.press(Some("b")));
+        now.take(play(1, true), 0);
+        assert!(!now.in_a_scene(), "the same frame again");
+        now.take(play(2, true), 0);
+        assert!(!now.press(Some("b")), "an order");
+        now.take(play(2, true), 0);
+        assert!(now.gone().is_none());
+        // One that has gone on for a while, and a step, which no click is spent on.
+        now.take(play(3, false), 59_000);
+        assert!(now.gone().unwrap().1 >= 59_000 && !now.holds());
+        now.skipped = None;
+        assert!(!now.press(None) && now.gone().is_none());
+        now.take(None, 0);
+        assert!(now.gone().is_none());
     }
 
     #[test]

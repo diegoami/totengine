@@ -2,9 +2,9 @@
 use super::*;
 use crate::client::ledger::{self, Page, PAGES};
 
-type Place = (f64, f64, f64, f64);
+pub(super) type Place = (f64, f64, f64, f64);
 
-fn apart(a: Place, b: Place) -> bool {
+pub(super) fn apart(a: Place, b: Place) -> bool {
     a.0 + a.2 <= b.0 + 0.5
         || b.0 + b.2 <= a.0 + 0.5
         || a.1 + a.3 <= b.1 + 0.5
@@ -139,9 +139,8 @@ fn assert_ten_windows(c: &mut Client, whose: &str) {
     }
 }
 
-/// The scenarios of the installation, dealt out to as many threads as the machine has.
-#[test]
-fn the_ten_windows_fit_in_every_installed_scenario() {
+/// Begins every scenario of the installation and looks at it, dealt out to as many threads as the machine has.
+pub(super) fn in_every_scenario(look: impl Fn(&mut Client, &str) + Sync) {
     let Ok(home) = std::env::var("CIVTOT_HOME") else {
         return;
     };
@@ -154,7 +153,7 @@ fn the_ten_windows_fit_in_every_installed_scenario() {
     let opened = std::sync::atomic::AtomicUsize::new(0);
     std::thread::scope(|s| {
         for t in 0..threads {
-            let (files, home, opened) = (&files, &home, &opened);
+            let (files, home, opened, look) = (&files, &home, &opened, &look);
             s.spawn(move || {
                 let scratch = tempfile::tempdir().unwrap();
                 for path in files.iter().skip(t).step_by(threads) {
@@ -166,7 +165,7 @@ fn the_ten_windows_fit_in_every_installed_scenario() {
                     if c.view().is_none() {
                         continue;
                     }
-                    assert_ten_windows(&mut c, path);
+                    look(&mut c, path);
                     opened.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 }
             });
@@ -175,6 +174,11 @@ fn the_ten_windows_fit_in_every_installed_scenario() {
     let opened = opened.into_inner();
     eprintln!("{opened} of {} scenarios", files.len());
     assert!(opened > files.len() / 2, "{opened} of {}", files.len());
+}
+
+#[test]
+fn the_ten_windows_fit_in_every_installed_scenario() {
+    in_every_scenario(assert_ten_windows);
 }
 
 /// Without an installation: the plain stone, no picture that is not there, and the same places.
@@ -490,4 +494,29 @@ fn reports_open_while_a_choice_waits() {
             assert!(c.modal.is_none() && waits(&c), "{family:?}: {}", c.status);
         }
     }
+}
+
+/// The Fall of Rome as it begins, for the West Romans: what the original's own sums make of the file, once the player's
+/// cities have been worked.
+#[test]
+fn demographics_of_the_fall_of_rome() {
+    use engine::demographics::Line;
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = seeded_client(home, scratch.path().join("saves"));
+    if c.pick_scenario("FallRome/ROMFALL.scn").is_err() {
+        return;
+    }
+    key(&mut c, "Enter");
+    let session = &c.loaded.as_ref().unwrap().session;
+    let report = session.any_report(engine::human::ReportFamily::Demographics);
+    let engine::human::Report::Demographics(shown) = report else {
+        panic!()
+    };
+    let of = |line| shown.iter().find(|s| s.line == line).unwrap();
+    let (land, productivity) = (of(Line::Land), of(Line::Productivity));
+    assert_eq!((land.own, land.rank), (1004, 2));
+    assert_eq!((productivity.own, productivity.rank), (52, 2));
 }

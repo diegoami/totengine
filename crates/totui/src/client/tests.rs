@@ -1,16 +1,23 @@
 mod asking;
 mod audience;
 mod bars;
+mod battles;
+mod by_name;
+mod city_window;
 mod emissary;
 mod facts;
+mod great;
 mod hand;
 mod jump;
 mod maps;
 mod marks;
 mod music;
+mod objectives;
+mod odds;
 mod on_the_ground;
 mod options;
 mod own_list;
+mod production;
 mod replay;
 mod reports_and_saves;
 mod script_box;
@@ -630,6 +637,39 @@ pub(super) fn founding(c: &mut Client) {
     edit(c, "Athena");
     key(c, "Enter");
     assert!(c.status.starts_with("founded"), "{}", c.status);
+    // The new city shows its window at once; the tests go on from the map.
+    assert!(c.city_open && c.city.is_some(), "{}", c.status);
+    if c.modal.is_none() {
+        key(c, "Escape");
+    }
+    c.city_open = false;
+}
+/// The words on the key of a unit on the inspected square.
+fn stack_key(c: &Client, unit: Entity) -> String {
+    let keys = c.stack_keys(&c.view().unwrap()).into_iter();
+    let mut own = keys.filter(|k| matches!(k.2, Action::Unit(e) if e == unit));
+    own.next().expect("a key for the unit").0
+}
+/// What the box with great news says that is open.
+fn great_lines(c: &Client) -> &[String] {
+    match &c.modal {
+        Some(Modal::Great(news)) => &news.lines,
+        _ => panic!("no great news: {}", c.status),
+    }
+}
+/// Goes with the arrow keys from the row that is chosen to that at `at`.
+fn arrows_to(c: &mut Client, at: usize) {
+    let rows = c.current_choices();
+    let now = rows.iter().position(|r| Some(r.0) == c.choice);
+    let (key_name, times) = match now {
+        None => ("ArrowDown", at + 1),
+        Some(now) if now <= at => ("ArrowDown", at - now),
+        Some(now) => ("ArrowUp", now - at),
+    };
+    for _ in 0..times {
+        key(c, key_name);
+    }
+    assert_eq!(c.choice, Some(rows[at].0));
 }
 
 #[test]
@@ -675,6 +715,9 @@ fn shared_ui_plays_ten_rounds_and_resumes_required_choices() {
     edit(&mut c, "Athena");
     key(&mut c, "Enter");
     let city = c.view().unwrap().cities[0];
+    // The new city's window is open; from the map the picker keeps no city's budget.
+    assert!(c.city_open, "{}", c.status);
+    key(&mut c, "Escape");
     button(&mut c, "Choose production");
     key(&mut c, "ArrowDown");
     key(&mut c, "Enter");
@@ -849,7 +892,7 @@ fn city_workspace_edits_commit_close_and_resume_without_retargeting() {
     edit(&mut c, "citizens");
     key(&mut c, "Enter");
     open_city(&mut c);
-    button(&mut c, "Auto workers");
+    button(&mut c, "Arrange the workers");
     assert_ne!(edited, c.checkpoint().unwrap());
     key(&mut c, "Ctrl+l");
     edit(&mut c, "citizens");
@@ -955,7 +998,7 @@ fn generated_population_five_city_fixture() {
             key(&mut c, "Ctrl+s");
             edit(&mut c, &save_name);
             key(&mut c, "Enter");
-            button(&mut c, "Auto workers");
+            button(&mut c, "Arrange the workers");
             key(&mut c, "Ctrl+l");
             edit(&mut c, &save_name);
             key(&mut c, "Enter");
@@ -964,7 +1007,10 @@ fn generated_population_five_city_fixture() {
             key(&mut c, " ");
             fs::write(out.join("after-resume.cth"), c.checkpoint().unwrap()).unwrap();
             assert!(c.view().unwrap().city_citizens[0].specialists.is_empty());
-            fs::write(out.join("route.json"),serde_json::to_string_pretty(&serde_json::json!({"worker_tile":tile,"city_slot":v.cities[0].slot,"mature_turn":v.observation.turn,"population":5})).unwrap()).unwrap();
+            let at = v.city_citizens[0].radius[usize::from(tile)]
+                .position
+                .unwrap();
+            fs::write(out.join("route.json"),serde_json::to_string_pretty(&serde_json::json!({"worker_tile":tile,"worker_at":format!("({}, {})",at.0,engine::several_maps::without_map(at.1)),"city_slot":v.cities[0].slot,"mature_turn":v.observation.turn,"population":5})).unwrap()).unwrap();
             return;
         }
         assert_eq!(v.phase, Phase::Human, "{}", c.status);
@@ -1873,7 +1919,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
         fs::write(out, serde_json::to_string_pretty(&measured).unwrap() + "\n").unwrap();
     }
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../docs/evidence/client-atlas-v12.json"
+        "../../../../docs/evidence/client-atlas-v14.json"
     ))
     .unwrap();
     // Different owned installs remain supported; this evidence binds the reference install.
@@ -1882,7 +1928,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
     }
     assert_eq!(
         atlas.sprites.len(),
-        452 + resources.rules.unit_names().len().min(80)
+        469 + resources.rules.unit_names().len().min(80)
     );
 }
 
@@ -1941,13 +1987,11 @@ fn production_draft_budget_and_city_lifecycle_resume_without_double_penalty() {
             .iter()
             .position(|(id, _)| *id == i32::from(item))
             .unwrap();
-        for _ in 0..=at {
-            key(c, "ArrowDown");
-        }
+        arrows_to(c, at);
     }
     select(&mut c, -4);
     let retained = initial - initial / 2;
-    assert!(c.frame().draws.iter().any(|d| matches!(d,Draw::Text{text,..} if text.contains(&format!("Shields: {initial} → {retained}")))));
+    assert!(c.frame().draws.iter().any(|d| matches!(d,Draw::Text{text,..} if text.contains(&format!("Of the {initial} shields in the box {} are lost.", initial - retained)))));
     assert_eq!(
         before,
         c.checkpoint().unwrap(),
@@ -1966,11 +2010,9 @@ fn production_draft_budget_and_city_lifecycle_resume_without_double_penalty() {
     edit(&mut c, "budget-active");
     key(&mut c, "Enter");
     select(&mut c, 0);
-    assert!(c
-        .frame()
-        .draws
-        .iter()
-        .any(|d| matches!(d,Draw::Text{text,..} if text.contains("restored from city budget"))));
+    assert!(c.frame().draws.iter().any(
+        |d| matches!(d,Draw::Text{text,..} if text.contains("lost by the last change come back"))
+    ));
     key(&mut c, "Escape");
     assert_eq!(active, c.checkpoint().unwrap());
     key(&mut c, "Escape");
@@ -1978,7 +2020,7 @@ fn production_draft_budget_and_city_lifecycle_resume_without_double_penalty() {
     open_city(&mut c);
     select(&mut c, 0);
     let new_retained = retained - retained / 2;
-    assert!(c.frame().draws.iter().any(|d| matches!(d,Draw::Text{text,..} if text.contains(&format!("Shields: {retained} → {new_retained}")))));
+    assert!(c.frame().draws.iter().any(|d| matches!(d,Draw::Text{text,..} if text.contains(&format!("Of the {retained} shields in the box {} are lost.", retained - new_retained)))));
     key(&mut c, "Escape");
     key(&mut c, "Ctrl+l");
     edit(&mut c, "budget-active");
@@ -2006,9 +2048,7 @@ fn quoted_city_purchase_and_sale_confirm_cancel_and_resume() {
         .iter()
         .position(|(id, _)| *id == -4)
         .unwrap();
-    for _ in 0..=at {
-        key(&mut c, "ArrowDown");
-    }
+    arrows_to(&mut c, at);
     key(&mut c, "Enter");
     let original = c.checkpoint().unwrap();
     button(&mut c, "Buy production");
@@ -2077,9 +2117,7 @@ fn quoted_city_purchase_and_sale_confirm_cancel_and_resume() {
             .iter()
             .position(|(id, _)| *id == 4)
             .unwrap();
-        for _ in 0..=at {
-            key(c, "ArrowDown");
-        }
+        arrows_to(c, at);
         key(c, "Enter");
         assert!(matches!(c.modal, Some(Modal::Sale { .. })));
     }
@@ -2158,7 +2196,7 @@ fn original_bindings_activation_mouse_stacking_and_blink_are_inert_or_validated(
     let (ax, ay) = c.anchor();
     input(&mut c, Input::Click { x: ax, y: ay - 40. });
     assert_eq!(c.inspect, Some(origin));
-    let label = c.stack_key(&c.view().unwrap(), entity);
+    let label = stack_key(&c, entity);
     button(&mut c, &label);
     assert!(
         c.moving,
@@ -2330,7 +2368,7 @@ fn generated_warrior_mouse_fixture() {
     c.moving = false;
     c.center();
     input(&mut c, Input::Click { x: 380., y: 390. });
-    let label = c.stack_key(&c.view().unwrap(), actor);
+    let label = stack_key(&c, actor);
     button(&mut c, &label);
     assert!(c.moving);
     input(
@@ -2613,7 +2651,7 @@ fn generated_selection_fixture() {
     let p = point(&c, a, 0.);
     click_point(&mut c, p);
     assert!(matches!(c.modal, Some(Modal::Units { .. })));
-    button(&mut c, &format!("#{} ·", b.slot));
+    c.choice = Some(b.slot as i32);
     key(&mut c, "Enter");
     let (dx, dy) = land_step(&c, b);
     c.step(dx, dy).unwrap();
@@ -2704,9 +2742,7 @@ fn generated_city_production_fixture() {
             .iter()
             .position(|(id, _)| *id == i32::from(item))
             .expect("legal target");
-        for _ in 0..=at {
-            key(c, "ArrowDown");
-        }
+        arrows_to(c, at);
         key(c, "Enter");
     }
     button(&mut c, "Choose production");
@@ -2889,10 +2925,14 @@ fn generated_city_production_fixture() {
             .iter()
             .position(|(id, _)| *id == i32::from(item))
             .unwrap();
+        // The list begins at what is built now.
+        let rows = c.current_choices();
+        let now = rows.iter().position(|r| Some(r.0) == c.choice).unwrap();
+        let arrow = if at < now { "ArrowUp" } else { "ArrowDown" };
         key(c, "Escape");
         let mut a = vec![("button", "Choose production")];
-        for _ in 0..=at {
-            a.push(("key", "ArrowDown"));
+        for _ in 0..at.abs_diff(now) {
+            a.push(("key", arrow));
         }
         a.push(("key", "Enter"));
         a
@@ -2903,6 +2943,8 @@ fn generated_city_production_fixture() {
     *cancel.last_mut().unwrap() = ("key", "Escape");
     cancel.push(("key", "Escape"));
     scenario(&mut c, &out, &mut routes, "switchcancel", &cancel);
+    // Shields would be lost: the client asks, and the change has the focus.
+    switch.push(("key", "Enter"));
     scenario(&mut c, &out, &mut routes, "switch", &switch);
     assert!(c.view().unwrap().city_production[0].stored < initial);
     let restore = picker(&mut c, 0);
@@ -2937,9 +2979,7 @@ fn city_panels_inspect_without_orders_and_retain_panel_through_navigation_and_re
                     != Some(5)
         })
         .unwrap();
-    for _ in 0..=at {
-        key(&mut c, "ArrowDown");
-    }
+    arrows_to(&mut c, at);
     key(&mut c, "Enter");
     for _ in 0..40 {
         if !c.view().unwrap().city_info[0].supported.is_empty() {
@@ -2992,8 +3032,10 @@ fn city_panels_inspect_without_orders_and_retain_panel_through_navigation_and_re
         c.frame()
             .draws
             .iter()
-            .any(|d| matches!(d,Draw::Text{text,..} if text==&format!("{name} #{}",u.slot))),
-        "panel identity must use the same unit number as the map"
+            .any(|d| matches!(d,Draw::Text{text,..} if text==&name))
+            && !texts_of(&c).iter().any(|t| t.contains('#')),
+        "the unit stands there by its name, and by no number of the program (unit {})",
+        u.slot
     );
     button(&mut c, "Choose production");
     let at = c
@@ -3001,9 +3043,7 @@ fn city_panels_inspect_without_orders_and_retain_panel_through_navigation_and_re
         .iter()
         .position(|(id, _)| *id == -4)
         .unwrap();
-    for _ in 0..=at {
-        key(&mut c, "ArrowDown");
-    }
+    arrows_to(&mut c, at);
     key(&mut c, "Enter");
     let active = c.checkpoint().unwrap();
     assert!(c.view().unwrap().production_context_city.is_some());
@@ -3114,8 +3154,8 @@ fn generated_city_panels_fixture() {
     let mut actions = Vec::new();
     click(&mut c, &mut actions, "Support");
     if c.city_panel_pages() > 1 {
-        click(&mut c, &mut actions, "Next list");
-        click(&mut c, &mut actions, "Previous list");
+        click(&mut c, &mut actions, "Next page");
+        click(&mut c, &mut actions, "Previous page");
     }
     click(&mut c, &mut actions, "Improvements");
     click(&mut c, &mut actions, "Happy");
@@ -3377,9 +3417,7 @@ fn one_click_opens_an_own_city_and_a_second_is_no_click_in_its_window() {
                     != Some(5)
         })
         .unwrap();
-    for _ in 0..=at {
-        key(&mut c, "ArrowDown");
-    }
+    arrows_to(&mut c, at);
     key(&mut c, "Enter");
     for _ in 0..40 {
         if c.view().unwrap().units.len() >= 2 {
@@ -3453,7 +3491,7 @@ fn a_click_on_an_own_city_beside_the_waiting_unit_is_its_step() {
 #[test]
 fn city_list_previous_uses_the_visible_page_after_a_boundary_sale() {
     let f = Fixture::new();
-    // Authored cheap, upkeep-free buildings make eleven real completions
+    // Authored cheap, upkeep-free buildings make so many real completions
     // practical. No world or view is patched to fabricate the sale boundary.
     let file = f.0.join("Rules.txt");
     let mut rules = tot_kit::parse_rules(&fs::read_to_string(&file).unwrap());
@@ -3467,7 +3505,9 @@ fn city_list_previous_uses_the_visible_page_after_a_boundary_sale() {
     let mut c = f.client();
     start(&mut c);
     founding(&mut c);
-    while c.view().unwrap().city_info[0].improvements.len() < 11 {
+    // One more than two pages hold.
+    let full = 2 * IMPROVEMENT_ROWS + 1;
+    while c.view().unwrap().city_info[0].improvements.len() < full {
         button(&mut c, "Choose production");
         let id = c
             .current_choices()
@@ -3488,8 +3528,8 @@ fn city_list_previous_uses_the_visible_page_after_a_boundary_sale() {
     }
     open_city(&mut c);
     button(&mut c, "Improvements");
-    button(&mut c, "Next list");
-    button(&mut c, "Next list");
+    button(&mut c, "Next page");
+    button(&mut c, "Next page");
     assert_eq!(c.city_panel_page, 2);
     assert_eq!(c.city_panel_pages(), 3);
     let saved = c.checkpoint().unwrap();
@@ -3511,8 +3551,8 @@ fn city_list_previous_uses_the_visible_page_after_a_boundary_sale() {
     assert_eq!(c.city_panel_page, 0, "closed workspace discards old page");
     assert_eq!(c.checkpoint().unwrap(), saved);
     button(&mut c, "Improvements");
-    button(&mut c, "Next list");
-    button(&mut c, "Next list");
+    button(&mut c, "Next page");
+    button(&mut c, "Next page");
     let sale = c
         .buttons()
         .into_iter()
@@ -3521,21 +3561,24 @@ fn city_list_previous_uses_the_visible_page_after_a_boundary_sale() {
     click_point(&mut c, (sale.x + 3., sale.y + 3.));
     assert!(matches!(c.modal, Some(Modal::Sale { .. })));
     key(&mut c, "Enter");
-    assert_eq!(c.view().unwrap().city_info[0].improvements.len(), 10);
+    assert_eq!(c.view().unwrap().city_info[0].improvements.len(), full - 1);
     assert_eq!(c.city_panel_pages(), 2);
     assert!(c
         .frame()
         .draws
         .iter()
-        .any(|d| matches!(d, Draw::Text { text, .. } if text == "List 2 / 2")));
+        .any(|d| matches!(d, Draw::Text { text, .. } if text == "Page 2 of 2")));
     let before = c.checkpoint().unwrap();
-    button(&mut c, "Previous list");
+    button(&mut c, "Previous page");
     assert_eq!(
         c.city_panel_page, 0,
         "one Previous click reaches the preceding visible page"
     );
     assert_eq!(before, c.checkpoint().unwrap());
 }
+
+/// So many improvements have room on a page of the city window.
+const IMPROVEMENT_ROWS: usize = 7;
 
 fn next_turn(c: &mut Client) {
     research(c);
@@ -5014,19 +5057,19 @@ fn city_panel_lists_sort_by_presentation_order_only() {
     let sort_label = |c: &Client| {
         c.buttons()
             .into_iter()
-            .find(|b| matches!(b.action, Action::CityPanelSort))
+            .find(|b| matches!(b.action, Action::CityPanelSort(_)))
             .map(|b| b.label)
     };
     button(&mut c, "Support");
     assert_eq!(sort_label(&c).as_deref(), Some("Sort: listed"));
     for want in ["Sort: name", "Sort: shields", "Sort: food", "Sort: listed"] {
-        c.action(Action::CityPanelSort).unwrap();
+        c.action(Action::CityPanelSort(false)).unwrap();
         assert_eq!(sort_label(&c).as_deref(), Some(want));
     }
     button(&mut c, "Improvements");
     assert_eq!(sort_label(&c).as_deref(), Some("Sort: listed"));
-    c.action(Action::CityPanelSort).unwrap();
-    c.action(Action::CityPanelSort).unwrap();
+    c.action(Action::CityPanelSort(false)).unwrap();
+    c.action(Action::CityPanelSort(false)).unwrap();
     assert_eq!(sort_label(&c).as_deref(), Some("Sort: upkeep"));
     button(&mut c, "Happy");
     assert_eq!(sort_label(&c), None, "Happy has no list to sort");
@@ -5115,9 +5158,10 @@ fn map_tooltips_are_opt_in_describe_the_filtered_view_and_never_touch_the_game()
         );
         assert!(
             text.iter()
-                .any(|l| l.contains(&format!("#{} · moves", own.index))),
+                .any(|l| l.contains(" · no orders · ") && l.ends_with(" move")),
             "{text:?}"
         );
+        assert!(!text.iter().any(|l| l.contains('#')), "{text:?}");
     }
     // Every tip is a known tile and its box stays on the map.
     for t in &frame.tips {
@@ -5147,7 +5191,10 @@ fn map_tooltips_are_opt_in_describe_the_filtered_view_and_never_touch_the_game()
     );
     founding(&mut c);
     open_city(&mut c);
-    assert!(c.frame().tips.is_empty());
+    // Only the city's own, which say what its figures are made of.
+    let own = serde_json::to_string(&c.city_tips(&c.view().unwrap())).unwrap();
+    assert_eq!(serde_json::to_string(&c.frame().tips).unwrap(), own);
+    assert!(!own.contains("size 1") && !own.contains("\"diamond\":true"));
     key(&mut c, "Escape");
     let city = c.frame();
     let tip = tip_at(&city.tips, px, py - 30.).expect("city tip");
@@ -5626,6 +5673,9 @@ fn map_screen_menus_and_band_reach_every_command_and_never_touch_the_game() {
 }
 
 /// No two buttons of the current screen overlap (layout B windows).
+fn tests_of_city(c: &Client) {
+    city_window::assert_places(c, "the city window");
+}
 fn assert_no_overlaps(c: &Client, screen: &str) {
     let b = c.buttons();
     for (i, p) in b.iter().enumerate() {
@@ -5687,31 +5737,27 @@ fn layout_b_city_and_science_windows_rearrange_without_touching_the_game() {
     button(&mut c, "Info");
     assert!(texts(&c).iter().any(|(_, _, t, _)| t == "City Resources"));
     assert!(texts(&c).iter().any(|(_, _, t, _)| t == "Food Storage"));
-    assert!(texts(&c).iter().any(|(_, _, t, _)| t.starts_with("Tile ")));
-    // The five net rows share one value column. A width estimate from the
-    // label must stay left of it with a conservative serif metric, so the
-    // wider desktop face cannot run the label into its value.
-    let draws = c.frame().draws;
-    let label_x = city::RESOURCES.0 + 10. + 24.;
-    let mut rows = 0;
-    for label in draws.iter().filter_map(|d| match d {
-        Draw::Text { x, y, text, .. } if *x == label_x => Some((*y, text.clone())),
-        _ => None,
-    }) {
-        let value = draws.iter().find_map(|d| match d {
-            Draw::Text { x, y, .. } if *y == label.0 && *x > label_x => Some(*x),
-            _ => None,
-        });
-        let Some(value) = value else { continue };
-        rows += 1;
-        let needed = label_x + label.1.chars().count() as f64 * 8.1 + 4.;
-        assert!(
-            value >= needed,
-            "{} value at {value} overlaps its label (needs {needed})",
-            label.1
-        );
+    assert!(texts(&c).iter().any(|(_, _, t, _)| t == "The city itself"));
+    // Four rows of icons, each with its words above it, and none of them on another in either client's face.
+    for words in [
+        "Food ",
+        "Surplus: ",
+        "Trade ",
+        "Corruption: ",
+        "Tax ",
+        "Lux ",
+        "Sci ",
+        "Support: ",
+        "Waste: ",
+        "Production: ",
+    ] {
+        let row = |(x, y, t, _): &(f64, f64, String, String)| {
+            let (px, py, pw, ph) = city::RESOURCES;
+            t.starts_with(words) && (px..px + pw).contains(x) && (py..py + ph).contains(y)
+        };
+        assert_eq!(texts(&c).iter().filter(|t| row(t)).count(), 1, "{words}");
     }
-    assert_eq!(rows, 5, "five net rows carry a value");
+    tests_of_city(&c);
     key(&mut c, "PageDown");
     assert!(c.city_open);
     key(&mut c, "Escape");
@@ -5768,38 +5814,62 @@ fn city_window_starts_on_a_band_text_boundary() {
     founding(&mut c);
     open_city(&mut c);
     let draws = c.frame().draws;
-    // The band stays at the top (menu + first lines); the city surface then
-    // covers it before the panels, as the original city screen does. The cut
-    // sits on a text line boundary: a band line must never straddle it, or a
-    // prompt would peek out from under a panel (#439).
-    let cover = draws
-        .iter()
-        .position(|d| {
-            matches!(d, Draw::Rect { x, y, w, color, .. }
-                if *x == 0.
-                    && *y == city::CITY_TOP
+    // The map screen stays in view, darkened, and the window lies on it. The band keeps its first lines; stone covers the
+    // rest of it on both sides of the window. The cut sits on a text line boundary: a band line must never straddle it, or
+    // a prompt would peek out from under a panel (#439).
+    let place = |want: &dyn Fn(&Draw) -> bool, what: &str| draws.iter().position(want).expect(what);
+    let stone = place(
+        &|d| {
+            matches!(d, Draw::Tile { x, y, w, h, .. }
+                if (*x, *y) == (0., city::CITY_TOP)
                     && *w == f64::from(WIDTH)
-                    && color == style::INSET)
-        })
-        .expect("the city surface covers the band below its top strip");
-    for d in &draws[..cover] {
+                    && *y + *h == c.frame_top())
+        },
+        "stone covers the band's lower lines",
+    );
+    let veil = place(
+        &|d| {
+            matches!(d, Draw::Rect { x, y, w, h, color }
+                if (*x, *y, *w, *h) == (0., chrome::MENU_H, f64::from(WIDTH), 768. - chrome::MENU_H)
+                    && color == city::VEIL)
+        },
+        "the whole map screen is darkened",
+    );
+    let ground = place(
+        &|d| {
+            matches!(d, Draw::Rect { x, y, w, h, color }
+                if (*x, *y, *w, *h) == city::WINDOW && color == style::INSET)
+        },
+        "the window has a ground of its own",
+    );
+    assert!(stone < veil && veil < ground);
+    for d in &draws[..stone] {
         if let Draw::Text { y, size, .. } = d {
-            assert!(
-                *y + f64::from(*size) <= city::CITY_TOP || *y >= city::CITY_TOP,
-                "band text at {y} straddles the city surface at {}",
-                city::CITY_TOP
-            );
+            if (chrome::MENU_H..c.frame_top()).contains(y) {
+                assert!(
+                    *y + f64::from(*size) <= city::CITY_TOP || *y >= city::CITY_TOP,
+                    "band text at {y} straddles the city surface at {}",
+                    city::CITY_TOP
+                );
+            }
         }
     }
     // Hidden band prompts are painted, then covered; city text follows.
-    assert!(draws[..cover]
+    assert!(draws[..stone]
         .iter()
         .any(|d| matches!(d, Draw::Text { y, .. } if y >= &city::CITY_TOP)));
-    let title = draws
-        .iter()
-        .position(|d| matches!(d, Draw::Text { text, .. } if text == "Athena"))
-        .unwrap();
-    assert!(title > cover, "the city panels paint over the cover");
+    // The map itself is under the veil, not a black field.
+    let (mx, my, mw, mh) = c.map_rect();
+    let on_map = |d: &&Draw| {
+        matches!(d, Draw::Sprite { x, y, .. }
+            if (mx..mx + mw).contains(x) && (my..my + mh).contains(y))
+    };
+    assert!(draws[..veil].iter().filter(on_map).count() > 10);
+    let titled = |d: &Draw| matches!(d, Draw::Text { text, .. } if text == "Athena");
+    assert!(
+        draws[ground..].iter().any(titled),
+        "the city panels paint over the ground"
+    );
 }
 
 #[test]
@@ -5986,11 +6056,14 @@ fn wide_stage_widens_the_map_centres_windows_and_toggles_full_screen() {
     key(&mut c, "Ctrl+s");
     assert_eq!(c.frame().entry.unwrap().x, 212. + 170.);
     key(&mut c, "Escape");
-    // The city window too.
+    // The city window too: wider than on a narrow stage, and in the middle of this one.
     open_city(&mut c);
+    let (x, _, w, _) = c.city_window();
+    let (left, right) = (x + c.dx(), x + c.dx() + w);
+    assert!(left >= 0. && right <= 1365. && (left - (1365. - right)).abs() <= 1.);
     for b in c.buttons() {
         assert!(
-            b.x >= 170. && b.x + b.w <= 170. + 1024.,
+            matches!(b.action, Action::Menu(_)) || b.x >= left && b.x + b.w <= right,
             "{} outside the centred city window",
             b.label
         );
@@ -7949,6 +8022,8 @@ fn ships_land_unload_and_attack_through_the_shared_ui() {
     use engine::player::OrderResult;
     let f = ship_fixture();
     let mut c = f.client();
+    // The box of ours, for whoever wants it.
+    c.options.ask_attacks = true;
     start(&mut c);
     let human = c.view().unwrap().observation.civ;
     let enemy = if human == 1 { 2 } else { 1 };
@@ -8137,6 +8212,8 @@ fn battle_missile_from_ocean_reports_the_outcome_in_the_shared_client() {
     fs::write(&path, rules).unwrap();
     for intercepted in [false, true] {
         let mut c = f.client();
+        // The box of ours, for whoever wants it.
+        c.options.ask_attacks = true;
         start(&mut c);
         let human = c.view().unwrap().observation.civ;
         let enemy = if human == 1 { 2 } else { 1 };
@@ -8213,6 +8290,8 @@ fn a_helicopter_captures_an_undefended_city_but_a_fighter_may_not() {
         );
     fs::write(&path, rules).unwrap();
     let mut c = f.client();
+    // The box of ours, for whoever wants it.
+    c.options.ask_attacks = true;
     start(&mut c);
     let human = c.view().unwrap().observation.civ;
     let enemy = if human == 1 { 2 } else { 1 };
@@ -9593,6 +9672,8 @@ fn plant_nuclear_asks_the_yes_no_question_and_ends_in_a_blast_or_a_capture() {
             placed = Some((other, city));
         });
     let (other, city) = placed.unwrap();
+    // The wonder put there by hand is no news.
+    c.great = Default::default();
     c.refresh();
     c.active = Some(units[0]);
     c.moving = true;
@@ -9983,8 +10064,11 @@ fn incite_a_revolt_shows_the_price_and_changes_the_city_s_owner() {
     assert_eq!(labels, [format!("Incite a revolt for {price} gold")]);
     key(&mut c, "ArrowDown");
     key(&mut c, "Enter");
-    assert!(c.modal.is_none(), "{}", c.status);
     assert!(c.status.starts_with("mission-done 6 "), "{}", c.status);
+    assert!(great_lines(&c)[0].contains(" is ours. "), "{}", c.status);
+    let status = c.status.clone();
+    c.modal = None;
+    c.status = status;
     assert!(c.feedback().contains("revolts"), "{}", c.feedback());
     let mut after = None;
     c.loaded
@@ -11362,21 +11446,18 @@ fn city_window_reaches_every_editable_specialist() {
             .map(|b| b.label)
             .collect()
     };
-    let first: Vec<_> = (1..=11).map(|i| format!("{i}: Entertainer")).collect();
-    assert_eq!(shown(&c), first);
+    // All sixteen whose work can change stand there at once, each a face to click.
+    let all: Vec<_> = (1..=16).map(|i| format!("{i}: Entertainer")).collect();
+    assert_eq!(shown(&c), all);
     assert!(c
         .frame()
         .draws
         .iter()
         .any(|d| matches!(d, Draw::Text{text,..} if text.contains("17-20 stay entertainers"))));
-    button(&mut c, "More: 12-16");
-    let rest: Vec<_> = (12..=16).map(|i| format!("{i}: Entertainer")).collect();
-    assert_eq!(shown(&c), rest);
     button(&mut c, "16: Entertainer");
     assert_eq!(c.view().unwrap().city_citizens[0].specialists[15], 2);
-    button(&mut c, "Back: 1-11");
-    assert_eq!(shown(&c), first);
-    // Twelve specialists fit one page, without a paging key.
+    assert_eq!(shown(&c)[15], "16: Tax collector");
+    assert_eq!(shown(&c)[..15], all[..15]);
     c.loaded
         .as_mut()
         .unwrap()
@@ -11384,10 +11465,6 @@ fn city_window_reaches_every_editable_specialist() {
         .edit_world_for_tests(|w, _| w.cities[0].worked = 12 << 26);
     c.refresh();
     assert_eq!(shown(&c).len(), 12);
-    assert!(!c
-        .buttons()
-        .iter()
-        .any(|b| matches!(b.action, Action::SpecialistPage)));
 }
 
 #[test]
@@ -11473,7 +11550,7 @@ fn info_pane_lists_the_citys_trade_routes() {
             .into_iter()
             .filter_map(|d| match d {
                 Draw::Text { x, y, text, .. }
-                    if x >= px && x < px + pw && y > py + 30. && y < py + 220. =>
+                    if x >= px && x < px + pw && y > py + 30. && y < py + 260. =>
                 {
                     Some((y, text))
                 }
@@ -11486,9 +11563,9 @@ fn info_pane_lists_the_citys_trade_routes() {
     let row = format!("Spa ?: +{}", arrows(&c));
     let shown = pane(&c);
     assert_eq!(shown[0].1, row, "{shown:?}");
-    assert!(shown
+    assert!(texts_of(&c)
         .iter()
-        .any(|(_, t)| t == "Arrows select; Space edits."));
+        .any(|t| t.starts_with("Arrow keys choose a square;")));
     let icons = |c: &Client| {
         let (px, _, pw, _) = city::INFO_PANE;
         c.frame()
@@ -11534,16 +11611,16 @@ fn info_pane_lists_the_citys_trade_routes() {
     let at = |t: &str| shown.iter().position(|(_, s)| s.starts_with(t)).unwrap();
     assert!(at("Supplies:") < at("Demands:") && at("Demands:") < at("Spa Tapestries: +"));
     assert!(at("Spa Tapestries: +") < at("Spa Food Supplies: -1"));
-    assert!(at("Spa Food Supplies: -1") < at("Tile "));
+    assert!(at("Spa Food Supplies: -1") < at("Own units present: "));
     assert_eq!(icons(&c), ["yield-trade", "yield-food", "yield-trade"]);
-    let mut ys: Vec<f64> = shown
-        .iter()
-        .filter(|(_, t)| !t.starts_with("at "))
-        .map(|(y, _)| *y)
-        .collect();
-    ys.sort_by(f64::total_cmp);
-    assert_eq!(ys.len(), 4 + 3 + 3 + 1, "{shown:?}");
-    assert!(ys.windows(2).all(|w| w[1] - w[0] >= 16.), "{shown:?}");
+    // One below the other, with their own line each: the goods, the three routes, the heading of the units.
+    let above = &shown[..=at("Own units present: ")];
+    assert!(above.len() > 2 + 3, "{shown:?}");
+    assert!(
+        above.windows(2).all(|w| w[1].0 - w[0].0 >= 16.),
+        "{shown:?}"
+    );
+    tests_of_city(&c);
     assert_no_overlaps(&c, "Info with routes");
 }
 
@@ -12615,7 +12692,8 @@ fn k_automates_settlers_until_they_are_activated() {
         assert_eq!(c.view().unwrap().automated, [unit.slot]);
         assert_eq!(moves_of(&c, unit), 0, "it went to work at once");
         assert_eq!((c.active, c.moving), (Some(other), true), "the next unit");
-        assert!(!panel(&c, &auto), "{:?}", texts_of(&c));
+        // The unit in hand is the other; the one at work has at most a key beside it.
+        assert!(!texts_of(&c).contains(&auto), "{:?}", texts_of(&c));
         key(&mut c, " ");
         end_round(&mut c);
         // The turn begins with the unit still at work; the player is asked for the other alone.

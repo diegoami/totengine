@@ -12,6 +12,8 @@ const TITLE_H: f64 = 38.;
 const BUTTON_H: f64 = 36.;
 const CHOICE_H: f64 = 32.;
 const EDGE: f64 = 16.;
+/// The size of a picture over the words, in the shape of the installation's (290 x 176).
+const PICTURE: (f64, f64) = (508., 308.);
 /// So far around a unit or a city the box keeps away.
 const CLEAR: f64 = 70.;
 
@@ -23,12 +25,15 @@ struct Asking {
     choices: usize,
     /// Buttons stand below them.
     foot: bool,
+    /// A picture stands over the words.
+    picture: Option<String>,
 }
 
 impl Asking {
     fn height(&self) -> f64 {
         let words = LINE * self.lines.len() as f64 + CHOICE_H * self.choices as f64;
-        TITLE_H + words + if self.foot { 14. + BUTTON_H } else { 0. } + EDGE
+        let picture = self.picture.as_ref().map_or(0., |_| PICTURE.1 + 10.);
+        TITLE_H + picture + words + if self.foot { 14. + BUTTON_H } else { 0. } + EDGE
     }
 }
 
@@ -45,6 +50,7 @@ impl Client {
                     | Modal::Emissary { .. }
                     | Modal::Confirm { .. }
                     | Modal::Notice { .. }
+                    | Modal::Great(_)
                     | Modal::Reading(_)
                     | Modal::Purchase { .. }
                     | Modal::Sale { .. }
@@ -100,6 +106,7 @@ impl Client {
                 (label, effects.chain(tired).collect())
             }
             Modal::Notice { title, lines } => (title, lines.clone()),
+            Modal::Great(news) => (&news.title, news.lines.clone()),
             Modal::Reading(r) => {
                 let page = r.page()?;
                 (&page.title, page.lines.clone())
@@ -162,6 +169,10 @@ impl Client {
             lines,
             choices,
             foot: !matches!(&self.modal, Some(Modal::Audience(asked)) if asked.pages() == 1),
+            picture: match &self.modal {
+                Some(Modal::Great(news)) => self.great_picture(news),
+                _ => None,
+            },
         })
     }
 
@@ -238,8 +249,20 @@ impl Client {
             style::TYPE_TITLE,
             style::TEXT_BRIGHT,
         ));
+        let mut under = y + TITLE_H;
+        if let Some(sprite) = asking.picture {
+            let (w, h) = PICTURE;
+            draws.push(Draw::Sprite {
+                x: x + EDGE,
+                y: under,
+                w,
+                h,
+                sprite,
+            });
+            under += h + 10.;
+        }
         for (i, line) in asking.lines.into_iter().enumerate() {
-            let y = y + TITLE_H + LINE * i as f64;
+            let y = under + LINE * i as f64;
             if let [one] = line.as_slice() {
                 let words = text(x + EDGE, y, &one.text, style::TYPE_BODY, &one.color);
                 draws.push(words);
@@ -265,6 +288,7 @@ impl Client {
         let (x, y, w, h) = self.asking_rect(&asking);
         let told = match &self.modal {
             Some(Modal::Notice { .. }) => true,
+            Some(Modal::Great(_)) => true,
             Some(Modal::Ship(asked)) => asked.entries.is_empty(),
             Some(Modal::Reading(r)) => r.last(),
             _ => false,
@@ -273,7 +297,7 @@ impl Client {
             (all.into_iter()).partition(|b| matches!(b.action, Action::Choose(_) | Action::Say(_)));
         let mut answers: Vec<Button> = (all.into_iter())
             .filter(|b| match b.action {
-                Action::Accept | Action::Page(_) => true,
+                Action::Accept | Action::Page(_) | Action::GreatPlace => true,
                 // One is enough where nothing is asked; Esc closes it too.
                 Action::Cancel => !told,
                 _ => false,

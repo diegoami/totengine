@@ -5,7 +5,7 @@
 use super::*;
 
 const FORMAT: &str = "totengine-game-options 1";
-const ROW: f64 = 29.;
+const ROW: f64 = 27.;
 const TOP: f64 = 158.;
 /// Under the rows: the two pages that belong to them, then what the framed row does.
 const PAGES: f64 = 484.;
@@ -25,10 +25,12 @@ pub(super) enum GameOption {
     EnterClosesCity,
     /// Of the Graphic Options (`@BUILDGRAPHICOPTIONS`, `0x4bb7f6`).
     PediaForAdvances,
+    /// Ours: the boxes with a picture for great news ([`great`]).
+    GreatNews,
 }
 
 /// Each with its row in the original's box, our words for it and what it does.
-const ROWS: [(GameOption, usize, &str, &str); 11] = [
+const ROWS: [(GameOption, usize, &str, &str); 12] = [
     (
         GameOption::Sound,
         0,
@@ -95,11 +97,19 @@ const ROWS: [(GameOption, usize, &str, &str); 11] = [
         "Civilopedia for Advances",
         "A Graphic Option of the original's: each new advance opens its page.",
     ),
+    (
+        GameOption::GreatNews,
+        OURS,
+        "Pictures for great news",
+        "A box for a city lost or taken, a wonder, a civil war, a people destroyed. Off: the list tells it.",
+    ),
 ];
 
 /// Rows from here on are those of the Graphic Options. Three have no meaning here: the clients have still pictures of units
 /// and terrain, and talk in small boxes over the map instead of a diplomacy screen.
 const GRAPHIC: usize = 100;
+/// And one from here on stands in no box of the original's.
+const OURS: usize = 1000;
 
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -124,6 +134,8 @@ pub(super) struct GameOptions {
     pub(super) silent: u16,
     #[serde(default = "on")]
     pub(super) wait_at_end: bool,
+    #[serde(default = "on")]
+    pub(super) great_news: bool,
     #[serde(default)]
     pub(super) show_enemies: bool,
     #[serde(default)]
@@ -177,6 +189,7 @@ impl GameOptions {
                 fast_slide: false,
                 tutorial: false,
                 pedia_for_advances: false,
+                great_news: true,
             })
     }
 
@@ -204,6 +217,7 @@ impl GameOptions {
             GameOption::MouseMove => &mut self.mouse_move,
             GameOption::EnterClosesCity => &mut self.enter_closes_city,
             GameOption::PediaForAdvances => &mut self.pedia_for_advances,
+            GameOption::GreatNews => &mut self.great_news,
         }
     }
 }
@@ -223,6 +237,7 @@ impl Client {
             GameOption::MouseMove => o.mouse_move,
             GameOption::EnterClosesCity => o.enter_closes_city,
             GameOption::PediaForAdvances => o.pedia_for_advances,
+            GameOption::GreatNews => o.great_news,
         }
     }
 
@@ -249,7 +264,7 @@ impl Client {
             x,
             y,
             w,
-            h: 26.,
+            h: 25.,
             label,
             action,
         };

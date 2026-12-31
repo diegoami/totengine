@@ -4,6 +4,7 @@ mod by_name;
 mod city_window;
 mod emissary;
 mod facts;
+mod great;
 mod jump;
 mod maps;
 mod marks;
@@ -642,6 +643,13 @@ fn stack_key(c: &Client, unit: Entity) -> String {
     let keys = c.stack_keys(&c.view().unwrap()).into_iter();
     let mut own = keys.filter(|k| matches!(k.2, Action::Unit(e) if e == unit));
     own.next().expect("a key for the unit").0
+}
+/// What the box with great news says that is open.
+fn great_lines(c: &Client) -> &[String] {
+    match &c.modal {
+        Some(Modal::Great(news)) => &news.lines,
+        _ => panic!("no great news: {}", c.status),
+    }
 }
 /// Goes with the arrow keys from the row that is chosen to that at `at`.
 fn arrows_to(c: &mut Client, at: usize) {
@@ -1902,7 +1910,7 @@ fn installed_atlas_matches_retained_numeric_manifest() {
         fs::write(out, serde_json::to_string_pretty(&measured).unwrap() + "\n").unwrap();
     }
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../docs/evidence/client-atlas-v13.json"
+        "../../../../docs/evidence/client-atlas-v14.json"
     ))
     .unwrap();
     // Different owned installs remain supported; this evidence binds the reference install.
@@ -9712,6 +9720,8 @@ fn plant_nuclear_asks_the_yes_no_question_and_ends_in_a_blast_or_a_capture() {
             placed = Some((other, city));
         });
     let (other, city) = placed.unwrap();
+    // The wonder put there by hand is no news.
+    c.great = Default::default();
     c.refresh();
     c.active = Some(units[0]);
     c.moving = true;
@@ -10102,8 +10112,11 @@ fn incite_a_revolt_shows_the_price_and_changes_the_city_s_owner() {
     assert_eq!(labels, [format!("Incite a revolt for {price} gold")]);
     key(&mut c, "ArrowDown");
     key(&mut c, "Enter");
-    assert!(c.modal.is_none(), "{}", c.status);
     assert!(c.status.starts_with("mission-done 6 "), "{}", c.status);
+    assert!(great_lines(&c)[0].contains(" is ours. "), "{}", c.status);
+    let status = c.status.clone();
+    c.modal = None;
+    c.status = status;
     assert!(c.feedback().contains("revolts"), "{}", c.feedback());
     let mut after = None;
     c.loaded

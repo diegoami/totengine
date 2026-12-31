@@ -250,8 +250,8 @@ switches all sounds off.
 clients keep them for you. Without **Always wait at end of turn** a turn ends by itself after your last unit has moved.
 **Show enemy moves** takes the map to each foreign unit that moves in your sight while the others play, and frames its
 square; **No pause after enemy moves** and **Fast piece slide** make that quicker. **Tutorial help** gives a beginner a
-lesson when it is of use, each once in a game. **Civilopedia for Advances** opens the page of each advance you gain. Not
-there yet: the original's Instant advice.
+lesson when it is of use, each once in a game. **Civilopedia for Advances** opens the page of each advance you gain.
+**Pictures for great news** is ours: see the list of events below. Not there yet: the original's Instant advice.
 
 *The desktop version in WSL* is heard through Windows: WSLg (Windows 11, or a
 current WSL on Windows 10) sets `PULSE_SERVER`, and SDL finds it if the package
@@ -270,8 +270,11 @@ see is not told. A click on an entry goes to its place, marked in white, and
 opens a long message whole, where the entry ends in "more"; the wheel or
 Page Up and Page Down go back. When a scenario begins with long messages, they
 come once in one box, before your first choice: Enter or the right arrow turns
-the page, the left arrow goes back, Esc closes it. Nothing else opens a box
-unless it asks you something. **View > Hide the list
+the page, the left arrow goes back, Esc closes it. **Great news** has a box with a
+picture from your installation, once in a turn for each kind: cities lost or
+taken, a wonder finished, a civil war, a people destroyed; **Show the place**
+leads there. **Game Options > Pictures for great news** turns these boxes off.
+Nothing else opens a box unless it asks you something. **View > Hide the list
 of events** gives the room to the map; then the messages open as boxes, as in
 the original, and on wide windows the latest ones stand in their own column:
 

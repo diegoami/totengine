@@ -192,6 +192,8 @@ fn overlays(rules: &tot_kit::Rules) -> BTreeMap<u8, Overlay> {
 }
 /// The name of a picture behind a report begins so, its number follows.
 pub(super) const BACKDROP: &str = "backdrop-";
+/// And of one that stands in a box with great news, by its number in `Tiles.dll`.
+pub(super) const NEWS: &str = "news-";
 /// Improvements 1..=39 and wonders 40..=67.
 pub(super) const IMPROVEMENT_PICTURES: u32 = 68;
 /// The first wonder's row in `@IMPROVE`.
@@ -796,6 +798,15 @@ impl Atlas {
         if let Some(report) = name.strip_prefix(BACKDROP) {
             let gif = self.backdrops.get(&report.parse().ok()?)?;
             let picture = crate::resources::backdrops::draw(gif, super::ledger::PICTURE_SIZE)?;
+            return Some(Cow::Owned(Sprite {
+                w: picture.width(),
+                h: picture.height(),
+                rgba: picture.into_raw(),
+            }));
+        }
+        if let Some(news) = name.strip_prefix(NEWS) {
+            let gif = self.backdrops.get(&news.parse().ok()?)?;
+            let picture = crate::resources::backdrops::whole(gif)?;
             return Some(Cow::Owned(Sprite {
                 w: picture.width(),
                 h: picture.height(),

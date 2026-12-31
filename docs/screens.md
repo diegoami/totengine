@@ -58,7 +58,7 @@ The original has a box for each; most can be switched off (`MESSAGEOPTIONS`).
 | A unit cannot be supported (`SUPPORT`) | the same | there |
 | An improvement sold because the treasury is empty (`INHOCK`) | the same | there |
 | A city needs an aqueduct to grow (`FURTHERGROWTH`) | the same, also at the size where the original opens a tutorial page | there |
-| Something is built; a wonder begun, finished, lost | in the list | there |
+| Something is built; a wonder begun, finished, lost | in the list; a wonder finished has a box with a picture | there |
 | Production moved on to a later unit (`UPGRADED`) | none found | missing |
 | Another civ learns an advance (`CIVADVANCE`) | none | missing |
 | A new order can be given now (`NEWFORTRESS`, `NEWRAILROAD` ...) | none | missing |
@@ -66,7 +66,8 @@ The original has a box for each; most can be switched off (`MESSAGEOPTIONS`).
 | A tired unit is to attack (`FATIGUE`) | asked in the attack's own box | there |
 | Enemies land near a city (`LANDING`) | none found | missing |
 | "Withdraw your troops" (`ADMIRECITY`, `INTRUDERS`) | none, as the manual says | missing |
-| Pollution, warming, meltdown, envoys, treaties, cities taken, civil war | in the list | there |
+| Pollution, warming, meltdown, envoys, treaties | in the list | there |
+| Cities taken (`CITYCAPTURE`, with picture 70 or 71, `0x4c558f`, *static*), civil war (`SCHISM`), a people destroyed (`DESTROYED`) | in the list, and a box with a picture for one's own cities, civil war and the end of a people | there |
 
 ## Menus
 

@@ -18,6 +18,7 @@ mod emissary;
 mod ending;
 mod facts;
 mod figures;
+mod great;
 mod ground;
 mod isotrident;
 mod leader;
@@ -464,6 +465,8 @@ enum Modal {
         title: &'static str,
         lines: Vec<String>,
     },
+    /// A city lost or taken and the like, with a picture ([`great`]).
+    Great(great::News),
     /// An author's words, by pages.
     Reading(reading::Reading),
     /// The keyboard help overlay (#284): original keys plus our additions.
@@ -739,6 +742,8 @@ fn pillage_label(entry: u8) -> &'static str {
 }
 #[derive(Clone)]
 enum Action {
+    /// To the place that great news speaks of.
+    GreatPlace,
     /// The list of all own units on a square.
     UnitsAt((u16, u16)),
     /// A page of a scenario's start box.
@@ -1197,6 +1202,8 @@ pub struct Client {
     /// The map on the screen, 0 the first ([`maps`]).
     map_shown: usize,
     fallback_pack: Option<PathBuf>,
+    /// What great news one has heard of ([`great`]).
+    great: great::Watcher,
     /// What has been typed in an open list of cities ([`Client::type_in_list`]).
     typed: String,
     /// By which rule the installation counts objectives ([`objectives`]).
@@ -1323,6 +1330,7 @@ impl Client {
             assets: "none".into(),
             map_shown: 0,
             fallback_pack,
+            great: Default::default(),
             typed: String::new(),
             counted: Default::default(),
         }
@@ -1611,6 +1619,7 @@ impl Client {
         self.hearing.forget();
         self.musician.forget();
         self.news.clear();
+        self.great = Default::default();
         self.dispatch_seen = 0;
         self.dispatches.clear();
         self.ending_seen = None;
@@ -1729,6 +1738,7 @@ impl Client {
         self.sync_event_boxes(&v);
         self.read_the_opening(&v);
         self.sync_event_end(&v);
+        self.hear_great_news(&v);
         if !new {
             return;
         }
@@ -2744,6 +2754,7 @@ impl Client {
                             | Action::Page(-1)
                             | Action::PickMusic(_)
                             | Action::PediaFor
+                            | Action::GreatPlace
                     ) {
                         return self.action(b.action.clone());
                     }
@@ -3428,6 +3439,7 @@ impl Client {
                     | Modal::Government { .. }
                     | Modal::Science
                     | Modal::Notice { .. }
+                    | Modal::Great(_)
                     | Modal::Reading(_)
                     | Modal::Help
                     | Modal::Contacts
@@ -4403,6 +4415,7 @@ impl Client {
                 self.select_at(at)?;
             }
             Action::UnitsAt(at) => self.select_at(at)?,
+            Action::GreatPlace => self.show_great_place(),
             Action::Unit(unit) => {
                 self.clicked = Some(unit);
                 let v = self.view().ok_or("Start a game first")?;
@@ -5458,6 +5471,7 @@ impl Client {
                 .chain(match modal {
                     Modal::ShipView(view) => self.ship_view_buttons(view),
                     Modal::Audience(asked) => self.audience_buttons(asked),
+                    Modal::Great(news) => self.great_buttons(news),
                     _ => Vec::new(),
                 })
                 .chain(self.script_buttons(modal))
@@ -5549,6 +5563,7 @@ impl Client {
                         Modal::Reading(_) => "Close [Enter]",
                         Modal::Science
                         | Modal::Notice { .. }
+                        | Modal::Great(_)
                         | Modal::Help
                         | Modal::Contacts
                         | Modal::PickMusic
@@ -5653,6 +5668,7 @@ impl Client {
                         Modal::Scenarios | Modal::OriginalSaves => "Close [Esc]",
                         Modal::Science
                         | Modal::Notice { .. }
+                        | Modal::Great(_)
                         | Modal::Reading(_)
                         | Modal::Help
                         | Modal::Contacts
@@ -6093,6 +6109,7 @@ impl Client {
                     Modal::Government { .. } => "Choose a government",
                     Modal::Science => "Science advisor",
                     Modal::Notice { title, .. } => title,
+                    Modal::Great(news) => &news.title,
                     Modal::Reading(_) => "Message",
                     Modal::Help => "Keys",
                     Modal::Contacts => "Foreign Minister",

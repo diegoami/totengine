@@ -67,3 +67,19 @@ Ours: the headings between the kinds, the cost beside the turns, and no box "Fou
 - The label "Go Home To Nearest City" outside a city is the original's (labels 58 and 59); that it is chosen by the unit standing in a city was not read.
 
 Not here: joining a city with Settlers. The original's menu has it ("Join City", label 51); the client has no such order.
+
+## Great news (finding 13)
+
+- `client/great.rs` compares what the view had before with what it has now, for every kind of opponent: own cities gone or won, wonders by F7, peoples met and
+  gone, and a people that has cities of another. It tells nothing that the view, F7 and F9 do not show; a civil war in the fog has no box. While the others move,
+  also where one of them waits for an answer, it waits; then there is one box for each kind.
+- The pictures are 70 to 77 of the installation's `Tiles.dll`, read by `resources/backdrops.rs`; without them the box has words alone.
+- The option is `GameOption::GreatNews`, on at first, kept with the others beside the saves.
+
+| What of the original | Where | How |
+|---|---|---|
+| Boxes with a picture: a city captured (`CITYCAPTURE`, `CITYWINALLY`, `CITYLOSEALLY`, `CITYCAPTURE2`) 70, disorder 72, "We love the king" 74, a new city 76, and one more where the person's people know advance 37, Electricity | `0x4c558f`, `0x4c5711..0x4c576f`; callers `0x4f12fb..0x4f13a9`, `0x53dfae..0x53e686`, `0x4c9a23`, `0x4c9e89`, `0x547b87` | *static* |
+| Which library: `TILES.DLL` is the only one that has pictures 70 to 77 | the resources of the installation's libraries | *seen in the files* |
+
+Ours: the siege for a people's end, the riot for a civil war, the fireworks for a wonder, several cities in one box, and that disorder, celebrations and new cities
+stay without one.

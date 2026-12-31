@@ -27,6 +27,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **The Orders menu greys what the unit in hand cannot do** and says why; outside a city it says "Go Home To Nearest City".
 - **Answers are sentences** that say why: "The unit cannot go there: the ground, the coast or another people's units bar the way" for "move refused", and so for every refusal. After retiring, the panel says so and no longer "scenario event".
 - **Type the first letters** in Find City, Go To and the airlift's list to go to a city.
+- **Great news has a box with a picture** from your installation: a city lost or taken, a wonder finished, a civil war, a people destroyed. Several of a kind stand in one box, and it can show the place. Game Options > "Pictures for great news" turns the boxes off; the list of events tells everything as before.
 - The tooltips of the map name the people whose a city or a unit is; before, they said "civ 2".
 - **Leaders have their own titles**, as in the original: the Huns' Rugila is a warlord and West Rome's ruler an emperor under the same monarchy, by the leader's row in the rules or the scenario's file.
 

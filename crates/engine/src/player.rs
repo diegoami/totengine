@@ -18,6 +18,7 @@ use tot_kit::Rules;
 use crate::events::EventEngine;
 use crate::go_home::GoHome;
 use crate::rng::{GameRng, Lcg64};
+use crate::scripts::CITIES_FIRST;
 use crate::yields::{CityOutput, RADIUS_DX, RADIUS_DY};
 use crate::WorldState;
 
@@ -2353,6 +2354,8 @@ pub struct Game {
     pub(crate) over_the_edge: [Vec<usize>; 8],
     /// Everybody has looked round as the game began, which a saved turn that goes on does without.
     pub(crate) looked_round: bool,
+    /// It begins from a save made in the middle of a turn: whoever had that turn has begun it already.
+    pub(crate) resumed: bool,
     /// The world was made here, not read from a file.
     pub(crate) generated: bool,
     /// The civs whose players have yet to hear of the rules that scripts have changed (bit n = civ n).
@@ -2431,6 +2434,7 @@ impl Game {
             filed_resources: Vec::new(),
             generated: true,
             looked_round: true,
+            resumed: false,
             over_the_edge,
             log,
         })
@@ -2504,6 +2508,7 @@ impl Game {
             filed_resources: Vec::new(),
             generated: false,
             looked_round: true,
+            resumed: !crate::scenario::is_scenario_file(&sav),
             over_the_edge,
             log,
         })
@@ -2642,6 +2647,7 @@ impl Game {
                 // Of an older edition's file the conversion made them.
                 generated: false,
                 looked_round: refresh_sight,
+                resumed: resumed || !crate::scenario::is_scenario_file(&sav),
                 over_the_edge,
                 filed_resources: (sav.maps.iter())
                     .map(|map| map.resources.clone().map(std::sync::Arc::new))
@@ -2705,7 +2711,7 @@ impl Game {
         let fired = |game: &Self| game.events.as_ref().map(EventEngine::fired_count);
         let before = fired(self);
         self.world.scripts.wake();
-        if self.world.has_scripts() && !self.world.turn_has_begun(civ) {
+        if self.world.works_cities_first() && !self.world.turn_has_begun(civ) {
             // A session has begun the turn already; a replayed log only has its orders.
             self.begin_turn(civ);
         }
@@ -2896,6 +2902,7 @@ impl Game {
                 }),
                 FAR_SIGHT,
             )
+            | CITIES_FIRST
             | when(self.is_filed_otherwise(), crate::filed::AS_FILED)
             | when(
                 self.who_begins().is_some(),
@@ -2991,6 +2998,9 @@ impl Game {
         if corrections & crate::scripts::SCRIPTS != 0 {
             self.start_scripts()?;
         }
+        if corrections & CITIES_FIRST != 0 {
+            self.work_the_first_turn(civ);
+        }
         Ok(())
     }
 
@@ -3023,7 +3033,9 @@ impl Game {
         for c in 1..8 {
             self.world.reveal(&self.rules, c);
         }
-        if self.world.has_scripts() && self.world.turn_has_begun(civ) {
+        if self.world.corrections & CITIES_FIRST != 0 {
+            self.work_the_first_turn(civ);
+        } else if self.world.has_scripts() && self.world.turn_has_begun(civ) {
             // The person is the first to move: that turn began when the game was opened, before there were scripts.
             self.begin_scripted_turn(civ);
         }
@@ -3039,7 +3051,7 @@ impl Game {
         let summary = if self.world.game_over.is_some() {
             // Nothing runs any more.
             self.world.run_turn(&self.rules, self.events.as_mut())
-        } else if self.world.has_scripts() {
+        } else if self.world.works_cities_first() {
             // Each civ's cities were worked as its turn began.
             self.end_scripted_turn();
             self.world.production_context = None;

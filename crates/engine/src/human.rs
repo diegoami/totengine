@@ -3092,6 +3092,12 @@ impl HumanSession {
             .quote_production_change(&self.game.rules, self.human, city.slot, item)
     }
 
+    /// Whether what a city finishes or buys now is still built: not in the last turn before a scenario's deadline, in a game
+    /// that works each civ's cities as its turn begins.
+    pub fn cities_work_again(&self) -> bool {
+        self.game.world.cities_work_again()
+    }
+
     /// In how many turns the city, with so many shields a turn, has `item` when it begins it now (`0x4eb188`): 1 to 999, and `None` where it cannot
     /// build it or it never ends.
     pub fn production_turns(&self, city: Entity, item: i8, net_shields: i32) -> Option<u32> {
@@ -3761,7 +3767,7 @@ impl HumanSession {
         // units are Fortified before the human sees the turn.
         let mut plays = false;
         let human = self.human;
-        if self.game.world.has_scripts() && !self.game.world.turn_has_begun(human) {
+        if self.game.world.works_cities_first() && !self.game.world.turn_has_begun(human) {
             self.record_turn_notices(false, |game| {
                 plays = game.begin_turn(human);
                 game.scripted_city_turn()
@@ -4451,6 +4457,7 @@ impl HumanSession {
                     return Err("this game has no opening events to run");
                 }
                 self.game.run_opening_events(self.human)?;
+                self.hear_of_the_first_work();
                 self.saved_initial = None;
                 self.saved_move_state = None;
                 // The events may have given an advance; the choice is put anew.
@@ -4471,6 +4478,13 @@ impl HumanSession {
                 }
                 self.game.correct(self.human, which)?;
                 self.seat_players_anew()?;
+                if self.hear_of_the_first_work() {
+                    // The cities have been worked: what the file showed is over, and the question may be another one.
+                    (self.saved_initial, self.saved_move_state) = (None, None);
+                    if matches!(self.decision, Some(Decision::Research { .. })) {
+                        self.decision = None;
+                    }
+                }
                 if which & crate::movement::FLAT_EDGES != 0 {
                     self.forget_over_the_edge();
                 }
@@ -4872,6 +4886,15 @@ impl HumanSession {
         } else {
             self.finish_saved_movement();
         }
+    }
+
+    /// The notices of the cities that were worked before the first orders, if they were just now.
+    fn hear_of_the_first_work(&mut self) -> bool {
+        let worked = self.game.world.scripts.round.has_worked();
+        if worked {
+            self.record_turn_notices(false, Game::scripted_city_turn);
+        }
+        worked
     }
 
     fn record_turn_notices(

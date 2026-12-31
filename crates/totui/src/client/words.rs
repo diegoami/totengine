@@ -138,7 +138,7 @@ const SENTENCES: &[(&str, &str)] = &[
     ("tax collectors and scientists require population five", "Tax collectors and scientists need a city of at least five."),
     ("citizen editing requires a supported human surface city", "The citizens of this city cannot be moved here."),
     ("not enough treasury", "We have not enough gold."),
-    ("production is already funded", "It is paid for already and will be done next turn."),
+    ("production is already funded", "It is paid for already."),
     ("capitalization cannot be bought", "This goes on without an end, so there is nothing to buy."),
     ("units cannot be bought during disorder", "In a city in disorder no units can be bought."),
     ("unsupported production cost", "This cannot be bought."),

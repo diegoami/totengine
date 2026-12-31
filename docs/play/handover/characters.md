@@ -14,6 +14,8 @@ A **character** is a computer player of ours for one civilization of one scenari
 | British, the Falklands (seat 6) | the original's AI, and before it `strike`: aircraft strike and fly home | 56 of 60 | 23 of 24 | 33 of 60, 8 of 24 |
 | Carthaginians, Hannibal (seat 6) | **ToTEngine's own army** (`builtin-2`'s) with the author's plan: a `road` of five cities, and `purse` | 60 of 60 | 23 of 24 | 0 of 60, 0 of 24 |
 
+**These judgements hold for the old order of a round.** Since correction 1099511627776 (2^40, `docs/tracks/fragments/first-city-turn.md`) each civilization's cities are worked as its turn begins, as in the original, and not at the round's end. The characters were not tuned again. Measured with both orders on 20 other seeds, 53001 to 53020: West Rome 20 wins before and 17 after, Hannibal 20 and 18; the Falklands were not measured.
+
 The owner has decided that they stay for watched games: they do not become opponents in a game a person plays. `original-units-1` and `builtin-1` must play exactly as before, whatever is done for a character.
 
 The whole story, with everything that failed, is [characters-plan.md](https://github.com/diegoami/totengine-lab/blob/archive-2026-12/docs-lab/characters-plan.md): section 7 West Rome, 8 the Falklands, 9 Hannibal.

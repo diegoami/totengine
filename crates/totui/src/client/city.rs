@@ -563,7 +563,9 @@ impl Client {
             |cost| format!("Shields: {} / {cost}", p.stored),
         );
         draws.push(text(x + 80., y + 80., &shields, small, style::TEXT));
-        let turns = p.turns.map(|n| format!("~{}", figures::turns(n)));
+        let again = self.cities_work_again();
+        let turns = p.turns.filter(|_| again);
+        let turns = turns.map(|n| format!("~{}", figures::turns(n)));
         if let Some(turns) = &turns {
             draws.push(text(x + 80., y + 98., turns, small, style::TEXT));
         }
@@ -574,6 +576,7 @@ impl Client {
             city_rows::box_draw(draws, place, (columns, lines), filled, "sum-shield");
         }
         let estimate = match (p.remaining, p.turns) {
+            _ if !again => "The last turn: not built any more".into(),
             (Some(0), _) => "Done in the next turn".into(),
             (Some(n), Some(_)) => format!("{n} more are needed"),
             (Some(n), None) => format!("{n} more, and none come in"),

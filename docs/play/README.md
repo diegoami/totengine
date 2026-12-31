@@ -8,6 +8,8 @@ the original's AI (`original-units-1`).
 
 **To go on with this work: [the handover](handover/player.md)**: how to play, how long it takes, how a program is judged, which seeds are used up, the next step for each scenario.
 
+**The judgements below hold for the old order of a round**, in which all cities were worked at its end. New games since correction 1099511627776 (2^40) work each civilization's cities as its turn begins, as the original does; the records name their corrections and are played again as they were. [What it changes](../tracks/fragments/first-city-turn.md).
+
 | Scenario | Seat | Difficulty / barbarians | By hand | The program | Read |
 | --- | --- | --- | --- | --- | --- |
 | Ancient Empires 3500 BC | Six non-Babylonian seats | Prince (2) / Roving Bands (1), staged | Six hand openings to T40, three to six cities | No new automation | [Plans and records](ae-openings/README.md) |

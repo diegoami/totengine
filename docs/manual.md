@@ -114,6 +114,10 @@ press **Start**.
     destroyed one. A conquest before turn 250 then scores as one in turn 250.
 - Two of the original's custom features are not offered: Select Computer
   Opponents and Accelerated Startup.
+- As in the original, your cities work as your turn begins, before you give orders.
+  In a scenario they have done so once when you first see the map. What you buy
+  or finish in the last turn before a scenario's deadline is not built any more;
+  the city window says so.
 - "Villages Only" means that no barbarians arrive by themselves at the end of a
   round. A village (hut) that one of your units enters can still release
   barbarian units, and they stay in the world.

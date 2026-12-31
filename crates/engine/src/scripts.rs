@@ -8,6 +8,7 @@
 
 mod fight;
 mod round;
+pub(crate) use round::CITIES_FIRST;
 
 use crate::yields::GRASSLAND;
 use std::collections::BTreeMap;
@@ -397,7 +398,7 @@ pub enum Whom {
 pub(crate) struct Scripts {
     host: Option<Arc<dyn ScriptHost>>,
     quiet: bool,
-    round: round::Round,
+    pub(crate) round: round::Round,
     /// The unit that was activated last in this turn, by its slot and number.
     active: Option<(usize, u32)>,
     /// What a script added to each city's yield when it was counted last, with the city's number.

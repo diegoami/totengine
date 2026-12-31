@@ -6772,6 +6772,11 @@ impl Client {
         let last = last.map_or_else(String::new, |last| format!(" of {last}"));
         format!("{name}: {date}turn {turn}{last}")
     }
+    /// Whether anything is still built before the game's deadline ([`HumanSession::cities_work_again`]).
+    pub(super) fn cities_work_again(&self) -> bool {
+        (self.loaded.as_ref()).is_none_or(|l| l.session.cities_work_again())
+    }
+
     fn purchase_lines(&self, quote: &engine::city_production::HurryQuote) -> Vec<String> {
         [
             format!("Buy {}", self.item_name(quote.item)),
@@ -6785,7 +6790,12 @@ impl Client {
                 )
             },
             format!("Shields: {} → {}", quote.stored, quote.required),
-            "The item completes during the next production phase.".into(),
+            if self.cities_work_again() {
+                "The item completes during the next production phase."
+            } else {
+                "This is the last turn: it will not be built any more."
+            }
+            .into(),
             if quote.price > quote.treasury {
                 "Insufficient treasury. Purchase is unavailable."
             } else {
@@ -7027,6 +7037,9 @@ impl Client {
             "citizens-set" => "The citizens work as you say.".into(),
             "prod-set" => "The city builds it from now on.".into(),
             "production-closed" => "Back on the map.".into(),
+            "production-bought" if !self.cities_work_again() => {
+                "It is paid for, but this is the last turn: it will not be built.".into()
+            }
             "production-bought" => "It is paid for and will be done next turn.".into(),
             s if s.starts_with("improvement-sold ") => "The building is sold.".into(),
             "research-set" => "Our scientists begin their work.".into(),

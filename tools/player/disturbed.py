@@ -40,12 +40,12 @@ def meddled(player, how, seed):
             if asks:
                 self.orders_today += 1
                 if how == "again" and self.orders_today == self.moment:
-                    self.paid = set(self.bought)
+                    self.beside_paid = set(self.bought)
                     self.write({"action": "state"})  # a look, which `anew` reads as the turn
                     raise Again
             order = {"action": action, **what}
-            if how == "no" and asks and action != "end_turn" and self.about(order) not in self.left and chance.random() < 1 / 30:
-                self.left.add(self.about(order))
+            if how == "no" and asks and action != "end_turn" and self.about(order) not in self.beside_left and chance.random() < 1 / 30:
+                self.beside_left.add(self.about(order))
                 self.pretend()
                 return {"type": "result", "action": action, "ok": False, "error": "no", "refused": True}
             r = super().act(action, **what)

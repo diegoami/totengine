@@ -3,7 +3,12 @@
 The program beside a person without any game: a client of paper says what the engine would.
 """
 import copy
+import importlib
+import inspect
 import json
+import os
+import re
+import sys
 import unittest
 
 from beside import MOST_IN_VAIN, beside
@@ -182,9 +187,9 @@ class BesideTest(unittest.TestCase):
                 super().__init__(*a, **k)
 
         p = beside(Lists)("a.scn", 1, 1, program=Paper())
-        before = copy.deepcopy(p.morning)
+        before = copy.deepcopy(p.beside_morning)
         p.sent["envoys"].append(2)
-        self.assertEqual(p.morning, before)
+        self.assertEqual(p.beside_morning, before)
 
 
 class Listener(Walker):
@@ -229,3 +234,20 @@ class News(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Names(unittest.TestCase):
+    def test_no_program_of_the_table_has_a_name_that_the_runner_takes(self):
+        """What the runner keeps and does stands in the program's own object: the same name twice and one of them is lost."""
+        here = os.path.dirname(os.path.abspath(__file__))
+        with open(f"{here}/../../docs/play/players.json") as f:
+            modules = [p["module"] for p in json.load(f)["programs"]]
+        for module in modules:
+            player = importlib.import_module(module).PLAYER
+            runner = beside(player)
+            with open(f"{here}/beside.py") as f:
+                kept = set(re.findall(r"self\.(beside_\w+)", f.read()))
+            new = {n for n in vars(runner) if not n.startswith("__") and not hasattr(Seat, n)} | kept
+            written = "".join(inspect.getsource(sys.modules[c.__module__]) for c in player.__mro__[:-1])
+            theirs = set(dir(player)) | set(re.findall(r"self\.(\w+)", written))
+            self.assertEqual(new & theirs, set(), module)

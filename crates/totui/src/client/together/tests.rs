@@ -41,8 +41,18 @@ fn rome_against(
     companion: bool,
     others: Option<&str>,
 ) -> Option<Client> {
+    game_of(scratch, (ROME, 1), seed, companion, others)
+}
+
+fn game_of(
+    scratch: &Path,
+    (scenario, civ): (&str, u8),
+    seed: u64,
+    companion: bool,
+    others: Option<&str>,
+) -> Option<Client> {
     let mut c = Client::with_fallback(home()?, scratch.join("saves"), None);
-    c.pick_scenario(ROME).unwrap();
+    c.pick_scenario(scenario).unwrap();
     let Some(Modal::ScenarioStart(mut choice)) = c.modal.take() else {
         panic!("no start box");
     };
@@ -50,7 +60,7 @@ fn rome_against(
         .preflight
         .civs
         .iter()
-        .position(|c| c.civ == 1)
+        .position(|c| c.civ == civ)
         .unwrap();
     assert!(!choice.companion, "nobody, until the person chooses");
     choice.next_companion();
@@ -78,6 +88,17 @@ fn until_it_asks(c: &mut Client) {
         std::thread::sleep(Duration::from_micros(200));
     }
     panic!("nothing comes: {}", c.status);
+}
+
+/// The words that the program's card has.
+fn card(c: &Client) -> Vec<String> {
+    let mut draws = Vec::new();
+    c.program_draw(&mut draws);
+    let words = draws.into_iter().filter_map(|d| match d {
+        Draw::Words { parts, .. } => Some(parts.into_iter().map(|p| p.text).collect()),
+        _ => None,
+    });
+    words.collect()
 }
 
 fn waiting(c: &Client) -> &Proposal {
@@ -140,7 +161,11 @@ fn own_game(seed: u64, last: i16) -> (Vec<Value>, u64, Vec<String>) {
     link.say(&voice.hello(&s));
     let hear = |link: &Link| loop {
         match link.hear() {
-            Heard::Said(v) => return v,
+            Heard::Said(mut said) => {
+                // The reason is for a person, and is no part of the order.
+                said.as_object_mut().unwrap().remove("why");
+                return said;
+            }
             Heard::Nothing => std::thread::sleep(Duration::from_micros(100)),
             Heard::Ended(why) => panic!("{why}"),
         }
@@ -261,6 +286,43 @@ fn a_game_in_which_every_proposal_is_taken_is_the_programs_own() {
     assert_eq!(replayed(&record.to_string()), board);
 }
 
+/// Each sale and most marches come with the program's reason, for the person's eyes alone.
+#[test]
+fn a_proposal_says_why() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path(), 26210, true) else {
+        return;
+    };
+    let (mut sales, mut marches, mut of_them) = (0, 0, 0);
+    loop {
+        until_it_asks(&mut c);
+        let p = waiting(&c);
+        assert!(p.order.get("why").is_none());
+        let (action, said) = (p.order["action"].as_str(), !p.words.why.is_empty());
+        match action {
+            Some("sell") => {
+                assert!(said, "a sale without a reason");
+                let words = card(&c);
+                let first = waiting(&c).words.why.split(' ').next().unwrap().to_string();
+                assert!(words.iter().any(|w| w.starts_with(&first)), "{words:?}");
+                sales += 1;
+            }
+            Some("move") => (marches, of_them) = (marches + 1, of_them + usize::from(said)),
+            Some("end_turn") => break,
+            _ => {}
+        }
+        yes(&mut c);
+    }
+    assert!(
+        sales > 10 && of_them * 4 > marches * 3,
+        "{sales} {of_them} {marches}"
+    );
+    assert!(!record(&c).to_string().contains("\"why\""));
+    assert_eq!(words::reason(Some(&json!(" a\u{7} \n b "))), "a b");
+    assert_eq!(words::reason(Some(&json!("x".repeat(999)))).len(), 160);
+    assert_eq!(words::reason(Some(&json!(3))), "");
+}
+
 /// The same to the scenario's end, against the record that `judge.py --orders` has written of the program's own game:
 /// TOTENGINE_OWN_GAME=rome-26104.orders cargo test --release -p totui --lib -- --ignored a_whole_game
 #[test]
@@ -269,10 +331,15 @@ fn a_whole_game_of_proposals_is_the_programs_own() {
     let own = std::env::var("TOTENGINE_OWN_GAME").expect("TOTENGINE_OWN_GAME");
     let own: Value = serde_json::from_str(&std::fs::read_to_string(own).unwrap()).unwrap();
     let scratch = tempfile::tempdir().unwrap();
-    let mut c = rome(scratch.path(), own["seed"].as_u64().unwrap(), true).unwrap();
+    let seat = (
+        own["scenario"].as_str().unwrap(),
+        own["civ"].as_u64().unwrap() as u8,
+    );
+    let seed = own["seed"].as_u64().unwrap();
+    let mut c = game_of(scratch.path(), seat, seed, true, None).unwrap();
     // Asked at every order, as if the person said yes each time; the boxes that only tell are closed.
     let mut asked = 0;
-    while session(&c).deadline().is_none() {
+    while c.together.is_some() {
         c.shown_move = None;
         if c.modal.is_some() {
             key(&mut c, "Escape");
@@ -305,7 +372,9 @@ fn a_whole_game_of_proposals_is_the_programs_own() {
     let path = c.keeper.as_ref().unwrap().path.clone();
     let written: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
     assert_eq!(written["board"], own["board"]);
-    assert_eq!(written["together"]["turns"].as_array().unwrap().len(), 112);
+    let ended = mine.iter().filter(|o| o["action"] == "end_turn").count();
+    let turns = written["together"]["turns"].as_array().unwrap().len();
+    assert!([ended, ended + 1].contains(&turns), "{turns} {ended}");
     let mut boxes = Vec::new();
     for _ in 0..5000 {
         if let Some(Modal::Notice { title, lines }) = &c.modal {
@@ -600,6 +669,8 @@ fn the_end_of_the_turn_stops_it() {
     };
     assert!(!read(&kept).stops(Matter::Attack));
     let mut old = kept;
+    old["form"] = json!(1);
+    assert!(read(&old).stops(Matter::Attack));
     old.as_object_mut().unwrap().remove("form");
     assert!(read(&old).stops(Matter::Attack));
 }
@@ -681,6 +752,44 @@ fn a_yes_to_all_of_a_sort_is_for_that_and_for_today() {
         until_it_asks(&mut c);
     }
     assert!(again > 0, "{yesterday:?}");
+}
+
+/// A No ends the yes to all, and the next order of that sort says so, once.
+#[test]
+fn it_says_why_it_asks_again() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path(), 26211, true) else {
+        return;
+    };
+    let said = |c: &Client| {
+        let words = c.together.as_ref().unwrap().stopped.clone();
+        words.is_some_and(|w| w.contains("ended the yes to all production"))
+    };
+    let builds = |c: &Client| waiting(c).sort() == Some(Sort::Production);
+    let mut told = Vec::new();
+    let (mut given, mut refused) = (false, false);
+    loop {
+        until_it_asks(&mut c);
+        if c.proposes_the_end() {
+            break;
+        }
+        if refused && builds(&c) {
+            told.push(said(&c));
+        } else {
+            assert!(!said(&c));
+        }
+        if !given && builds(&c) {
+            key(&mut c, "Shift+y");
+            given = true;
+        } else if given && !refused {
+            key(&mut c, "n");
+            refused = true;
+        } else {
+            yes(&mut c);
+        }
+    }
+    assert!(told.len() > 1 && told[0], "{told:?}");
+    assert!(!told[1..].contains(&true), "{told:?}");
 }
 
 /// However the client ends, what the person has said and ordered is in the file.

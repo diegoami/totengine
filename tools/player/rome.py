@@ -65,7 +65,10 @@ class Rome(Purse):
                     or i == COAST and self.at(c) in (ROMA, SYRACUSAE, CARTHAGO) or i == AMPHI and c["size"] > 6 or i == TEMPLE and c["size"] > 3
                 if kept and days > 5:
                     continue
-                if self.act("sell", city=c["index"], improvement=i).get("ok"):
+                why = "The end is near: only its gold still counts." if days <= 5 else "It costs more than it brings here, and its gold buys cities."
+                with self.because(why):
+                    sold = self.act("sell", city=c["index"], improvement=i).get("ok")
+                if sold:
                     break
         self.look()
 
@@ -102,7 +105,8 @@ class Rome(Purse):
         self.messages.clear()
         self.blocked, self.front = set(), "hold"
         if self.state["civ"]["science"]:
-            self.act("rates", tax=7, science=0)
+            with self.because("What is learnt comes too late for this war; the gold buys cities."):
+                self.act("rates", tax=7, science=0)
         self.sell_idle(days)
         self.appraise()
         self.rule["bribe"] = self.spree(self.state["civ"]["gold"])
@@ -177,7 +181,8 @@ class Rome(Purse):
             sea, _ = self.field(SEA, self.at(u))
             near = [q for q in ports if q in sea]
             if near:
-                self.go(u, min(near, key=lambda q: sea[q] + 40 * self.parts * sum(self.kind(x)["domain"] == SEA for x in self.here(q))))
+                with self.because("Ships gather in the southern ports for the last weeks."):
+                    self.go(u, min(near, key=lambda q: sea[q] + 40 * self.parts * sum(self.kind(x)["domain"] == SEA for x in self.here(q))))
 
     def ships(self):
         return [u for u in self.units if self.kind(u)["domain"] == SEA and self.kind(u)["hold"]]
@@ -240,7 +245,8 @@ class Rome(Purse):
             u = self.unit(i)
             if u and left > self.kind(u)["move"] - self.parts // 3 and u["moves_left"] > 0:
                 self.shy = 2 if self.bond(q) else 1
-                self.steal_on(u, q, ways[q])
+                with self.because(f"An envoy waits near {self.foreign_city_at(q)['name']}, to buy it on the last day."):
+                    self.steal_on(u, q, ways[q])
                 self.shy = 1
                 u = self.unit(i)
                 if u:
@@ -385,16 +391,20 @@ class Rome(Purse):
             else:
                 name = None
             unit = b and "unit_type" in b
+            why = "Envoys buy back what is lost." if name == "Diplomat" else f"It has {men} of the {want[0]} guards it needs." if name == INFANTRY \
+                else "It strikes at who stands before the walls." if name == ASSASSIN else "Ships carry the envoys."
             if name and name != now and (unit or c["shield_box"] <= 8):
                 for k in c["can_build"]["units"]:
                     if self.kinds[k]["name"] == name:
-                        c = self.act("build", city=c["index"], unit_type=k).get("city") or c
+                        with self.because(why):
+                            c = self.act("build", city=c["index"], unit_type=k).get("city") or c
                         break
             elif not name and (not b or unit and c["shield_box"] <= 8 or now in {i["name"] for i in c["improvements"]}):
                 have = {i["name"] for i in c["improvements"]}
                 wares = [names[i] for i in c["can_build"]["improvements"] if i < 39 and names[i]["name"] not in have and i not in (1, 35)]
                 if wares:
-                    c = self.act("build", city=c["index"], improvement=min(wares, key=lambda i: i["cost"])["id"]).get("city") or c
+                    with self.because("No soldier is needed here now: what is built is sold later."):
+                        c = self.act("build", city=c["index"], improvement=min(wares, key=lambda i: i["cost"])["id"]).get("city") or c
             price, b = c.get("price"), c["building"]
             if not price or not b or "unit_type" not in b:
                 continue
@@ -403,7 +413,9 @@ class Rome(Purse):
                 ordered = p in self.commissions
                 hurry = rush or self.crusade(p) and gold() > 1500 or gold() > 4000 and envoys < 10 or gold() > 1200 and envoys < quota and t <= 45 \
                     or ordered and gold() > (500 if t <= 45 or t >= 80 or self.dear_order else 2000)
-                if hurry and self.fund(c, 1 if rush else 0) and b["name"] == "Diplomat":
+                with self.because("An envoy is wanted soon. Paid in steps over some days it costs less."):
+                    paid = hurry and self.fund(c, 1 if rush else 0)
+                if paid and b["name"] == "Diplomat":
                     envoys += c["shield_box"] >= 72
                 continue
             if p in self.commissions:
@@ -413,7 +425,8 @@ class Rome(Purse):
             else:
                 most = 240 if gold() > 2500 and alarm >= 1 else 0
             if price <= most and gold() - price >= 250:
-                self.act("buy", city=c["index"])
+                with self.because(why if p in self.commissions or b["name"] == INFANTRY else "Enemies are near this city."):
+                    self.act("buy", city=c["index"])
 
     LADDER = ((34, INFANTRY), (72, "WRE Legion"))
 

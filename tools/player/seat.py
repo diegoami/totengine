@@ -11,6 +11,7 @@ import json
 import os
 import subprocess
 import sys
+from contextlib import contextmanager
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SIDES = ((1, -1), (2, 0), (1, 1), (0, 2), (-1, 1), (-2, 0), (-1, -1), (0, -2))
@@ -95,6 +96,18 @@ class Seat:
         raise ValueError(why)
 
     # Orders.
+
+    reason = None
+
+    @contextmanager
+    def because(self, text):
+        """What is ordered inside has this reason, a short sentence for a person. It is no part of an order or of a record:
+        only `beside.py` passes it on."""
+        before, self.reason = self.reason, text
+        try:
+            yield
+        finally:
+            self.reason = before
 
     def act(self, action, **what):
         order = {"action": action, **what}

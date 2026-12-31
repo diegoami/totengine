@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 const TABLE: &str = include_str!("../../../docs/play/players.json");
 
 /// The Python files of the programs that a client can run beside itself.
-pub(crate) const SOURCES: [(&str, &str); 7] = [
+pub(crate) const SOURCES: [(&str, &str); 9] = [
     ("seat", include_str!("../../../tools/player/seat.py")),
     ("skills", include_str!("../../../tools/player/skills.py")),
     (
@@ -16,6 +16,14 @@ pub(crate) const SOURCES: [(&str, &str); 7] = [
     ),
     ("landwar", include_str!("../../../tools/player/landwar.py")),
     ("purse", include_str!("../../../tools/player/purse.py")),
+    (
+        "hannibal",
+        include_str!("../../../tools/player/hannibal.py"),
+    ),
+    (
+        "hannibal_road",
+        include_str!("../../../tools/player/hannibal_road.py"),
+    ),
     ("rome", include_str!("../../../tools/player/rome.py")),
     ("beside", include_str!("../../../tools/player/beside.py")),
 ];
@@ -219,12 +227,16 @@ mod tests {
         assert!(beside("FallRome/ROMFALL.scn", 2).is_none());
         assert!(beside("Other/ROMFALL.scn", 1).is_none());
         assert!(beside("ROMFALL.scn", 1).is_none());
+        // Of two programs for one seat it is the one that says it can.
+        let road = beside("Scenario/Hannibal/Hannibal.scn", 6).unwrap();
+        assert_eq!(road.id, "hannibal-road");
     }
 
     /// What the files import is among them or in the standard library.
     #[test]
     fn the_programs_need_nothing_else() {
         let standard = [
+            "contextlib",
             "copy",
             "json",
             "sys",
@@ -234,6 +246,8 @@ mod tests {
             "math",
             "random",
             "functools",
+            "collections",
+            "re",
         ];
         for (name, text) in SOURCES {
             for line in text.lines() {

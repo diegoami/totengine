@@ -7,6 +7,7 @@ standard input and output, with a few words more:
   movement left and nothing to choose, and whatever else it orders there is refused here without asking anybody.
 - `again` says that the person has played by hand. The order that waited is void. What the program had in its memory at the
   day's beginning is put back, the board is looked at anew (a `turn` follows) and the day begins from its start.
+- an order carries `why`, if the program has given a reason (`Seat.because`): a sentence for the person.
 - `paid`, in that word and in the first line, are the cities where something was bought today already, by whomever. A
   program pays once a day in a city; a day that begins a second time must not make it pay again.
 
@@ -45,39 +46,39 @@ def beside(player):
 
     # What is no memory of the program's: the connection, the rules and the board, which are told anew.
     TOLD = {"pipe", "log", "hello", "kinds", "parts", "width", "flat", "civ", "start", "state", "squares", "orders", "messages", "over",
-            "on_question", "morning", "day", "heard", "by_dawn", "left", "in_vain", "paid"}
+            "on_question", "beside_morning", "beside_day", "beside_heard", "beside_by_dawn", "beside_left", "beside_in_vain", "beside_paid"}
 
     class Beside(player):
         def __init__(self, *a, paid=(), **k):
-            self.left, self.heard, self.morning, self.day, self.in_vain, self.paid = set(), [], None, None, {}, set()
-            self.by_dawn = 0
+            self.beside_left, self.beside_heard, self.beside_morning, self.beside_day, self.beside_in_vain, self.beside_paid = set(), [], None, None, {}, set()
+            self.beside_by_dawn = 0
             super().__init__(*a, **k)
             self.dawn()
-            self.paid = set(paid)
+            self.beside_paid = set(paid)
             self.pretend()
 
         def dawn(self):
             """A day begins: this is what the program knows of the days before."""
-            self.morning = copy.deepcopy({k: v for k, v in self.__dict__.items() if k not in TOLD})
-            self.day, self.heard, self.left, self.in_vain = self.state["turn"], list(self.messages), set(), {}
-            self.by_dawn = len(self.heard)
-            self.paid = set()
+            self.beside_morning = copy.deepcopy({k: v for k, v in self.__dict__.items() if k not in TOLD})
+            self.beside_day, self.beside_heard, self.beside_left, self.beside_in_vain = self.state["turn"], list(self.messages), set(), {}
+            self.beside_by_dawn = len(self.beside_heard)
+            self.beside_paid = set()
 
         def anew(self):
             """The day once more, as if nothing of it had been thought: half a plan is none."""
             for name in [n for n in self.__dict__ if n not in TOLD]:
                 del self.__dict__[name]
-            self.__dict__.update(copy.deepcopy(self.morning))
+            self.__dict__.update(copy.deepcopy(self.beside_morning))
             self.__dict__.pop("on_question", None)  # an answer prepared for a talk that was broken off
-            self.in_vain = {}
-            paid, self.paid = self.paid, set()
+            self.beside_in_vain = {}
+            paid, self.beside_paid = self.beside_paid, set()
             self.wait("turn")
-            self.messages = list(self.heard)
+            self.messages = list(self.beside_heard)
             if hasattr(self, "hear"):  # what it learns from the news since the morning is so, whoever brought it about
-                self.hear(self.heard[self.by_dawn:])
-            if self.state["turn"] != self.day:
+                self.hear(self.beside_heard[self.beside_by_dawn:])
+            if self.state["turn"] != self.beside_day:
                 self.dawn()
-            self.paid = paid
+            self.beside_paid = paid
             self.pretend()
 
         # What comes in.
@@ -86,15 +87,15 @@ def beside(player):
             m = super().read()
             if m["type"] == "again":
                 self.write({"action": "begun", "count": m["count"]})
-                self.paid = set(m.get("paid") or ())
+                self.beside_paid = set(m.get("paid") or ())
                 raise Again
-            self.heard += m.get("messages") or []
+            self.beside_heard += m.get("messages") or []
             return m
 
         def wait(self, *types):
             m = super().wait(*types)
-            if self.state and self.state["turn"] != self.day:  # what was so yesterday is so no more
-                self.left, self.paid = set(), set()
+            if self.state and self.state["turn"] != self.beside_day:  # what was so yesterday is so no more
+                self.beside_left, self.beside_paid = set(), set()
             self.pretend()
             return m
 
@@ -107,15 +108,20 @@ def beside(player):
             if not self.state:
                 return
             for u in self.state["units"]:
-                if ("unit", u["index"], u["id"]) in self.left:
+                if ("unit", u["index"], u["id"]) in self.beside_left:
                     u["moves_left"] = 0
             for c in self.state["cities"]:
-                if ("city", c["index"], c["id"]) in self.left:
+                if ("city", c["index"], c["id"]) in self.beside_left:
                     c["price"], c["can_build"] = None, {"units": [], "improvements": []}
-                elif c["index"] in self.paid:
+                elif c["index"] in self.beside_paid:
                     c["price"] = None
 
         # What goes out.
+
+        def write(self, message):
+            if self.reason and message.get("action") not in (None, "begun", "state", "price", "save", "load"):
+                message = {**message, "why": self.reason}
+            super().write(message)
 
         def about(self, order):
             """Whom an order is for: the unit, else the city, else the kind of order."""
@@ -128,12 +134,12 @@ def beside(player):
         def act(self, action, **what):
             order = {"action": action, **what}
             about = self.about(order)
-            if about in self.left and action not in ("price", "save", "load"):
+            if about in self.beside_left and action not in ("price", "save", "load"):
                 self.vain(order)
                 return {"type": "result", "action": action, "ok": False, "error": LEFT}
             result = super().act(action, **what)
             if result.get("refused"):
-                self.left.add(about)
+                self.beside_left.add(about)
                 self.pretend()
             if not result.get("ok", True):
                 self.vain(order)
@@ -143,8 +149,8 @@ def beside(player):
 
         def vain(self, order):
             order = json.dumps(order, sort_keys=True)
-            self.in_vain[order] = self.in_vain.get(order, 0) + 1
-            if self.in_vain[order] > MOST_IN_VAIN:
+            self.beside_in_vain[order] = self.beside_in_vain.get(order, 0) + 1
+            if self.beside_in_vain[order] > MOST_IN_VAIN:
                 raise Enough
 
         def through(self):
@@ -154,7 +160,7 @@ def beside(player):
                     try:
                         self.play()
                     except Enough:
-                        self.in_vain = {}
+                        self.beside_in_vain = {}
                         self.end_turn()
                 except Again:
                     while True:

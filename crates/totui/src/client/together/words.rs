@@ -113,6 +113,8 @@ pub(super) struct Words {
     /// "Attack", "Move", "Buy".
     pub(super) what: String,
     pub(super) lines: Vec<String>,
+    /// The program's reason in its own words, where it gave one.
+    pub(super) why: String,
     /// The unit that is to act.
     pub(super) unit: Option<Entity>,
     /// From where to where, for the arrow; or the place alone.
@@ -121,6 +123,17 @@ pub(super) struct Words {
     /// How an attack is likely to end.
     pub(super) chance: Option<Forecast>,
     pub(super) matters: BTreeSet<Matter>,
+}
+
+/// A sentence and no more, whatever a program says.
+pub(super) fn reason(said: Option<&Value>) -> String {
+    let said = said.and_then(Value::as_str).unwrap_or_default();
+    let words = said.split_whitespace().collect::<Vec<_>>().join(" ");
+    words
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(160)
+        .collect()
 }
 
 fn number(order: &Value, key: &str) -> Option<usize> {

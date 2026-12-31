@@ -96,6 +96,8 @@ pub(super) struct Together {
     going: Option<Entity>,
     /// The sorts of orders that the person has let pass for the rest of a turn, and that turn.
     today: BTreeSet<(i16, Sort)>,
+    /// The same, ended by a No or an order by hand, until it is told.
+    ended: BTreeSet<(i16, Sort)>,
     /// Why it has stopped playing on.
     stopped: Option<String>,
 }
@@ -215,6 +217,7 @@ impl Client {
             known: BTreeSet::new(),
             going: None,
             today: BTreeSet::new(),
+            ended: BTreeSet::new(),
             stopped: None,
         }));
         self.look_out();
@@ -539,7 +542,7 @@ impl Client {
     fn refuse(&mut self, how: &str) -> Option<Proposal> {
         let t = self.together.as_mut()?;
         t.going = None;
-        t.today.clear();
+        t.ended.append(&mut t.today);
         t.stopped = None;
         let p = t.waiting.take()?;
         if let Some(k) = &mut self.keeper {
@@ -593,7 +596,7 @@ impl Client {
     fn play_by_hand(&mut self) {
         if let Some(t) = &mut self.together {
             t.mode = Mode::ByHand;
-            t.today.clear();
+            t.ended.append(&mut t.today);
             t.asked = None;
             t.told.clear();
         }
@@ -799,7 +802,10 @@ impl Client {
     }
 
     /// An order, an answer or a question of the program's.
-    fn program_says(&mut self, said: Value) -> bool {
+    fn program_says(&mut self, mut said: Value) -> bool {
+        // For the person alone: neither the game nor the record hears of it.
+        let why = said.as_object_mut().and_then(|o| o.remove("why"));
+        let why = words::reason(why.as_ref());
         let (Some(l), Some(t)) = (&self.loaded, &mut self.together) else {
             return false;
         };
@@ -817,7 +823,8 @@ impl Client {
                     .say(&json!({"type": "error", "error": "the question first"}));
                 return true;
             }
-            let words = self.answer_words(&asked, &said);
+            let mut words = self.answer_words(&asked, &said);
+            words.why = why;
             return self.propose(said, Some(asked), words);
         }
         match action.as_str() {
@@ -849,7 +856,8 @@ impl Client {
             t.link.say(&refusal(&said, &why, false));
             return true;
         }
-        let words = self.order_words(&said);
+        let mut words = self.order_words(&said);
+        words.why = why;
         self.propose(said, None, words)
     }
 
@@ -865,9 +873,10 @@ impl Client {
             }
             None => 0,
         };
+        let turn = self.turn_now();
         let sort = Sort::of(&order, asked.as_ref()).filter(|_| words.may_pass());
         let passes = (self.together.as_ref())
-            .is_some_and(|t| sort.is_some_and(|sort| t.today.contains(&(self.turn_now(), sort))));
+            .is_some_and(|t| sort.is_some_and(|sort| t.today.contains(&(turn, sort))));
         let stop = (words.matters.iter().copied()).find(|m| !passes && self.stops.stops(*m));
         let about = self.loaded.as_ref().map_or_else(Default::default, |l| {
             crate::seat::record::whereabouts(&l.session, &order)
@@ -889,6 +898,12 @@ impl Client {
         }
         if waits {
             t.going = None;
+            if let Some(sort) = sort.filter(|s| t.ended.remove(&(turn, *s))) {
+                let all = sort.name();
+                t.stopped = Some(format!(
+                    "It asks again: your No or your own order ended the yes to all {all}."
+                ));
+            }
         }
         t.waiting = Some(Proposal {
             number,

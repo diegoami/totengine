@@ -180,7 +180,12 @@ impl Client {
             lines.push((why.clone(), style::WARN));
         }
         match waiting {
-            Some(p) => lines.extend(p.words.lines.iter().map(|l| (l.clone(), style::TEXT))),
+            Some(p) => {
+                lines.extend(p.words.lines.iter().map(|l| (l.clone(), style::TEXT)));
+                if !p.words.why.is_empty() {
+                    lines.push((p.words.why.clone(), style::TEXT_DIM));
+                }
+            }
             None if t.mode == Mode::ByHand => lines.push((
                 "Give your orders as usual. The program waits; it looks at the board again when you give the word back."
                     .into(),

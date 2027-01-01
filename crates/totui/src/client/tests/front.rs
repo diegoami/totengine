@@ -255,11 +255,9 @@ fn a_program_that_never_won_has_no_card() {
     assert!(!has_partner(7));
 
     if let Some(mut c) = box_of(&f.saves(), revolution) {
-        for (seat, civ) in [("French ♦", 3)] {
-            button(&mut c, seat);
-            assert_eq!(choice(&c).partner().map(|p| p.civ), Some(civ));
-            assert_eq!(focused(&c), "Play together [Enter]");
-        }
+        button(&mut c, "French ♦");
+        assert_eq!(choice(&c).partner().map(|p| p.civ), Some(3));
+        assert_eq!(focused(&c), "Play together [Enter]");
         for seat in ["British", "Americans"] {
             assert!(has(&c, seat));
             button(&mut c, seat);

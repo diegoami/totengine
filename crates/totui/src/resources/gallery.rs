@@ -544,22 +544,26 @@ pub fn dim(picture: &RgbaImage, dark: [u8; 3], left: f64) -> RgbaImage {
 #[repr(u32)]
 pub enum Scene {
     Planet = 902,
+    Arena = 903,
     Joust = 904,
     Riders = 905,
     Palace = 908,
     Book = 909,
+    Crags = 910,
     Rocks = 911,
     Night = 912,
     Fire = 913,
 }
 
 impl Scene {
-    pub const ALL: [Scene; 8] = [
+    pub const ALL: [Scene; 10] = [
         Scene::Planet,
+        Scene::Arena,
         Scene::Joust,
         Scene::Riders,
         Scene::Palace,
         Scene::Book,
+        Scene::Crags,
         Scene::Rocks,
         Scene::Night,
         Scene::Fire,

@@ -443,6 +443,8 @@ Pull request 1041 merged: the AI plays at a switch, with the controls of a recor
 
 Pull request 1044 merged: six colour schemes; the standard AI's figures are told for the side one is meant to play. Gate at 20d441f7: Rust 2308 passed, 0 failed, 36 ignored; desktop 752 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Looked at in the real desktop window in all schemes.
 
+Pull request 1045 merged: the standard AI leads a person's side with a file of tweaks; a library of common fixes and a way to try them. Gate at 7659f5f5: Rust 2316 passed, 0 failed, 36 ignored; desktop 753 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Tried end to end: three lines win 5 of 8 practice games as the Confederates on Prince, where the AI alone wins 1.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

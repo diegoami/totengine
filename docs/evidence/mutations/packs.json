@@ -1,0 +1,52 @@
+[
+ [
+  "links are followed",
+  "(kind.is_dir() || kind.is_file()).then(",
+  "(true || kind.is_dir() || kind.is_file()).then("
+ ],
+ [
+  "too large a number is taken",
+  "if numbered && said.split(',').any(number) {",
+  "if false && numbered && said.split(',').any(number) {"
+ ],
+ [
+  "every table is looked at for large numbers",
+  "numbered = NUMBERED.iter().any(|s| s.eq_ignore_ascii_case(name));",
+  "numbered = true;"
+ ],
+ [
+  "the line before is named",
+  "format!(\"line {}, {why}\", n + 1)",
+  "format!(\"line {}, {why}\", n)"
+ ],
+ [
+  "pictures decide the game",
+  "        all.kept_identity = Some(identity);",
+  "        all.kept_identity = None;\n        let _ = identity;"
+ ],
+ [
+  "the mark forgets the rules",
+  "let mut marks = vec![edition::of_text(whole.as_bytes())];",
+  "let mut marks = vec![whole.len() as u64 / 100_000];"
+ ],
+ [
+  "the cut name",
+  "if more.chars().count() > NAME_CHARS {",
+  "if more.chars().count() > NAME_CHARS + 9 {"
+ ],
+ [
+  "a broken modpack is begun",
+  "if let Some(why) = &pack.fault {\n            return Err(why.clone());\n        }\n        let mut all",
+  "let mut all"
+ ],
+ [
+  "a scenario's pack is as any",
+  "about.contains(\"scenario\") && !about",
+  "about.contains(\"scenarios of mine\") && !about"
+ ],
+ [
+  "the picture is the game's own",
+  "            self.sheets.insert(key, sheet);",
+  "            let _ = sheet;"
+ ]
+]

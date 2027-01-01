@@ -9,6 +9,7 @@ use tot_kit::Rules;
 use crate::ai_research::{choose, Context};
 use crate::combat::CrtRand;
 use crate::placement::diamond_distance;
+use crate::several_maps::{map_of, row_on, without_map};
 use crate::yields::{RADIUS_DX, RADIUS_DY};
 use crate::WorldState;
 
@@ -27,19 +28,29 @@ pub struct Start {
 impl WorldState {
     /// The score of each civ's start (`0x487efe..0x4882fb`); `None` without a unit.
     pub fn start_scores(&self) -> [Option<Start>; 8] {
+        self.start_scores_on(0)
+    }
+
+    /// The same for who stands on `map`, the map that is the current one as the original counts.
+    fn start_scores_on(&self, map: usize) -> [Option<Start>; 8] {
         let (width, height) = (2 * self.map.stored_w as i32, self.map.stored_h as i32);
         let flat = self.game_flags & 0x8000 != 0;
         let far = |a: (i32, i32), b: (i32, i32)| diamond_distance(width, flat, a.0, a.1, b.0, b.1);
-        let at = |unit: usize| (i32::from(self.units[unit].x), i32::from(self.units[unit].y));
+        let at = |unit: usize| {
+            let (x, y) = (self.units[unit].x, without_map(self.units[unit].y));
+            (i32::from(x), i32::from(y))
+        };
         // The land a tile is on (`0x5701fc`); none for the ocean.
         let land = |(x, y): (i32, i32)| {
-            let tile = self.map.stored_index(x as u16, y as u16)?;
+            let tile = self.map.stored_index(x as u16, row_on(map, y as u16))?;
             (self.map.terrain[tile] & 15 != 10).then(|| self.map.landmass[tile])
         };
         // `0x56ce0c`: the civ's unit nearest to the middle of the map, the last one on a tie.
         let units: [Option<usize>; 8] = std::array::from_fn(|civ| {
-            let own =
-                |u: &usize| self.units[*u].id != 0 && usize::from(self.units[*u].owner) == civ;
+            let own = |u: &usize| {
+                let unit = &self.units[*u];
+                unit.id != 0 && usize::from(unit.owner) == civ && map_of(unit.y) == map
+            };
             (0..self.units.len())
                 .rev()
                 .filter(own)
@@ -72,7 +83,7 @@ impl WorldState {
                 if !(0..width).contains(&tx) || !(0..height).contains(&ty) {
                     continue;
                 }
-                let Some(tile) = self.map.stored_index(tx as u16, ty as u16) else {
+                let Some(tile) = self.map.stored_index(tx as u16, row_on(map, ty as u16)) else {
                     continue;
                 };
                 grass += i32::from(self.map.terrain[tile] & 15 == GRASSLAND);
@@ -98,7 +109,13 @@ impl WorldState {
 
     /// `0x487ea9`: the second units and the first advances. Draws from `rng` as the original does.
     pub(crate) fn balance_starts(&mut self, rules: &Rules, rng: &mut CrtRand) {
-        let starts = self.start_scores();
+        self.balance_starts_on(rules, 0, rng);
+    }
+
+    /// A native quirk of games on several maps: the routine asks no map, so it looks at the one that is current since the last
+    /// civ was placed (`0x489290`, *static*), and whoever begins elsewhere is neither measured nor helped.
+    pub(crate) fn balance_starts_on(&mut self, rules: &Rules, map: usize, rng: &mut CrtRand) {
+        let starts = self.start_scores_on(map);
         let best = starts.iter().flatten().map(|s| s.score).fold(0, i32::max);
         for civ in 1..8u8 {
             let Some(Start { unit, mut score }) = starts[usize::from(civ)] else {

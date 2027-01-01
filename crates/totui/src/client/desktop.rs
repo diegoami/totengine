@@ -2083,7 +2083,7 @@ mod tests {
         }
         assert!(matches!(c.modal, Some(super::super::Modal::Wizard)));
         let step = c.wizard.as_ref().unwrap().step();
-        assert_eq!(format!("{step:?}"), "Size", "still the first box");
+        assert_eq!(format!("{step:?}"), "Page", "still the page");
     }
 
     #[test]

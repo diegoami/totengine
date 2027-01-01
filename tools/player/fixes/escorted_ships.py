@@ -1,5 +1,5 @@
 from fixes import Fix
-from fixes.common import board, unit_of
+from fixes.common import board, unit_of, uid
 from skills import OCEAN, SEA
 from tactics import at
 
@@ -37,7 +37,7 @@ class EscortedShips(Fix):
     def apply(self, seat):
         view = board(seat)
         for ship in [u for u in view.units if self.loaded(view, u)]:
-            view, u = board(seat), unit_of(seat, ship["id"])
+            view, u = board(seat), unit_of(seat, uid(ship))
             if not u or at(u) not in self.sharks(view):
                 continue
             if u["moves_left"] > 0:

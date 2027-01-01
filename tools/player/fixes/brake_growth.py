@@ -20,7 +20,7 @@ class BrakeGrowth(Fix):
         for index in sorted(c["index"] for c in seat.state["cities"]):
             c = next((c for c in seat.state["cities"] if c["index"] == index), None)
             box = food_box(c) if c else None
-            if box is None or c["id"] in self.odd or c["happy"] is None or any(s != 1 for s in c["specialists"] or []):
+            if box is None or (c["x"], c["y"]) in self.odd or c["happy"] is None or any(s != 1 for s in c["specialists"] or []):
                 continue
             # The seat is not told how long the box is: a fuller one than it can be teaches it.
             if not self.rows and box > (c["size"] + 1) * self.learnt:
@@ -32,7 +32,7 @@ class BrakeGrowth(Fix):
                     if attempt_entertainer(seat, c, square):
                         break
             except RuntimeError:    # the game has set its citizens otherwise meanwhile: that town is left alone from now on
-                self.odd.add(c["id"])
+                self.odd.add((c["x"], c["y"]))
 
 
 FIX = BrakeGrowth

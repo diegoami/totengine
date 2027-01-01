@@ -1,5 +1,5 @@
 from fixes import Fix
-from fixes.common import at_war, board, day_of, left, steps_to
+from fixes.common import at_war, board, day_of, left, steps_to, uid
 from skills import LAND, OCEAN
 from tactics import at
 
@@ -29,7 +29,7 @@ class BuyTowns(Fix):
     def apply(self, seat):
         view = board(seat)
         self.once |= set(view.home)
-        goals, free = self.goals(view)[:8], [u["id"] for u in view.units if view.kind(u)["role"] == ENVOY and view.terrain(at(u)) != OCEAN]
+        goals, free = self.goals(view)[:8], [uid(u) for u in view.units if view.kind(u)["role"] == ENVOY and view.terrain(at(u)) != OCEAN]
         for goal in goals:
             if not free or seat.over:
                 break
@@ -37,14 +37,14 @@ class BuyTowns(Fix):
             fields = {}
             rows = []
             for u in view.units:
-                if u["id"] not in free:
+                if uid(u) not in free:
                     continue
                 flags = (view.kind(u)["flags"] or 0) & 0x202
                 if flags not in fields:
                     fields[flags] = view.field(LAND, goal, flags, reverse=True)
                 cost = fields[flags][0].get(at(u))
                 if cost is not None and cost <= self.days * (view.kind(u)["move"] or 1):
-                    rows.append((cost, u["id"], flags))
+                    rows.append((cost, uid(u), flags))
             if rows:
                 _, ident, flags = min(rows)
                 free.remove(ident)
@@ -54,7 +54,7 @@ class BuyTowns(Fix):
 
     def go(self, seat, ident, goal, via):
         view = board(seat)
-        u = next(u for u in view.units if u["id"] == ident)
+        u = next(u for u in view.units if uid(u) == ident)
         way = steps_to(via, at(u), goal)
         if way is None or u["moves_left"] <= 0:
             return
@@ -62,7 +62,7 @@ class BuyTowns(Fix):
             for step in day_of(view, {**u}, way[:-1]):
                 if not seat.act("move", unit=u["index"], to=list(step)).get("ok"):
                     break
-        u = next((u for u in seat.state["units"] if u["id"] == ident), None)
+        u = next((u for u in seat.state["units"] if uid(u) == ident), None)
         view = board(seat)
         if not u or u["moves_left"] <= 0 or goal not in view.around(at(u)) or goal not in view.away:
             return

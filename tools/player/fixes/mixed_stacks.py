@@ -1,5 +1,5 @@
 from fixes import Fix
-from fixes.common import board, today, soldier, unit_of, walk
+from fixes.common import board, today, soldier, unit_of, walk, uid
 from skills import LAND, OCEAN
 from tactics import at
 
@@ -27,7 +27,7 @@ class MixedStacks(Fix):
     def apply(self, seat):
         view = board(seat)
         covered = lambda v, p: any(v.defender(v.kind(u)) and v.shield(u) >= self.shield for u in v.ours.get(p, []))
-        weak = [u["id"] for p, us in list(view.ours.items()) if p in view.risk and p in view.squares and self.open(view, p) and not covered(view, p)
+        weak = [uid(u) for p, us in list(view.ours.items()) if p in view.risk and p in view.squares and self.open(view, p) and not covered(view, p)
                 for u in us if soldier(view, u) and u["moves_left"] > 0]
         for ident in weak:
             u, view = unit_of(seat, ident), board(seat)

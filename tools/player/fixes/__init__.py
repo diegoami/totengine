@@ -156,8 +156,9 @@ class Kit:
         """The fix that has sent this unit to a town that needs it: nobody else moves it until it is there."""
         if not self.memory.posts or order["action"] not in ("move", "goto", "paradrop", "airlift", "fortify", "sentry"):
             return None
+        from fixes.common import uid
         u = next((u for u in seat.state["units"] if u["index"] == order.get("unit")), None)
-        return self.memory.posts.get(u["id"], (None, None))[1] if u else None
+        return self.memory.posts.get(uid(u), (None, None))[1] if u else None
 
     def report(self):
         return {name: {**told, "seconds": round(told["seconds"], 1)} for name, told in self.told.items()}

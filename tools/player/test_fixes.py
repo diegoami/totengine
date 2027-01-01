@@ -148,6 +148,13 @@ class Fixes(unittest.TestCase):
         k.memory.send(u, (8, 4), "guard_objectives")
         self.assertIs(k.before(b, {"action": "move", "unit": 1, "to": [5, 5]}), False)
 
+    def test_units_that_all_have_the_same_number_are_told_apart(self):
+        """As in Ancient Empires 1200 BC, where every unit's number is 2."""
+        b, k = Board(), Kit(["guard_objectives"])
+        sent, other = b.unit(1, FOOT, 4, 4, id=2), b.unit(2, FOOT, 4, 4, id=2)
+        k.memory.send(sent, (8, 4), "guard_objectives")
+        self.assertEqual([k.before(b, {"action": "move", "unit": u["index"], "to": [5, 5]}) for u in (sent, other)], [False, None])
+
     def test_money_is_spent_within_the_purse(self):
         b = Board()
         b.state["civ"]["gold"] = 400

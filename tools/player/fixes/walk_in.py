@@ -1,5 +1,5 @@
 from fixes import Fix
-from fixes.common import at_war, board, enter, floors_of, soldier
+from fixes.common import at_war, board, enter, floors_of, soldier, uid
 from city_care import infantry
 from tactics import at
 
@@ -22,8 +22,8 @@ class WalkIn(Fix):
             floors = floors_of(seat, view, 1, 2) if any(view.apart(at(u), target) <= 12 for u in view.units) else None
             if floors is None:
                 continue
-            kept = {u["id"] for p in view.home for u in sorted(infantry(view, p), key=view.shield, reverse=True)[: floors[p]]}
-            men = [u for u in view.units if soldier(view, u) and view.kind(u)["attack"] and u["moves_left"] > 0 and u["id"] not in kept and view.apart(at(u), target) <= 6]
+            kept = {uid(u) for p in view.home for u in sorted(infantry(view, p), key=view.shield, reverse=True)[: floors[p]]}
+            men = [u for u in view.units if soldier(view, u) and view.kind(u)["attack"] and u["moves_left"] > 0 and uid(u) not in kept and view.apart(at(u), target) <= 6]
             if men:
                 enter(seat, target, men, "Nobody is in the town.")
 

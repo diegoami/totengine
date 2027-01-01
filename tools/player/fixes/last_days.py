@@ -1,6 +1,6 @@
 from city_care import infantry
 from fixes import Fix
-from fixes.common import at_war, board, garrisoned, healthy, left, soldier, storm
+from fixes.common import at_war, board, garrisoned, healthy, left, soldier, storm, uid
 from tactics import at
 
 
@@ -19,8 +19,8 @@ class LastDays(Fix):
         view = board(seat)
         for target in sorted((p for p in view.away if p in view.points and at_war(view, p)), key=lambda p: (-view.points[p], len(view.foes_at(p)), p)):
             view = board(seat)
-            kept = {u["id"] for p in view.home if p in view.points for u in sorted(infantry(view, p), key=view.shield, reverse=True)[: self.keep]}
-            men = [u for u in view.units if soldier(view, u) and u["moves_left"] > 0 and u["id"] not in kept and healthy(u, 0.3) and view.apart(at(u), target) <= 12]
+            kept = {uid(u) for p in view.home if p in view.points for u in sorted(infantry(view, p), key=view.shield, reverse=True)[: self.keep]}
+            men = [u for u in view.units if soldier(view, u) and u["moves_left"] > 0 and uid(u) not in kept and healthy(u, 0.3) and view.apart(at(u), target) <= 12]
             if men:
                 storm(seat, target, men, self.least, "These are the last days: only points count.")
         if left(seat) < 1 or seat.over:

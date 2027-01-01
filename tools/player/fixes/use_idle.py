@@ -1,6 +1,6 @@
 from city_care import infantry
 from fixes import Fix
-from fixes.common import at_war, board, call_up, floors_of, healthy, left, soldier
+from fixes.common import at_war, board, call_up, floors_of, healthy, left, soldier, uid
 from skills import LAND, OCEAN
 from tactics import at
 
@@ -20,13 +20,13 @@ class UseIdle(Fix):
 
     def apply(self, seat):
         view, now = board(seat), seat.state["turn"]
-        self.stood = {u["id"]: self.stood[u["id"]] if self.stood.get(u["id"], (None,))[0] == at(u) else (at(u), now)
+        self.stood = {uid(u): self.stood[uid(u)] if self.stood.get(uid(u), (None,))[0] == at(u) else (at(u), now)
                       for u in view.units if soldier(view, u)}
         memory = self.kit.memory
         floors = floors_of(seat, view, self.guards, self.guards)
-        kept = {u["id"] for p in view.home for u in sorted(infantry(view, p), key=view.shield, reverse=True)[: floors[p]]}
+        kept = {uid(u) for p in view.home for u in sorted(infantry(view, p), key=view.shield, reverse=True)[: floors[p]]}
         front = self.front(view)
-        idle = [u for u in view.units if u["id"] in self.stood and now - self.stood[u["id"]][1] >= self.turns and u["id"] not in kept
+        idle = [u for u in view.units if uid(u) in self.stood and now - self.stood[uid(u)][1] >= self.turns and uid(u) not in kept
                 and u["moves_left"] > 0 and healthy(u) and at(u) != front and view.terrain(at(u)) != OCEAN][: 40]
         needs = {p: floors[p] - len(infantry(view, p)) for p in view.home}
         needs = dict(sorted(((p, n) for p, n in needs.items() if n > 0), key=lambda x: (-view.points.get(x[0], 0), -x[1], x[0])))
@@ -34,7 +34,7 @@ class UseIdle(Fix):
         call_up(seat, self, needs, guards[: self.most], self.days)
         if front and left(seat) > 3:
             sent = set(memory.posts)
-            others = [u for u in idle if u["id"] not in sent and view.kind(u)["attack"]][: self.most]
+            others = [u for u in idle if uid(u) not in sent and view.kind(u)["attack"]][: self.most]
             if others:
                 call_up(seat, self, {front: len(others) + len(memory.coming(front))}, others, self.days)
 

@@ -15,6 +15,11 @@ def board(seat):
     return kept[1]
 
 
+def uid(u):
+    """Who a unit is from turn to turn. The number alone is no name: in the older scenario files all units can have the same."""
+    return u["index"], u["id"]
+
+
 def town(seat, place):
     return next((c for c in seat.state["cities"] if at(c) == place), None)
 
@@ -44,7 +49,7 @@ class Memory:
 
     def __init__(self):
         self.held, self.won = None, {}      # the towns of last evening; turn in which a town became ours
-        self.posts = {}                     # unit id: (place, the fix that sent it)
+        self.posts = {}                     # unit: (place, the fix that sent it)
 
     def since(self, seat, place):
         """Turns since the town was taken, None for one that was always ours."""
@@ -61,7 +66,7 @@ class Memory:
             self.won.update({p: seat.state["turn"] for p, i in now.items() if self.held.get(p) != i})
         self.won = {p: t for p, t in self.won.items() if p in now}
         self.held = now
-        units = {u["id"]: u for u in seat.state["units"]}
+        units = {uid(u): u for u in seat.state["units"]}
         self.posts = {i: v for i, v in self.posts.items() if i in units and v[0] in now and at(units[i]) != v[0]}
 
     def evening(self, seat):
@@ -73,13 +78,13 @@ class Memory:
     # Soldiers sent from afar: each has a post and nobody else orders him about until he is there.
 
     def send(self, unit, place, by):
-        self.posts[unit["id"]] = (place, by)
+        self.posts[uid(unit)] = (place, by)
 
     def march(self, seat, by):
         """A day's march of all that this fix has sent, from town to town where the day allows it."""
         roads = {}
         for ident, (place, who) in list(self.posts.items()):
-            u = next((u for u in seat.state["units"] if u["id"] == ident), None)
+            u = next((u for u in seat.state["units"] if uid(u) == ident), None)
             if who != by or not u or u["moves_left"] <= 0 or seat.over:
                 continue
             view = board(seat)
@@ -129,7 +134,7 @@ def call_up(seat, fix, needs, spare, days=6):
     """Sends spare soldiers, the nearest first, to the places that need some. `needs`: {place: men}, the most important first;
     `spare`: units. Who is there sooner than `days` turns only."""
     memory, view = fix.kit.memory, board(seat)
-    spare = [u for u in spare if u["id"] not in memory.posts]
+    spare = [u for u in spare if uid(u) not in memory.posts]
     for place, n in list(needs.items())[:ROAM // 4]:
         n -= len(memory.coming(place))
         if n <= 0 or not spare:
@@ -156,7 +161,7 @@ def spare_guards(view, floors, memory):
     """Healthy foot above what each town keeps, and those who stand in the open."""
     out = []
     for place in view.home:
-        men = sorted((u for u in infantry(view, place) if u["id"] not in memory.posts), key=view.shield, reverse=True)
+        men = sorted((u for u in infantry(view, place) if uid(u) not in memory.posts), key=view.shield, reverse=True)
         out += [u for u in men[floors[place]:] if u["moves_left"] > 0 and healthy(u)]
     return out
 
@@ -188,7 +193,7 @@ def at_war(view, place):
 
 
 def unit_of(seat, ident):
-    return next((u for u in seat.state["units"] if u["id"] == ident), None)
+    return next((u for u in seat.state["units"] if uid(u) == ident), None)
 
 
 def today(view, u):
@@ -228,14 +233,14 @@ def beside(view, u, target):
 def enter(seat, target, men, why):
     """One of the men walks into a town where nobody is seen from beside it."""
     for u in sorted(men, key=lambda u: board(seat).kind(u)["cost"] or 0):
-        u, view = unit_of(seat, u["id"]), board(seat)
+        u, view = unit_of(seat, uid(u)), board(seat)
         if not u or u["moves_left"] <= 0 or view.foes_at(target) or target not in view.away:
             continue
         spot = beside(view, u, target)
         if not spot:
             continue
         with seat.because(why):
-            if spot[0] != at(u) and not walk(seat, u["id"], spot[1], spot[0]):
+            if spot[0] != at(u) and not walk(seat, uid(u), spot[1], spot[0]):
                 continue
             if board(seat).foes_at(target):
                 return False    # from near by somebody is seen
@@ -255,13 +260,13 @@ def storm(seat, target, men, least, why):
             break
         able = []
         for u in men:
-            u = unit_of(seat, u["id"])
-            if not u or u["id"] in tired or u["moves_left"] <= 0 or not view.kind(u)["attack"]:
+            u = unit_of(seat, uid(u))
+            if not u or uid(u) in tired or u["moves_left"] <= 0 or not view.kind(u)["attack"]:
                 continue
             spot = beside(view, u, target)
             odds = spot and view.duel({**u, "moves_left": u["moves_left"]}, target)["win_estimate"]
             if odds is not None and odds and odds >= least:
-                able.append((odds, u["id"], spot))
+                able.append((odds, uid(u), spot))
         if not able:
             return False
         _, ident, (spot, via) = max(able, key=lambda a: a[:2])

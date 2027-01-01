@@ -6654,6 +6654,7 @@ impl Client {
                 && b.y >= chrome::MENU_H
                 && !self.alone()
                 && b.y < chrome::MENU_H + self.band()
+                && b.x < self.band_end()
             {
                 // The band paints its own keys, so give the focused one a
                 // visible ring; otherwise Tab moves through invisible focus.

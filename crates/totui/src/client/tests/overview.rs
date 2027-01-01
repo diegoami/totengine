@@ -955,6 +955,32 @@ fn a_game_on_several_maps_shows_the_one_in_sight() {
     }
 }
 
+/// A key that stands high in the column, under the folded map, has its words all the same.
+#[test]
+fn the_keys_below_the_folded_map_are_drawn() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = seeded_client(home, scratch.path().join("saves"));
+    if c.pick_scenario("FallRome/ROMFALL.scn").is_err() {
+        return;
+    }
+    key(&mut c, "Enter");
+    c.stage_w = 1365.;
+    for folded in [false, true] {
+        c.enhancements.overview_folded = folded;
+        let keys = c.card_buttons();
+        assert!(!keys.is_empty() && keys[0].x > c.band_end());
+        assert_eq!(keys[0].y < chrome::MENU_H + c.band(), folded);
+        let draws = c.frame().draws;
+        for k in keys {
+            let said = |d: &Draw| matches!(d, Draw::Text { text, .. } if *text == k.label);
+            assert!(draws.iter().any(said), "{folded}: {}", k.label);
+        }
+    }
+}
+
 /// What the small map costs in a large world, for a person who asks: run with `--release --ignored --nocapture`.
 #[test]
 #[ignore = "a measurement, not a check"]

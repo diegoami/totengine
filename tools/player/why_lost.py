@@ -108,7 +108,7 @@ class Game:
         """The soldiers of each turn that have stood at one place for long, and how many there are in all."""
         since, out = {}, []
         for b in self.boards:
-            now = {u[0]: (u[3], u[4]) for u in b["units"] if u[1] == self.civ and self.soldier(u[2])}
+            now = {(u[5], u[0]): (u[3], u[4]) for u in b["units"] if u[1] == self.civ and self.soldier(u[2])}
             since = {i: (at, since[i][1] + 1 if i in since and since[i][0] == at else 0) for i, at in now.items()}
             out.append((Counter(at for at, n in since.values() if n >= IDLE), len(now)))
         return out

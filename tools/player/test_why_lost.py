@@ -12,7 +12,7 @@ def board(turn, owners, points, units, **more):
 
 
 def game():
-    legion, guard = [7, 1, 1, 0, 10], [8, 1, 1, 10, 10]
+    legion, guard = [7, 1, 1, 0, 10, 0], [8, 1, 1, 10, 10, 1]
     at = lambda *units: [list(u) for u in units]
     head = {"lineup": "original-units-1", "seed": 5, "width": 60, "flat": True, "civs": [[1, "Reds"], [2, "Blues"]], "kinds": KINDS,
             "cities": [[0, "Home"], [1, "Gate"], [2, "Far"], [3, "Port"]], "objectives": [[1, 3], [2, 1], [3, 1]], "difficulty": 3, "barbarian_level": 0,
@@ -38,7 +38,7 @@ class WhyLost(unittest.TestCase):
 
     def test_a_soldier_is_idle_after_ten_turns_and_a_settler_never(self):
         g = why_lost.Game(game(), 1)
-        g.boards = [{**g.boards[0], "units": [[7, 1, 1, 0, 10], [9, 1, 0, 0, 10]]}] * 12
+        g.boards = [{**g.boards[0], "units": [[7, 1, 1, 0, 10, 0], [7, 1, 0, 0, 10, 1]]}] * 12
         self.assertEqual([sum(c.values()) for c, _ in g.idle()], [0] * 10 + [1, 1])
         self.assertEqual(g.idle()[0][1], 1)
 

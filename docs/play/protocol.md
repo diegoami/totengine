@@ -66,6 +66,8 @@ files here are of another edition, and say which part differs; `--anyway` goes o
 Both clients say it and ask. For this `seat ... edition=JSON` takes the record's, and `hello` answers with `other_edition` (`said`, `cause`) if
 it is another. A record without `edition` is an older one: it plays as ever, and only when it breaks the message adds that it names none.
 
+**What the standard AI would order** (`standard`): see [below](#the-standard-ai-in-your-seat-and-a-file-of-tweaks).
+
 The others: POLICY is one for all of them, or with exceptions by civilization number, as `original-units-1,6=character-1` or
 `original-units-1,2=builtin-2`. Characters are those ToTEngine ships for the scenario. A record names the line-up (`policy`) and, if a
 character plays, the mark of its settings (`characters`, 16 hex digits; also in `hello`). `replay` and both clients refuse a record
@@ -100,3 +102,108 @@ file's own.
     echo 's' | python3 tools/player/hand.py ask /tmp/a.sock      # `?` lists the orders
     python3 tools/player/seat.py replay docs/play/falklands/GAME.orders
     python3 tools/player/seat.py resume UNFINISHED.orders /tmp/a.save      # then `load /tmp/a.save` in hand.py
+
+## The standard AI in your seat, and a file of tweaks
+
+The standard AI is the original game's (`original-units-1`), the one that plays the computer's sides. It can also lead **your** side: the engine says what it would
+order next, and a small Python file says where it is to do otherwise. So one begins with a player that can play any scenario, and mends only what
+goes wrong. Nothing else has to be written.
+
+### Write one, step by step
+
+```sh
+cargo build --release -p totui --example seat --example whole_game
+export CIVTOT_HOME=/path/to/CIVTOT                                   # the installation with the scenario, in every shell
+python3 tools/player/why_lost.py Scenario/Hannibal/Hannibal.scn 6 1-4 --keep /tmp/games     # 1. where it goes wrong
+python3 tools/player/standard.py Scenario/Hannibal/Hannibal.scn 6 1-4                       # 2. what it is worth in your seat as it is
+$EDITOR tools/player/tweaks/hannibal.py                                                     # 3. the tweaks
+python3 tools/player/judge.py tweaks.hannibal 1-4 --log                                     # 4. what they are worth
+```
+
+The words are the scenario's file in the installation, the number of the side (`hello.scenario.civs`, or the scenario's page in the
+[guide](../scenario-guide.md)) and the seeds. What step 1 prints is explained in [why-lost.md](why-lost.md). `--log` shows what each tweak did and each order of the AI that
+it stopped; `--orders DIR` keeps the games as records, which `seat.py replay` and both clients show again. Compare on the same seeds, and change one thing at a time.
+How a win rate is proved is in [the handover](handover/player.md#3-how-a-judgement-is-made): on seeds nobody has looked at, by a rule written down before.
+
+The example, `tools/player/tweaks/example.py`:
+
+```python
+from standard import *
+
+SCENARIO, CIV = "Scenario/Hannibal/Hannibal.scn", 6
+
+TWEAKS = [
+    Targets(["Saguntum", "Messana"], at_once=2),        # the AI leaves both alone for a long time
+    Garrison(2, ["Carthage", "Carthago Nova"]),         # and these two are not to be lost
+    Keep(300, but=["City Walls"]),                      # gold for bad days, but walls may be bought
+]
+PLAYER = led(TWEAKS)
+```
+
+`[1] Saguntum is ours` is the first line of its log that matters. It is no winning player.
+
+### The ready-made tweaks
+
+They stand in `tools/player/standard.py`. Cities are named by their names, or by their place `(x, y)` where two have the same; units and improvements by the names in the
+scenario's rules; sides by name or number. Of two tweaks that speak about the same order the first in the list decides.
+
+| Tweak | What it does |
+| --- | --- |
+| `Garrison(n, cities=None, reach=12, give_every=1)` | at least `n` soldiers stay in each of these cities of ours, without a list in every objective we hold. Who is missing comes from a place with more, at most `reach` steps away by land |
+| `Stay(city, ...)` | nobody who fights leaves them |
+| `Targets(cities, at_once=1, reach=14, leave=1, start=0, force=1.5, treaties=True)` | takes these cities in this order: gathers in our nearest city, marches together, attacks by the odds. Land only. With `treaties=False` also those of a side we have a treaty with, and that is a breach |
+| `Send(n, kind, to, frm=None, start=0, until=...)` | so many units of a kind (`None`: who fights) go there by land and stay |
+| `Keep(gold, but=())` | nothing is bought that leaves less gold |
+| `NoSale()` | no building is sold |
+| `Peace(side, ...)` | peace that they offer is signed, they are asked for it every sixth turn, and no order breaks a treaty with them. Without a name: everybody |
+| `Build(things, cities=None, once=None)` | the first of these units and improvements that can be built, before what the AI wants |
+| `Rates(tax, science)` | fixed shares, in tenths |
+| `Only(tweak, first, last)` | another tweak for these turns alone |
+
+### One of your own
+
+```python
+class NoBoats(Tweak):
+    reason = "ships stay in port before the storm is over"          # said beside a person, and in the log
+
+    def judge(self, p, order, part):                                # an order the AI would give, before it is given
+        unit = p.unit(order["unit"]) if "unit" in order else None
+        if unit and p.kind(unit)["domain"] == 2 and p.state["turn"] < 10:
+            return False                                            # no; True: yes; None: no opinion; another order: that one instead
+```
+
+Besides `judge` there are `morning(p)` before the AI's first order and `evening(p)` after its last, in which the tweak orders what it likes (`p.act("fortify", unit=3)`,
+`p.go(unit, place)`, `p.attack(unit, place)`), and `question(p, q)` for what the game asks. A unit that the tweak leads itself goes into `p.mine` (by
+index): the AI then keeps its hands off it in this turn. `p` is the player of `skills.py`: `p.units`, `p.cities`, `p.state` (the last `turn`), `p.place("Messana")`, `p.fighters(place)`,
+`p.odds(unit, place)`. All of it is what the seat sees. `part` is `cities`, `realm`, `talks` or `units`.
+
+### In JSON
+
+- `{"action": "standard"}` asks for the next order, and gives none. The `result` has `order`, one that can be sent as it stands, or null when the AI is through with this turn, and its
+  `part`. Then send that order, or another, or nothing; ask again, and it looks at the board as it has become.
+- `"no": true` in the next question says that the last order was not wanted: the unit is left alone in this turn. An order that nobody gave counts as a no too.
+- `"sees": "seat"` in the **first** question keeps the AI from everything that the seat does not see (not in a game with scripts).
+- from the first question on, every `question` of the game has the AI's answer in `standard`, where it has an opinion: research, government, emissaries, and the
+  audiences that it has asked for itself.
+- These questions are no orders: they stand in no record, and a game led so is replayed without the AI.
+
+`load` begins it anew. In a client the same is `totui::seat::standard::Adviser`: `hear` for the action, `answer` for a question. A client that lets a day begin again keeps a copy of it from the morning.
+
+### How near it comes to the computer's own side
+
+**It thinks the same.** On the same board and with the same dice every unit goes where the computer would send it (the test `what_it_says_is_what_a_computer_does`), and in the seven scenarios
+looked at every city keeps or changes its item likewise on the first turn. **It is not as strong**, since a person's side goes by a person's rules:
+
+- a computer's side **pays nothing for its buildings** and **builds cheaper** on the upper levels; its units cost less support, its citizens are more content, and science
+  costs it otherwise. It buys a part of an item for a part of its gold each turn; a person buys all or nothing. So on Deity a led side gets a third to a half of the new units.
+- it changes its government **without an anarchy**, upgrades units and fetches some over the map. A person cannot, so those are left out; a revolution is only made when the AI has wanted one for
+  three turns, and not twice in 25.
+- below King an attack on a person's units is weaker, and some events of a scenario are for a person's side alone.
+- two computer sides settle war and peace at once. A person has to ask for an audience, and the other may say no.
+
+Where that alone would ruin a side, the engine keeps house by a person's rules: taxes that pay the upkeep, luxuries when cities riot, and one turn's upkeep that is never spent.
+
+@@TABLE@@
+
+**It knows more than you see.** As in the original, the AI reads the whole board: every unit and city, and the plans of the other sides. `led(TWEAKS, sees="seat")` takes that away: it is then given a board without
+anything hidden. Whoever shows such a player must say which of the two it is. The tweaks never know more than the seat.

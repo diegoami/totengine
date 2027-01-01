@@ -157,17 +157,20 @@ struct Mark {
     goto: Option<(u16, u16)>,
 }
 
+/// A unit or a city: its slot and its number.
+pub(crate) type Named = (usize, u32);
+
 #[derive(Debug, Clone)]
 pub(crate) struct Mind {
     civ: u8,
     ai: Option<Box<NativeAi>>,
     marks: BTreeMap<usize, Mark>,
-    /// The units, by number, that are done for the turn.
-    rest: BTreeSet<u32>,
-    runs: BTreeMap<u32, u32>,
-    /// By the number of the city: the gold put aside, and its item, box and buildings as the last turn left them.
-    saved: BTreeMap<u32, i64>,
-    cities: BTreeMap<u32, (i8, u16, [u8; 5])>,
+    /// The units that are done for the turn. By slot and number, here and below: older files have one number for many.
+    rest: BTreeSet<Named>,
+    runs: BTreeMap<Named, u32>,
+    /// For each city the gold put aside, and its item, box and buildings as the last turn left them.
+    saved: BTreeMap<Named, i64>,
+    cities: BTreeMap<Named, (i8, u16, [u8; 5])>,
 }
 
 impl Mind {
@@ -184,13 +187,13 @@ impl Mind {
     }
 
     /// The unit is left alone until the next turn.
-    pub fn leave(&mut self, id: u32) {
-        self.rest.insert(id);
+    pub fn leave(&mut self, unit: Named) {
+        self.rest.insert(unit);
     }
 
     /// Gold for an item that has been bought.
-    pub fn bought(&mut self, city_id: u32) {
-        self.saved.remove(&city_id);
+    pub fn bought(&mut self, city: Named) {
+        self.saved.remove(&city);
     }
 
     /// The board on which the civ is a computer's. `seen`: what is hidden has been taken out of `real`, so nobody else's plans are
@@ -201,6 +204,7 @@ impl Mind {
         w.rng = crate::rng::Lcg64::new(1);
         w.combat_rng = CrtRand::new(1);
         let theirs = real.native_ai.as_deref().filter(|_| !seen);
+        let begins = self.ai.is_none() && theirs.is_none();
         let mut ai = (self.ai.take()).unwrap_or_else(|| match theirs {
             Some(ai) => Box::new(ai.clone()),
             None => Box::new(NativeAi::new(real.rng_seed as u32)),
@@ -210,17 +214,20 @@ impl Mind {
         ai.waiting.clear();
         ai.told = Some(Vec::new());
         w.native_ai = Some(ai);
+        if begins {
+            w.first_attitudes();
+        }
         for (&slot, mark) in &self.marks {
             let Some(u) = w.units.get_mut(slot).filter(|u| u.id == mark.id) else {
                 continue;
             };
-            // What the person's unit works at, it goes on with.
-            if u.owner == self.civ && !is_job(u.orders) {
+            // What the person's unit works at, it goes on with, and what it has finished is done.
+            if u.owner == self.civ && !is_job(u.orders) && !is_job(mark.orders) {
                 (u.orders, u.goto) = (mark.orders, mark.goto);
             }
         }
-        for u in &mut w.units {
-            if u.owner == self.civ && self.rest.contains(&u.id) {
+        for (slot, u) in w.units.iter_mut().enumerate() {
+            if u.owner == self.civ && self.rest.contains(&(slot, u.id)) {
                 u.moves_left = 0;
             }
         }
@@ -267,6 +274,8 @@ impl Mind {
                 wishes.push(Wish::Disband { unit: slot });
             }
         }
+        let (science, tax) = (w.science_rates[c], w.tax_rates[c]);
+        wishes.push(Wish::Rates { science, tax });
         for (slot, city) in own_cities(real, civ) {
             let now = &w.cities[slot];
             if now.city_id != city.city_id {
@@ -281,13 +290,11 @@ impl Mind {
                 city: slot,
                 improvement,
             }));
-            if let Some(&saved) = self.saved.get(&city.city_id) {
+            if let Some(&saved) = self.saved.get(&(slot, city.city_id)) {
                 let saved = saved.min(i32::MAX.into()) as i32;
                 wishes.push(Wish::Buy { city: slot, saved });
             }
         }
-        let (science, tax) = (w.science_rates[c], w.tax_rates[c]);
-        wishes.push(Wish::Rates { science, tax });
         if w.governments[c] != real.governments[c] {
             wishes.push(Wish::Government(w.governments[c]));
         }
@@ -316,12 +323,12 @@ impl Mind {
             w.publish_production_totals(rules, slot, &totals);
             let city = &w.cities[slot];
             let (id, item, stock) = (city.city_id, city.building, city.shield_box);
-            let finished = match before.get(&id) {
+            let finished = match before.get(&(slot, id)) {
                 Some(&(was, held, buildings)) => {
                     was == item && stock < held || buildings != city.buildings
                 }
-                // Founded or taken since; what a scenario begins with is its author's choice.
-                None => !first,
+                // Founded or taken since; what a scenario begins with is its author's choice, until it is finished.
+                None => !first || stock == 0,
             };
             let asks =
                 finished || city.flags & 1 != 0 || !w.can_set_production(rules, civ, slot, item);
@@ -334,7 +341,7 @@ impl Mind {
             w.buy_native_production(rules, slot, &totals, rows);
             let paid = i64::from(gold) - i64::from(w.treasury[usize::from(civ)]);
             if paid > 0 {
-                *self.saved.entry(id).or_default() += paid;
+                *self.saved.entry((slot, id)).or_default() += paid;
             }
             // Who came by air for it.
             for (unit, u) in real.units.iter().enumerate() {
@@ -354,15 +361,15 @@ impl Mind {
             w.finish_production_city(civ, slot);
         }
         w.finish_civ_pass(rules, civ);
-        let living: BTreeSet<u32> = own_cities(real, civ).map(|(_, c)| c.city_id).collect();
-        self.saved.retain(|id, _| living.contains(id));
+        let living: BTreeSet<Named> = own_cities(real, civ).map(|(i, c)| (i, c.city_id)).collect();
+        self.saved.retain(|city, _| living.contains(city));
         wishes
     }
 
     /// The person's turn is over: the cities as they are left.
     pub fn night(&mut self, real: &WorldState) {
         self.cities = own_cities(real, self.civ)
-            .map(|(_, c)| (c.city_id, (c.building, c.shield_box, c.buildings)))
+            .map(|(i, c)| ((i, c.city_id), (c.building, c.shield_box, c.buildings)))
             .collect();
     }
 
@@ -379,11 +386,14 @@ impl Mind {
             let Some(id) = real.units.get(unit).map(|u| u.id) else {
                 continue;
             };
-            let runs = self.runs.entry(id).or_default();
+            let runs = self.runs.entry((unit, id)).or_default();
             *runs += 1;
             let after = &w.units[unit];
-            if *runs > RUNS || after.id == id && after.moves_left == 0 {
-                self.rest.insert(id);
+            // A step that came to nothing on the shadow, or a blow, may come to something else on the board.
+            let here = (after.x, after.y) == (real.units[unit].x, real.units[unit].y);
+            let open = here && told.iter().any(|deed| matches!(deed, Told::Step(_)));
+            if *runs > RUNS || after.id == id && after.moves_left == 0 && !open {
+                self.rest.insert((unit, id));
                 if after.id == id {
                     w.units[unit].moves_left = 0;
                 }
@@ -494,4 +504,62 @@ fn read(real: &WorldState, w: &WorldState, unit: usize, told: &[Told]) -> Vec<Wi
     }
     debug_assert!(now.orders != NONE || was.id == now.id);
     Vec::new()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::tests::{campaign, rules};
+    use super::*;
+
+    /// The same board: the civ's units once led by the computer and once by what the AI says it would do, both with the same
+    /// dice. They come to stand in the same places.
+    #[test]
+    fn what_it_says_is_what_a_computer_does() {
+        let rules = rules();
+        let (mut units, mut moved) = (0, 0);
+        for seed in 1..=16 {
+            let game = campaign(seed, 40).game;
+            for civ in game.world.living_civs().into_iter().filter(|&c| c > 1) {
+                let start = game.world.clone();
+                let mut led = start.clone();
+                let mut mind = Mind::new(civ);
+                mind.ai = led.native_ai.clone();
+                let mut own = start.clone();
+                while own.run_unit_ai(&rules, None, civ) != OrderResult::UnitAiDone {}
+                while let Some(wishes) = mind.visit(&led, &rules, false) {
+                    for wish in wishes {
+                        match wish {
+                            Wish::Step { order, .. } => {
+                                led.apply_order(&rules, None, civ, order);
+                            }
+                            Wish::Found { unit } => {
+                                led.found_native_city(&rules, unit).unwrap();
+                            }
+                            Wish::Fortify { unit } => led.units[unit].moves_left = 0,
+                            Wish::Job { unit, job } => {
+                                led.units[unit].orders = job;
+                                led.work_terrain_job(&rules, unit, job);
+                                led.units[unit].moves_left = 0;
+                            }
+                            other => panic!("seed {seed}, civ {civ}: {other:?}"),
+                        }
+                    }
+                }
+                for (slot, u) in start.units.iter().enumerate() {
+                    if u.id == 0 || u.owner != civ {
+                        continue;
+                    }
+                    let at = |w: &WorldState| {
+                        let u = &w.units[slot];
+                        (u.id, u.x, u.y)
+                    };
+                    assert_eq!(at(&led), at(&own), "seed {seed}, civ {civ}, unit {slot}");
+                    units += 1;
+                    moved += usize::from((u.x, u.y) != (own.units[slot].x, own.units[slot].y));
+                }
+                assert_eq!(led.cities.len(), own.cities.len(), "seed {seed}, civ {civ}");
+            }
+        }
+        assert!(units > 60 && moved > 15, "{units} units, {moved} moved");
+    }
 }

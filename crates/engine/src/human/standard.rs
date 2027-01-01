@@ -143,7 +143,7 @@ impl Standard {
                     if let Some(slot) = wish.unit() {
                         // The next wish of the same run depends on this one, unless it was only for the passage.
                         if !matches!(wish, Wish::Sentry { .. }) {
-                            self.mind.leave(w.units[slot].id);
+                            self.mind.leave((slot, w.units[slot].id));
                         }
                     }
                     continue;
@@ -164,7 +164,7 @@ impl Standard {
     /// No to what it said last: the unit is left alone in this turn.
     pub fn leave(&mut self) {
         if let Some(last) = self.last.take() {
-            self.mind.leave(last.id);
+            self.mind.leave((last.slot, last.id));
             self.wishes.retain(|wish| wish.unit() != Some(last.slot));
         }
     }
@@ -336,7 +336,7 @@ impl Standard {
                 let kept = quote.treasury - upkeep(w, rules, us);
                 let enough = quote.price > 0 && quote.price <= saved.min(kept);
                 enough.then(|| {
-                    self.mind.bought(city.id);
+                    self.mind.bought((c, city.id));
                     cities(Command::Buy { city, quote })
                 })?
             }
@@ -529,4 +529,167 @@ fn within(most: u8, science: u8, tax: u8) -> (u8, u8) {
     let rest = 10u8.saturating_sub(science + tax);
     tax += rest.saturating_sub(most);
     (science, tax)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::given::tests::give;
+    use super::*;
+    use crate::campaign::AiPolicy::OriginalUnits1;
+    use crate::newgame::NewGameConfig;
+
+    fn game(seed: u32) -> HumanSession {
+        let rules = tot_kit::parse_rules(concat!(
+            include_str!("../../tests/fixtures/campaign-rules.txt"),
+            "\n",
+            include_str!("../../tests/fixtures/builtin-settings.txt")
+        ));
+        let config = NewGameConfig {
+            civilizations: 3,
+            gameplay_seed: seed,
+            world: crate::worldgen::WorldConfig {
+                seed,
+                width: 40,
+                height: 50,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        HumanSession::generated_with_policy(config, rules, 1, OriginalUnits1).unwrap()
+    }
+
+    /// The AI's answer, or the first that is offered.
+    fn answer(s: &mut HumanSession, ai: &mut Standard) {
+        while let Some(decision) = s.view().decision {
+            let command = ai.answer(s).or(match decision {
+                Decision::Research { id, available, .. } => Some(Command::Research {
+                    decision: id,
+                    advance: available[0],
+                }),
+                Decision::Founding { id, .. } => Some(Command::NameCity {
+                    decision: id,
+                    name: crate::player::CityName::new("Town").unwrap(),
+                }),
+                Decision::Government { id, eligible } => Some(Command::Government {
+                    decision: id,
+                    government: eligible[0],
+                }),
+                Decision::Rates { id, opening, .. } => Some(Command::ReviewRates {
+                    decision: id,
+                    science: opening[2],
+                    tax: opening[0],
+                }),
+                _ => None,
+            });
+            give(s, command.unwrap()).unwrap();
+        }
+    }
+
+    /// A whole stretch of a person's game led by it: every order is taken, asking changes nothing of the game, and the side grows.
+    #[test]
+    fn it_leads_a_persons_side_by_ordinary_orders() {
+        for (seed, seen) in [(7, false), (9, true)] {
+            let mut s = game(seed);
+            let mut ai = s.standard(seen).unwrap();
+            let (mut given, mut refused) = (0, 0);
+            for _ in 0..100 {
+                answer(&mut s, &mut ai);
+                loop {
+                    let before = (s.board(), s.inputs(), s.revision);
+                    let Some(advice) = ai.next(&s) else { break };
+                    assert_eq!((s.board(), s.inputs(), s.revision), before);
+                    match give(&mut s, advice.command) {
+                        Ok(_) => given += 1,
+                        Err(_) => {
+                            refused += 1;
+                            ai.leave();
+                        }
+                    }
+                    answer(&mut s, &mut ai);
+                }
+                give(&mut s, Command::EndTurn).unwrap();
+                while s.phase() == Phase::Opponents {
+                    assert!(s.advance(256) > 0);
+                    answer(&mut s, &mut ai);
+                }
+                if s.phase() != Phase::Human {
+                    break;
+                }
+            }
+            assert!(given > 40, "seen {seen}: {given} orders");
+            assert!(refused * 20 < given, "seen {seen}: {refused} of {given}");
+            assert!(s.view().cities.len() > 1, "seen {seen}");
+        }
+    }
+
+    /// With `seen` it says the same whatever is hidden.
+    #[test]
+    fn what_is_hidden_is_not_used() {
+        let advice = |s: &HumanSession| {
+            let mut ai = s.standard(true).unwrap();
+            let mut out = Vec::new();
+            while let Some(advice) = ai.next(s) {
+                out.push(format!("{advice:?}"));
+                ai.leave();
+            }
+            out
+        };
+        let mut s = game(1);
+        let mut ai = s.standard(true).unwrap();
+        answer(&mut s, &mut ai);
+        let before = advice(&s);
+        assert!(!before.is_empty());
+        let sight = s.game.world.visible_indices(&s.game.rules, 1);
+        let w = &mut s.game.world;
+        let mut hidden = 0;
+        for slot in 0..w.units.len() {
+            let u = &w.units[slot];
+            let at = w.map.stored_index(u.x, u.y);
+            if u.id != 0 && u.owner > 1 && at.is_some_and(|i| sight.binary_search(&i).is_err()) {
+                w.units[slot].id = 0;
+                hidden += 1;
+            }
+        }
+        w.treasury[2] = 9999;
+        w.rng = crate::rng::Lcg64::new(77);
+        assert!(hidden > 1);
+        assert_eq!(advice(&s), before);
+    }
+
+    /// A no leaves the unit alone for the day, and so does silence.
+    #[test]
+    fn what_is_left_alone_is_not_spoken_of_again() {
+        for aloud in [true, false] {
+            let mut s = game(1);
+            let mut ai = s.standard(false).unwrap();
+            answer(&mut s, &mut ai);
+            let mut spoken = Vec::new();
+            while let Some(advice) = ai.next(&s) {
+                spoken.push(format!("{:?}", advice.command));
+                if aloud {
+                    ai.leave();
+                }
+                assert!(spoken.len() < 50, "{spoken:?}");
+            }
+            let mut once = spoken.clone();
+            once.dedup();
+            assert_eq!(once, spoken);
+            assert!(!spoken.is_empty());
+        }
+    }
+
+    #[test]
+    fn rates_stay_within_what_the_government_allows() {
+        assert_eq!(within(6, 9, 1), (6, 1));
+        assert_eq!(within(6, 1, 2), (1, 3));
+        assert_eq!(within(8, 5, 5), (5, 5));
+        for most in [6, 7, 8, 10] {
+            for science in 0..=10 {
+                for tax in 0..=10 - science {
+                    let (s, t) = within(most, science, tax);
+                    assert!(s <= most && t <= most && s + t <= 10 && 10 - s - t <= most);
+                }
+            }
+        }
+    }
 }

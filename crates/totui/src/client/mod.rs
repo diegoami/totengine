@@ -1378,7 +1378,7 @@ pub struct Client {
     keeper: Option<together::Keeper>,
     stops: together::Stops,
     /// The record is whole, and its place has yet to be said.
-    record_is_saved: Option<String>,
+    record_is_saved: Option<(String, (usize, usize))>,
     /// The keys have chosen a button: then Enter is for that.
     tabbed: bool,
 }

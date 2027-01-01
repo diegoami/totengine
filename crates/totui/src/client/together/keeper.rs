@@ -280,7 +280,8 @@ impl Client {
                 k.ended = true;
                 let line = format!("The record of this game is saved: {path}");
                 self.notice_log.push((turn, line));
-                self.record_is_saved = Some(path);
+                let shares = self.keeper.as_ref().map_or((0, 0), |k| k.record.shares());
+                self.record_is_saved = Some((path, shares));
             }
             Ok(()) => {}
             Err(why) => self.status = format!("The record of this game was not written: {why}."),
@@ -297,11 +298,17 @@ impl Client {
         k.write(&l.session)?;
         let remarks = k.record.remarks();
         let path = k.path.display().to_string();
-        self.show_where_the_record_is(&path, Some((turn, remarks)));
+        let shares = self.keeper.as_ref().map_or((0, 0), |k| k.record.shares());
+        self.show_where_the_record_is(&path, Some((turn, remarks)), shares);
         Ok(())
     }
 
-    pub(super) fn show_where_the_record_is(&mut self, path: &str, so_far: Option<(i16, usize)>) {
+    pub(super) fn show_where_the_record_is(
+        &mut self,
+        path: &str,
+        so_far: Option<(i16, usize)>,
+        (program, person): (usize, usize),
+    ) {
         let mut lines = vec![match so_far {
             Some((turn, remarks)) => format!(
                 "Up to turn {turn}, with {remarks} {} of yours. It goes on being written each turn.",
@@ -309,12 +316,10 @@ impl Client {
             ),
             None => "The whole game is in it, to its end.".into(),
         }];
-        if let Some((program, person)) = self.keeper.as_ref().map(|k| k.record.shares()) {
-            if program > 0 {
-                lines.push(format!(
-                    "The program gave {program} orders, and you gave {person} of your own."
-                ));
-            }
+        if program > 0 {
+            lines.push(format!(
+                "The program gave {program} orders, and you gave {person} of your own."
+            ));
         }
         lines.push(String::new());
         // Whole, however long it is.
@@ -334,8 +339,8 @@ impl Client {
     pub(in crate::client) fn tell_of_the_record(&mut self) {
         let free = self.modal.is_none() && !self.city_open && !self.advancing;
         if free {
-            if let Some(path) = self.record_is_saved.take() {
-                self.show_where_the_record_is(&path, None);
+            if let Some((path, shares)) = self.record_is_saved.take() {
+                self.show_where_the_record_is(&path, None, shares);
             }
         }
     }

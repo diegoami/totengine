@@ -814,7 +814,7 @@ pub(crate) mod tests {
             // The meltdown must not touch a unit.
             let mut unit = base_unit();
             (unit.x, unit.y) = (w.cities[0].x, w.cities[0].y);
-            w.units = vec![unit];
+            w.units = vec![unit].into();
             let before = w.clone();
             let watch = Watch {
                 civ: num(&f, "observer") as u8,
@@ -1227,7 +1227,7 @@ pub(crate) mod tests {
             let mut unit = base_unit();
             (unit.id, unit.type_id, unit.x, unit.y) = (1, 2, 1, 1);
             unit.work = num(&f, "work") as u8;
-            w.units = vec![unit];
+            w.units = vec![unit].into();
             let i = w.map.stored_index(1, 1).unwrap();
             w.map.terrain[i] = num(&f, "terrain") as u8;
             w.map.improvements[i] = num(&f, "improvement") as u8;
@@ -1243,7 +1243,7 @@ pub(crate) mod tests {
         let mut w = base.clone();
         let mut unit = base_unit();
         (unit.id, unit.type_id, unit.x, unit.y, unit.work) = (1, 2, 1, 1, 100);
-        w.units = vec![unit];
+        w.units = vec![unit].into();
         let i = w.map.stored_index(1, 1).unwrap();
         w.map.improvements[i] = POLLUTION;
         w.work_terrain_job(&rules, 0, crate::terrain_work::ROAD);

@@ -65,14 +65,27 @@ impl WorldState {
 
     /// `0x56b64b(unit, mode)`: see the module documentation.
     pub fn stack_sum(&self, rules: &Rules, unit: i32, mode: i32) -> i32 {
-        let mut unit = if mode == 11 {
-            unit
-        } else {
-            self.stack_head(unit)
+        // The walk from unit to unit is that through one chain: nothing changes meanwhile.
+        let Ok(unit) = usize::try_from(unit) else {
+            return 0;
         };
+        let mut chain = self.stack_chain(unit);
+        if mode == 11 {
+            // From the unit on. One that is gone stands in the place of the head.
+            match chain.iter().position(|&i| i == unit) {
+                Some(at) => drop(chain.drain(..at)),
+                None => {
+                    chain.drain(..chain.len().min(1));
+                    chain.insert(0, unit);
+                }
+            }
+        }
         let mut total = 0i32;
-        while unit >= 0 && total < SUM_LIMIT {
-            let t = usize::from(self.units[unit as usize].type_id);
+        for &unit in &chain {
+            if total >= SUM_LIMIT {
+                break;
+            }
+            let t = usize::from(self.units[unit].type_id);
             let byte = |v: Option<u32>| i32::from(v.unwrap_or(0) as u8 as i8);
             let domain = rules.unit_domain(t).unwrap_or(0);
             let flags = rules.unit_flags(t).unwrap_or(0);
@@ -82,8 +95,7 @@ impl WorldState {
                 2 | 11 => total += 1,
                 3 => total += byte(rules.unit_attack(t)),
                 4 => {
-                    let chain = self.stack_chain(unit as usize);
-                    let not_head = chain[0] != unit as usize;
+                    let not_head = chain[0] != unit;
                     if not_head && rules.unit_role(t).unwrap_or(0) as i8 == 1 {
                         total += 1;
                     }
@@ -104,21 +116,21 @@ impl WorldState {
                 10 => total += i32::from(flags & 0x08 != 0),
                 _ => {}
             }
-            unit = self.stack_next(unit);
         }
         total
     }
 
     /// `0x56b92f(unit, role)`: the units of the stack whose type's role byte is `role`.
     pub fn stack_role_count(&self, rules: &Rules, unit: i32, role: i32) -> i32 {
-        let mut unit = self.stack_head(unit);
-        let mut count = 0;
-        while unit >= 0 {
-            let t = usize::from(self.units[unit as usize].type_id);
-            count += i32::from(i32::from(rules.unit_role(t).unwrap_or(0) as i8) == role);
-            unit = self.stack_next(unit);
-        }
-        count
+        let Ok(unit) = usize::try_from(unit) else {
+            return 0;
+        };
+        let of = |&i: &usize| {
+            let t = usize::from(self.units[i].type_id);
+            i32::from(rules.unit_role(t).unwrap_or(0) as i8)
+        };
+        let chain = self.stack_chain(unit);
+        chain.iter().filter(|i| of(i) == role).count() as i32
     }
 
     /// `0x56b0d3(x, y, civ)`: whether a unit of another civ that is not allied to `civ` (treaty bit
@@ -199,7 +211,7 @@ mod tests {
             let mut w = build_world(&base, f[1], "-", f[0], first, 1, 0xFF, 0, 0, false);
             let mut proto = w.units[first].clone();
             proto.id = 0;
-            w.units = vec![proto; 16];
+            w.units = vec![proto; 16].into();
             for u in &units {
                 let s = &mut w.units[u[0] as usize];
                 (s.id, s.type_id, s.owner) = (100 + u[0] as u32, u[1] as u8, u[2] as u8);

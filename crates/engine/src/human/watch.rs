@@ -738,13 +738,18 @@ impl HumanSession {
     /// Everything on the map, for the view of the whole.
     pub(super) fn remember_everything(&mut self) {
         let w = &self.game.world;
+        // Of one length, so that none is looked up by its number: this is done at every step of a watched game.
+        let n = self.known_tiles.len();
+        let (terrain, river, special) =
+            (&w.map.terrain[..n], &w.map.river[..n], &w.map.special[..n]);
+        let (road, rail) = (&w.map.road[..n], &w.map.rail[..n]);
         for (i, tile) in self.known_tiles.iter_mut().enumerate() {
             *tile = Some(crate::player::TileView {
-                terrain: w.map.terrain[i],
-                river: w.map.river[i],
-                special: w.map.special[i],
-                road: w.map.road[i],
-                rail: w.map.rail[i],
+                terrain: terrain[i],
+                river: river[i],
+                special: special[i],
+                road: road[i],
+                rail: rail[i],
             });
         }
         self.known_cities = (w.cities.iter().enumerate())

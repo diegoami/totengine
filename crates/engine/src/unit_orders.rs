@@ -498,13 +498,7 @@ impl WorldState {
                 continue;
             };
             let ocean = tile.ocean;
-            let stack: Vec<usize> = self
-                .units
-                .iter()
-                .enumerate()
-                .filter(|(_, u)| u.id != 0 && u.x == nx && u.y == ny)
-                .map(|(i, _)| i)
-                .collect();
+            let stack = self.units.on(nx, ny);
             let Some(&head) = stack.iter().min_by_key(|&&i| self.units[i].stack_pos) else {
                 continue;
             };

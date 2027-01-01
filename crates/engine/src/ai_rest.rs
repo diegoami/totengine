@@ -366,7 +366,7 @@ mod tests {
         };
         let mut unit_t = w.units[0].clone();
         unit_t.id = 0;
-        w.units = vec![unit_t; 16];
+        w.units = vec![unit_t; 16].into();
         let u = &mut w.units[slot];
         (u.type_id, u.owner, u.id) = (unit_type as u8, owner as u8, 100 + slot as u32);
         (u.x, u.y) = (x as u16, y as u16);
@@ -513,7 +513,7 @@ mod site_tests {
         w.game_flags = 0;
         let mut unit_t = w.units[0].clone();
         unit_t.id = 0;
-        w.units = vec![unit_t; 16];
+        w.units = vec![unit_t; 16].into();
         let u = &mut w.units[slot];
         (u.type_id, u.owner, u.id) = (unit_type as u8, owner as u8, 100 + slot as u32);
         (u.x, u.y) = (x as u16, y as u16);
@@ -849,7 +849,7 @@ mod founder_tests {
         }
         let mut unit_t = w.units[0].clone();
         unit_t.id = 0;
-        w.units = vec![unit_t; 16];
+        w.units = vec![unit_t; 16].into();
         let u = &mut w.units[slot];
         (u.type_id, u.owner, u.id) = (unit_type as u8, owner as u8, 100 + slot as u32);
         (u.x, u.y) = (x as u16, y as u16);
@@ -1129,7 +1129,7 @@ mod partisan_tests {
         }
         let mut unit_t = w.units[0].clone();
         unit_t.id = 0;
-        w.units = vec![unit_t; 16];
+        w.units = vec![unit_t; 16].into();
         let u = &mut w.units[slot];
         (u.type_id, u.owner, u.id) = (unit_type as u8, owner as u8, 100 + slot as u32);
         (u.x, u.y) = (x as u16, y as u16);
@@ -1338,7 +1338,7 @@ mod claim_tests {
         w.diplomacy[me as usize & 7][claim as usize & 7] = word;
         let mut unit_t = w.units[0].clone();
         unit_t.id = 0;
-        w.units = vec![unit_t; 16];
+        w.units = vec![unit_t; 16].into();
         let u = &mut w.units[slot];
         (u.type_id, u.owner, u.id) = (unit_type as u8, owner as u8, 100 + slot as u32);
         (u.x, u.y) = (x as u16, y as u16);
@@ -1890,7 +1890,7 @@ mod gates_tests {
         w.game_flags = 0;
         let mut unit_t = w.units[0].clone();
         unit_t.id = 0;
-        w.units = vec![unit_t; 16];
+        w.units = vec![unit_t; 16].into();
         for (k, c) in placed.split('+').enumerate() {
             if placed == "-" {
                 break;
@@ -2111,7 +2111,7 @@ mod heal_tests {
         // Units.
         let mut unit = w.units[0].clone();
         unit.id = 0;
-        w.units = vec![unit; 16];
+        w.units = vec![unit; 16].into();
         for u in units.split('+') {
             let v: Vec<i64> = u.split(',').map(num).collect();
             assert_eq!(v.len(), 11, "{u}");

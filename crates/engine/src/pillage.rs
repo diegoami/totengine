@@ -934,7 +934,7 @@ mod tests {
         }
         let mut unit = w.units[0].clone();
         unit.id = 0;
-        w.units = vec![unit; 16];
+        w.units = vec![unit; 16].into();
         let allowance = w
             .movement_allowance(&rules(), usize::from(typ), owner, 0)
             .saturating_sub(f[5].parse().unwrap());

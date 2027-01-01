@@ -76,8 +76,9 @@ pub(crate) fn a_case(base: &WorldState, seed: u32) -> (WorldState, CrtRand) {
             }
             near = Some((x, y));
             let live = g.below(12) != 0;
+            let next = w.units.len() as u32 + 1;
             w.units.push(crate::Unit {
-                id: if live { w.units.len() as u32 + 1 } else { 0 },
+                id: if live { next } else { 0 },
                 type_id: (w.ai_state.leader_ids[usize::from(civ)] % 3) as u8,
                 owner: civ,
                 x: x as u16,

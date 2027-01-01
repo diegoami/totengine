@@ -59,10 +59,64 @@ pub struct Rules {
 pub struct RuleSections {
     sections: BTreeMap<String, Section>,
     wonder_expiries: OnceLock<Vec<Option<usize>>>,
+    units: OnceLock<Vec<UnitNumbers>>,
     kept: [OnceLock<Arc<dyn Any + Send + Sync>>; 2],
 }
 
+/// The numbers of a row of `@UNITS`, read once: the computers ask for them for every unit again and again.
+#[derive(Clone, Default)]
+struct UnitNumbers {
+    domain: Option<u8>,
+    moves: Option<u32>,
+    range: Option<u32>,
+    attack: Option<u32>,
+    defense: Option<u32>,
+    hits: Option<u32>,
+    firepower: Option<u32>,
+    cost: Option<u32>,
+    hold: Option<u32>,
+    role: Option<u8>,
+    flags: Option<u32>,
+}
+
+impl UnitNumbers {
+    fn of(row: &[String]) -> Self {
+        let text = |field: usize| row.get(field).map(|f| f.trim());
+        let number = |field| text(field).and_then(|f| f.parse::<u32>().ok());
+        let marked = |field, marks: &[char]| {
+            let f = text(field)?.trim_end_matches(marks);
+            f.parse::<u32>().ok()
+        };
+        let bits =
+            text(13).filter(|f| !f.is_empty() && f.bytes().all(|b| matches!(b, b'0' | b'1')));
+        Self {
+            domain: text(2).and_then(|f| f.parse().ok()),
+            moves: marked(3, &['.']),
+            range: number(4),
+            attack: marked(5, &['a', 'A']),
+            defense: marked(6, &['d', 'D']),
+            hits: marked(7, &['h', 'H']),
+            firepower: marked(8, &['f', 'F']),
+            cost: number(9),
+            hold: number(10),
+            role: number(11).map(|v| v as u8),
+            flags: bits.map(|f| {
+                let bits = f.bytes().rev().enumerate();
+                bits.fold(0u32, |all, (i, b)| all | u32::from(b == b'1') << i)
+            }),
+        }
+    }
+}
+
 impl RuleSections {
+    fn unit(&self, id: usize) -> Option<&UnitNumbers> {
+        let all = self.units.get_or_init(|| {
+            let rows = self.sections.get("UNITS").map_or(&[][..], |s| &s.rows);
+            rows.iter().map(|row| UnitNumbers::of(row)).collect()
+        });
+        all.get(id)
+    }
+
     /// What `make` derives from these sections, made once and kept until a section changes. For two types only: another asked
     /// for later is made anew each time.
     pub fn kept<T: Any + Send + Sync>(&self, make: impl Fn() -> T) -> Arc<T> {
@@ -88,6 +142,7 @@ impl DerefMut for RuleSections {
     fn deref_mut(&mut self) -> &mut Self::Target {
         // A caller can edit either @CIVILIZE or @ENDWONDER through this map.
         self.wonder_expiries.take();
+        self.units.take();
         self.kept = Default::default();
         &mut self.sections
     }
@@ -343,20 +398,14 @@ impl Rules {
     /// on ocean). NOTE: scenarios override @UNITS — parse the scenario's
     /// own Rules.txt, not the global one.
     pub fn unit_domain(&self, id: usize) -> Option<u8> {
-        self.section("UNITS")
-            .and_then(|s| s.rows.get(id))
-            .and_then(|r| r.get(2))
-            .and_then(|f| f.trim().parse().ok())
+        self.sections.unit(id)?.domain
     }
 
-    /// Whether each unit type has the ability flag `bit`, by [`Rules::unit_flags`]. The table is looked up once and the text
-    /// of a type without the flag is not read through: for whoever asks about every unit on the map.
+    /// Whether each unit type has the ability flag `bit`, by [`Rules::unit_flags`].
     pub fn types_with_flag(&self, bit: u32) -> impl Fn(u8) -> bool + '_ {
-        let rows = self.section("UNITS").map_or(&[][..], |s| &s.rows);
         move |id| {
-            let flags = rows.get(usize::from(id)).and_then(|r| r.get(13));
-            let digit = flags.and_then(|f| f.trim().bytes().rev().nth(bit as usize));
-            digit == Some(b'1') && self.unit_flags(id.into()).is_some()
+            let flags = self.unit_flags(id.into());
+            flags.is_some_and(|f| f.checked_shr(bit).unwrap_or(0) & 1 != 0)
         }
     }
 
@@ -367,43 +416,40 @@ impl Rules {
     /// Nuclear Missile 16, Diplomat 2, Spy 3, Caravan 1 — all match;
     /// Alpine Troops 1 (move 1 + ignore-terrain ability, classic).
     pub fn unit_move(&self, id: usize) -> Option<u32> {
-        self.section("UNITS")
-            .and_then(|s| s.rows.get(id))
-            .and_then(|r| r.get(3))
-            .and_then(|f| f.trim().trim_end_matches('.').parse().ok())
+        self.sections.unit(id)?.moves
     }
 
     /// Unit shield cost / 10 (row field 9): classic values across the
     /// global table — Trireme 40, Ironclad 60, Battleship 160, Carrier
     /// 160, Settlers 40, Knights 40, Spy 30, Battleship 160.
     pub fn unit_cost(&self, id: usize) -> Option<u32> {
-        self.unit_num(id, 9)
+        self.sections.unit(id)?.cost
     }
 
     /// Unit transport capacity (`hold`, row field 10): Trireme 2,
     /// Caravel 3, Galleon 4, Transport 8, all others 0 — classic values.
     pub fn unit_hold(&self, id: usize) -> Option<u32> {
-        self.unit_num(id, 10)
+        self.sections.unit(id)?.hold
     }
 
     /// Unit attack (row field 5, `Na` suffix).
     pub fn unit_attack(&self, id: usize) -> Option<u32> {
-        self.unit_num_strip(id, 5, &['a', 'A'])
+        self.sections.unit(id)?.attack
     }
 
     /// Unit defense (row field 6, `Nd` suffix).
     pub fn unit_defense(&self, id: usize) -> Option<u32> {
-        self.unit_num_strip(id, 6, &['d', 'D'])
+        self.sections.unit(id)?.defense
     }
 
     /// Unit hit points (row field 7, `Nh` suffix).
     pub fn unit_hits(&self, id: usize) -> Option<u32> {
-        self.unit_num_strip(id, 7, &['h', 'H'])
+        self.sections.unit(id)?.hits
     }
 
     /// Unit firepower (row field 8, `Nf` suffix).
     pub fn unit_firepower(&self, id: usize) -> Option<u32> {
-        self.unit_num_strip(id, 8, &['f', 'F'])
+        self.sections.unit(id)?.firepower
     }
 
     /// Unit flags (row field 13): the 15-character 0/1 string read RIGHT
@@ -412,27 +458,7 @@ impl Rules {
     /// used by combat (evidence §T1-6 combat): 4 can attack air, 6
     /// negates city walls, 10 ×1.5 vs horse (pikemen), 12 one-shot.
     pub fn unit_flags(&self, id: usize) -> Option<u32> {
-        let f = self
-            .section("UNITS")
-            .and_then(|s| s.rows.get(id))
-            .and_then(|r| r.get(13))?;
-        let f = f.trim();
-        if f.is_empty() || !f.bytes().all(|b| b == b'0' || b == b'1') {
-            return None;
-        }
-        Some(
-            f.bytes()
-                .rev()
-                .enumerate()
-                .fold(0u32, |acc, (i, b)| acc | (((b == b'1') as u32) << i)),
-        )
-    }
-
-    fn unit_num(&self, id: usize, field: usize) -> Option<u32> {
-        self.section("UNITS")
-            .and_then(|s| s.rows.get(id))
-            .and_then(|r| r.get(field))
-            .and_then(|f| f.trim().parse().ok())
+        self.sections.unit(id)?.flags
     }
 
     /// `@COSMIC` row 3 (0-based 2): food each citizen eats per turn.
@@ -504,13 +530,6 @@ impl Rules {
         }
     }
 
-    fn unit_num_strip(&self, id: usize, field: usize, suffixes: &[char]) -> Option<u32> {
-        self.section("UNITS")
-            .and_then(|s| s.rows.get(id))
-            .and_then(|r| r.get(field))
-            .and_then(|f| f.trim().trim_end_matches(suffixes).parse().ok())
-    }
-
     /// Terrain movement cost (row field 1). Verified against the global
     /// Rules.txt: Desert/Plains/Grassland 1, Forest/Hills/Tundra/Swamp/
     /// Jungle/Glacier 2, Mountains 3, Ocean 1 — the classic Civ2 costs.
@@ -577,12 +596,12 @@ impl Rules {
     /// (`until, domain, move, rng, att, def, hit, firepwr, cost, hold,
     /// role, preq, flags`).
     pub fn unit_role(&self, id: usize) -> Option<u8> {
-        self.unit_num(id, 11).map(|v| v as u8)
+        self.sections.unit(id)?.role
     }
 
     /// Unit air range/fuel (row field 4) — 0 for non-air units.
     pub fn unit_range(&self, id: usize) -> Option<u32> {
-        self.unit_num(id, 4)
+        self.sections.unit(id)?.range
     }
 
     /// Unit prerequisite field (row field 12) as written: `nil` (none),
@@ -1040,6 +1059,60 @@ mod tests {
         }
         assert_eq!(r.unit_attack(0), Some(5));
         assert_eq!(r.unit_defense(0), Some(3));
+    }
+
+    /// The numbers of a unit are read once; a row that changes is read again, and a copy has its own.
+    #[test]
+    fn the_numbers_of_the_units_follow_their_rows() {
+        let mut r = parse_rules(
+            "@UNITS\nA, nil, 2, 3.,4, 5a,6d, 7h,8f, 9,10, 11, nil, 000000000000011\nB,,,,,x,-1d\nC,,,,,,,,,,,,, \n",
+        );
+        let all = |r: &Rules, id| {
+            let plain = [
+                r.unit_move(id),
+                r.unit_range(id),
+                r.unit_attack(id),
+                r.unit_defense(id),
+            ];
+            let more = [
+                r.unit_hits(id),
+                r.unit_firepower(id),
+                r.unit_cost(id),
+                r.unit_hold(id),
+            ];
+            (
+                r.unit_domain(id),
+                plain,
+                more,
+                r.unit_role(id),
+                r.unit_flags(id),
+            )
+        };
+        let some = |n: [u32; 4]| n.map(Some);
+        let first = (
+            Some(2),
+            some([3, 4, 5, 6]),
+            some([7, 8, 9, 10]),
+            Some(11),
+            Some(3),
+        );
+        assert_eq!(all(&r, 0), first);
+        for none in [1, 2, 3] {
+            assert_eq!(all(&r, none), (None, [None; 4], [None; 4], None, None));
+        }
+        let copy = r.clone();
+        let rows = &mut r.sections.get_mut("UNITS").unwrap().rows;
+        rows[0][5] = "50A".into();
+        rows[0][13] = "012".into();
+        assert_eq!((r.unit_attack(0), r.unit_flags(0)), (Some(50), None));
+        assert_eq!(all(&copy, 0), first);
+        assert!(
+            copy.types_with_flag(1)(0)
+                && !copy.types_with_flag(2)(0)
+                && !copy.types_with_flag(40)(0)
+        );
+        r.sections.remove("UNITS");
+        assert_eq!(r.unit_attack(0), None);
     }
 
     #[test]

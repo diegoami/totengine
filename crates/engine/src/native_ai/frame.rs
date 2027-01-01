@@ -147,17 +147,20 @@ impl WorldState {
     /// readers would change people's Go To; so the live units answer for the length of one question.
     /// Of what acts on the world only the strategy pass runs inside: a bit it changed stays changed.
     pub(super) fn asking_live_units<T>(&mut self, ask: impl FnOnce(&mut Self) -> T) -> T {
-        let kept = self.map.improvements.clone();
-        for bits in &mut self.map.improvements {
-            *bits &= !UNITS_HERE;
-        }
+        let kept = std::mem::take(&mut self.map.improvements);
+        let mut shown: Vec<u8> = kept.iter().map(|bits| bits & !UNITS_HERE).collect();
         for u in self.units.iter().filter(|u| u.id != 0) {
             if let Some(tile) = self.map.stored_index(u.x, u.y) {
-                self.map.improvements[tile] |= UNITS_HERE;
+                shown[tile] |= UNITS_HERE;
             }
         }
-        let shown = self.map.improvements.clone();
+        self.map.improvements = shown.clone();
         let answer = ask(self);
+        // Nearly every question leaves the squares alone.
+        if self.map.improvements == shown {
+            self.map.improvements = kept;
+            return answer;
+        }
         let stored = kept.into_iter().zip(shown);
         for (bits, (kept, shown)) in self.map.improvements.iter_mut().zip(stored) {
             if (*bits ^ shown) & UNITS_HERE == 0 {

@@ -857,7 +857,7 @@ Warriors, nil, 0, 1., 0, 1a, 1d, 1h, 1f, 1, 0, 1, nil, 000000000000000\n\
         explorer.id = 1;
         explorer.x = 0;
         explorer.y = 0;
-        w.units = vec![explorer];
+        w.units = vec![explorer].into();
         w.cities.clear();
         w.city_counts = [0; 8];
         w.map.fertility.fill(0);

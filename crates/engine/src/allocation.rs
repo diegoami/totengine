@@ -204,7 +204,7 @@ mod tests {
         let mut unit = w.units[0].clone();
         unit.owner = 1;
         unit.type_id = 0;
-        w.units = vec![unit.clone()];
+        w.units = vec![unit.clone()].into();
         w.units[0].id = 65536;
         w.next_unit_id = 65537;
         assert_eq!(w.allocate_unit(&rules, unit.clone()), Some(1));

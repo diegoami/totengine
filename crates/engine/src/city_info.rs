@@ -235,7 +235,7 @@ mod tests {
         unit.type_id = 0;
         unit.x = city.x;
         unit.y = city.y;
-        world.units = vec![unit.clone()];
+        world.units = vec![unit.clone()].into();
         unit.id = 2;
         unit.type_id = 1;
         unit.x = city.x + 2;

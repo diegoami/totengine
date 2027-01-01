@@ -307,3 +307,107 @@ fn a_readme_is_read_page_by_page() {
     key(&mut c, "Escape");
     assert!(c.new_page_open());
 }
+
+/// A scenario with somebody else's pictures is the same game: rules, board and saved game do not know of them.
+#[test]
+fn a_scenario_is_shown_with_the_pictures_chosen_for_it() {
+    let Some(home) = std::env::var_os("CIVTOT_HOME").map(PathBuf::from) else {
+        eprintln!("skipping: CIVTOT_HOME unset");
+        return;
+    };
+    let path = "Scenario/Hannibal/Hannibal.scn";
+    let scratch = tempfile::tempdir().unwrap();
+    let mods = scratch.path().join("Mods");
+    let sheet = |name: &str, size: u32| {
+        let img = image::RgbaImage::from_fn(size, size, |x, y| {
+            image::Rgba([201, (x % 8) as u8, (y % 8) as u8, 255])
+        });
+        let path = mods.join(name);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        img.save(path).unwrap();
+    };
+    sheet("aaa/units.bmp", 700);
+    sheet("mine/units.bmp", 700);
+    sheet("kings/units.bmp", 700);
+    let kings = "Pictures for the scenario of the four kings\n";
+    fs::write(mods.join("kings/readme.txt"), kings).unwrap();
+    fs::write(
+        mods.join("mine/readme.txt"),
+        "New figures for the Hannibal scenario\n",
+    )
+    .unwrap();
+    // Rules beside the pictures are not looked at.
+    fs::write(mods.join("mine/Rules.txt"), own_rules("Wanderer")).unwrap();
+    let client = || seeded_client(home.to_str().unwrap().into(), scratch.path().join("saves"));
+    let begin = |c: &mut Client| {
+        let Some(Modal::ScenarioStart(choice)) = c.modal.take() else {
+            panic!("no page: {}", c.status);
+        };
+        c.start_scenario_with(&choice, Some(5)).unwrap();
+        quiet(c);
+    };
+    let units =
+        |c: &Client| c.loaded.as_ref().unwrap().resources.sheets["units"].get_pixel(1, 1)[0];
+
+    let mut c = client();
+    c.pick_scenario(path).unwrap();
+    begin(&mut c);
+    let (plain, rules) = (
+        c.checkpoint().unwrap(),
+        c.loaded.as_ref().unwrap().resources.identity(),
+    );
+    assert_ne!(units(&c), 201);
+
+    let mut c = client();
+    c.pick_scenario(path).unwrap();
+    for width in [1024., 1366., 1700.] {
+        c.stage_w = width;
+        assert_no_overlaps(&c, "a scenario with pictures to choose");
+        let inside = |b: &Button| b.x >= 0. && b.x + b.w <= width;
+        assert!(c.buttons().iter().all(inside), "{width}");
+        assert!(texts_of(&c).contains(&"The author's".to_string()));
+    }
+    c.action(Action::StartPage(brief::Page::Pictures(0)))
+        .unwrap();
+    assert_no_overlaps(&c, "pictures of a scenario");
+    let labels: Vec<String> = c.buttons().into_iter().map(|b| b.label).collect();
+    // The one that names this scenario comes first.
+    for label in [
+        "● As its author made them",
+        "○ Mine, made for this scenario",
+        "○ Aaa",
+        "○ Kings",
+    ] {
+        assert!(labels.iter().any(|l| l == label), "{labels:?}");
+    }
+    button(&mut c, "Mine, made for this scenario");
+    button(&mut c, "Done [Enter]");
+    assert!(texts_of(&c).contains(&"Mine".to_string()));
+    begin(&mut c);
+    assert_eq!(units(&c), 201);
+    assert_eq!(c.checkpoint().unwrap(), plain);
+    assert_eq!(c.loaded.as_ref().unwrap().resources.identity(), rules);
+    save(&mut c, "painted");
+
+    // The choice is kept, for the page and for the saved game.
+    let mut c = client();
+    c.load_game("painted").unwrap();
+    assert_eq!((units(&c), c.checkpoint().unwrap()), (201, plain.clone()));
+    let mut c = client();
+    c.pick_scenario(path).unwrap();
+    assert!(texts_of(&c).contains(&"Mine".to_string()));
+
+    // Pictures that do not fit, or are gone, leave the author's, and it is said.
+    for broken in [true, false] {
+        match broken {
+            true => sheet("mine/units.bmp", 20),
+            false => fs::remove_dir_all(&mods).unwrap(),
+        }
+        let mut c = client();
+        c.load_game("painted").unwrap();
+        assert_ne!(units(&c), 201);
+        assert_eq!(c.checkpoint().unwrap(), plain);
+        let said = |n: &(i16, String)| n.1.starts_with("The pictures of Mine are not shown: ");
+        assert!(c.notice_log.iter().any(said), "{:?}", c.notice_log);
+    }
+}

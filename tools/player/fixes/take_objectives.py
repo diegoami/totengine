@@ -3,7 +3,7 @@ import random
 
 from city_care import infantry
 from fixes import Fix
-from fixes.common import beside, board, enter, floors_of, healthy, left, soldier, today, town, uid, unit_of, walk
+from fixes.common import beside, board, enter, floors_of, healthy, left, soldier, today, town, uid, unit_of, walk, watched
 from skills import LAND, OCEAN, Player
 from tactics import at
 
@@ -273,21 +273,29 @@ class TakeObjectives(Fix):
     def called(self, view, war):
         return view.away.get(war["target"], {"name": "the next town"})["name"]
 
-    def follow(self, seat, u, via, goal, why):
+    def follow(self, seat, u, via, goal, why, again=2):
         from fixes.common import day_of
         steps = [goal]
         while steps[-1] != at(u):
             steps.append(via[steps[-1]])
         with seat.because(why):
             for p in day_of(board(seat), u, steps[-2::-1]):
-                if not seat.act("move", unit=u["index"], to=list(p)).get("ok"):
-                    break
+                if seat.act("move", unit=u["index"], to=list(p)).get("ok"):
+                    continue
+                # Somebody stands there who was not to be seen before: round him, if there is a way.
+                now = unit_of(seat, uid(u))
+                if again and now and now["moves_left"] > 0 and not seat.over:
+                    view = board(seat)
+                    there, via = view.field(LAND, at(now), view.kind(now)["flags"] or 0, goal=goal)
+                    if goal in there and goal != at(now):
+                        self.follow(seat, now, via, goal, why, again - 1)
+                break
 
     def advance(self, seat, war, men):
         """Nearer by a day, in groups of `stack` at most, each with a shield on a square of its own, strong ground before weak. Nobody goes farther
         ahead than the hindmost can follow, so that all are there on the same day; they may come from several sides."""
         view, near, parts = board(seat), war["near"], board(seat).parts
-        reach, best = {}, {}
+        reach, best, foreign = {}, {}, watched(view)
         for u in men:
             i, here = uid(u), at(u)
             places = {here: 0}
@@ -296,7 +304,7 @@ class TakeObjectives(Fix):
                 if u["moves_left"] >= min(parts, view.kind(u)["move"]):     # a rested unit gets onto any ground beside it
                     places.update({p: u["moves_left"] for p in view.around(here) if p not in places and p in view.squares and view.terrain(p) != OCEAN
                                    and not view.ground(p).get("closed") and not (here in view.zones and p in view.zones and p not in view.ours)})
-            reach[i] = [p for p in places if p in near and p not in view.theirs and p not in view.away]
+            reach[i] = [p for p in places if p in near and p not in view.theirs and p not in view.away and (p not in foreign or p == here)]
             best[i] = min((near[p] for p in reach[i]), default=math.inf)
         line = sorted(best.values())[len(best) * 3 // 4]
         for u in list(men):     # who is days behind is no part of it any more
@@ -311,6 +319,8 @@ class TakeObjectives(Fix):
             def worth(p):
                 asleep = nights.get(p, [0, False])
                 inside = p in view.home
+                if p in foreign:        # he is there already: away, as soon as there is another square
+                    return 99 + near[p] / parts
                 return (near[p] / parts - 0.15 * ((view.ground(p)["defense"] or 2) - 2) - (self.shelter if near[p] < near.get(at(u), math.inf) else 0.6) * inside
                         - 0.3 * (0 < asleep[0]) + (0 if strong or inside or asleep[1] else 0.8))
             free = [p for p in reach[uid(u)] if near[p] >= line - parts and (p in view.home or nights.get(p, [0])[0] < self.stack)]

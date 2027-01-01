@@ -141,6 +141,17 @@ def day_of(view, u, way):
     return out
 
 
+def watched(view):
+    """The land round the towns of those we have a treaty with: troops found there in the morning are to withdraw, all of them at once, or it is war."""
+    far = lambda p, q: max(min(abs(p[0] - q[0]), view.width - abs(p[0] - q[0]) if not view.flat else view.width), abs(p[1] - q[1]))
+    out = set()
+    for town, c in view.away.items():
+        if view.ties.get(c["owner"]) in ("Peace", "CeaseFire"):
+            near = set(view.around(town))
+            out |= {q for p in near for q in (p, *view.around(p)) if q != town and far(q, town) < 4}
+    return out - set(view.home)
+
+
 def call_up(seat, fix, needs, spare, days=6):
     """Sends spare soldiers, the nearest first, to the places that need some. `needs`: {place: men}, the most important first;
     `spare`: units. Who is there sooner than `days` turns only."""

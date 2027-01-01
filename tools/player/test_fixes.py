@@ -294,6 +294,19 @@ class Fixes(unittest.TestCase):
             b.look()
             self.assertEqual(fix.enemy(board(b), (14, 4)), yes, tie)
 
+    def test_no_army_sleeps_near_a_town_of_a_civ_that_would_send_it_home(self):
+        from fixes.common import board, watched
+        b, k, fix = self.muster()
+        b.state["seen_cities"].append(dict(index=8, owner=3, name="Friends", x=12, y=8, size=3, walled=False))
+        b.state["others"].append(dict(b.state["others"][0], civ=3, relation="Peace"))
+        b.look()
+        land = watched(board(b))
+        self.assertEqual(len(land), 20)
+        self.assertTrue({(12, 6), (13, 5), (15, 7)} <= land and not {(12, 8), (12, 4), (16, 8), (14, 4)} & land)
+        b.state["others"][-1]["relation"] = "War"
+        b.look()
+        self.assertEqual(watched(board(b)), set())
+
     def test_an_army_whose_way_is_cut_is_given_up(self):
         b, k = Board(), Kit(["take_objectives"])
         b.state["seen_cities"] = [dict(index=7, owner=2, name="Far", x=14, y=4, size=3, walled=False)]

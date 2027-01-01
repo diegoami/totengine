@@ -4,8 +4,8 @@ use super::super::shapes::Shape;
 use super::*;
 use crate::client::options::GreatNews;
 
-const ARROW: &str = "#ffd84a";
-const ARROW_EDGE: &str = "#241a05";
+const ARROW: &str = style::fixed::ARROW;
+const ARROW_EDGE: &str = style::fixed::ARROW_EDGE;
 
 /// The box "Configure autoplay": left, top, width, height before a wide stage's centring; and the small one behind "More".
 const BOX: Area = (192., 60., 640., 664.);
@@ -77,13 +77,13 @@ impl Client {
         }
         lines.retain(|l| !l.starts_with("attacks "));
         let mut lines: Vec<(String, &'static str)> =
-            lines.into_iter().map(|l| (l, style::TEXT)).collect();
+            lines.into_iter().map(|l| (l, style::text())).collect();
         if let (Some(u), Some(v), true) = (unit, &v, goes && !fights) {
             let left = tips::moves_text(u.moves_left, v.observation.movement_parts);
-            lines.push((format!("Movement left: {left}."), style::TEXT_DIM));
+            lines.push((format!("Movement left: {left}."), style::text_dim()));
         }
         if !w.why.is_empty() {
-            lines.push((w.why.clone(), style::TEXT_DIM));
+            lines.push((w.why.clone(), style::text_dim()));
         }
         // An order to a city: its name, then what it does.
         let town = (o.filter(|_| unit.is_none()))
@@ -453,10 +453,10 @@ impl Client {
         let Some(Modal::Together(sheet)) = &self.modal else {
             return false;
         };
-        let (bright, small) = (style::TEXT_BRIGHT, style::TYPE_SMALL);
+        let (bright, small) = (style::text_bright(), style::TYPE_SMALL);
         let flat = |draws: &mut Vec<Draw>, (x, y, w, h): Area| {
-            draws.push(rect(x - 1., y - 1., w + 2., h + 2., "#6b6f62"));
-            draws.push(rect(x, y, w, h, "#1b1d19"));
+            draws.push(rect(x - 1., y - 1., w + 2., h + 2., style::board_rim()));
+            draws.push(rect(x, y, w, h, style::board()));
         };
         let focus = self
             .buttons()
@@ -464,11 +464,15 @@ impl Client {
             .map(|b| (b.x - self.dx(), b.y));
         let key = |draws: &mut Vec<Draw>, b: &Button| {
             let lit = focus == Some((b.x, b.y));
-            let ground = if lit { "#454a3e" } else { "#2f332b" };
+            let ground = if lit {
+                style::board_lit()
+            } else {
+                style::board_key()
+            };
             draws.push(rect(b.x, b.y, b.w, b.h, ground));
             let wide = ledger::width(&b.label, small);
             let x = b.x + (b.w - wide) / 2.;
-            draws.push(text(x, b.y + b.h / 2. - 8., &b.label, small, style::TEXT));
+            draws.push(text(x, b.y + b.h / 2. - 8., &b.label, small, style::text()));
         };
         match sheet {
             Sheet::Remark => {
@@ -476,7 +480,7 @@ impl Client {
                 draws.push(text(212., 166., "A remark", style::TYPE_TITLE, bright));
                 let about = self.remark_is_about();
                 let about = ledger::cut(&about, small, 600.);
-                draws.push(text(212., 200., &about, small, style::TEXT));
+                draws.push(text(212., 200., &about, small, style::text()));
             }
             Sheet::More => {
                 flat(draws, MORE);
@@ -503,16 +507,24 @@ impl Client {
                     (462., "Pictures for great news: cities, wonders, peoples"),
                     (530., "How long each move stands"),
                 ] {
-                    draws.push(rect(x + 20., y + at - 5., w - 40., 1., "#383b33"));
-                    draws.push(text(x + 20., y + at, words, 15, style::GOLD));
+                    draws.push(rect(x + 20., y + at - 5., w - 40., 1., style::seam()));
+                    draws.push(text(x + 20., y + at, words, 15, style::gold()));
                 }
                 let lit = focus.unwrap_or_default();
                 for ((rx, ry, rw, rh), words, mark, _, useful) in self.configure_rows() {
                     if lit == (rx, ry) {
-                        draws.push(rect(rx - 2., ry, rw, rh, "#2f332b"));
+                        draws.push(rect(rx - 2., ry, rw, rh, style::board_key()));
                     }
-                    let ink = if useful { style::TEXT } else { "#77796b" };
-                    let shade = if useful { "#d9c98f" } else { "#77796b" };
+                    let ink = if useful {
+                        style::text()
+                    } else {
+                        style::spent()
+                    };
+                    let shade = if useful {
+                        style::cream()
+                    } else {
+                        style::spent()
+                    };
                     let mut mark_at = Vec::new();
                     self.shape(&mut mark_at, mark, (rx + 2., ry + 4., 15., 15.), shade);
                     draws.append(&mut mark_at);
@@ -521,14 +533,14 @@ impl Client {
                 }
                 if self.stops.span != Span::Important {
                     let words = "Only for \"Until something important\".";
-                    draws.push(text(x + 220., y + 115., words, small, "#77796b"));
+                    draws.push(text(x + 220., y + 115., words, small, style::spent()));
                 }
                 // Before the centring, as all of it here.
                 if let Some((px, py, pw, ph)) = self.box_pace_track() {
                     self.pace_draw(draws, (px - self.dx(), py, pw, ph), small);
                 }
                 let words = "For our moves and those of the others alike.";
-                draws.push(text(x + 360., y + 560., words, small, style::TEXT_DIM));
+                draws.push(text(x + 360., y + 560., words, small, style::text_dim()));
                 for b in self.sheet_buttons().into_iter().flatten().rev().take(2) {
                     key(draws, &b);
                 }

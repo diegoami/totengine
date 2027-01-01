@@ -758,7 +758,7 @@ impl Client {
         // The open category is marked with an underline under its tab.
         if let Some(slot) = self.pedia_present().iter().position(|i| i == section) {
             let x = LEFT + slot as f64 * TAB_W;
-            draws.push(rect(x, TAB_Y + 26., TAB_W - 4., 2., style::GOLD));
+            draws.push(rect(x, TAB_Y + 26., TAB_W - 4., 2., style::gold()));
         }
         let hint = match *reading {
             true => self.pedia_page_draws(draws, (*section, *selected, *scroll), &rows),
@@ -770,7 +770,7 @@ impl Client {
             (LEFT + 10., HINT_Y),
             &hint,
             small,
-            style::TEXT_DIM,
+            style::text_dim(),
             WINDOW_WIDE - 20.,
         );
         let described = rows.get(*selected).is_some_and(|r| r.entry.is_some());
@@ -783,7 +783,7 @@ impl Client {
                 (LEFT + 10., SOURCE_Y),
                 &words,
                 small,
-                style::TEXT_DIM,
+                style::text_dim(),
                 WINDOW_WIDE - 20.,
             );
         }
@@ -810,8 +810,8 @@ impl Client {
                 LIST_Y + (at % ROWS) as f64 * ROW_H,
             );
             if i == selected {
-                draws.push(rect(x, y, COLUMN_W - 6., ROW_H - 2., style::SELECT));
-                ledger::outline(draws, (x, y, COLUMN_W - 6., ROW_H - 2.), style::GOLD);
+                draws.push(rect(x, y, COLUMN_W - 6., ROW_H - 2., style::select()));
+                ledger::outline(draws, (x, y, COLUMN_W - 6., ROW_H - 2.), style::gold());
             }
             let mut dx = 8.;
             if let Some((sprite, w, h)) = row.id.and_then(|id| self.pedia_picture(section, id)) {
@@ -832,9 +832,9 @@ impl Client {
             }
             let room = COLUMN_W - dx - 10.;
             let color = if i == selected {
-                style::TEXT_BRIGHT
+                style::text_bright()
             } else {
-                style::TEXT
+                style::text()
             };
             say(draws, (x + dx, y + 6.), &row.title, SIZE, color, room);
         }
@@ -860,8 +860,14 @@ impl Client {
         let picture = row.id.and_then(|id| self.pedia_picture(section, id));
         if let Some((sprite, w, h)) = picture {
             let place = (LEFT + 14., PAGE_Y + 4., PICTURE.0, PICTURE.1);
-            draws.push(rect(place.0, place.1, place.2, place.3, "#00000060"));
-            ledger::outline(draws, place, style::GOLD_DIM);
+            draws.push(rect(
+                place.0,
+                place.1,
+                place.2,
+                place.3,
+                style::shade_picture(),
+            ));
+            ledger::outline(draws, place, style::gold_dim());
             let large = ((PICTURE.0 - 12.) / w).min((PICTURE.1 - 12.) / h);
             // Whole pixels stay whole.
             let large = if large >= 1. { large.floor() } else { large };
@@ -879,7 +885,7 @@ impl Client {
             (left, PAGE_Y),
             &row.title,
             style::TYPE_TITLE,
-            style::TEXT_BRIGHT,
+            style::text_bright(),
             room,
         );
         let lines = self.pedia_lines(section, selected);
@@ -899,9 +905,9 @@ impl Client {
                     x += w + 4.;
                 }
                 let color = if p.link.is_some() {
-                    style::LINK_BRIGHT
+                    style::link_bright()
                 } else {
-                    style::TEXT
+                    style::text()
                 };
                 let top = (y + (high - f64::from(SIZE)) / 2. - 1.).round();
                 if !p.tail.is_empty() {
@@ -911,8 +917,9 @@ impl Client {
                         y: top,
                         w: f64::from(SIZE) * 40.,
                         size: SIZE,
-                        edge: true,
-                        parts: vec![Part::new(&p.text, color), Part::new(&p.tail, style::TEXT)],
+                        // A black edge is none for dark letters.
+                        edge: !style::now().light,
+                        parts: vec![Part::new(&p.text, color), Part::new(&p.tail, style::text())],
                     });
                 } else {
                     say(draws, (x, top), &p.text, SIZE, color, f64::INFINITY);

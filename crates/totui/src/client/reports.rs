@@ -414,7 +414,7 @@ impl Client {
         let (page, pages) = (selected / per_page, t.rows.len().div_ceil(per_page).max(1));
         if t.rows.is_empty() && t.side.is_empty() {
             let (y, s) = (ledger::ROW_Y + 12., "Nothing to report yet.");
-            ledger::say_centred(draws, y, s, style::TYPE_BODY, style::TEXT_BRIGHT);
+            ledger::say_centred(draws, y, s, style::TYPE_BODY, style::text_bright());
         }
         let shown = t
             .rows
@@ -428,7 +428,7 @@ impl Client {
             if row.heading {
                 let words = row.group.as_deref().unwrap_or_default();
                 let (y, size) = (middle - 10., style::TYPE_BODY);
-                ledger::say_centred(draws, y, words, size, style::TEXT_BRIGHT);
+                ledger::say_centred(draws, y, words, size, style::text_bright());
                 continue;
             }
             let place = (left, top + 1., t.width(), t.row_h - 2.);
@@ -437,14 +437,14 @@ impl Client {
             }
             if i == *selected {
                 let inside = (place.0 + 1., place.1 + 1., place.2 - 2., place.3 - 2.);
-                ledger::outline(draws, inside, style::TEXT_BRIGHT);
+                ledger::outline(draws, inside, style::text_bright());
             }
             for (cell, (x, w)) in row.cells.iter().zip(&t.columns) {
                 let mut cell = cell.clone();
                 if row.warn {
                     for piece in &mut cell {
                         if let ledger::Look::Words(_, _, color) = &mut piece.look {
-                            *color = style::WARN;
+                            *color = style::warn();
                         }
                     }
                 }
@@ -457,7 +457,7 @@ impl Client {
         for (i, line) in t.footer.iter().enumerate() {
             let at = (left + 6., ledger::FOOT_Y + i as f64 * ledger::FOOT_STEP);
             let room = ledger::WIDE - 12.;
-            ledger::say(draws, at, line, style::TYPE_SMALL, style::TEXT_DIM, room);
+            ledger::say(draws, at, line, style::TYPE_SMALL, style::text_dim(), room);
         }
         let all = t.rows.iter().filter(|r| !r.heading).count();
         let before = t.rows.iter().take(selected + 1);
@@ -467,7 +467,7 @@ impl Client {
         }
         let words = format!("Row {here}/{all} · page {}/{pages}", page + 1);
         let x = left + ledger::WIDE - ledger::width(&words, style::TYPE_SMALL);
-        draws.push(text(x, 131., &words, style::TYPE_SMALL, style::TEXT));
+        draws.push(text(x, 131., &words, style::TYPE_SMALL, style::text()));
     }
 
     /// Keys that exist only inside a report; `None` leaves the key to the generic code.
@@ -498,7 +498,7 @@ impl Client {
         let city = v
             .as_ref()
             .and_then(|v| v.observation.cities.iter().find(|c| c.index == slot));
-        let mut out = vec![words_at(54., 0., name, ledger::ROWS, style::TEXT)];
+        let mut out = vec![words_at(54., 0., name, ledger::ROWS, style::text())];
         if let Some(c) = city {
             let sprite = self.city_sprite(c.owner, c.size, (c.x, c.y), c.size > 7);
             out.push(picture_at(0., 0., &sprite, 48., 36.));
@@ -512,7 +512,7 @@ impl Client {
         let words = self.view().and_then(|v| self.objective_words(&v, slot));
         if let Some(words) = words {
             out[0].dy = -8.;
-            out.push(words_at(54., 9., &words, style::TYPE_SMALL, style::GOLD));
+            out.push(words_at(54., 9., &words, style::TYPE_SMALL, style::gold()));
         }
         out
     }
@@ -521,10 +521,14 @@ impl Client {
     fn item_cell(&self, item: i8) -> (Cell, String) {
         let name = self.item_name(item);
         let (sprite, w, h, color) = match engine::scripts::unit_in_item(item) {
-            Some(unit) => (format!("unit-{unit}"), 34., 34., "#e8b4a0"),
+            Some(unit) => (format!("unit-{unit}"), 34., 34., style::building()),
             None => {
                 let id = -i32::from(item);
-                let color = if id > 38 { "#a8c8ff" } else { style::TEXT };
+                let color = if id > 38 {
+                    style::active()
+                } else {
+                    style::text()
+                };
                 (format!("improvement-{id}"), 36., 20., color)
             }
         };
@@ -589,7 +593,7 @@ impl Client {
 
     fn unit_cell(&self, kind: u8) -> (Cell, String) {
         let name = self.item_name(kind as i8);
-        let mut out = vec![words_at(46., 0., &name, ledger::ROWS, style::TEXT)];
+        let mut out = vec![words_at(46., 0., &name, ledger::ROWS, style::text())];
         let sprite = format!("unit-{kind}");
         if self.has_picture(&sprite) {
             out.push(picture_at(2., 0., &sprite, 38., 38.));
@@ -677,7 +681,7 @@ impl Client {
                     top + 18. * i as f64,
                     l.trim_end(),
                     ledger::ROWS,
-                    "#a8c8ff",
+                    style::active(),
                 )
             };
             let able: Cell = lines.iter().enumerate().map(line).collect();
@@ -693,8 +697,8 @@ impl Client {
                     number(r.moves),
                     number(r.hits),
                     number(r.firepower),
-                    count(r.active, "#a8c8ff"),
-                    count(r.building, "#e8b4a0"),
+                    count(r.active, style::active()),
+                    count(r.building, style::building()),
                     able,
                 ],
                 keys: vec![
@@ -814,7 +818,7 @@ impl Client {
             if r.unhappy == 0 && i32::from(r.size) - r.happy <= i32::from(r.size) / 2 {
                 for piece in &mut city {
                     if let ledger::Look::Words(_, _, color) = &mut piece.look {
-                        *color = style::GOLD;
+                        *color = style::gold();
                     }
                 }
             }
@@ -894,7 +898,7 @@ impl Client {
             0.,
             &head,
             style::TYPE_BODY,
-            style::TEXT_BRIGHT,
+            style::text_bright(),
         )];
         let mut side = vec![(SIDE, ledger::HEAD_Y + 12., ledger::WIDE - SIDE - 8., head)];
         for (i, u) in upkeep.iter().take(2 * DOWN).enumerate() {
@@ -906,7 +910,7 @@ impl Client {
             let small = ledger::fitting(&whole, ledger::ROWS, room - 40.);
             let left = room - 6. - 34. - ledger::width(&cost, small);
             let words = ledger::cut(&format!("{} {name}", u.count), small, left) + &cost;
-            let mut kind = vec![words_at(34., 0., &words, small, style::TEXT)];
+            let mut kind = vec![words_at(34., 0., &words, small, style::text())];
             if self.has_picture(&sprite) {
                 kind.push(picture_at(0., 0., &sprite, 29., 16.));
             }
@@ -1119,14 +1123,14 @@ impl Client {
                     y + 40.,
                     &words,
                     style::TYPE_TITLE,
-                    style::TEXT_BRIGHT,
+                    style::text_bright(),
                 );
             } else if let Some(o) = &standing.objectives {
                 for (kind, words) in self.score_by_objectives(o) {
                     let (size, color, step) = match kind {
-                        0 => (style::TYPE_BODY, style::TEXT, LINE),
-                        1 => (style::TYPE_BODY, "#a8c8ff", LINE),
-                        _ => (style::TYPE_TITLE, style::GOLD, 34.),
+                        0 => (style::TYPE_BODY, style::text(), LINE),
+                        1 => (style::TYPE_BODY, style::active(), LINE),
+                        _ => (style::TYPE_TITLE, style::gold(), 34.),
                     };
                     y += step;
                     say(&mut side, y, &words, size, color);
@@ -1139,7 +1143,11 @@ impl Client {
                 y = self.score_people(&mut side, left, room);
                 for (words, value) in self.score_parts(score) {
                     y += LINE;
-                    let color = if value < 0 { style::WARN } else { style::TEXT };
+                    let color = if value < 0 {
+                        style::warn()
+                    } else {
+                        style::text()
+                    };
                     say(
                         &mut side,
                         y,
@@ -1163,7 +1171,7 @@ impl Client {
                     y + 36.,
                     &words,
                     style::TYPE_TITLE,
-                    style::TEXT_BRIGHT,
+                    style::text_bright(),
                 );
             }
             footer.push("The score as it stands now. The other page compares all civilizations by their power.".into());
@@ -1196,8 +1204,8 @@ impl Client {
             let civ = whose(r.civ);
             let said = |s: &str, color| vec![words_at(0., 0., s, style::TYPE_BODY, color)];
             let figure = |n: i32| match told {
-                true => said(&n.to_string(), style::TEXT),
-                false => said("–", style::TEXT_DIM),
+                true => said(&n.to_string(), style::text()),
+                false => said("–", style::text_dim()),
             };
             let key = |n: i32| num_key(if told { n.into() } else { i64::MIN });
             let figures = [r.score, r.advances, r.population, r.treasury];
@@ -1271,7 +1279,7 @@ impl Client {
             for (i, w) in line.iter().enumerate() {
                 let name = self.item_name(-(w.wonder as i8 + 40));
                 let sprite = format!("improvement-{}", w.wonder + 40);
-                let mut cell = vec![words_at(42., 0., &name, style::TYPE_SMALL, style::TEXT)];
+                let mut cell = vec![words_at(42., 0., &name, style::TYPE_SMALL, style::text())];
                 if self.has_picture(&sprite) {
                     cell.push(picture_at(0., 0., &sprite, 36., 20.));
                 }
@@ -1346,15 +1354,15 @@ impl Client {
                     let words = format!("{}: {}", whose(civ), worded(r.line, n, true));
                     (words, watch::letters(civ), i64::from(civ))
                 }
-                None if first => (String::new(), style::TEXT, 0),
-                None => (label(0x91, "No Embassy"), style::TEXT_DIM, 8),
+                None if first => (String::new(), style::text(), 0),
+                None => (label(0x91, "No Embassy"), style::text_dim(), 8),
             };
             let said = |s: &str, color| vec![words_at(0., 0., s, style::TYPE_BODY, color)];
             TableRow {
                 cells: vec![
-                    said(name.trim_end_matches(':'), style::TEXT_BRIGHT),
+                    said(name.trim_end_matches(':'), style::text_bright()),
                     said(&worded(r.line, r.own, false), watch::letters(own)),
-                    said(&place, if first { style::GOLD } else { style::TEXT }),
+                    said(&place, if first { style::gold() } else { style::text() }),
                     said(&best, color),
                 ],
                 keys: vec![
@@ -1412,7 +1420,7 @@ impl Client {
                 }
                 None => {
                     let lost = self.label(0xac, "Lost");
-                    (lost, String::new(), LOST, style::GOLD_DIM)
+                    (lost, String::new(), style::lost(), style::gold_dim())
                 }
             };
             let said = |s: &str| vec![words_at(0., 0., s, style::TYPE_BODY, letters)];
@@ -1420,7 +1428,11 @@ impl Client {
             let mut wonder = match r.city {
                 Some(_) => vec![words_at(66., 0., &name, style::TYPE_BODY, letters)],
                 None => {
-                    let look = Look::Struck(name.clone(), style::TYPE_BODY, [GONE, LOST]);
+                    let look = Look::Struck(
+                        name.clone(),
+                        style::TYPE_BODY,
+                        [style::gone(), style::lost()],
+                    );
                     vec![Piece {
                         dx: 66.,
                         dy: 0.,
@@ -1472,8 +1484,3 @@ fn face_columns(moods: [i32; 3], specialists: [i32; 3]) -> Vec<usize> {
     }
     columns
 }
-
-/// The dim letters of a wonder that is lost; no civ has them.
-const GONE: &str = "#8f8b80";
-/// The red of what is lost.
-const LOST: &str = "#ff6a5a";

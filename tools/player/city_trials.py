@@ -48,7 +48,7 @@ def identities(seat):
     return ({u["id"] for u in seat.state["units"]}, {at(c) for c in seat.state["cities"]})
 
 
-def branch(path, original, digest, until, fixes, watch, settings, orders_dir):
+def branch(path, original, digest, until, fixes, watch, settings, orders_dir, care=None):
     opened = []
     try:
         seat = replay(path, initial=opened.append)
@@ -65,7 +65,7 @@ def branch(path, original, digest, until, fixes, watch, settings, orders_dir):
         # Replay provides recorded answers. Both continuations now use the
         # stock defaults, so diplomacy and research follow the same method.
         seat.on_question = Seat.on_question.__get__(seat)
-        care = CityCare(fixes=fixes, **settings)
+        care = care or CityCare(fixes=fixes, **settings)
         first = len(seat.orders)
         daily = [snapshot(seat, watch)]
         while not seat.over and seat.state["turn"] < until:
@@ -88,6 +88,31 @@ def branch(path, original, digest, until, fixes, watch, settings, orders_dir):
     finally:
         if opened:
             opened[0].close()
+
+
+def look_at(path, until, uses, jobs=2):
+    """A quick look for `try_fixes.py`: from this position each fix of the library alone, beside a side that only ends its turns."""
+    from fixes import Kit, parsed
+    data = json.loads(Path(path).read_text())
+    original = data.get("game", data)
+    kits = [[], *([use] for use in uses)]
+    with TemporaryDirectory() as temp:
+        start = Path(temp) / "start.orders"
+        start.write_text(json.dumps(original))
+
+        def run(use):
+            kit = Kit(use)
+            return branch(start, original, data.get("visible_sha256"), until, tuple(n for n, _ in parsed(use)), [], {}, None, kit), kit.report()
+        with ThreadPoolExecutor(jobs) as pool:
+            arms = list(pool.map(run, kits))
+    if len({arm["start_digest"] for arm, _ in arms}) > 1:
+        raise ValueError("Trial arms started from different positions")
+    print("| With | Points | Towns | Units | Gold | Units gone | Town-turns in disorder | Gold paid by the fix |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
+    for use, (arm, report) in zip(kits, arms):
+        days, end = arm["daily"], arm["daily"][-1]
+        print(f"| {' + '.join(n for n, _ in parsed(use)) or 'nothing'} | {end['objectives']} | {end['cities']} | {end['units']} | {end['gold']} | "
+              f"{sum(d.get('units_gone', 0) for d in days)} | {sum(d['disorder'] for d in days)} | {sum(r['gold'] for r in report.values())} |")
+    print("One position, one game each: a look at what a fix does, and no measure of what it is worth.")
 
 
 def main():

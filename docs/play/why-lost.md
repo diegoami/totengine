@@ -20,8 +20,10 @@ other players, as the arena does. The game of a seed is the one that the arena p
 | Objectives that were ours and were lost | when, to whom, and how many land units were in it the turn before. 0 or 1 means it was not held at all |
 | Objectives that are somebody else's | how far from the nearest city of ours at the start, whether there is a treaty, whether we ever attacked it, and how well it is held |
 | Where soldiers stood | who could go elsewhere |
+| Trouble at home | towns in disorder and starving, soldiers gone without a battle (with their home town, or disbanded for want of shields), attacks at bad odds |
 | War and peace | which treaty was broken, and when |
 | What stands out | the shortest summary, for the first tweak |
+| Try | the [common fixes](common-fixes.md) for what was measured, by name; each can be tried at once with `try_fixes.py` |
 
 What it does not know: which units could reach a place (a distance crosses the sea as it does land), and why the AI did something. It looks at the
 whole board, which no side sees: a player program must find things out by what its own seat sees.

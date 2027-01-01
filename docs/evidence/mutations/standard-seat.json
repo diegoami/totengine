@@ -1,0 +1,13 @@
+[
+ ["the seat's AI still plays for a person", "w.human_mask &= !(1 << self.civ);", "w.human_mask &= !(0 << self.civ);"],
+ ["a finished job is taken up again", "&& !is_job(u.orders) && !is_job(mark.orders)", "&& !is_job(u.orders)"],
+ ["orders are forgotten from one run to the next", "(u.orders, u.goto) = (mark.orders, mark.goto);", "(u.orders, u.goto) = (u.orders, u.goto.or(None));"],
+ ["a unit at rest is asked again", "self.rest.contains(&(slot, u.id))", "self.rest.contains(&(slot + 9999, u.id))"],
+ ["a blow on the shadow is believed", "after.moves_left == 0 && !open {", "after.moves_left == 0 {"],
+ ["nobody says what the run did", "ai.told = Some(Vec::new());", "ai.told = None;"],
+ ["a step is not told", "Told::Step(order) => {\n                if now.id", "Told::Step(_) if real.turn > -9 => {}\n            Told::Step(order) => {\n                if now.id"],
+ ["jobs are not told", "if was.orders != job {", "if was.orders == job {"],
+ ["a city is not told", "Told::Found => out.push(Wish::Found { unit }),", "Told::Found => {}"],
+ ["it does not fortify", "if still(now.orders) && !still(was.orders) {", "if still(now.orders) && still(was.orders) {"],
+ ["the others' hidden plans are read", "let theirs = real.native_ai.as_deref().filter(|_| !seen);", "let theirs = real.native_ai.as_deref();"]
+]

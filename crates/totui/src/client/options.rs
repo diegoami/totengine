@@ -363,6 +363,13 @@ impl Client {
         b.extend(volumes);
         let reports = "City report options…".into();
         b.push(button(212., PAGES, 294., reports, Action::CityReports));
+        b.push(button(
+            518.,
+            PAGES,
+            294.,
+            "Colours…".into(),
+            Action::Colours,
+        ));
         b
     }
 
@@ -373,7 +380,7 @@ impl Client {
         {
             let y = TOP + row as f64 * ROW + 6.;
             let words = format!("{} of 10", volume.min(10));
-            draws.push(text(658., y, &words, style::TYPE_SMALL, style::TEXT));
+            draws.push(text(658., y, &words, style::TYPE_SMALL, style::text()));
         }
         let buttons = self.buttons();
         let framed = buttons.get(self.focus_button).map(|b| &b.action);
@@ -382,7 +389,7 @@ impl Client {
             this.then_some(told)
         });
         let told = told.unwrap_or("Saved beside your saves for both clients.");
-        draws.push(text(212., TOLD, told, style::TYPE_SMALL, style::TEXT_DIM));
+        draws.push(text(212., TOLD, told, style::TYPE_SMALL, style::text_dim()));
     }
 
     pub(super) fn toggle_option(&mut self, option: GameOption) {

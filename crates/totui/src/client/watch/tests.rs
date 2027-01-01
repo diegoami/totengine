@@ -649,7 +649,7 @@ fn old_scenarios_open_play_and_restore() {
             (choice.policy, choice.picked) = (bot, true);
             let who = match bot {
                 AiPolicy::BuiltIn1 => "ToTEngine's own AI plays every side",
-                _ => "The original's AI plays every side",
+                _ => "The standard AI (the original's) plays every side",
             };
             let said = c.frame().draws.into_iter().filter_map(|d| match d {
                 Draw::Text { text, .. } => Some(text),
@@ -1127,7 +1127,7 @@ fn names_in_an_authors_words_take_their_owners_colours() {
     let said: String = parts.iter().map(|p| p.text.as_str()).collect();
     assert_eq!(said, words);
     let named: Vec<_> = (parts.iter())
-        .filter(|p| p.color != style::TEXT)
+        .filter(|p| p.color != style::text())
         .map(|p| (p.text.as_str(), p.color.as_str()))
         .collect();
     assert_eq!(named, [("West Romans", letters(2)), ("Köln", letters(3))]);

@@ -1,0 +1,43 @@
+{
+  "scenario": "Scenario/ROME/ROME.SCN",
+  "civ": 6,
+  "seed": 1,
+  "policy": "original-units-1",
+  "commit": "983c90f7",
+  "corrections": 8664848400532,
+  "difficulty": 5,
+  "barbarian_level": 2,
+  "edition": {
+    "names": "6fc4a06c72cc5f6f",
+    "rules": "8809534c1505fa71",
+    "scenario": "34f601ad5b81b0f4"
+  },
+  "orders": [
+    {"action": "build", "city": 32, "unit_type": 17},
+    {"action": "buy", "city": 32},
+    {"action": "fortify", "unit": 152},
+    {"action": "fortify", "unit": 153},
+    {"action": "fortify", "unit": 157},
+    {"action": "move", "to": [51, 43], "unit": 150},
+    {"action": "move", "to": [51, 43], "unit": 151},
+    {"action": "end_turn"},
+    {"action": "move", "to": [49, 43], "unit": 150},
+    {"action": "move", "to": [49, 43], "unit": 151},
+    {"answer": 1},
+    {"answer": 0},
+    {"action": "end_turn"},
+    {"answer": 1},
+    {"answer": 0},
+    {"answer": 0},
+    {"answer": 0},
+    {"answer": 1},
+    {"action": "end_turn"},
+    {"action": "build", "city": 5, "unit_type": 23},
+    {"action": "buy", "city": 5},
+    {"action": "fortify", "unit": 34},
+    {"action": "fortify", "unit": 33},
+    {"action": "end_turn"},
+    {"action": "end_turn"},
+    {"action": "end_turn"}
+  ]
+}

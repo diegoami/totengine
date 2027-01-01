@@ -125,7 +125,7 @@ pub(super) fn say(
     if s.is_empty() || s == "…" {
         return;
     }
-    draws.push(text(at.0 + 1., at.1 + 1., &s, size, style::SHADOW));
+    draws.push(text(at.0 + 1., at.1 + 1., &s, size, style::letter_shadow()));
     draws.push(text(at.0, at.1, &s, size, color));
 }
 
@@ -176,7 +176,7 @@ pub(super) fn picture_at(dx: f64, dy: f64, sprite: &str, w: f64, h: f64) -> Piec
 }
 
 pub(super) fn cell(s: &str) -> Cell {
-    vec![words_at(0., 0., s, ROWS, style::TEXT)]
+    vec![words_at(0., 0., s, ROWS, style::text())]
 }
 
 /// Its words.
@@ -316,7 +316,7 @@ impl Client {
             outline(
                 draws,
                 (LEFT - 1., PICTURE_Y - 1., WIDE + 2., PICTURE_SIZE.1 + 2.),
-                style::GOLD_DIM,
+                style::gold_dim(),
             );
         }
         let (label, ours) = page.title();
@@ -342,12 +342,12 @@ impl Client {
             TITLE_Y,
             &title,
             style::TYPE_TITLE,
-            style::TEXT_BRIGHT,
+            style::text_bright(),
         ));
         let step = WIDE / PAGES.len() as f64;
         if let Some(i) = PAGES.iter().position(|p| p.2 == page) {
             let x = LEFT + i as f64 * step;
-            draws.push(rect(x, TABS_Y + TAB_H, step - 4., 2., style::GOLD));
+            draws.push(rect(x, TABS_Y + TAB_H, step - 4., 2., style::gold()));
         }
     }
 }

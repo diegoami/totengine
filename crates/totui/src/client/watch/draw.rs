@@ -5,7 +5,6 @@ use super::show::{ease, Beat, Fight, Piece, Town};
 use super::*;
 
 /// Under the list of events, which has more to read.
-pub(super) const LIST_GLASS: &str = "#0c100c94";
 const HEAD_H: f64 = 38.;
 const HEAD: u32 = 22;
 /// The smallest letters of what is told.
@@ -16,7 +15,7 @@ const ROW: f64 = 20.;
 const LINE_H: f64 = 24.;
 const LIST: u32 = 14;
 /// A dark ground that lets most of the map through.
-pub(super) const GLASS: &str = "#0c100ca0";
+pub(super) const GLASS: &str = style::fixed::GLASS;
 
 /// Strong and far apart; the barbarians black.
 const COLORS: [&str; 8] = [
@@ -27,12 +26,15 @@ pub(in crate::client) fn color(civ: u8) -> &'static str {
     COLORS[usize::from(civ.min(7))]
 }
 
-/// Letters of that colour on a dark ground: the same colours, light enough to read. The barbarians' are grey.
+/// Letters of that colour on the map, in every scheme.
+pub(in crate::client) fn letters_on_map(civ: u8) -> &'static str {
+    style::on_map().civs[usize::from(civ.min(7))]
+}
+
+/// Letters of that colour on the scheme's grounds: the same colours, light or dark enough to read. The barbarians' are
+/// grey.
 pub(in crate::client) fn letters(civ: u8) -> &'static str {
-    const LETTERS: [&str; 8] = [
-        "#c4c4c4", "#ff7d72", "#8fb2ff", "#ffa04a", "#62dc80", "#d693ff", "#ffe34d", "#55e0ee",
-    ];
-    LETTERS[usize::from(civ.min(7))]
+    style::now().civs[usize::from(civ.min(7))]
 }
 
 fn place((x, y): (u16, u16)) -> (f64, f64) {
@@ -189,14 +191,14 @@ impl Client {
             return;
         }
         let strip = self.strip_width();
-        draws.push(rect(mx, my + mh, strip, chrome::STRIP_H, style::STATUS_BG));
-        draws.push(rect(mx, my + mh, strip, 1., style::GOLD_DIM));
+        draws.push(rect(mx, my + mh, strip, chrome::STRIP_H, style::status()));
+        draws.push(rect(mx, my + mh, strip, 1., style::gold_dim()));
         // On a narrow stage the head line goes over the list of events too.
         let mw = if self.side_x().is_none() { strip } else { mw };
-        draws.push(rect(mx, my, mw, HEAD_H, style::STATUS_BG));
-        draws.push(rect(mx, my + HEAD_H, mw, 1., style::GOLD_DIM));
+        draws.push(rect(mx, my, mw, HEAD_H, style::status()));
+        draws.push(rect(mx, my + HEAD_H, mw, 1., style::gold_dim()));
         let when = self.when_and_where(w);
-        draws.push(text(mx + 12., my + 7., &when, HEAD, style::TEXT_BRIGHT));
+        draws.push(text(mx + 12., my + 7., &when, HEAD, style::text_bright()));
         // Without the list, what is told stands in the head line, not on the map: beside the date, as large as there is room for.
         let after = mx + 12. + width(&when, HEAD) + 24.;
         let about = match &w.played {
@@ -229,22 +231,22 @@ impl Client {
                 my + 13.,
                 &about,
                 style::TYPE_SMALL,
-                style::TEXT_DIM,
+                style::text_dim(),
             ));
         }
         if let Some((civ, line, size, _)) = told {
             draws.push(rect(after - 1., my + 8., 20., 22., edge(civ)));
             draws.push(rect(after, my + 9., 18., 20., color(civ)));
             let y = my + 7. + f64::from(HEAD - size) / 2.;
-            draws.push(text(after + 28., y, line, size, style::GOLD));
+            draws.push(text(after + 28., y, line, size, style::gold()));
         }
         if self.civs_in_line() {
             let y = my + HEAD_H + 1.;
-            draws.push(rect(mx, y, mw, LINE_H, style::INSET));
+            draws.push(rect(mx, y, mw, LINE_H, style::inset()));
             self.civ_line_draw(draws, w, (mx + 6., y, mw - 12.));
         }
         if let Some((title, lines)) = w.show.card.as_ref().filter(|_| w.told != Told::Nothing) {
-            self.card_draw(draws, title, lines, style::INSET);
+            self.card_draw(draws, title, lines, style::inset());
         }
     }
 
@@ -268,7 +270,7 @@ impl Client {
             let keep = self.names_that_fit(w, mw - 20. - date);
             let wide = self.civ_line_width(w, keep);
             draws.push(rect(x, y, date + wide, LINE_H, GLASS));
-            draws.push(text(x + 8., y + 2., when, 17, style::TEXT_BRIGHT));
+            draws.push(text(x + 8., y + 2., when, 17, style::text_bright()));
             self.civ_line_draw(draws, w, (x + date, y, mw - 20. - date));
         }
         self.list_draw(draws);
@@ -288,7 +290,7 @@ impl Client {
             draws.push(rect(x + 9., y + 7., 18., 18., edge(*civ)));
             draws.push(rect(x + 10., y + 8., 16., 16., color(*civ)));
             let y = y + 5. + f64::from(20 - size) / 2.;
-            draws.push(text(x + 36., y, line, size, style::TEXT_BRIGHT));
+            draws.push(text(x + 36., y, line, size, style::text_bright()));
         }
         if let Some((title, lines)) = &w.show.card {
             self.card_draw(draws, title, lines, GLASS);
@@ -316,15 +318,15 @@ impl Client {
         let high = head + step * lines.len() as f64 + 40.;
         let (x, y) = (mx + (mw - wide) / 2., my + mh - high - 36.);
         if ground != GLASS {
-            draws.push(rect(x - 2., y - 2., wide + 4., high + 4., style::GOLD));
+            draws.push(rect(x - 2., y - 2., wide + 4., high + 4., style::gold()));
         }
         draws.push(rect(x, y, wide, high, ground));
         if !title.is_empty() {
-            draws.push(text(x + 32., y + 18., title, 28, style::GOLD));
+            draws.push(text(x + 32., y + 18., title, 28, style::gold()));
         }
         for (i, line) in lines.iter().enumerate() {
             let y = y + 20. + head + i as f64 * step;
-            draws.push(text(x + 32., y, line, size, style::TEXT_BRIGHT));
+            draws.push(text(x + 32., y, line, size, style::text_bright()));
         }
     }
 
@@ -363,10 +365,13 @@ impl Client {
             sign => sign.unwrap_or("").into(),
         };
         [
-            (sign, style::GOLD),
-            (short(name, keep), style::TEXT_BRIGHT),
-            (cities.to_string(), style::TEXT_BRIGHT),
-            (own.map(|o| o.to_string()).unwrap_or_default(), style::GOLD),
+            (sign, style::gold()),
+            (short(name, keep), style::text_bright()),
+            (cities.to_string(), style::text_bright()),
+            (
+                own.map(|o| o.to_string()).unwrap_or_default(),
+                style::gold(),
+            ),
         ]
     }
 
@@ -413,7 +418,7 @@ impl Client {
                     y + LINE_H - 3.,
                     x - start - 4.,
                     2.,
-                    style::GOLD,
+                    style::gold(),
                 ));
             }
             draws.push(rect(start + 4., y + 5., 16., 14., edge(row.0)));
@@ -440,35 +445,47 @@ impl Client {
         let (cities, points) = (x + 152., x + 194.);
         let y = y + 4.;
         let fine = style::TYPE_FINE;
-        draws.push(text(cities - 6., y + 4., "Cities", fine, style::TEXT_DIM));
+        draws.push(text(cities - 6., y + 4., "Cities", fine, style::text_dim()));
         if table.iter().any(|r| r.3.is_some()) {
-            draws.push(text(points - 8., y + 4., "Object.", fine, style::TEXT_DIM));
+            draws.push(text(
+                points - 8.,
+                y + 4.,
+                "Object.",
+                fine,
+                style::text_dim(),
+            ));
         }
         for (i, (civ, name, n, own)) in table.iter().enumerate() {
             let y = y + ROW * (i as f64 + 1.);
             if w.follow == Follow::Civ(*civ) {
-                draws.push(rect(x + 3., y, chrome::SIDE_W - 6., ROW, style::BUTTON));
+                draws.push(rect(
+                    x + 3.,
+                    y,
+                    chrome::SIDE_W - 6.,
+                    ROW,
+                    style::quiet_key(),
+                ));
             }
             draws.push(rect(x + 8., y + 3., 16., 14., edge(*civ)));
             draws.push(rect(x + 9., y + 4., 14., 12., color(*civ)));
             let mut left = x + 30.;
             if let Some(sign) = self.signs(w, *civ) {
-                draws.push(text(left, y + 2., sign, LIST, style::GOLD));
+                draws.push(text(left, y + 2., sign, LIST, style::gold()));
                 // The played side's mark is wider than the others.
                 left += if sign == PLAYED { 20. } else { 16. };
             }
             let keep = ((cities - 8. - left) / width("x", LIST)) as usize;
             let name = short(name, keep);
-            draws.push(text(left, y + 2., &name, LIST, style::TEXT_BRIGHT));
+            draws.push(text(left, y + 2., &name, LIST, style::text_bright()));
             draws.push(text(
                 cities,
                 y + 2.,
                 &n.to_string(),
                 LIST,
-                style::TEXT_BRIGHT,
+                style::text_bright(),
             ));
             if let Some(own) = own {
-                draws.push(text(points, y + 2., &own.to_string(), LIST, style::GOLD));
+                draws.push(text(points, y + 2., &own.to_string(), LIST, style::gold()));
             }
         }
     }
@@ -493,8 +510,8 @@ impl Client {
         let place_there = self.chronicle.looked_at().map(place);
         if let Some((x, y)) = place_there.and_then(|at| self.spot(v, at)) {
             let (hw, hh) = (40. * self.zoom, 21. * self.zoom);
-            diamond(draws, x, y, hw + 2., hh + 2., "#101010", 6.);
-            diamond(draws, x, y, hw, hh, style::WHITE, 3.);
+            diamond(draws, x, y, hw + 2., hh + 2., style::fixed::BLACK, 6.);
+            diamond(draws, x, y, hw, hh, style::fixed::WHITE, 3.);
         }
     }
 
@@ -591,7 +608,7 @@ impl Client {
             if let Some((x, y)) = self.spot(v, place(*at)) {
                 let grow = 1. + 0.5 * (1. - ease(t.min(0.25) * 4.));
                 let (hw, hh) = (50. * self.zoom * grow, 28. * self.zoom * grow);
-                diamond(draws, x, y, hw + 3., hh + 2., "#101010", 7.);
+                diamond(draws, x, y, hw + 3., hh + 2., style::fixed::BLACK, 7.);
                 diamond(draws, x, y, hw, hh, color(owner.unwrap_or(0)), 5.);
             }
         }
@@ -599,7 +616,7 @@ impl Client {
 
     fn town_draw(&self, draws: &mut Vec<Draw>, town: &Town, (x, y): (f64, f64), words: bool) {
         let z = self.zoom;
-        diamond(draws, x, y, 33. * z, 17. * z, "#101010", 4.);
+        diamond(draws, x, y, 33. * z, 17. * z, style::fixed::BLACK, 4.);
         diamond(draws, x, y, 31. * z, 15.5 * z, color(town.owner), 3.);
         draws.push(Draw::Sprite {
             x: x - 32. * z,
@@ -676,7 +693,7 @@ impl Client {
     ) {
         let z = self.zoom;
         if !words {
-            draws.push(rect(x - 4., y - 6., 9., 9., "#101010"));
+            draws.push(rect(x - 4., y - 6., 9., 9., style::fixed::BLACK));
             draws.push(rect(x - 3., y - 5., 7., 7., color(owner)));
             return;
         }
@@ -721,7 +738,15 @@ impl Client {
         };
         let from = self.spot(v, place(f.from)).unwrap_or(there);
         let z = self.zoom;
-        diamond(draws, there.0, there.1, 37. * z, 19. * z, "#101010", 7.);
+        diamond(
+            draws,
+            there.0,
+            there.1,
+            37. * z,
+            19. * z,
+            style::fixed::BLACK,
+            7.,
+        );
         diamond(
             draws,
             there.0,
@@ -771,7 +796,7 @@ impl Client {
         if decided && show_loser {
             let (x, y) = if f.won { there } else { at };
             let (r, y) = (20. * z, y - 16. * z);
-            for (color, width) in [("#101010", 11.), ("#ff2a1a", 7.)] {
+            for (color, width) in [(style::fixed::BLACK, 11.), (style::fixed::WAY, 7.)] {
                 for (dx, dy) in [(r, r), (r, -r)] {
                     draws.push(Draw::Line {
                         x: x - dx,

@@ -1227,7 +1227,7 @@ canvas.addEventListener("click", (e) => {
   // on, a second press whose gesture is no longer valid included (#749).
   const double = e.detail > 1 && lastClick && (frame.city_click === lastClick || inFlight?.id === lastClick);
   // While a program plays on the picture never stands still, and a click is for that alone.
-  if (!double && press && !samePicture(press) && !(frame.plays_on && press.seen?.plays_on)) {
+  if (!double && press && !samePicture(press) && !(frame?.plays_on && press.seen?.plays_on)) {
     showError("The screen changed during the click; try again", true);
     return;
   }

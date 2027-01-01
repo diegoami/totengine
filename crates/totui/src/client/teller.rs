@@ -20,7 +20,7 @@ type Area = (f64, f64, f64, f64);
 const SWITCH: f64 = 48.;
 const KEYS: f64 = 52.;
 const LINKS: f64 = 34.;
-/// What happens now has so much of the rest, and never less or more than this.
+/// What happens now is never lower or higher than this: about half of the panel where that has the small map above it.
 const NOW: (f64, f64) = (58., 230.);
 /// Above its lines, and how many there is room for at least, so that nothing jumps while it plays.
 const ABOVE: f64 = 47.;
@@ -752,10 +752,9 @@ impl Client {
         let top = top + KEYS;
         let rest = y + h - LINKS - top;
         let now = match listed {
-            // As high as its words, but no more than half of the panel; the list has the rest, and three lines of its own in any
-            // case.
+            // As high as its words; the list has the rest, and three lines of its own in any case.
             true => {
-                let most = (rest - 84.).min(h / 2.).clamp(NOW.0, NOW.1);
+                let most = (rest - 84.).clamp(NOW.0, NOW.1);
                 self.now_height(w, most).min(rest.max(0.))
             }
             false => rest,

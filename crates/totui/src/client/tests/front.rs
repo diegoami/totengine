@@ -393,7 +393,8 @@ fn a_program_has_the_figures_of_each_side() {
     assert_eq!(choice(&c).difficulty.level(), Some(2), "its level");
     assert_front(&c, "a program that has not won");
     made_up(vec![row(1, "Testers", 0, points(12., 12.))]);
-    let c = named_as(&f, path);
+    let mut c = named_as(&f, path);
+    c.action(Action::ScenarioCiv(0)).unwrap();
     assert!(!told(&c).contains("on average") && !has(&c, "Play together"));
     // Gold begins at half of all tests under the same conditions. Below that a victory is said, with what the standard AI won,
     // and whether an order is needed for it.

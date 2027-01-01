@@ -906,7 +906,13 @@ fn nothing_that_is_pressed_moves() {
         .unwrap();
     let (x, y) = (button.x + 5., button.y + 5.);
     let (inputs, number) = (session(&c).inputs(), waiting(&c).number);
-    c.together.as_mut().unwrap().waiting.as_mut().unwrap().since = Instant::now();
+    // A fifth of a second: for a key that is long enough.
+    let since = Instant::now() - Duration::from_millis(200);
+    c.together.as_mut().unwrap().waiting.as_mut().unwrap().since = since;
+    assert!(
+        c.clicked_too_soon(&Action::Together(Do::No))
+            && !c.clicked_too_soon(&Action::Together(Do::ByHand))
+    );
     send(&mut c, Input::Click { x, y });
     assert_eq!((session(&c).inputs(), waiting(&c).number), (inputs, number));
     press(&mut c, "Yes");
@@ -956,6 +962,8 @@ fn the_newest_message_is_there_under_a_tall_card() {
         format!("A line of the card, number {n}, which is long enough for a second one of its own")
     }));
     let v = c.view().unwrap();
+    // The first of its turn, so that the heading wants room too.
+    c.chronicle = Default::default();
     c.list_event(&v, words);
     let said = |c: &Client| {
         let mut draws = Vec::new();
@@ -988,23 +996,25 @@ fn the_newest_message_is_there_under_a_tall_card() {
         );
     }
     c.enhancements.overview_folded = false;
-    let (x, y, w, _) = c.panel_parts().unwrap().list.unwrap();
-    for at in 0..12 {
-        if c.modal.is_some() {
-            break;
+    let opens = |c: &mut Client| {
+        let (x, y, w, _) = c.panel_parts().unwrap().list.unwrap();
+        for at in 0..12 {
+            if c.modal.is_none() {
+                let (x, y) = (x + w / 2., y + f64::from(at) * 8.);
+                send(c, Input::Click { x, y });
+            }
         }
-        send(
-            &mut c,
-            Input::Click {
-                x: x + w / 2.,
-                y: y + f64::from(at) * 8.,
-            },
-        );
-    }
-    assert!(
-        matches!(c.modal, Some(Modal::Reading(_))),
-        "a click opens all of it"
-    );
+        matches!(c.modal, Some(Modal::Reading(_)))
+    };
+    assert!(opens(&mut c), "a click opens all of it");
+    // So it is with a move, which has no other words than those of its line.
+    c.modal = None;
+    let mut deed = c.deed_of(waiting(&c));
+    (deed.worth, deed.way, deed.heap) = (teller::Worth::Full, words.into(), None);
+    c.chronicle = Default::default();
+    c.list_the_deed(&deed);
+    c.revision += 1;
+    assert!(opens(&mut c), "nor is a move lost");
 }
 
 /// Standing still, the next move comes for a key; the moves before are only looked at.

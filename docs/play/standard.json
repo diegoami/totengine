@@ -807,6 +807,6 @@
    {"civ": 1, "won": 0, "drawn": 0, "of": 4, "points": [7.5, 1, 15], "best": 15, "cities": [1, 18.8], "place": 5, "gone": 0}]},
   {"scenario": "Scenario/ToT_Constantine/Const.scn", "mark": "6e71212135e4b2b8", "needed": 12, "decides": 5, "difficulty": 2, "barbarians": 3, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 185, "of_sides": 7, "meant_by": "text", "sides": [
    {"civ": 5, "won": 1, "drawn": 0, "of": 1, "points": [14, 14, 14], "best": 14, "cities": [21, 16], "place": 4, "gone": 0}]},
-  {"scenario": "Scenario/china/Warring States.scn", "difficulty": 2, "barbarians": 0, "seat": "computer", "fault": "A turn takes 2 to 4 seconds: its author's script goes over the whole world.", "sides": []}
+  {"scenario": "Scenario/china/Warring States.scn", "mark": "0f9a04161322a1cb", "difficulty": 2, "barbarians": 0, "seat": "computer", "fault": "A turn takes 2 to 4 seconds: its author's script goes over the whole world.", "sides": []}
  ]
 }

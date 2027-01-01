@@ -723,10 +723,13 @@ impl Client {
         if self.loaded.is_none() || self.watching() || self.city_open || self.filming() {
             return None;
         }
-        let program = self.together.is_some() || self.program_here().is_some();
+        let here = self.program_here();
+        let program = self.together.is_some() || here.is_some();
+        // Without the column the panel lies over the map: for a program that knows the scenario, or that has been called.
+        let knows = here.is_some_and(|p| !p.is_standard());
         let (whole, listed) = match self.column_rest() {
             Some(rest) => (rest, true),
-            None if program && !self.alone() || self.together.is_some() => {
+            None if knows && !self.alone() || self.together.is_some() => {
                 let (mx, my, mw, _) = self.map_rect();
                 let h = SWITCH + 150. + KEYS + LINKS;
                 ((mx + mw - FLOATING - 8., my + 8., FLOATING, h), false)
@@ -984,15 +987,15 @@ impl Client {
             return Vec::new();
         }
         let plays = self.something_plays() && !self.stands_still();
-        let words = |b: &Button| -> Option<&'static str> {
+        let sees = self.what_it_sees().unwrap_or_default();
+        let switch = format!("The program plays this side, or you do [Shift+J]. {sees}");
+        let words = |b: &Button| -> Option<&str> {
             Some(match b.action {
                 Action::Recorder(Key::Back) => "The move before [Backspace]: only to look at",
                 Action::Recorder(Key::PlayPause) if plays => "Pause [Space]",
                 Action::Recorder(Key::PlayPause) => "Play [Enter]",
                 Action::Recorder(Key::Next) => "The next move, then it stands still [Space]",
-                Action::Together(Do::Autoplay) => {
-                    "The program plays this side, or you do [Shift+J]"
-                }
+                Action::Together(Do::Autoplay) => switch.trim_end_matches([' ', '.']),
                 Action::Together(Do::Configure) => "Configure autoplay",
                 Action::Together(Do::Plan) => "What the program would do today [Shift+L]",
                 Action::Together(Do::Remark) => "Write a remark into the record [Y]",

@@ -35,8 +35,9 @@ const TABLES: [&str; 6] = [
 
 /// What is known of the game from its file.
 struct Known {
-    path: String,
-    saved: SaveFile,
+    /// The scenario's path, and its file; a generated world has neither.
+    path: Option<String>,
+    saved: Option<SaveFile>,
     styles: CityStyles,
     labels: Option<tot_kit::Labels>,
     civ: u8,
@@ -90,8 +91,8 @@ impl Voice {
     pub fn new(resources: &Resources, path: &str, bytes: &[u8], civ: u8) -> Result<Self, String> {
         Ok(Self {
             known: Rc::new(Known {
-                path: path.into(),
-                saved: tot_kit::parse_sav(bytes).map_err(|e| e.to_string())?,
+                path: Some(path.into()),
+                saved: Some(tot_kit::parse_sav(bytes).map_err(|e| e.to_string())?),
                 styles: CityStyles::of(&resources.rules, bytes),
                 labels: resources.labels.clone(),
                 civ,
@@ -100,6 +101,22 @@ impl Voice {
             tables: Value::Null,
             basis: None,
         })
+    }
+
+    /// For a generated world: no scenario, no objectives, and of the civilizations only the seat's own is named beforehand.
+    pub fn of_a_world(resources: &Resources, styles: &CityStyles, civ: u8) -> Self {
+        Self {
+            known: Rc::new(Known {
+                path: None,
+                saved: None,
+                styles: styles.clone(),
+                labels: resources.labels.clone(),
+                civ,
+            }),
+            told: Told::default(),
+            tables: Value::Null,
+            basis: None,
+        }
     }
 
     /// Another one that has told as much, for a copy of the game.
@@ -275,7 +292,8 @@ impl Ear<'_> {
 
     /// Objective cities: the file's marks. 1 point each, 3 for a major one.
     fn objectives(&self) -> Vec<Value> {
-        let cities = self.known.saved.cities.iter().filter(|c| c.map_id() == 0);
+        let cities = self.known.saved.iter().flat_map(|f| &f.cities);
+        let cities = cities.filter(|c| c.map_id() == 0);
         cities
             .filter_map(|c| {
                 let points = match c.flags() {
@@ -329,12 +347,18 @@ impl Ear<'_> {
         };
         let maps = o.seen.len() / self.surface().max(1);
         let of_maps = (maps > 1).then(|| (0..maps).map(terrain).collect::<Vec<_>>());
-        let world = engine::boot(&self.known.saved, 0);
-        let civs: Vec<Value> = (1..8u8)
-            .filter(|&c| world.civ_alive(c))
-            .map(|c| json!({"civ": c, "name": world.civ_name(c)}))
-            .collect();
-        let thresholds = self.known.saved.objectives.map(|t| {
+        let saved = self.known.saved.as_ref();
+        let civs: Vec<Value> = match saved.map(|f| engine::boot(f, 0)) {
+            Some(world) => (1..8u8)
+                .filter(|&c| world.civ_alive(c))
+                .map(|c| json!({"civ": c, "name": world.civ_name(c)}))
+                .collect(),
+            None => {
+                let own = self.known.civ;
+                vec![json!({"civ": own, "name": self.s.names_of(own).plural})]
+            }
+        };
+        let thresholds = saved.and_then(|f| f.objectives).map(|t| {
             json!({"decisive_victory": t.decisive_victory, "marginal_victory": t.marginal_victory,
                 "marginal_defeat": t.marginal_defeat, "decisive_defeat": t.decisive_defeat,
                 "protagonist": t.protagonist()})
@@ -343,8 +367,8 @@ impl Ear<'_> {
             "type": "hello", "version": 2, "commit": super::own_commit(), "characters": self.s.sheet_mark().map(|m| format!("{m:016x}")), "corrections": self.s.corrections_in_force(), "player": self.known.civ, "civ": self.known.civ,
             "difficulty": self.s.difficulty(),
             "barbarian_level": self.s.barbarian_level(),
-            "difficulty_of_file": self.known.saved.difficulty,
-            "barbarian_level_of_file": self.known.saved.barbarian_level,
+            "difficulty_of_file": saved.map(|f| f.difficulty),
+            "barbarian_level_of_file": saved.map(|f| f.barbarian_level),
             "map": {"width": o.w2, "height": o.h, "flat": !o.wraps, "maps": maps},
             "directions": [[1, -1], [2, 0], [1, 1], [0, 2], [-1, 1], [-2, 0], [-1, -1], [0, -2]],
             "city_squares": (0..21)
@@ -357,7 +381,7 @@ impl Ear<'_> {
             "governments": r.government_names(),
             "scenario": {
                 "file": self.known.path, "civs": civs,
-                "last_turn": self.known.saved.calendar.as_ref().map(|c| c.maximum_turns),
+                "last_turn": saved.and_then(|f| f.calendar.as_ref()).map(|c| c.maximum_turns),
                 "objectives": self.objectives(), "thresholds": thresholds,
             },
         })
@@ -526,7 +550,7 @@ impl Ear<'_> {
 
     /// Where wonders are points, as F7 lists them for everybody: each with its city's slot and name and whose that is, null for a lost one.
     fn wonders(&self) -> Option<Value> {
-        let flags = self.known.saved.ai_state.scenario_flags;
+        let flags = self.known.saved.as_ref()?.ai_state.scenario_flags;
         if flags.is_none_or(|f| f & 4 == 0) {
             return None;
         }

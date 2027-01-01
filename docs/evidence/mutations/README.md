@@ -524,7 +524,11 @@ when a later fix added breakages.
 | `autosave.json` | `crates/totui/src/client/autosave.rs` | `reports_and_saves` (`-p totui --lib`) | 2 |
 | `autosave-files.json` | `crates/totui/src/client/storage.rs` | `reports_and_saves` (`-p totui --lib`) | 4 |
 | `start-screen.json` | `crates/totui/src/client/gallery.rs` | `tests::gallery` (`-p totui --lib`) | 16 |
-| `standard.json` | `crates/totui/src/standard.rs` | `standard` (`-p totui --lib`) | 7 |
+| `standard.json` | `crates/totui/src/standard.rs` | `standard` (`-p totui --lib`) | 11 |
+| `standard-beside.json` | `crates/totui/src/client/together.rs` | `tests::standard` (`-p totui --lib`) | 2 |
+| `standard-beside-panel.json` | `crates/totui/src/client/teller.rs` | `tests::standard` (`-p totui --lib`) | 1 |
+| `standard-beside-new.json` | `crates/totui/src/client/mod.rs` | `tests::standard` (`-p totui --lib`) | 1 |
+| `standard-adviser.json` | `crates/totui/src/seat/standard.rs` | `seat::standard` (`-p totui --lib`) | 1 |
 | `scenario-versions.json` | `crates/totui/src/resources/gallery.rs` | `resources::gallery` (`-p totui --lib`) | 4 |
 | `scenario-dates.json` | `crates/totui/src/resources/dates.rs` | `dates` (`-p totui --lib`) | 4 |
 | `scenario-page.json` | `crates/totui/src/client/front.rs` | `tests::front` (`-p totui --lib`) | 12 |

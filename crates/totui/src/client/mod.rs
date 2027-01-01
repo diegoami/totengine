@@ -978,6 +978,8 @@ enum Action {
     /// Built-in opponents, or the original's AI.
     Opponents,
     QuickStart,
+    /// The new game that the page shows, with the standard AI beside the person from the first turn.
+    BeginBeside,
     Start,
     /// Opens the experimental scenario list.
     Scenarios,
@@ -3523,6 +3525,19 @@ impl Client {
             Action::QuickStart => {
                 self.seed = random_seed()?;
                 self.action(Action::Start)?;
+            }
+            Action::BeginBeside => {
+                self.action(Action::Accept)?;
+                // Where it has not begun the page says why.
+                if self.wizard.is_none() && self.loaded.is_some() {
+                    let asked = self.glance().is_some_and(|v| v.decision.is_some());
+                    if let Err(why) = self.program_on() {
+                        self.status = format!("{why} You play alone; J tries it again.");
+                    } else if asked {
+                        // It is asked first.
+                        self.modal = None;
+                    }
+                }
             }
             Action::Start => {
                 self.report_return = None;

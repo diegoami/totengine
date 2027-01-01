@@ -12,7 +12,7 @@ The program asks, one box after another (`0x418453` to `0x418993`): the scenario
 | Difficulty | yes, since 2026-12-30: the file's level beforehand, for playing and for watching |
 | Man or woman; the leader's name | yes, since 2026-12-30: the file's beforehand, on a page of the start box |
 | Barbarians | yes, since 2026-12-30, with the file's level beforehand. **This is an addition of ours, by the owner's wish**: the original asks `BARBARITY` for a new world alone (`0x415d71`, `0x4f715f`) and plays a scenario at its file's level |
-| Opponents | not a setting of the original, which has one AI. Since 2026-12-31, by the owner's decision, a scenario begins against **the original's AI**; ToTEngine's own is one click away, and the last choice is offered again. Where the original's AI cannot play a file, ToTEngine's own does and the page says why. New worlds, watched games, saves and recordings keep the defaults they had |
+| Opponents | not a setting of the original, which has one AI. Since 2026-12-31, by the owner's decision, a scenario begins against **the original's AI**; ToTEngine's own is one click away, and the last choice is offered again. Where the original's AI cannot play a file, ToTEngine's own does and the page says why. Since 2027-01-01, by the owner's decision, the same holds for a new world, played or watched, and a modpack's rules. Saves and recordings keep the players they were made with |
 
 ## A new game
 
@@ -28,8 +28,9 @@ The program asks, one box after another (`0x418453` to `0x418993`): the scenario
 | Simplified Combat, Flat World, Don't Restart Eliminated Players | yes, since 2026-12-31 |
 | Select Computer Opponents | yes, since 2027-01-01 |
 | Accelerated Startup | yes, since 2027-01-01 |
+| All of these on one page, each with its value, in place of one box after the other | ours, since 2027-01-01; the original's boxes open from it |
 | **A ready-made world** (`MAINMENU2`) | **no** |
-| **Science Fiction, Fantasy and Extended Original game** (`MAINMENU`) | **no**; Midgard as a scenario, yes |
+| Science Fiction, Fantasy and Extended Original game (`MAINMENU`) | yes, since 2027-01-01, each with its maps and events. Without the accelerated start of the first two |
 
 ## During a game
 
@@ -56,5 +57,5 @@ Civilization, seed, computer players, ToTPP's rules, difficulty (`difficulty=0..
 2. A new game: the five custom rules, a size of one's own, one's own tribe.
 3. Ready-made worlds.
 4. The Game Options and the Graphic Options: **done** but for Instant advice, which waits for the engine.
-5. The other kinds of new game: Extended, Science Fiction, Fantasy.
+5. The other kinds of new game: Extended, Science Fiction, Fantasy: **done** but for the accelerated start of the last two.
 6. The Cheat menu, if the owner wants it.

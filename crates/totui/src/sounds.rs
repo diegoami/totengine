@@ -33,6 +33,9 @@ impl Pcm {
 /// Where a folder of sounds stands in the order they are looked for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Place {
+    /// In the folder of a modpack that a new game is played with, and in the one above it.
+    Modpack,
+    BesideModpack,
     /// Beside the scenario, or in the folder of a game's family where that is played.
     Own,
     /// In the folder that lends to the scenario.

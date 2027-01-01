@@ -229,13 +229,16 @@ impl Client {
         self.write_the_record();
         let scenario = HumanSession::checkpoint_scenario(&text);
         let kind = HumanSession::checkpoint_kind(&text);
+        let pack = HumanSession::checkpoint_pack(&text);
+        let mut without = None;
         let mut focus = None;
         if let Some(origin) = &scenario {
             focus = self.restore_scenario(origin, &text)?;
         } else if let Some(l) = self
             .loaded
             .as_mut()
-            .filter(|l| l.session.scenario_origin().is_none() && l.session.kind() == kind)
+            .filter(|l| l.session.scenario_origin().is_none())
+            .filter(|l| l.session.kind() == kind && l.session.pack() == pack)
         {
             let files = Some((&[][..], l.resources.kind_events()));
             let rules = l.resources.rules.clone();
@@ -244,7 +247,17 @@ impl Client {
             self.reset_notices();
             self.hearing.a_save_is_loaded();
         } else {
-            let (resources, atlas) = self.load_kind(kind)?;
+            let packed = match pack {
+                Some(pack) => self.modpack_of_a_save(pack, kind)?,
+                None => None,
+            };
+            let (resources, atlas) = match packed {
+                Some(packed) => packed,
+                None => {
+                    without = pack;
+                    self.load_kind(kind)?
+                }
+            };
             let identity = resources.identity();
             let files = Some((&[][..], resources.kind_events()));
             let rules = resources.rules.clone();
@@ -294,6 +307,11 @@ impl Client {
             Some(path) => format!("Loaded: {name} ({})", self.scenario_title(&path)),
             None => format!("Loaded: {name}"),
         };
+        if let Some(pack) = without {
+            let pack = pack.name.as_str();
+            self.status +=
+                &format!(". The modpack {pack} is not here; the usual pictures are shown.");
+        }
         Ok(())
     }
 

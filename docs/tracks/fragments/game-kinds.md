@@ -91,7 +91,20 @@ The first map of every kind comes from our generator, as in the Original game.
 
 **Engine runs**, seven computers, world Small, every level of difficulty and barbarians: see the table. No fault, no refused production, and whichever game was played twice had the same order log.
 
-GAMES
+| Kind | AI | Further worlds: first city (turn) | Fights there | Ways between the worlds | How the 12 games ended |
+| --- | --- | --- | --- | --- | --- |
+| Extended | `builtin-1` | Centaurus 17 to 22, by the alien people that begins there | 16 | nobody crosses | 12 by the date |
+| Extended | `original-units-1` | Centaurus 11 to 14, the same | 26 | nobody crosses; no ship is launched | 12 by the date |
+| Science Fiction | `builtin-1` | none | none | none built, nobody leaves Funestis | 12 by the date |
+| Science Fiction | `original-units-1` | Orbit 185 to 348, Naumachia 331 to 505, Nona in 4 games 370 to 440 | 410, 159, 1 | transporters in every game; some 9,000 crossings | 11 by the date; 1 by a ship that arrives on turn 405, 2004 A.D. |
+| Fantasy | `builtin-1` | underworld 11 to 29 (11 games), clouds 15 to 30, sea floor 17 to 60 (6 games, those with Merfolk) | 4,391, 100, 59 | by units that can; builds none | 12 by the date |
+| Fantasy | `original-units-1` | underworld 8 to 103, clouds 8 to 18, sea floor 8 to 365 | 7,648, 193, 586 | by units that can and by transporters of its own | 12 by the date |
+
+72 games, seeds 1 to 12, seven computers, each played twice. Crossings and fights are counted between one turn and the next, by where a
+unit stood when the turn began, so a few are missed. **No computer wins by conquest, Transcendence, the EarthGate or the fortress of
+Loki.** In the Extended game no computer launches a ship before the calendar ends, so the two worlds never meet unless a person makes
+them: that decides what its card promises, which speaks of what can be done and not of what the others will do. The box of the
+opponents says the rest. One more game of Science Fiction had a ship under way when the years were over.
 
 **The Original game is what it was**: 30 games of 120 turns with all settings of the setup line, by the build before this branch and by this one, have the same order logs to the byte, with the sum of the world at the start; saves of three games by the one load in the other.
 
@@ -107,9 +120,36 @@ GAMES
 
 **No correction bit:** these games did not exist, and the word `kind=` marks them.
 
-### Custom rules: a judgement
+## Slice 5: modpacks (2027-01-01)
 
-Technically near: `Resources::load_kind` takes a folder, and `Kind::check` refuses rules that lack what a start reads. All files go through the readers that community scenarios already go through, with their bounds. What is missing: a folder to choose on the page (a list of the folders in the installation with a `Rules.txt` and no scenario), the folder's name in the setup line and the saves, a refusal in words for each way that rules can be unfit for a generated world (more than 80 unit types, no settler for a people, terrains in another order), and tests with broken files. That is more than a day with its tests. Proposed as a slice of its own; nothing is built.
+**What a player sees.** A row "Modpacks" on the page of a new game and a page of their own behind it, with a card for each: name, maker,
+what it changes, what of it is not used, its ReadMe, some of its units. A click plays with it; an archive can be unpacked.
+
+* `resources/packs.rs` finds and reads them, `resources/packs/zip.rs` unpacks, `client/packs.rs` shows them. Folders: `Mods` beside the saved
+  games, and `Mods` in the installation, which is only read. Links are not followed.
+* The folder that counts is the first one, four deep, with a `Rules.txt` or one of the game's pictures. More than one Rules file is more than
+  one kind of game: by `@SECONDARY_MAPS`, else by name. What is missing is the kind's own; rules without `@UNITS_ADVANCED` are completed by
+  `old_save::modern_rules`, as an older scenario's are.
+* `Kind::check_pack` says whether rules can begin a game. With rules of its own a game of one world begins as the others do, by
+  `@INITIAL_SETTINGS` (`0x413aac` reads it for every kind), for a modpack may have a settler for each people.
+* **Saves:** `pack=<mark>:<name>` in the setup line. The mark is made as that of an edition ([`resources/edition.rs`]): rules, events, names of
+  cities. Nought is a modpack of pictures, which decides nothing: a game goes on without it. A folder with another name is found by its mark.
+* **Untrusted:** every file goes through the readers and bounds of scenarios. Numbers beyond 16 bits, binary files and lines without end are
+  refused with their line. The unpacker refuses the whole archive for one name that leads elsewhere, leaves out links and 24 kinds of
+  programs, holds to the sizes that the list names and to 5,000 files and 800 MB, and leaves nothing behind when it fails. No Lua is run.
+* No new dependency but `flate2`, which the pictures had brought already. For `.7z` there is `sevenz-rust2` (Apache-2.0, pure Rust); for `.rar`
+  only wrappers of the non-free `unrar`. Neither is built in: the card asks to unpack such a file by hand. **A question for the orchestrator.**
+
+**The owner's eleven**, unchanged; nothing of them is in the repository. Played by computers from turn 1 to the end, twice each, with the
+same log (`cargo run --release -p totui --example packs`).
+
+PACKS
+
+Six of the eleven are pictures for one scenario each, and say so in their ReadMe. They are offered with a new game, with a sentence that their
+units are that scenario's. To choose them for the scenario itself would be a setting of the scenario page: not built.
+
+**Not done:** Lua for a new game (Triumph and Tragedy lives by it), moving pictures, `Improvements.bmp`, unit types beyond 80 as something to build,
+"the rules of this scenario" from the list of scenarios.
 
 ## Texts for the shared registries
 
@@ -119,10 +159,12 @@ Technically near: `Resources::load_kind` takes a folder, and `Kind::check` refus
 
 **docs/evidence/mutations/README.md**
 
-> `further-maps.json` (`crates/engine/src/further_maps.rs`, filter `native_further_maps`): 25; `kinds.json` (`kinds.rs`, filter `kinds::`, needs the installation): 7; `client-new-page.json`: 8.
+> `packs.json` and `packs-zip.json`: see below. `further-maps.json` (`crates/engine/src/further_maps.rs`, filter `native_further_maps`): 25; `kinds.json` (`kinds.rs`, filter `kinds::`, needs the installation): 7; `client-new-page.json`: 8.
 
 **Makefile**, the list of `py_compile`: `tools/further_maps_check.py`
 
 **CHANGELOG.md**, Added
 
 > **The other three games of Test of Time can be begun**: Extended Original, Science Fiction and Fantasy, each on its two or four worlds, with its peoples, events and victories.
+>
+> **Modpacks for a new game**: put a folder or a ZIP file into `Mods` beside the saved games, and it has a card.

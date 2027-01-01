@@ -120,6 +120,21 @@ impl HumanSession {
         }
     }
 
+    /// The modpack that a checkpoint was played with, if there was one.
+    pub fn checkpoint_pack(text: &str) -> Option<crate::tribes::Pack> {
+        let setup = text.lines().nth(2)?.strip_prefix("setup ")?;
+        let config = NewGameConfig::from_descriptor(setup).ok()?;
+        config.options.pack
+    }
+
+    /// The modpack of this game.
+    pub fn pack(&self) -> Option<crate::tribes::Pack> {
+        match &self.origin {
+            Origin::Generated(config) => config.options.pack,
+            Origin::Scenario(_) => None,
+        }
+    }
+
     /// The opponents as a checkpoint names them.
     fn opponents_word(&self) -> String {
         let sheet = self.sheet.map(|mark| format!(" sheet {mark:016x}"));

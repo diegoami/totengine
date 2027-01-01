@@ -40,6 +40,7 @@ mod news;
 mod objectives;
 mod odds;
 mod options;
+mod packs;
 mod panels;
 mod paths;
 mod result;
@@ -900,6 +901,7 @@ enum Action {
     NewGameBoxes,
     /// Chooses another kind of game on it.
     Kind(Kind),
+    Modpacks(packs::ShelfAct),
     /// Asks for one of its settings.
     Setting(setup::Setting),
     /// Its settings as they are for somebody who has chosen nothing yet.
@@ -3343,6 +3345,7 @@ impl Client {
                 Action::Pick(_)
                     | Action::WizardRandom
                     | Action::Kind(_)
+                    | Action::Modpacks(_)
                     | Action::Setting(_)
                     | Action::UsualSettings
                     | Action::Opponents
@@ -3366,6 +3369,7 @@ impl Client {
             Action::Pick(_)
             | Action::WizardRandom
             | Action::Kind(_)
+            | Action::Modpacks(_)
             | Action::Setting(_)
             | Action::UsualSettings
             | Action::Feature(_)

@@ -951,6 +951,15 @@ impl Client {
             return None;
         }
         let home = Path::new(self.home.trim());
+        if whose.starts_with('m') {
+            let none = || atlas::Sprite {
+                w: 1,
+                h: 1,
+                rgba: vec![0; 4],
+            };
+            let picture = self.modpack_picture(whose, w, h);
+            return Some(picture.unwrap_or_else(none));
+        }
         let whole = match whose.strip_prefix('s') {
             Some(n) => {
                 let n: u32 = n.parse().ok()?;

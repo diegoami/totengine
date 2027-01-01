@@ -336,3 +336,85 @@ fn what_the_events_of_the_kinds_lack() {
         assert_eq!(gaps.len(), lacks, "{kind:?}: {gaps:#?}");
     }
 }
+
+fn packed(rules: bool) -> crate::tribes::Pack {
+    crate::tribes::Pack {
+        mark: if rules { 0xfeed_0000_0000_0001 } else { 0 },
+        name: crate::tribes::Name::new("My Mod: 2").unwrap(),
+    }
+}
+
+#[test]
+fn a_setup_line_names_the_modpack() {
+    for (rules, mark) in [(true, "feed000000000001"), (false, "0000000000000000")] {
+        let mut c = config(Kind::Original, 7, 5);
+        c.options.pack = Some(packed(rules));
+        let line = c.descriptor();
+        assert!(
+            line.contains(&format!(" pack={mark}:My%20Mod%3A%202")),
+            "{line}"
+        );
+        assert_eq!(NewGameConfig::from_descriptor(&line), Ok(c));
+    }
+    for wrong in [
+        "pack=",
+        "pack=7:x",
+        "pack=feed000000000001",
+        "pack=feed000000000001:",
+        "pack=feed00000000000x:y",
+        "pack=+eed000000000001:y",
+        // Rules of its own need their peoples, and have no later start.
+        "pack=feed000000000001:x",
+        "pack=feed000000000001:x tribes=1 start=1",
+    ] {
+        let line = format!("2 2 80 50 47 7 7 3 2 {wrong}");
+        assert!(NewGameConfig::from_descriptor(&line).is_err(), "{line}");
+    }
+    let pictures = "2 2 80 50 47 7 7 3 2 pack=0000000000000000:x";
+    assert!(NewGameConfig::from_descriptor(pictures).is_ok());
+}
+
+/// A modpack of pictures changes nothing in the world; one with rules begins as its `@INITIAL_SETTINGS` say, whatever its
+/// terrains are called.
+#[test]
+fn a_modpack_begins_by_its_own_tables() {
+    let Some(rules) = installed(Kind::Original) else {
+        eprintln!("skipping: CIVTOT_HOME unset");
+        return;
+    };
+    let mut c = config(Kind::Original, 3, 7);
+    let plain = newgame::generate(c, &rules).unwrap();
+    c.options.pack = Some(packed(false));
+    assert_eq!(
+        newgame::generate(c, &rules).unwrap().checksum(),
+        plain.checksum()
+    );
+
+    c.options.pack = Some(packed(true));
+    let other = tot_kit::emit_rules(&rules).replacen("Desert", "Arid", 1);
+    let mut other = tot_kit::parse_rules(&other);
+    assert!(!other.terrain_semantic_ok());
+    let world = newgame::generate(c, &other).unwrap();
+    assert_eq!(world.map.maps(), 1);
+    assert_eq!(world.corrections & ALL_MAPS, 0);
+    assert_eq!(world.map.terrain, plain.map.terrain);
+    for civ in 1..8u8 {
+        let first = world.units.iter().find(|u| u.owner == civ).unwrap();
+        assert_eq!(first.type_id, 0);
+    }
+
+    // Everybody's first settler is the Engineers.
+    let settings = other.sections.get_mut("INITIAL_SETTINGS").unwrap();
+    for row in &mut settings.rows {
+        row[1] = "1".into();
+    }
+    let world = newgame::generate(c, &other).unwrap();
+    assert!(world.units.iter().all(|u| u.type_id == 1));
+    // And what founds no city is refused, with its leader.
+    other.sections.get_mut("INITIAL_SETTINGS").unwrap().rows[4][1] = "2".into();
+    let why = newgame::generate(c, &other).unwrap_err();
+    assert_eq!(why, "leader 4 begins with a unit that founds no cities");
+    other.sections.get_mut("TERRAIN").unwrap().rows.truncate(10);
+    let why = newgame::generate(c, &other).unwrap_err();
+    assert_eq!(why, "its table @TERRAIN has 10 rows and needs 11");
+}

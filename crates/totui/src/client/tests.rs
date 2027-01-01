@@ -22,6 +22,7 @@ mod odds;
 mod on_the_ground;
 mod options;
 mod own_list;
+mod packs;
 mod panels;
 mod pedia;
 mod production;

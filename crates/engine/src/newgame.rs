@@ -156,7 +156,10 @@ pub(crate) fn generate_for(
         return Err(SETUP_RANGE.into());
     }
     let kind = config.options.kind;
-    if kind != Kind::Original {
+    let own_rules = config.options.pack.is_some_and(|p| p.rules());
+    if own_rules {
+        kind.check_pack(rules)?;
+    } else if kind != Kind::Original {
         kind.check(rules)?;
     } else if !rules.terrain_semantic_ok() {
         return Err("generated surface games require the standard 11 base terrain IDs".into());
@@ -164,7 +167,13 @@ pub(crate) fn generate_for(
     // The permissive Rules reader retains trailing annotation rows (including
     // one after Original's 80 unit definitions). Only extra actual unit rows
     // exceed our classic capacity; a text-only footer is not a unit type.
-    if (80..rules.unit_names().len())
+    // A modpack's further types are ToTPP's: they are there and nobody builds them.
+    let most = if own_rules {
+        crate::scripts::UNIT_TYPES
+    } else {
+        80
+    };
+    if (most..rules.unit_names().len())
         .any(|t| rules.unit_domain(t).is_some() && rules.unit_role(t).is_some())
     {
         return Err("generated games support at most 80 unit types".into());
@@ -172,7 +181,7 @@ pub(crate) fn generate_for(
     config.options.validate()?;
     let slots = config.slots(rules)?;
     let mask = slots.iter().fold(0u8, |m, &c| m | 1 << c);
-    if kind != Kind::Original {
+    if kind != Kind::Original || own_rules {
         let mut rules = rules.clone();
         crate::several_maps::add_ground(&mut rules);
         return kinds::generate(config, &rules, human, &slots);

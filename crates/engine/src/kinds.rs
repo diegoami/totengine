@@ -89,6 +89,55 @@ impl Kind {
     }
 }
 
+/// The least rows of each table that a new game reads.
+const TABLES: [(&str, usize); 6] = [
+    ("COSMIC", 1),
+    ("CIVILIZE", 1),
+    ("IMPROVE", 68),
+    ("UNITS", 3),
+    ("TERRAIN", 11),
+    ("LEADERS", crate::restart::LEADERS),
+];
+
+impl Kind {
+    /// Whether a modpack's rules can be those of a new game of this kind. What they lack was taken from the kind's own before.
+    /// Terrain 10 is the sea and the numbers before it are land, whatever they are called.
+    pub fn check_pack(self, rules: &Rules) -> Result<(), String> {
+        for (name, least) in TABLES {
+            let rows = rules.section(name).map_or(0, |s| s.rows.len());
+            if rows < least {
+                return Err(format!(
+                    "its table @{name} has {rows} rows and needs {least}"
+                ));
+            }
+        }
+        if self != Kind::Original {
+            self.check(rules)?;
+        } else if !further_maps::recipes(rules).is_empty() {
+            return Err("its rules are for several worlds, and the Original game has one".into());
+        }
+        crate::ai_research::ValueRules::from_rules(rules)?;
+        let maps = further_maps::recipes(rules).len() + 1;
+        for leader in 0..crate::restart::LEADERS {
+            let [map, settler, _] = beginning(rules, leader as i16);
+            let settles = rules.unit_role(settler) == Some(crate::founding::ROLE_SETTLE)
+                && rules.unit_domain(settler) == Some(0)
+                && rules.unit_move(settler).is_some_and(|m| m > 0);
+            if settler >= 80 || !settles {
+                return Err(format!(
+                    "leader {leader} begins with a unit that founds no cities"
+                ));
+            }
+            if map >= maps {
+                return Err(format!(
+                    "leader {leader} begins on a world that is not there"
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
 /// The row of `@INITIAL_SETTINGS` of a leader: the map, the settler and the defender.
 fn beginning(rules: &Rules, leader: i16) -> [usize; 3] {
     let row = usize::try_from(leader)
@@ -217,7 +266,9 @@ pub(crate) fn generate(
     (map.landmass_values, map.landmass_sizes, map.fertile_land) = (seas, sizes, fertile);
 
     let mut world = newgame::begun(config, rules, human, slots, map, Vec::new());
-    world.corrections |= ALL_MAPS;
+    if grounds.len() > 1 {
+        world.corrections |= ALL_MAPS;
+    }
     world.warming = crate::pollution::Warming::new(grounds.len());
     world.transporters = (ways.iter())
         .map(|way| {

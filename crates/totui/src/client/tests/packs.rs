@@ -1,0 +1,295 @@
+//! New games with a modpack, from its card to the saved game. The modpacks are made here.
+use super::maps::{has, quiet};
+use super::*;
+use crate::client::packs::ShelfAct;
+
+const RULES: &str = include_str!("../../../../engine/tests/fixtures/campaign-rules.txt");
+
+fn mods(f: &Fixture) -> PathBuf {
+    f.rules_root().join("Mods")
+}
+
+fn put(f: &Fixture, name: &str, bytes: &[u8]) {
+    let path = mods(f).join(name);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(path, bytes).unwrap();
+}
+
+/// The Rules of the fixture with a unit of another name.
+fn own_rules(name: &str) -> String {
+    let settings = include_str!("../../../../engine/tests/fixtures/builtin-settings.txt");
+    let leader = |n: usize| {
+        let colour = n % 7 + 1;
+        format!(
+            "He{n}, She{n}, 0, {colour}, {}, People{n}, Folk{n}, 1, 1, 1\n",
+            n % 4
+        )
+    };
+    let leaders: String = (0..21).map(leader).collect();
+    let rules = format!("{RULES}\n{settings}\n@LEADERS\n{leaders}");
+    let at = rules.find("@UNITS").unwrap();
+    let row = at + rules[at..].find('\n').unwrap() + 1;
+    let end = row + rules[row..].find(',').unwrap();
+    format!("{}{name}{}", &rules[..row], &rules[end..])
+}
+
+fn sheet(f: &Fixture, name: &str, colour: [u8; 3]) {
+    let [r, g, b] = colour;
+    let img = image::RgbaImage::from_fn(640, 640, |x, y| {
+        image::Rgba([r ^ (x % 8) as u8, g ^ (y % 8) as u8, b, 255])
+    });
+    let path = mods(f).join(name);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    img.save(path).unwrap();
+}
+
+fn number(c: &Client, title: &str) -> usize {
+    let packs = &c.wizard.as_ref().unwrap().found.packs;
+    packs.iter().position(|p| p.title == title).unwrap()
+}
+
+fn choose(c: &mut Client, title: &str) {
+    let n = number(c, title);
+    c.action(Action::Modpacks(ShelfAct::Choose(n))).unwrap();
+}
+
+fn save(c: &mut Client, name: &str) {
+    key(c, "Ctrl+s");
+    edit(c, name);
+    key(c, "Enter");
+}
+
+/// Without a modpack the page is as it was, with a way to add one; the page of them says where to put it.
+#[test]
+fn the_page_says_where_a_modpack_goes() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    c.action(Action::NewGameBoxes).unwrap();
+    button(&mut c, "Add a modpack");
+    assert!(c.shelf_open());
+    assert!(has(&c, "There are none yet."));
+    assert!(mods(&f).is_dir());
+    assert!(has(&c, "To add one, put its folder or its ZIP file into"));
+    put(&f, "mine/Rules.txt", own_rules("Wanderer").as_bytes());
+    button(&mut c, "Look again");
+    assert!(has(&c, "Mine") && has(&c, "Changes the rules."));
+    key(&mut c, "Escape");
+    assert!(c.new_page_open());
+    // Now there is a row of them on the page itself.
+    assert!(has(&c, "Modpacks") && has(&c, "All 1, or add one"));
+    key(&mut c, "Escape");
+    assert!(c.wizard.is_none());
+}
+
+#[test]
+fn a_game_with_a_modpack_is_begun_saved_and_goes_on() {
+    let f = Fixture::new();
+    put(&f, "mine/Rules.txt", own_rules("Wanderer").as_bytes());
+    sheet(&f, "mine/units.bmp", [200, 10, 90]);
+    let mut c = f.client();
+    c.action(Action::NewGameBoxes).unwrap();
+    choose(&mut c, "Mine");
+    assert!(c.new_page_open(), "{:?}", c.wizard.as_ref().unwrap().found);
+    assert!(has(&c, "All else is as in this kind of game."));
+    // Chosen once more it is not chosen any more.
+    choose(&mut c, "Mine");
+    assert!(c.wizard.as_ref().unwrap().pack.is_none());
+    choose(&mut c, "Mine");
+    c.action(Action::Accept).unwrap();
+    assert!(c.loaded.is_some(), "{}", c.status);
+    quiet(&mut c);
+    let names = c.loaded.as_ref().unwrap().resources.rules.unit_names();
+    assert_eq!(names[0], "Wanderer");
+    let board = c.checkpoint().unwrap();
+    assert!(board.contains(" pack="), "{}", &board[..300]);
+    save(&mut c, "mine");
+
+    // In a client without a game, and in one that plays another.
+    for other in [false, true] {
+        let mut c = f.client();
+        if other {
+            c.action(Action::NewGameBoxes).unwrap();
+            choose(&mut c, "Mine");
+            c.action(Action::Accept).unwrap();
+        }
+        c.load_game("mine").unwrap();
+        assert_eq!(c.checkpoint().unwrap(), board);
+        let names = c.loaded.as_ref().unwrap().resources.rules.unit_names();
+        assert_eq!(names[0], "Wanderer");
+    }
+
+    // The folder may have another name now, and the pictures others: the rules are the same.
+    fs::rename(mods(&f).join("mine"), mods(&f).join("yours")).unwrap();
+    sheet(&f, "yours/units.bmp", [1, 2, 3]);
+    let mut c = f.client();
+    c.load_game("mine").unwrap();
+    assert_eq!(c.checkpoint().unwrap(), board);
+
+    // With other rules, or without them, it says so and nothing is loaded.
+    fs::rename(mods(&f).join("yours"), mods(&f).join("mine")).unwrap();
+    put(&f, "mine/Rules.txt", own_rules("Stranger").as_bytes());
+    let mut c = f.client();
+    let why = c.load_game("mine").unwrap_err();
+    assert!(
+        why.starts_with("This game was begun with another edition of the modpack Mine"),
+        "{why}"
+    );
+    fs::remove_dir_all(mods(&f).join("mine")).unwrap();
+    let why = c.load_game("mine").unwrap_err();
+    assert!(
+        why.starts_with(
+            "This game is played with the modpack Mine, which is not here. Put its folder into"
+        ),
+        "{why}"
+    );
+    assert!(c.loaded.is_none());
+}
+
+/// Why a game does not begin stands on the page.
+#[test]
+fn the_page_says_why_a_game_does_not_begin() {
+    let f = Fixture::new();
+    let fast = own_rules("Wanderer").replacen("\n3", "\n5", 1);
+    put(&f, "fast/Rules.txt", fast.as_bytes());
+    let mut c = f.client();
+    c.action(Action::NewGameBoxes).unwrap();
+    choose(&mut c, "Fast");
+    c.action(Action::Opponents).unwrap();
+    let why = c.action(Action::Accept).unwrap_err();
+    assert!(why.contains("road multiplier"), "{why}");
+    let why = &crate::client::setup::NOT_BY_THE_ORIGINALS[..50];
+    assert!(c.loaded.is_none() && has(&c, why));
+    c.action(Action::Opponents).unwrap();
+    assert!(!has(&c, why));
+    c.action(Action::Accept).unwrap();
+    assert!(c.loaded.is_some());
+}
+
+/// Pictures decide nothing: a game goes on without them.
+#[test]
+fn a_game_with_other_pictures_goes_on_without_them() {
+    let f = Fixture::new();
+    sheet(&f, "paint/cities.bmp", [200, 10, 90]);
+    let mut c = f.client();
+    c.action(Action::NewGameBoxes).unwrap();
+    let plain = c.wizard.as_ref().unwrap().pack;
+    assert!(plain.is_none());
+    choose(&mut c, "Paint");
+    c.action(Action::Accept).unwrap();
+    quiet(&mut c);
+    let loaded = c.loaded.as_ref().unwrap();
+    assert_eq!(loaded.resources.sheets["cities"].get_pixel(0, 0)[0], 200);
+    assert!(!loaded.session.pack().unwrap().rules());
+    let board = c.checkpoint().unwrap();
+    save(&mut c, "painted");
+    fs::remove_dir_all(mods(&f)).unwrap();
+    let mut c = f.client();
+    c.load_game("painted").unwrap();
+    assert_eq!(c.checkpoint().unwrap(), board);
+    assert!(
+        c.status.contains("The modpack Paint is not here"),
+        "{}",
+        c.status
+    );
+}
+
+/// What is wrong with a modpack stands on its card, and the game before is still there to begin.
+#[test]
+fn a_broken_modpack_says_why_and_begins_nothing() {
+    let f = Fixture::new();
+    // An older edition's would be completed; these say that they are of today.
+    put(
+        &f,
+        "few/Rules.txt",
+        b"@COSMIC\n3\n@UNITS_ADVANCED\n11111111\n",
+    );
+    put(&f, "large/Rules.txt", b"@COSMIC\n333333\n");
+    put(&f, "picture/units.bmp", b"BM is no picture");
+    let mut small = Vec::new();
+    image::RgbaImage::new(3, 3)
+        .write_to(
+            &mut std::io::Cursor::new(&mut small),
+            image::ImageFormat::Bmp,
+        )
+        .unwrap();
+    put(&f, "small/units.bmp", &small);
+    put(
+        &f,
+        "worlds/Rules.txt",
+        format!(
+            "{}\n@SECONDARY_MAPS\n3\n4,1,1\n4,1,1\n4,1,1\n",
+            own_rules("W")
+        )
+        .as_bytes(),
+    );
+    let mut c = f.client();
+    c.action(Action::NewGameBoxes).unwrap();
+    assert!(c.wizard.as_ref().unwrap().found.packs[number(&c, "Large")]
+        .fault
+        .is_some());
+    for (title, why) in [
+        ("Few", "Its rules cannot be played: its table @"),
+        ("Picture", "Its units.bmp cannot be read: "),
+        ("Small", "Its pictures do not fit this game: "),
+    ] {
+        choose(&mut c, title);
+        assert!(c.shelf_open());
+        let fault = c.wizard.as_ref().unwrap().found.packs[number(&c, title)]
+            .fault
+            .clone();
+        assert!(
+            fault.clone().is_some_and(|f| f.starts_with(why)),
+            "{title}: {fault:?}"
+        );
+        assert!(c.wizard.as_ref().unwrap().pack.is_none());
+    }
+    // This installation has the Original game alone.
+    let n = number(&c, "Worlds");
+    assert!(c.action(Action::Modpacks(ShelfAct::Choose(n))).is_err());
+    for width in [1024., 1366., 1700.] {
+        c.stage_w = width;
+        assert_no_overlaps(&c, "modpacks");
+    }
+    key(&mut c, "Escape");
+    c.action(Action::Accept).unwrap();
+    assert!(c.loaded.is_some());
+    assert!(!c.checkpoint().unwrap().contains(" pack="));
+}
+
+/// A ReadMe has pages, and Esc leads back a step at a time.
+#[test]
+fn a_readme_is_read_page_by_page() {
+    let f = Fixture::new();
+    let text: String = (1..=80)
+        .map(|n| format!("Word number {n}.\r\n\r\n"))
+        .collect();
+    put(&f, "mine/readme.txt", text.as_bytes());
+    put(&f, "mine/Rules.txt", own_rules("Wanderer").as_bytes());
+    for n in 0..11 {
+        put(
+            &f,
+            &format!("more{n:02}/Rules.txt"),
+            own_rules("Wanderer").as_bytes(),
+        );
+    }
+    let mut c = f.client();
+    c.action(Action::NewGameBoxes).unwrap();
+    button(&mut c, "All 12, or add one");
+    assert!(has(&c, "Page 1 of 2"));
+    key(&mut c, "PageDown");
+    key(&mut c, "PageDown");
+    assert!(has(&c, "Page 2 of 2") && has(&c, "More10"));
+    key(&mut c, "PageUp");
+    assert_no_overlaps(&c, "modpacks with a ReadMe");
+    button(&mut c, "ReadMe");
+    assert!(!has(&c, "Modpacks"));
+    assert!(has(&c, "Word number 1.") && !has(&c, "Word number 80."));
+    for _ in 0..9 {
+        key(&mut c, "PageDown");
+    }
+    assert!(has(&c, "Word number 80.") && !has(&c, "Word number 1."));
+    key(&mut c, "Escape");
+    assert!(c.shelf_open() && has(&c, "More00"));
+    key(&mut c, "Escape");
+    assert!(c.new_page_open());
+}

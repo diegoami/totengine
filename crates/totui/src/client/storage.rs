@@ -448,6 +448,9 @@ pub struct NewGameMemory {
     /// Which of the four games, by its word in a setup line; nothing for the Original game.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
+    /// The name of a modpack.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pack: Option<String>,
 }
 
 impl NewGameMemory {

@@ -15,9 +15,11 @@ use engine::worldgen::{Shape, WorldConfig};
 
 use super::anew::{short, Cell};
 use super::ending::{game_box, GameBox};
+use super::packs::{Shelf, ShelfAct};
 use super::style;
 use super::*;
 use crate::resources::gallery::Scene;
+use crate::resources::packs::Found;
 
 /// The original's map sizes (`@SIZEOFMAP`), as this engine's logical width and height.
 const SIZES: [(u16, u16); 3] = [(80, 50), (100, 80), (150, 120)];
@@ -69,6 +71,10 @@ const LAND: [u8; 3] = [30, 47, 65];
 /// The rows preselected the first time: the original's own dialog defaults (owner decision,
 /// 2026-12-23), so accepting every box is not Quick Start's game. Barbarians are the one that
 /// differs from it in play (row 2, Restless Tribes); `barbarians: 0` would make it neutral.
+/// The original's AI counts moves by a road's third.
+pub(super) const NOT_BY_THE_ORIGINALS: &str =
+    "The original's AI cannot play by these rules: their roads are not three times as fast. Choose ToTEngine's own AI under Opponents.";
+
 const PRESELECTED: storage::NewGameMemory = storage::NewGameMemory {
     size: 1,
     mass: 1,
@@ -82,12 +88,15 @@ const PRESELECTED: storage::NewGameMemory = storage::NewGameMemory {
     name: None,
     style: None,
     kind: None,
+    pack: None,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Step {
     /// No box: the page with all choices.
     Page,
+    /// No box either: the page of the modpacks.
+    Modpacks,
     Size,
     OwnSize,
     LandMass,
@@ -215,6 +224,12 @@ pub(super) struct Wizard {
     /// The kinds that this installation has, and the one that is chosen.
     pub(super) kinds: Vec<Kind>,
     pub(super) kind: Kind,
+    /// The modpacks that there are, and the one that is chosen with the word that a saved game keeps for it.
+    pub(super) found: Found,
+    pub(super) pack: Option<(usize, engine::tribes::Pack)>,
+    pub(super) shelf: Shelf,
+    /// Why the game did not begin.
+    pub(super) said: Option<String>,
     pub(super) chosen: Chosen,
     /// The choices before a setting was clicked, and the button that has the focus again afterwards.
     before: Option<(Box<Chosen>, usize)>,
@@ -313,6 +328,18 @@ impl Wizard {
         let own = !typed.is_empty() && typed != self.plain_name();
         *self.own_name() = own.then(|| typed.to_string());
     }
+    /// Over the page, without anything of a setting.
+    pub(super) fn show_the_modpacks(&mut self) {
+        self.steps = vec![Step::Page, Step::Modpacks];
+        self.at = 1;
+    }
+
+    pub(super) fn leave_the_modpacks(&mut self) {
+        self.steps.truncate(1);
+        self.at = 0;
+        self.shelf = Shelf::default();
+    }
+
     pub(super) fn step(&self) -> Step {
         self.steps[self.at]
     }
@@ -320,9 +347,12 @@ impl Wizard {
     /// What stands behind the box; the choice is ours.
     pub(super) fn scene(&self) -> Scene {
         match self.step() {
-            Step::Page | Step::Size | Step::OwnSize | Step::LandMass | Step::LandForm => {
-                Scene::Planet
-            }
+            Step::Page
+            | Step::Modpacks
+            | Step::Size
+            | Step::OwnSize
+            | Step::LandMass
+            | Step::LandForm => Scene::Planet,
             Step::Climate => Scene::Rocks,
             Step::Temperature => Scene::Fire,
             Step::Age => Scene::Night,
@@ -460,7 +490,7 @@ impl Wizard {
             more => format!("{} changes", more.len()),
         };
         add("Rules", rules, !on.is_empty(), Setting::Rules);
-        if self.kind.family() == 0 {
+        if self.kind.family() == 0 && !self.pack.is_some_and(|p| p.1.rules()) {
             add(
                 "Begins in",
                 row(Step::StartYear, c.start.into()),
@@ -493,7 +523,7 @@ impl Wizard {
 
     fn page_of(&self, step: Step) -> (String, Vec<String>) {
         match step {
-            Step::Page => (String::new(), Vec::new()),
+            Step::Page | Step::Modpacks => (String::new(), Vec::new()),
             Step::Rules => {
                 let title = self.box_of("ADVANCED").and_then(|b| b.title);
                 let title = title.unwrap_or_else(|| "Select Custom Features".into());
@@ -854,8 +884,9 @@ impl Wizard {
                 "saved against the original's AI.",
             ],
             Step::Competition if self.kind == Kind::Fantasy => &[
-                "ToTEngine's own AI settles three of the four worlds, but not the sea floor. The original's",
-                "AI lives on all four; a later version may not continue a game saved against it.",
+                "Your opponents settle and cross all four worlds; the sea floor is left to the Merfolk where",
+                "ToTEngine's own AI plays. A later version may not continue a game saved against the",
+                "original's AI.",
             ],
             Step::Competition if self.kind == Kind::ScienceFiction => &[
                 "ToTEngine's own AI builds no ways between the worlds and stays on Funestis. The",
@@ -913,6 +944,7 @@ impl Wizard {
         };
         Ok(Options {
             kind: self.kind,
+            pack: self.pack.map(|p| p.1),
             barbarians: self.chosen.barbarians,
             tribes,
             shape,
@@ -1071,7 +1103,18 @@ impl Client {
         let last = memory.as_ref().and_then(|m| m.kind.clone());
         let last = kinds.iter().find(|k| last.as_deref() == Some(k.word()));
         let kind = last.copied().unwrap_or_default();
-        let (resources, atlas) = self.load_kind(kind)?;
+        let found = crate::resources::packs::find(Path::new(self.home.trim()), &self.saves);
+        let pack = memory.as_ref().and_then(|m| m.pack.clone());
+        let pack = pack.and_then(|name| found.packs.iter().position(|p| p.name == name));
+        // One that cannot be read any more is left out, and its card says why.
+        let pack = pack.and_then(|n| Some((n, self.load_modpack(&found.packs[n], kind).ok()?)));
+        let (pack, resources, atlas) = match pack {
+            Some((n, (resources, atlas, word))) => (Some((n, word)), resources, atlas),
+            None => {
+                let (resources, atlas) = self.load_kind(kind)?;
+                (None, resources, atlas)
+            }
+        };
         let words = self.setup_words(&resources);
         let tribes = tribes::tribes(&resources.rules);
         let mut chosen = Chosen::of(memory.unwrap_or(PRESELECTED), &tribes);
@@ -1086,6 +1129,10 @@ impl Client {
             tribes,
             kinds,
             kind,
+            found,
+            pack,
+            shelf: Default::default(),
+            said: None,
             chosen,
             before: None,
         }));
@@ -1101,11 +1148,29 @@ impl Client {
         if w.step() != Step::Page || w.kind == kind || !w.kinds.contains(&kind) {
             return Ok(());
         }
-        let (resources, atlas) = self.load_kind(kind)?;
+        // The modpack stays if it can be played with this kind too.
+        let pack = (w.pack.map(|p| p.0)).filter(|&n| w.found.packs[n].kinds().contains(&kind));
+        self.choose_files(kind, pack)
+    }
+
+    /// The files of this kind of game and of a modpack, in place of those before.
+    pub(super) fn choose_files(&mut self, kind: Kind, pack: Option<usize>) -> Result<(), String> {
+        let w = self.wizard.as_deref().ok_or("no new game")?;
+        let (resources, atlas, word) = match pack.and_then(|n| w.found.packs.get(n)) {
+            Some(pack) => {
+                let (resources, atlas, word) = self.load_modpack(pack, kind)?;
+                (resources, atlas, Some(word))
+            }
+            None => {
+                let (resources, atlas) = self.load_kind(kind)?;
+                (resources, atlas, None)
+            }
+        };
         let words = self.setup_words(&resources);
         let tribes = tribes::tribes(&resources.rules);
         let w = self.wizard.as_deref_mut().ok_or("no new game")?;
         (w.resources, w.atlas, w.words, w.kind) = (resources, atlas, words, kind);
+        w.pack = pack.zip(word);
         w.tribes = tribes;
         let c = &mut w.chosen;
         (c.tribe, c.name, c.start) = (0, None, 0);
@@ -1186,6 +1251,7 @@ impl Client {
             self.modal = None;
             return Ok(());
         };
+        w.said = None;
         match a {
             Action::Pick(row) if w.step() == Step::Titles => {
                 if row < TITLES {
@@ -1201,6 +1267,7 @@ impl Client {
                 Ok(())
             }
             Action::Kind(kind) => self.choose_kind(kind),
+            Action::Modpacks(act) => self.modpacks(act),
             Action::Setting(setting) => {
                 self.open_setting(setting);
                 Ok(())
@@ -1264,6 +1331,7 @@ impl Client {
                 w.pick_random(u32::from_le_bytes(bytes));
                 Ok(())
             }
+            Action::Cancel if w.step() == Step::Modpacks => self.modpacks(ShelfAct::Back),
             Action::Cancel => {
                 if matches!(w.step(), Step::Title(_)) {
                     // Back to the titles, this one as it was.
@@ -1321,7 +1389,15 @@ impl Client {
                 } else if w.at > 0 {
                     self.close_setting(true)
                 } else {
-                    self.start_wizard_game()
+                    let begun = self.start_wizard_game();
+                    if let (Err(why), Some(w)) = (&begun, self.wizard.as_deref_mut()) {
+                        // The engine names the policy; a player knows it as a choice on this page.
+                        w.said = Some(match why.starts_with("original-units-1 needs") {
+                            true => NOT_BY_THE_ORIGINALS.into(),
+                            false => why.clone(),
+                        });
+                    }
+                    begun
                 }
             }
             _ => Ok(()),
@@ -1331,6 +1407,10 @@ impl Client {
     pub(super) fn wizard_key(&mut self, key: &str) -> Result<(), String> {
         if self.new_page_open() && self.arrow(key) {
             return Ok(());
+        }
+        if self.shelf_open() && matches!(key, "PageUp" | "PageDown") {
+            let by = if key == "PageUp" { -1 } else { 1 };
+            return self.modpacks(ShelfAct::Turn(by));
         }
         match key {
             "Enter" => {
@@ -1358,6 +1438,7 @@ impl Client {
                         | Action::OwnSize
                         | Action::OwnTitles
                         | Action::Kind(_)
+                        | Action::Modpacks(_)
                         | Action::Setting(_)
                         | Action::UsualSettings
                         | Action::Feature(_)),
@@ -1396,8 +1477,11 @@ impl Client {
             return Vec::new();
         };
         let step = w.step();
-        if step == Step::Page {
-            let mut buttons = self.new_page(w).buttons;
+        if matches!(step, Step::Page | Step::Modpacks) {
+            let mut buttons = match step {
+                Step::Page => self.new_page(w).buttons,
+                _ => self.shelf(w).buttons,
+            };
             for b in &mut buttons {
                 b.x -= self.dx();
             }
@@ -1483,8 +1567,11 @@ impl Client {
         let Some(w) = self.wizard.as_deref() else {
             return;
         };
-        if w.step() == Step::Page {
-            let mut page = self.new_page(w).draws;
+        if matches!(w.step(), Step::Page | Step::Modpacks) {
+            let mut page = match w.step() {
+                Step::Page => self.new_page(w).draws,
+                _ => self.shelf(w).draws,
+            };
             shift(&mut page, -self.dx());
             draws.extend(page);
             return;
@@ -1548,7 +1635,7 @@ impl Client {
         let policy = w.chosen.policy;
         let mut session =
             HumanSession::generated_with_events(config, rules, events, human, policy)?;
-        if w.kind == Kind::Original {
+        if w.kind == Kind::Original && !w.pack.is_some_and(|p| p.1.rules()) {
             session.ask_city_names()?;
             session.ask_corrections()?;
         } else {
@@ -1567,6 +1654,7 @@ impl Client {
             name: w.chosen.name.clone(),
             style: (!w.tribes.is_empty()).then_some(w.chosen.style),
             kind: (w.kind != Kind::Original).then(|| w.kind.word().into()),
+            pack: w.pack.map(|p| p.1.name.as_str().into()),
         };
         let (civs, difficulty) = (w.chosen.civs, w.chosen.difficulty);
         let w = self.wizard.take().ok_or("no new game")?;

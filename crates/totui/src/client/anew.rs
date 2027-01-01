@@ -10,6 +10,7 @@ use super::saves::fit;
 use super::setup::{Setting, Step, Wizard};
 use super::*;
 use crate::resources::gallery::Scene;
+use crate::resources::packs::Modpack;
 
 /// What the page tells of a kind of game.
 struct About {
@@ -78,6 +79,9 @@ fn about(kind: Kind) -> &'static About {
 const CARDS: f64 = 276.;
 const CARD_H: f64 = 272.;
 const CARD_PICTURE: f64 = 122.;
+/// As high where there are modpacks below them.
+const LOW_H: f64 = 172.;
+const LOW_PICTURE: f64 = 50.;
 const CELL_H: f64 = 72.;
 const BEGIN_H: f64 = 48.;
 
@@ -99,7 +103,7 @@ impl Client {
 
     /// Whether a page over the whole window is open, which draws its own buttons.
     pub(super) fn whole_page(&self) -> bool {
-        self.front_open() || self.new_page_open()
+        self.front_open() || self.new_page_open() || self.shelf_open()
     }
 
     /// The page, on the stage as wide as it is.
@@ -111,12 +115,16 @@ impl Client {
             buttons: Vec::new(),
             focus: self.focus_button,
         };
-        self.new_head(chosen, &mut s);
+        self.new_head(chosen, w.pack.map(|p| &w.found.packs[p.0]), &mut s);
         // A kind that is the only one is no choice: then the two rows stand in the middle of what is free, a little high.
         let several = w.kinds.len() > 1;
-        let y = match several {
-            true => CARDS + CARD_H + 24.,
-            false => HEAD + 84.,
+        let packed = !w.found.packs.is_empty() || !w.found.archives.is_empty();
+        let row = 26. + packs::ROW_H;
+        let y = match (several, packed) {
+            (true, false) => CARDS + CARD_H + 24.,
+            (true, true) => CARDS + LOW_H + 12. + row + 14.,
+            (false, false) => HEAD + 84.,
+            (false, true) => HEAD + 40. + row + 30.,
         };
         // The first button is the one that Enter takes.
         let begin = (
@@ -127,16 +135,28 @@ impl Client {
         );
         s.key(begin, "Begin [Enter]", Action::Accept, Look::Gold);
         if several {
-            self.new_cards(w, &mut s);
+            self.new_cards(w, packed, &mut s);
+        }
+        if packed {
+            self.modpack_row(w, y - row - if several { 14. } else { 30. }, &mut s);
         }
         new_settings(w.cells(), &mut s, wide_stage, y);
         let mut x = begin.0 + begin.2 + 34.;
         let middle = begin.1 + (BEGIN_H - 24.) / 2.;
-        let links = [
+        let mut links = vec![
             ("Customize the world", Action::Setting(Setting::World)),
             ("All as usual", Action::UsualSettings),
-            ("Back [Esc]", Action::Cancel),
         ];
+        // The row of them has the way there too. The open demo has no files that one could be completed from.
+        if !packed && !self.home.trim().is_empty() {
+            let open = Action::Modpacks(packs::ShelfAct::Open);
+            links.push(("Add a modpack", open));
+        }
+        links.push(("Back [Esc]", Action::Cancel));
+        if let Some(why) = &w.said {
+            let why = fit(why, style::TYPE_BODY, wide_stage - 2. * EDGE);
+            s.words(EDGE, 742., &why, style::TYPE_BODY, style::GOLD);
+        }
         for (label, action) in links {
             x = s.link(x, middle, label, style::TYPE_BODY, action) + 26.;
         }
@@ -144,11 +164,15 @@ impl Client {
     }
 
     /// A card for each kind that is there.
-    fn new_cards(&self, w: &Wizard, s: &mut Sheet) {
+    fn new_cards(&self, w: &Wizard, low: bool, s: &mut Sheet) {
+        let (high, picture) = match low {
+            true => (LOW_H, LOW_PICTURE),
+            false => (CARD_H, CARD_PICTURE),
+        };
         let step = ((self.stage_w - 2. * EDGE + GAP) / w.kinds.len() as f64).floor();
         for (n, &kind) in w.kinds.iter().enumerate() {
             let about = about(kind);
-            let (x, y, w, h) = (EDGE + n as f64 * step, CARDS, step - GAP, CARD_H);
+            let (x, y, w, h) = (EDGE + n as f64 * step, CARDS, step - GAP, high);
             let place = (x, y, w, h);
             let chosen = kind == self.wizard.as_ref().map_or(Kind::Original, |w| w.kind);
             let focused = s.button(place, about.title, Action::Kind(kind));
@@ -159,13 +183,8 @@ impl Client {
                 x: x + edge,
                 y: y + edge,
                 w: wide,
-                h: CARD_PICTURE,
-                sprite: picture_name(
-                    "card",
-                    &format!("s{}", about.scene as u32),
-                    wide,
-                    CARD_PICTURE,
-                ),
+                h: picture,
+                sprite: picture_name("card", &format!("s{}", about.scene as u32), wide, picture),
             });
             let size = size_for(
                 about.title,
@@ -177,13 +196,13 @@ impl Client {
             } else {
                 style::TEXT_BRIGHT
             };
-            let below = y + CARD_PICTURE;
+            let below = y + picture;
             s.words(x + 12., below + 10., about.title, size, color);
             s.card_words(
                 (x + 12., below + 40.),
                 about.card,
                 // So narrow that no face of the clients leaves the card.
-                ((w - 24.) / 1.06, CARD_H - CARD_PICTURE - 40. - 26.),
+                ((w - 24.) / 1.06, high - picture - 40. - 26.),
             );
             let facts = fit(about.facts, style::TYPE_SMALL, w - 24.);
             let low = y + h - 24.;
@@ -192,7 +211,7 @@ impl Client {
     }
 
     /// The band at the top: the kind that is chosen, with its picture.
-    fn new_head(&self, about: &About, s: &mut Sheet) {
+    fn new_head(&self, about: &About, pack: Option<&Modpack>, s: &mut Sheet) {
         let w = self.stage_w;
         s.draws.push(rect(0., 0., w, HEAD, style::NIGHT));
         let pictured = (w * PICTURED).floor();
@@ -206,17 +225,22 @@ impl Client {
         s.draws.push(rect(0., HEAD, w, 1., style::GOLD_DIM));
         let room = (w * (1. - PICTURED)).floor() - EDGE - 8.;
         s.words(EDGE, 22., "New game", style::TYPE_BODY, style::TEXT_DIM);
-        let size = size_for(about.title, &TITLES, room);
-        s.words(EDGE, 46., about.title, size, style::GOLD);
-        s.words(
-            EDGE,
-            100.,
-            about.facts,
-            style::TYPE_BODY,
-            style::TEXT_BRIGHT,
-        );
-        let lines = about.told.iter();
-        let lines: Vec<String> = lines
+        let title = pack.map_or(about.title, |p| &p.title);
+        let size = size_for(title, &TITLES, room);
+        s.words(EDGE, 46., title, size, style::GOLD);
+        let facts = match pack {
+            Some(_) => format!("{} · {}", about.title, about.facts),
+            None => about.facts.into(),
+        };
+        let facts = fit(&facts, style::TYPE_BODY, room);
+        s.words(EDGE, 100., &facts, style::TYPE_BODY, style::TEXT_BRIGHT);
+        let told = pack.map(packs::told);
+        let told: Vec<&str> = match &told {
+            Some(told) => told.iter().map(String::as_str).collect(),
+            None => about.told.to_vec(),
+        };
+        let lines: Vec<String> = told
+            .iter()
             .flat_map(|t| brief::plain_wrap(t, style::TYPE_BODY, room))
             .collect();
         s.lines((EDGE, 130.), &lines, style::TYPE_BODY, style::TEXT);

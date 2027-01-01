@@ -115,10 +115,42 @@ pub enum Tribes {
     Player(Player),
 }
 
+/// A modpack that a new game is played with: its name here, and the mark of those of its files that decide the game, 0 where
+/// it brings none of them but pictures and sounds alone. The engine only keeps it, for the saved games and the records.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Pack {
+    pub mark: u64,
+    pub name: Name,
+}
+
+impl Pack {
+    /// Whether it has rules of its own.
+    pub fn rules(&self) -> bool {
+        self.mark != 0
+    }
+
+    fn word(&self) -> String {
+        format!("{:016x}:{}", self.mark, encode(self.name.as_str()))
+    }
+
+    fn parse(word: &str) -> Result<Self, String> {
+        let (mark, name) = word
+            .split_once(':')
+            .ok_or("the word of a modpack is none")?;
+        let mark = Some(mark).filter(|m| m.len() == 16 && m.bytes().all(|b| b.is_ascii_hexdigit()));
+        let mark = mark.and_then(|m| u64::from_str_radix(m, 16).ok());
+        Ok(Self {
+            mark: mark.ok_or("the mark of a modpack is none")?,
+            name: Name::new(&decode(name)?)?,
+        })
+    }
+}
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Options {
     /// Which of the original's four games it is.
     pub kind: Kind,
+    pub pack: Option<Pack>,
     /// The original's barbarian activity 0..=3.
     pub barbarians: u8,
     pub tribes: Tribes,
@@ -136,11 +168,14 @@ pub struct Options {
 impl Options {
     pub fn validate(&self) -> Result<(), String> {
         self.shape.validate()?;
-        if self.kind != Kind::Original && self.tribes == Tribes::None {
+        let own_rules = self.pack.is_some_and(|p| p.rules());
+        if (self.kind != Kind::Original || own_rules) && self.tribes == Tribes::None {
             return Err("this kind of game needs its peoples: tribes=1 or tribe=".into());
         }
-        if self.kind.family() != 0 && self.start != 0 {
-            return Err("the accelerated startup is for the two original games".into());
+        if (self.kind.family() != 0 || own_rules) && self.start != 0 {
+            return Err(
+                "the accelerated startup is for the two original games and their rules".into(),
+            );
         }
         if self.barbarians > 3 {
             return Err("barbarian activity is 0..3".into());
@@ -183,6 +218,7 @@ impl Options {
         if self.kind != Kind::Original {
             words.push(format!("kind={}", self.kind.word()));
         }
+        words.extend(self.pack.map(|p| format!("pack={}", p.word())));
         if self.barbarians != 0 {
             words.push(format!("barbarians={}", self.barbarians));
         }
@@ -264,6 +300,7 @@ impl Options {
                 let kind = kinds.into_iter().find(|k| k.word() == value);
                 self.kind = kind.ok_or("there is no such kind of game")?;
             }
+            "pack" => self.pack = Some(Pack::parse(value)?),
             "form" => self.shape.form = setting()?,
             "climate" => self.shape.climate = setting()?,
             "temperature" => self.shape.temperature = setting()?,

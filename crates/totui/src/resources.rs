@@ -15,6 +15,7 @@ pub mod edition;
 pub mod gallery;
 pub mod intro;
 mod maps;
+pub mod packs;
 pub use maps::kinds;
 pub mod meant;
 mod old_sheets;
@@ -168,6 +169,8 @@ pub struct Resources {
     pub music_scripts: Option<std::sync::Arc<engine::scripts::ScriptFiles>>,
     /// The `Events.txt` of a new game's kind ([`Resources::load_kind`]).
     kind_events: sets::Events,
+    /// The identity of a game with a modpack ([`packs`]): not that of its pictures.
+    kept_identity: Option<String>,
 }
 
 /// The scenario-specific inputs of an experimental scenario load.
@@ -694,6 +697,7 @@ impl Resources {
             music,
             music_scripts: None,
             kind_events: Default::default(),
+            kept_identity: None,
         })
     }
 
@@ -803,6 +807,7 @@ impl Resources {
             music: Default::default(),
             music_scripts: None,
             kind_events: Default::default(),
+            kept_identity: None,
         })
     }
 
@@ -1002,6 +1007,9 @@ impl Resources {
     /// Stable versioned Rules/art identity for human checkpoints. This is an
     /// accidental-change detector, not a cryptographic authenticity signature.
     pub fn identity(&self) -> String {
+        if let Some(kept) = &self.kept_identity {
+            return kept.clone();
+        }
         let mut text = format!(
             "totengine-resources 1\nprofile {}\n",
             self.profile.to_ascii_lowercase()

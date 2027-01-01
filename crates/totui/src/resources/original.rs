@@ -317,6 +317,7 @@ impl OriginalCapture {
             labels: Some(labels),
             map_names: Vec::new(),
             kind_events: Default::default(),
+            kept_identity: None,
             told_pictures: BTreeMap::new(),
             backdrops: Default::default(),
         };

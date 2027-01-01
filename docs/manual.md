@@ -208,12 +208,34 @@ their own advances, units, peoples, pictures and events, and more than one world
   | | ToTEngine's own AI | The original's AI |
   | --- | --- | --- |
   | **Extended Original** | stays where it began: on the Earth, and the alien people on Centaurus | the same |
-  | **Science Fiction** | stays on Funestis, for it builds no ways between the worlds | builds transporters, settles the Orbit from about turn 200 to 350 and Naumachia later, and fights there; seldom Nona |
-  | **Fantasy** | settles the Surface, the Underworld and the clouds, crosses between them and fights there; not the sea floor | lives on all four worlds; the sea floor comes last |
+  | **Science Fiction** | stays on Funestis, for it builds no ways between the worlds | builds transporters, settles the Orbit from about turn 200 to 350 and Naumachia a hundred turns later, and fights there; seldom Nona |
+  | **Fantasy** | settles the Surface, the Underworld and the clouds, crosses between them and fights there; the sea floor only where the Merfolk play | lives, crosses and fights on all four worlds; the sea floor comes last |
 
-  They do not win by the ways of the table above: every one of these games went on to its last year. You can.
+  One of these games was won, a Science Fiction game by a ship that came home in the year 2004. All others went on to their last
+  year. The other victories of the table above are yours to try: no computer player reached one.
 - Not there: the accelerated start of the Science Fiction and the Fantasy game, the videos, and the original's own pictures for
   the end of the game. To watch a game of these kinds play itself is not offered yet.
+
+### Modpacks
+
+A modpack is a folder with rules, pictures, sounds or texts that somebody has made for a new game. The page of a new game
+shows those you have; **All of them, or add one** leads to a page with a card for each: who made it, what it changes, what of
+it is not used here, and its ReadMe.
+
+- **To add one**, put its folder or its ZIP file into the folder `Mods` that the page names; it lies beside your saved games.
+  **Unpack it** makes a folder of a ZIP file. A `7z` or `rar` file you unpack yourself. Then press **Look again**. A folder `Mods`
+  in your Test of Time installation is looked at as well. ToTEngine never writes anything into the installation, and never
+  runs or keeps a program that comes with a modpack.
+- **To play with one**, click its card. Its rules decide which kind of game it is; one with pictures alone goes with all four.
+  A second click leaves it out again. What it does not bring is the game's own.
+- **Older rules**, made for Civilization II before Test of Time, are completed from your installation.
+- **Not used:** Lua scripts, films, saved games, moving pictures, and unit types beyond the original's 80 cannot be built.
+  A modpack that lives by its scripts plays as its rules alone have it. Its card says so.
+- If something in it cannot be read, the card says what, and in which line.
+- **The original's AI** cannot play by rules with other roads than the original's; then ToTEngine's own AI can.
+- A saved game keeps the name of its modpack and a mark of its rules, events and city names. Without them, or with others, the
+  game cannot go on, and says so. With other pictures, or without them, it can.
+- Some packs of pictures were made for one scenario. Their cards say so: a new game then has that scenario's units in its pictures.
 
 ### Playing against the original's AI
 

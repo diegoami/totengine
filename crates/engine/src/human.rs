@@ -717,6 +717,8 @@ pub struct HumanSession {
 }
 
 /// Where a session's initial state comes from; recorded in checkpoints.
+// One a session.
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone)]
 enum Origin {
     Generated(NewGameConfig),

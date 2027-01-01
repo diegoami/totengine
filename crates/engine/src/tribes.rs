@@ -99,6 +99,8 @@ impl Player {
     }
 }
 
+// One a game, and it stays `Copy`.
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Tribes {
     /// Today's labels `Civilization N`.

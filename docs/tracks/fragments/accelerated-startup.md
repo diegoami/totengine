@@ -3,8 +3,8 @@
 The sixth and last of the original's custom features: a new game begins on turn 21 or 41. `crates/engine/src/accelerated.rs` is the
 original's `0x48a428(s)`, `s` = 0 and 1, for the rules of the Original game.
 
-**Native:** all 675 starts of `tools/accelerated_start_check.py` agree, each on a world of its own: cities, buildings, units with their
-orders and homes, advances, gold, governments, works, who knows which square, the turn and the state of the lot. Left out are those
+**Native:** 675 starts of `tools/accelerated_start_check.py`, each on a world of its own. 648 are compared, and all agree: cities, buildings, units with their
+orders and homes, advances, gold, governments, works, who knows which square, the turn and the state of the lot. Left out are the 27
 where two cities share a square (below). Not compared: what the new cities build, which the probe's table of units does not settle.
 
 ## What it does

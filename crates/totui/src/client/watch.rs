@@ -229,7 +229,7 @@ impl Client {
         self.seed = random_seed().unwrap_or_default();
         // Chosen for one game, like the opponents.
         self.world_seats = None;
-        let origin = jump::Origin::World(config, lineup);
+        let origin = jump::Origin::World(Box::new(config), lineup);
         self.begin_watching(lineup, u64::from(seed), viewer, Follow::Everybody, origin);
         self.status = format!(
             "Watching a new world · {} · seed {seed}",

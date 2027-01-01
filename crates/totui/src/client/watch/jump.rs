@@ -18,7 +18,7 @@ pub(super) enum Goal {
 /// How a watched game began, to begin it again.
 pub(super) enum Origin {
     Scenario(Box<ScenarioFiles>, LineUp, u64),
-    World(NewGameConfig, LineUp),
+    World(Box<NewGameConfig>, LineUp),
     Recorded(Box<ScenarioFiles>, Box<Recorded>, String),
 }
 
@@ -34,7 +34,7 @@ impl Origin {
                     .map(|s| (s, None))
             }
             Self::World(config, lineup) => {
-                HumanSession::watch_generated(*config, resources.rules.clone(), viewer, *lineup)
+                HumanSession::watch_generated(**config, resources.rules.clone(), viewer, *lineup)
                     .map(|s| (s, None))
             }
             Self::Recorded(files, recorded, identity) => {

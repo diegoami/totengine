@@ -7,17 +7,18 @@ from tactics import at
 class MixedStacks(Fix):
     name = "mixed_stacks"
     symptom = "a whole stack dies at night behind a weak defender, or catapults sleep alone in the open"
-    does = ("No more than `most` sleep on one square in the open near an enemy. Whoever would sleep there without a defender of `shield` beside him goes "
-            "back to a town of ours or to a square with a defender, if he reaches one today.")
-    numbers = {"most": 4, "shield": 2.0}
-    costs = "A day for those who go back; the army comes in smaller groups."
-    harm = "By ToTPP's rules, where a stack does not die as one, it only slows the army down. The seat is not told which rule holds."
+    does = ("Whoever would sleep in the open near an enemy without a defender of `shield` beside him goes back to a town of ours or to a square with a "
+            "defender, if he reaches one today. With `most` no more than that many may come together on such a square (0: no limit).")
+    numbers = {"most": 0, "shield": 2.0}
+    costs = "A day for those who go back."
+    harm = ("A limit (`most`): with 4 the American Revolution program lost 4 points a game and won none of 12, without it the loss was gone. Who is refused the camp "
+            "stands outside it, uncovered, and the army is no longer strong enough in one place. Use one only for a side whose big stacks are seen to die.")
 
     def open(self, view, p):
         return p not in view.home and view.terrain(p) != OCEAN and not view.squares[p][5] & 0x40
 
     def before(self, seat, order):
-        if order["action"] != "move":
+        if not self.most or order["action"] != "move":
             return None
         view, to = board(seat), tuple(order["to"])
         if to not in view.ours or to not in view.risk or to in view.theirs or not self.open(view, to):
@@ -34,7 +35,7 @@ class MixedStacks(Fix):
             if not u:
                 continue
             best, via = today(view, u)
-            safe = [p for p in best if p != at(u) and (p in view.home or covered(view, p) and len(view.ours[p]) < self.most)]
+            safe = [p for p in best if p != at(u) and (p in view.home or covered(view, p) and (not self.most or len(view.ours[p]) < self.most))]
             if safe:
                 with seat.because("Nobody covers him out here at night."):
                     walk(seat, ident, via, min(safe, key=lambda p: (p not in view.home, best[p], p)))

@@ -35,6 +35,13 @@ program (a guard that would march off). They know only what the side sees. A num
 
 **Money.** A fix pays at most `spend` gold a turn and never touches `reserve`. Two fixes that buy have a purse each, so together they can spend both.
 
+## Which sort of player needs which
+
+- **The standard AI** (and a program that only has a plan of attack) leaves towns empty, soldiers idle and gold unspent: begin with what `why_lost.py` names.
+- **A program with guards, sieges and supply of its own** gains little and can lose: fixes that hold men back or send them elsewhere (`guard_objectives`, `use_idle`, a limit in `mixed_stacks`)
+  undo its own plan. Try there only what it does not do at all: money, food, peace, the last days.
+- **Any player:** a fix that shows 0 / 12 / 0 never had anything to do. Leave it out.
+
 ## Symptom and fix
 
 | You see | Try | Its numbers | It costs | It does harm |
@@ -45,7 +52,7 @@ program (a guard that would march off). They know only what the side sees. A num
 | an enemy's town stands empty beside our soldiers and nobody goes in | `walk_in` | `points_only` False | No gold. The soldier stands alone in the new town at night: use it with hold_conquered. | A town that burns when it is taken at size 1, and baits. |
 | points could have been had at the end, or were lost in the last turns | `last_days` | `turns` 5, `least` 0.2, `keep` 2, `spend` 5000, `reserve` 0 | The army and the gold: nothing of it is worth anything after the last turn. | A scenario that goes on after its deadline, or one that counts units or money; attacks that fail leave a gap next turn. |
 | attackers are thrown away one by one at bad odds | `good_odds` | `least` 0.4, `wear` 0.15, `end` 3 | No gold. Attacks wait until there are more or better men. | Cheap men against dear ones, and the last `end` turns, when it lets everything through. What it does not see it lets through too. |
-| a whole stack dies at night behind a weak defender, or catapults sleep alone in the open | `mixed_stacks` | `most` 4, `shield` 2.0 | A day for those who go back; the army comes in smaller groups. | By ToTPP's rules, where a stack does not die as one, it only slows the army down. The seat is not told which rule holds. |
+| a whole stack dies at night behind a weak defender, or catapults sleep alone in the open | `mixed_stacks` | `most` 0, `shield` 2.0 | A day for those who go back. | A limit (`most`): with 4 the American Revolution program lost 4 points a game and won none of 12, without it the loss was gone. Who is refused the camp stands outside it, uncovered, and the army is no longer strong enough in one place. Use one only for a side whose big stacks are seen to die. |
 | loaded transports are sunk with all aboard | `escorted_ships` | `reach` 6 | A day's voyage now and then; warships that do not hunt. | A landing that must be forced under the guns of a fleet. Submarines and ships beyond sight are not known to it. |
 | hundreds or thousands of gold lie unused | `spend_gold` | `reserve` 200, `share` 0.5, `spend` 2000, `end` 8, `dear` 4.0 | The gold, and the upkeep in shields of what it buys; nothing above `dear` gold a shield. | A plan that saves for something: buying towns with Diplomats, a government, tribute. |
 | a rich and old empire without money, in a scenario with an end | `sell_buildings` | `end` 10, `within` 120, `floor` 1000 | Research, and growth in the end. It stops while there are `floor` gold, except in the last turns. | An invention that the plan waits for; a long game; gold that nobody spends (use it with spend_gold or buy_towns). |
@@ -82,7 +89,8 @@ The program alone: 19.33 points, 4 of 12 won; 24 points are a victory. It has gu
 | `guard_objectives` | -0.25 ± 1.55 | 4 / 1 / 7 | 2 | | refused 1,832 orders a game; the program has guards of its own |
 | `brake_growth` | -0.92 ± 0.67 | 0 / 9 / 3 | 3 | | |
 | `use_idle` | -1.08 ± 1.92 | 4 / 1 / 7 | 3 | | 449 orders and 1,879 refusals a game: the program gathers its men itself |
-| `mixed_stacks` | **-4.00 ± 1.42** | 1 / 2 / 9 | 0 | 12 | the one clear result, and a harm: this program camps in large stacks on purpose ([why](independence/practice.md)) |
+| `mixed_stacks` with `most` 4 | **-4.00 ± 1.42** | 1 / 2 / 9 | 0 | 12 | the one clear result, and a harm: this program camps in large stacks on purpose ([why](independence/practice.md)). Who was refused the camp stood outside it |
+| `mixed_stacks` without a limit | -0.08 ± 1.16 | 6 / 2 / 4 | 3 | | tried afterwards: the limit was the harm. It is off by default since |
 
 **Criterion for the judgement of `sell_buildings`, written before any of its games (1 January 2027):** seeds 28501 to 28548, which nobody has played, the program with `["sell_buildings"]` and the program
 alone, same engine and same files. It helps if the mean gain is above zero by more than two standard errors. Anything less is a miss and is written here as one.

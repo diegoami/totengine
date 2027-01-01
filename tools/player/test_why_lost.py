@@ -45,6 +45,12 @@ class WhyLost(unittest.TestCase):
         self.assertIn("they begin with 2 and had 5 at the end", page)
         self.assertIn("For Blues a marginal victory needs 4 points", page)
 
+    def test_wonders_that_count_are_told(self):
+        lines = game()
+        self.assertNotIn("WONDERS", "\n".join(why_lost.page([why_lost.Game(lines, 1)])))
+        lines[0].update(wonders_count=True, wonders=[[0, 2], [2, 1]])
+        self.assertIn("3 stand as it begins, 2 of them ours", "\n".join(why_lost.page([why_lost.Game(lines, 1)])))
+
     def test_trouble_at_home_names_its_fixes(self):
         """Form 2: a town in disorder, one that starves, a legion gone with its home town, one disbanded, and a blow at bad odds."""
         lines = game()

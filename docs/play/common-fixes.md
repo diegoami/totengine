@@ -164,6 +164,9 @@ gone badly by chance: whatever changes them at all looks better by about a point
 
 **Judged: passed.** 24 wins of 24, 15 of them decisive; the standard AI alone 7 of the same 24. 7.3 ± 0.8 points fewer for the Federals, where practice had shown 10.3. [The page](civil-war-south/judged.md).
 
+**`good_odds` on top of it, judged: a miss.** It forbids the attacks at 3 % that look foolish beside a person, and the hopeless losses fell from 21.6 a game to 0.4. But it won only 20 of 24 fresh games (28701 to 28724) where the package
+without it won 24. In practice both had won 12 of 12. [The page](civil-war-south/judged.md).
+
 ### Alexander the Great, Macedonians, the standard AI in the seat, Prince (practice, seeds 29001 to 29008, 1 January 2027)
 
 The base alone: 7 points in each of the eight games, 21 are a victory. **Nothing helps.** `guard_objectives`, `good_odds` and `sell_buildings` brought one point in one game of eight, `spend_gold` lost three in one; all others left every

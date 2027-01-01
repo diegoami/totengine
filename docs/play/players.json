@@ -289,6 +289,18 @@
     {
      "won": 24,
      "of": 24,
+     "seeds": "28701 to 28724",
+     "build": "3592bf3d",
+     "day": "1 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 1,
+     "note": "on Prince, not the author's Deity",
+     "page": "docs/play/civil-war-south/judged.md"
+    },
+    {
+     "won": 24,
+     "of": 24,
      "seeds": "28601 to 28624",
      "build": "c0da72f",
      "day": "1 January 2027",

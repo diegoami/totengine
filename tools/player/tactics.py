@@ -71,6 +71,12 @@ class View:
         self.home = {at(c): c for c in self.state["cities"]}
         self.away = {at(c): c for c in self.state["seen_cities"]}
         self.points = {at(c): c["points"] for c in (self.hello.get("scenario") or {}).get("objectives", [])}
+        # Where wonders are points, a town is worth those in it as well; of a town nobody has seen one does not know where it lies.
+        places = {c["index"]: p for p, c in [*self.away.items(), *self.home.items()]}
+        for wonder in self.state.get("wonders") or []:
+            p = places.get((wonder["in"] or {}).get("index"))
+            if p:
+                self.points[p] = self.points.get(p, 0) + 1
         self.ties = {c["civ"]: c["relation"] for c in self.state["others"]}
         self.ours, self.theirs = defaultdict(list), defaultdict(list)
         self.zones, self.risk = set(), set()

@@ -96,3 +96,15 @@ class Tactics(unittest.TestCase):
         self.p.kinds[1]["flags"] = 0
         self.p.state["others"].append(dict(civ=3, relation="Alliance"))
         self.assertIn((4, 0), self.ask("reach 1")["tiles"])
+
+
+class Wonders(unittest.TestCase):
+    def test_a_town_is_worth_its_wonders_where_they_count(self):
+        from tactics import View
+        from test_fixes import Board
+        b = Board()
+        b.state["seen_cities"] = [dict(index=7, owner=2, name="Far", x=12, y=4, size=3, walled=False)]
+        plain = dict(View(b).points)
+        b.state["wonders"] = [dict(wonder=39, **{"in": dict(index=7, city="Far", owner=2)}), dict(wonder=40, **{"in": dict(index=2, city="Kish", owner=1)}),
+                              dict(wonder=41, **{"in": None}), dict(wonder=42, **{"in": dict(index=99, city="Unseen", owner=3)})]
+        self.assertEqual(View(b).points, {**plain, (12, 4): 1, (8, 4): plain[8, 4] + 1})

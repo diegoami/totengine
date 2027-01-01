@@ -14,7 +14,7 @@ class TakeObjectives(Fix):
     does = ("Chooses the enemy's point town that brings most for the way there and that the men to spare can take, draws them together in the town of ours nearest to it, "
             "marches in groups of `stack` that stay abreast, and storms when the battles, played in the head, are won often enough; then the next. "
             "Each town of ours keeps its guards: nobody is taken below them.")
-    numbers = {"armies": 1, "days": 8, "most": 12, "setout": 0.75, "storm": 0.6, "unknown": 3, "stack": 3, "nights": 2, "guards": 2, "front": 3, "patience": 8, "against": ()}
+    numbers = {"armies": 2, "days": 8, "most": 12, "setout": 0.75, "storm": 0.6, "unknown": 3, "stack": 3, "nights": 2, "guards": 2, "front": 3, "patience": 8, "against": ()}
     costs = "Up to `most` men in each of `armies` armies, who do nothing else. No gold: let spend_gold buy attackers."
     harm = ("Where every man is needed at home, and across the sea: it knows no ships. It attacks only whom we are at war with, and whoever is named in `against` (by number), "
             "where it breaks a treaty.")
@@ -198,11 +198,9 @@ class TakeObjectives(Fix):
         """Who can be beside the town today: (man, movement left there)."""
         out = []
         for u in men:
-            if u["moves_left"] > 0 and view.kind(u)["attack"]:
-                best, _ = today(view, u)
-                spots = [best[p] for p in view.around(target) if p in best and view.terrain(p) != OCEAN]
-                if spots:
-                    out.append((u, u["moves_left"] - min(spots)))
+            spot = beside(view, u, target, 999) if u["moves_left"] > 0 and view.kind(u)["attack"] else None     # by rail from anywhere
+            if spot:
+                out.append((u, u["moves_left"] - (today(view, u)[0][spot[0]] if spot[1] else 0)))
         return out
 
     def strike(self, seat, war, men):
@@ -223,7 +221,7 @@ class TakeObjectives(Fix):
                 return True
             u, _ = max(able, key=lambda a: (view.kind(a[0])["attack"] * view.kind(a[0])["firepower"] * (1.5 if a[0]["veteran"] else 1) * a[0]["hp"] * min(a[1], view.parts), -a[0]["index"]))
             tired.add(uid(u))
-            spot, via = beside(view, u, target)
+            spot, via = beside(view, u, target, 999)
             with seat.because(why):
                 if spot != at(u) and not walk(seat, uid(u), via, spot):
                     continue

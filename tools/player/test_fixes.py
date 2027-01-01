@@ -239,6 +239,20 @@ class Fixes(unittest.TestCase):
         # The guards have stayed.
         self.assertEqual(sum((u["x"], u["y"]) == (8, 4) and u["type"] == FOOT for u in b.state["units"]), 2)
 
+    def test_they_storm_by_rail_from_afar(self):
+        b = Board()
+        b.state["seen_cities"] = [dict(index=7, owner=2, name="Far", x=14, y=4, size=3, walled=False)]
+        b.state["cities"].append(b.city(3, "Lagash", 0, 18))
+        b.hello["scenario"]["objectives"] = [dict(x=14, y=4, points=1)]
+        b.foe(5, FOOT, 14, 4)
+        for q in b.squares.values():
+            q[5] = 0x30
+        for i in range(6):
+            b.unit(i, TOWER, 0, 18)
+        self.assertGreater(b.apart((0, 18), (14, 4)), 12)
+        Kit(["take_objectives"]).apply(b)
+        self.assertEqual(b.given("move")[-1]["to"], [14, 4])
+
     def test_no_war_on_who_has_a_treaty_unless_told(self):
         b = Board()
         b.state["seen_cities"] = [dict(index=7, owner=2, name="Far", x=14, y=4, size=3, walled=False)]

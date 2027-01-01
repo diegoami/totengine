@@ -24,7 +24,8 @@ Owner, 2027-01-01, in front of the first plan of the day: "Now I have started, I
   (`until_it_is_stopped_it_plays_its_own_game`); closing, strip, edge (`the_list_can_be_put_away_and_sized`); no key on another at five widths in eight states (`nothing_overlaps_beside_the_list`).
 - A whole game, ignored because it takes minutes: `TOTENGINE_LET_PLAY=1 TOTENGINE_OWN_GAME=FILE cargo test --release -p totui --lib -- --ignored a_whole_game`. The Fall of Rome, seed 26240, all 111 turns: order for order and with the same last
   board as the game that `judge.py --orders` wrote.
-- `tools/check_play_input.js`: the edge of the list in the browser.
+- `tools/check_play_input.js`: the edge of the list in the browser. `tools/check_let_it_play.cjs OUT`: The Fall of Rome in the real browser client, from the first list over strip, closing and one turn to turn 2 and the stop. It found
+  two faults that no other test had: the browser did not keep the new width, and at the fastest speed it refused the click on "Stop, I play" because the picture had changed under it.
 - Mutations: `together-play.json`, `together-strip.json`, and the new rows of `together-plan.json`.
 
 ## Registry texts

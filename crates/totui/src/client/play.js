@@ -998,7 +998,7 @@ async function send(input, requestId = id(), focusRequest = null, typed = false)
     return sendTyped();
   }
   const ticking = frame.ticks && (loading() || inFlight?.input.type === "tick");
-  if ((frame.watching || ticking && entry.hidden) &&
+  if ((frame.watching || (ticking || frame.plays_on) && entry.hidden) &&
       ["key", "click", "right_click", "middle_click", "wheel"].includes(input.type) && (loading() || busy)) {
     pendingWatch = { input, seen: paintedFrame };
     if (!busy) setTimeout(sendPendingWatch, 10);
@@ -1188,7 +1188,8 @@ canvas.addEventListener("click", (e) => {
   // Every other click must have been pressed on the picture it is released
   // on, a second press whose gesture is no longer valid included (#749).
   const double = e.detail > 1 && lastClick && (frame.city_click === lastClick || inFlight?.id === lastClick);
-  if (!double && press && !samePicture(press)) {
+  // While a program plays on the picture never stands still, and a click is for that alone.
+  if (!double && press && !samePicture(press) && !(frame.plays_on && press.seen?.plays_on)) {
     showError("The screen changed during the click; try again", true);
     return;
   }

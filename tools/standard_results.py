@@ -160,32 +160,50 @@ def entry(path, seat, level):
     return out | {"sides": [side(c, good) for c in civs]}
 
 
-def names_of(home, scenario):
+def ask(home, scenario, word):
     program = os.environ.get("RESULTS", str(ROOT / "target/release/examples/results"))
-    done = subprocess.run([program, str(Path(home) / scenario), "original-units-1", "1", "names"], capture_output=True, text=True, env={**os.environ, "CIVTOT_HOME": str(home)})
-    return dict(map(tuple, json.loads(done.stdout)["names"])) if done.returncode == 0 else {}
+    done = subprocess.run([program, str(Path(home) / scenario), "original-units-1", "1", word], capture_output=True, text=True, env={**os.environ, "CIVTOT_HOME": str(home)})
+    return json.loads(done.stdout) if done.returncode == 0 else {}
+
+
+def written(table):
+    """The table as JSON with a line for each side: it is a part of the clients."""
+    line = lambda v: json.dumps(v, ensure_ascii=False)
+    head = ",\n".join(f" {line(k)}: {line(v)}" for k, v in table.items() if k != "scenarios")
+    rows = []
+    for e in table["scenarios"]:
+        about = ", ".join(f"{line(k)}: {line(v)}" for k, v in e.items() if k != "sides")
+        sides = ",\n".join("   " + line(s) for s in e["sides"])
+        rows.append(f'  {{{about}, "sides": [' + (f"\n{sides}]}}" if sides else "]}"))
+    return "{\n" + head + ',\n "scenarios": [\n' + ",\n".join(rows) + "\n ]\n}\n"
 
 
 def table(a):
     old = json.loads(TABLE.read_text())
-    new, titles = [], {}
+    new, about = [], {}
+    titles = ask(a.home, scenarios(a.home)[0], "titles")
     for folder in sorted(Path(a.games).iterdir()):
         seat, level = folder.name.split("-")
         for path in sorted(folder.glob("*.jsonl")):
             e = entry(path, seat, int(level))
-            if e:
-                new.append(e)
-                titles[id(e)] = names_of(a.home, load(path)[0]["scenario"])
-    same = lambda e: (e.get("mark") or e["scenario"], e["difficulty"], e.get("seat", "computer"))
+            if not e:
+                continue
+            file = load(path)[0]["scenario"]
+            if e["scenario"] not in about:
+                about[e["scenario"]] = {"title": titles.get(file) or Path(file).stem, **ask(a.home, file, "names")}
+            if seat == "person" and "why" in about[e["scenario"]]:
+                e["meant_by"] = about[e["scenario"]]["why"]
+            new.append(e)
+    same = lambda e: (e["scenario"], e["difficulty"], e.get("seat", "computer"))
     fresh = {same(e) for e in new}
     # Rows of other levels and older counts stay; the newest stand last.
     old["scenarios"] = [e for e in old["scenarios"] if same(e) not in fresh] + new
-    TABLE.write_text(json.dumps(old, indent=1, ensure_ascii=False) + "\n")
-    PAGE.write_text(page(new, titles))
+    TABLE.write_text(written(old))
+    PAGE.write_text(page(new, about))
     print(f"{len(new)} entries, {sum('fault' in e for e in new)} of them faults")
 
 
-def said(s, e):
+def said(s):
     """How a side came out, in a few words."""
     if "points" in s:
         low, high = s["points"][1:]
@@ -193,34 +211,61 @@ def said(s, e):
     return f"place {s['place']}, {s['cities'][1]} cities"
 
 
-def page(entries, titles):
+WHY = {"rules": "the rules name it", "text": "its text says so", "file": "only set so in the file", "first": "nothing says it: the first side"}
+
+
+def sides_said(entry, call, most):
+    if not entry:
+        return "not played"
+    if "fault" in entry:
+        return entry["fault"]
+    # Of the others one reads only how many points they hold: they win when the deciding side loses.
+    decides, person = entry.get("decides"), entry["seat"] == "person"
+    best = sorted(entry["sides"], key=lambda s: (s["civ"] != decides, 0 if decides else -s["won"], -s["drawn"], -(s["points"][0] if "points" in s else 0), s["place"]))[:most]
+    words = []
+    for s in best:
+        text = f"{call(s['civ'])} {said(s)}"
+        if "points" in s and (person or decides in (None, s["civ"])):
+            text += f", won {s['won']} of {s['of']}" if s["won"] else f", drew {s['drawn']} of {s['of']}" if s["drawn"] else f", lost all {s['of']}"
+        words.append(text + (f", wiped out in {s['gone']}" if s["gone"] else ""))
+    few = entry["sides"][0]["of"]
+    return "; ".join(words) + (f" ({few} game{'s' * (few > 1)})" if few != 4 else "")
+
+
+def page(entries, about):
     sheets = {}
     for e in entries:
-        sheets.setdefault(e["scenario"], {"name": e["scenario"]})[e["seat"]] = e
+        sheets.setdefault(e["scenario"], {})[e["seat"]] = e
+    title = lambda path: about[path]["title"]
+    call_in = lambda path: (lambda c, names=dict(map(tuple, about[path].get("names", []))): names.get(c, f"side {c}"))
     out = ["# How the standard AI fares in every scenario", "", "*Made by `tools/standard_results.py`; do not edit by hand.*", "",
            "The standard AI is the original's (`original-units-1`). **Computer's seat**: it plays every side. **Person's seat**: it leads the side that the author means to be played, by a person's rules, against itself; "
-           "that is the harder seat ([why](levels.md)). Each at the level and the barbarians that stand there, four games if nothing else is said. The figures with all sides: [standard.json](standard.json).", "",
-           "| Scenario | Level | Needed | Computer's seat: the best sides | Person's seat |", "| --- | --- | ---: | --- | --- |"]
-    for sheet in sorted(sheets.values(), key=lambda s: s["name"].lower()):
-        e = sheet.get("computer") or sheet["person"]
-        names = titles.get(id(e)) or {}
-        call = lambda c: names.get(c, f"side {c}")
-        def cell(entry, most):
-            if not entry:
-                return "not played"
-            if "fault" in entry:
-                return entry["fault"]
-            # Of the others one reads only how many points they hold: they win when the deciding side loses.
-            decides = entry.get("decides")
-            best = sorted(entry["sides"], key=lambda s: (s["civ"] != decides, 0 if decides else -s["won"], -s["drawn"], -(s["points"][0] if "points" in s else 0), s["place"]))[:most]
-            words = [f"{call(s['civ'])} {said(s, entry)}" + ("" if decides and s["civ"] != decides and entry["seat"] == "computer" or "points" not in s else
-                        f", won {s['won']} of {s['of']}" if s["won"] else f", drew {s['drawn']} of {s['of']}" if s["drawn"] else f", lost all {s['of']}")
-                     + (f", wiped out in {s['gone']}" if s["gone"] else "") for s in best]
-            few = entry["sides"][0]["of"]
-            return "; ".join(words) + (f" ({few} game{'s' * (few > 1)})" if few != 4 else "")
+           "that is the harder seat ([why](levels.md)). Each at the level that stands there and the author's barbarians, four games if nothing else is said. The figures of all sides: [standard.json](standard.json).", "",
+           "Where one side's points decide for everybody, the others win when it loses, so only their points are given. \"Place\" is by score, where no points decide.", "", "@@NEAREST@@", "## All scenarios", "",
+           "| Scenario | File | Level | Needed | Computer's seat: the best sides | The author's side | Person's seat |", "| --- | --- | --- | ---: | --- | --- | --- |"]
+    near = []
+    partners = {(p["scenario"].split("/")[-1].lower(), p["civ"]) for p in json.loads((ROOT / "docs/play/players.json").read_text())["programs"] if "plays_with_me" in p["uses"]}
+    for path, sheet in sorted(sheets.items(), key=lambda s: (title(s[0]).lower(), s[0])):
+        call, person = call_in(path), sheet.get("person")
+        e = sheet.get("computer") or person
         decides = f" ({call(e['decides'])} decide)" if e.get("decides") else ""
-        out.append(f"| {Path(sheet['name']).parent.name}, `{Path(sheet['name']).name}` | {LEVELS[e['difficulty']]} | {e.get('needed', '–')}{decides} | {cell(sheet.get('computer'), 3)} | {cell(sheet.get('person'), 1)} |")
-    return "\n".join(out) + "\n"
+        side = about[path].get("meant")
+        meant = f"{call(side)}: {WHY[about[path]['why']]}" if side else "–"
+        out.append(f"| {title(path)} | `{path.removeprefix('Scenario/')}` | {LEVELS[e['difficulty']]} | {e.get('needed', '–')}{decides} | {sides_said(sheet.get('computer'), call, 3)} | {meant} | {sides_said(person, call, 1)} |")
+        if not person or not person["sides"] or "needed" not in person or (path.split("/")[-1].lower(), side) in partners:
+            continue
+        s = person["sides"][0]
+        if person.get("decides") in (None, side) and person["needed"]:
+            near.append((s["points"][0] / person["needed"], s["won"] / s["of"], title(path), call(side), f"{said(s)} of {person['needed']} points", s, WHY[about[path]["why"]]))
+        else:
+            near.append((None, s["won"] / s["of"], title(path), call(side), f"wins when {call(person['decides'])} fall to {about[path].get('defeat')} points or fewer", s, WHY[about[path]["why"]]))
+    lines = ["## Nearest to a win in the person's seat", "",
+             "Where no program of ours is a partner yet: by the share of the needed points that the standard AI reaches there by itself, mean of its games. A side whose opponent's points decide has no such share and stands by its wins. \"Only set so in the file\": the side its author had last, perhaps for a test; another may be the better choice.", "",
+             "| Scenario | Side | Why this side | Reached | Share | Won |", "| --- | --- | --- | --- | ---: | ---: |"]
+    for share, _, name, who, what, s, why in sorted(near, key=lambda n: (-(n[0] if n[0] is not None else n[1]), n[2])):
+        gone = f", wiped out in {s['gone']}" if s["gone"] else ""
+        lines.append(f"| {name} | {who} | {why} | {what}{gone} | {f'{share:.0%}' if share is not None else '–'} | {s['won']} of {s['of']} |")
+    return "\n".join(out).replace("@@NEAREST@@\n", "\n".join(lines) + "\n\n" if near else "") + "\n"
 
 
 def main():

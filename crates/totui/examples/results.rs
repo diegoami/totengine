@@ -5,7 +5,8 @@
 //!
 //! With `seat=person` the AI leads one side by a person's rules ([`engine::human::Standard`]), the one that its author means if none is named.
 //!
-//! With the word `names` it prints the sides' names and plays nothing.
+//! With the word `names` it prints the sides' names, the side that the author means and who says so, and plays nothing; with `titles` the
+//! titles of all scenarios of the installation, as the start page has them.
 //!
 //! On all maps of the file where the game can play them so, as the clients do. Civs are numbers, and no name of the installation is in the
 //! output. Without a limit of turns a game goes on to the end of the calendar, or is stopped after RESULTS_TURNS rounds (600) or
@@ -45,7 +46,7 @@ fn watched(
 type Levels = (Option<u8>, Option<u8>);
 
 /// The side that a client chooses when it opens the file: its author's, where the rules, a ReadMe or the file say so.
-fn meant(resources: &Resources, files: &ScenarioFiles) -> Result<u8, String> {
+fn meant(resources: &Resources, files: &ScenarioFiles) -> Result<(u8, &'static str), String> {
     let all = files.all_maps;
     let (events, lua) = (files.events_of_a_new_game(), files.lua);
     let unread = files.events.unreadable;
@@ -64,7 +65,13 @@ fn meant(resources: &Resources, files: &ScenarioFiles) -> Result<u8, String> {
         Some(&best) if !meant.contains(&filed) => best,
         _ => filed,
     };
-    Ok(civs.get(side).ok_or("no side")?.civ)
+    let why = match (ruled.is_some(), meant.contains(&side), civs.get(side)) {
+        (true, true, _) => "rules",
+        (false, true, _) => "text",
+        (_, _, Some(civ)) if civ.human_in_file => "file",
+        _ => "first",
+    };
+    Ok((civs.get(side).ok_or("no side")?.civ, why))
 }
 
 /// A person's game, begun as the clients begin it, and the side.
@@ -87,7 +94,7 @@ fn seated(
     );
     let civ = match civ {
         Some(civ) => civ,
-        None => meant(&resources, &files)?,
+        None => meant(&resources, &files)?.0,
     };
     let (mut resources, mut files) = Resources::load_scenario(home, &inside)?;
     resources.use_events_of(&mut files, civ);
@@ -154,12 +161,37 @@ fn main() -> Result<(), String> {
     };
     let (lineup, seed) = (LineUp::parse(lineup)?, seed.parse().map_err(|_| "SEED")?);
     let word = |name: &str| levels.iter().find_map(|w| w.strip_prefix(name));
+    if word("titles").is_some() {
+        let home = std::env::var("CIVTOT_HOME").map_err(|_| "set CIVTOT_HOME")?;
+        let all = totui::resources::gallery::catalogue(Path::new(&home));
+        let titles: serde_json::Map<String, Value> = (all.scenarios.iter())
+            .flat_map(|s| {
+                s.starts
+                    .iter()
+                    .map(|t| (t.path.clone(), s.title.clone().into()))
+            })
+            .collect();
+        println!("{}", Value::from(titles));
+        return Ok(());
+    }
     if word("names").is_some() {
         let (mut scenario, _) = from_words(path, None)?;
         scenario.play_all_maps()?;
         let civs = scenario.preflight()?.civs;
         let names: Vec<Value> = civs.iter().map(|c| json!([c.civ, c.name.trim()])).collect();
-        println!("{}", json!({ "names": names }));
+        let home = std::env::var("CIVTOT_HOME").map_err(|_| "set CIVTOT_HOME")?;
+        let inside = Path::new(path)
+            .strip_prefix(&home)
+            .map_err(|e| e.to_string())?;
+        let (resources, mut files) =
+            Resources::load_scenario(Path::new(&home), &inside.to_string_lossy())?;
+        files.all_maps = scenario.on_all_maps();
+        let (side, why) = meant(&resources, &files)?;
+        println!(
+            "{}",
+            json!({ "names": names, "meant": side, "why": why,
+            "defeat": scenario.saved.objectives.map(|o| o.marginal_defeat) })
+        );
         return Ok(());
     }
     let number = |name: &str| {

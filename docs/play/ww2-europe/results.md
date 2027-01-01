@@ -1,0 +1,9 @@
+# World War II, Europe on Prince
+
+Practice used seeds 1–8, Prince (2), Restless Tribes (2) as set by the author, and `original-units-1` on all other sides. The engine revision was `bb95bc463f8bcf46274a6fdf52c8a118b5de4271`. The control used `standard.py`. The program used the same AI with the lead limited to the player's view. At the turn-46 deadline, 16 or fewer Axis points win for the Russians and Allies, and 32 or more win for the Axis.
+
+| Side | Standard AI | Program | Status |
+| --- | --- | --- | --- |
+| Russians | 0/8, Axis 23–30 (mean 26.1) | `guard_objectives` 0/8, Axis 20–30 (24.8). Adding `take_objectives` 0/8, Axis 20–30 (26.9). | Given up. Best game was four points short. |
+
+The Russian garrison trial kept more points away from the Axis. Adding one army with `take_objectives` (one army, 12 days of reach, four nights, up to 14 men, with the Axis as a target during cease-fire) gave up that gain. In the watched control games, Minsk and Odessa each fell to the Axis in three of four. Warsaw, Konigsberg, Krakow and Bucharest remained Axis-held at the deadline in all four. The Russian table keeps the garrison correction. There were no Russian win records, and judgement seeds 55101–55124 were left untouched.

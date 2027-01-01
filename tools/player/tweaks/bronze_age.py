@@ -5,6 +5,7 @@ from collections import Counter
 
 from skills import LAND, OCEAN
 from standard import Build, Garrison, Led, Only, Rates, Tweak
+from tactics import View
 
 SCENARIO = 'Scenario/ToT_AE-1200BC/ae-1200b.scn'
 CIV = int(os.environ.get('BRONZE_AGE_CIV', '5'))
@@ -155,21 +156,47 @@ class ChariotMuster(Tweak):
             elif 2 * hurt >= len(group):
                 wave['healing'] = True
             if wave['healing'] and p.city_at(start):
-                return
+                break
             ready = [u for u in group if u['moves_left'] > 0]
             if not ready:
-                return
-            if wave['healing']:
-                destinations = [p.at(c) for c in p.cities]
-                goals = sorted(destinations, key=lambda q: p.apart(start, q))[:4]
-            else:
-                goals = self.goals(p, i, start)
-            for goal in goals:
-                step = self.next_step(p, start, goal)
-                if step and self.advance(p, group, step, wave):
+                break
+            view = View(p)
+            if not wave['healing']:
+                for goal in self.goals(p, i, start):
+                    step = self.next_step(p, start, goal)
+                    if step and (p.foes_at(step) or self.covered(view, group, step)):
+                        if self.advance(p, group, step, wave):
+                            break
+                else:
+                    if start in view.home or self.covered(view, group, start):
+                        break
+                    wave['healing'] = True
+                if not wave['healing']:
+                    continue
+            # Break off a stalled attack before the column can be picked off in the open.
+            retreats = sorted(view.home, key=lambda q: (p.apart(start, q), -len(self.infantry(p, q)), q))
+            for town in retreats:
+                step = self.next_step(p, start, town)
+                if step and not p.foes_at(step) and self.advance(p, group, step, wave):
                     break
             else:
-                return
+                break
+        for u in army():
+            p.fortify(u)
+
+    def covered(self, view, group, place):
+        if place in view.home or place in view.away and not view.foes_at(place):
+            return True
+        if view.terrain(place) in (None, OCEAN):
+            return False
+        threats = [u for u in view.nearby(place) if view.kind(u)['domain'] == LAND
+                   and view.apart(view.at(u), place) <= 2]
+        if not threats:
+            return True
+        defender = max(group, key=view.shield)
+        defense = (view.ground(place)['defense'] or 2) * view.kind(defender)['defense']
+        exposed = sum(view.kind(u)['attack'] > defense for u in threats)
+        return exposed < 2 and len(threats) * 2 < len(group)
 
     def next_step(self, p, start, goal):
         if p.apart(start, goal) == 1:

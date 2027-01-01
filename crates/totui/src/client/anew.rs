@@ -76,8 +76,8 @@ fn about(kind: Kind) -> &'static About {
 }
 
 const CARDS: f64 = 276.;
-const CARD_H: f64 = 196.;
-const CARD_PICTURE: f64 = 74.;
+const CARD_H: f64 = 272.;
+const CARD_PICTURE: f64 = 122.;
 const CELL_H: f64 = 72.;
 const BEGIN_H: f64 = 48.;
 
@@ -137,10 +137,7 @@ impl Client {
             ("All as usual", Action::UsualSettings),
             ("Back [Esc]", Action::Cancel),
         ];
-        for (n, (label, action)) in links.into_iter().enumerate() {
-            if n > 0 {
-                s.words(x - 17., middle + 2., "·", style::TYPE_BODY, style::TEXT_DIM);
-            }
+        for (label, action) in links {
             x = s.link(x, middle, label, style::TYPE_BODY, action) + 26.;
         }
         s
@@ -170,10 +167,8 @@ impl Client {
                     CARD_PICTURE,
                 ),
             });
-            let mark = if chosen { "● " } else { "○ " };
-            let title = format!("{mark}{}", about.title);
             let size = size_for(
-                &title,
+                about.title,
                 &[style::TYPE_TITLE, style::TYPE_BODY, style::TYPE_SMALL],
                 w - 24.,
             );
@@ -183,11 +178,12 @@ impl Client {
                 style::TEXT_BRIGHT
             };
             let below = y + CARD_PICTURE;
-            s.words(x + 12., below + 10., &title, size, color);
+            s.words(x + 12., below + 10., about.title, size, color);
             s.card_words(
                 (x + 12., below + 40.),
                 about.card,
-                (w - 24., CARD_H - CARD_PICTURE - 40. - 26.),
+                // So narrow that no face of the clients leaves the card.
+                ((w - 24.) / 1.06, CARD_H - CARD_PICTURE - 40. - 26.),
             );
             let facts = fit(about.facts, style::TYPE_SMALL, w - 24.);
             let low = y + h - 24.;

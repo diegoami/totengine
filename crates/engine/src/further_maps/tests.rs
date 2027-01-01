@@ -148,3 +148,24 @@ fn native_further_maps() {
     }
     assert!(kinds[1..].iter().all(|&n| n > 3), "{kinds:?}");
 }
+
+/// With all 63 numbers taken, a sea met later gets one that came free, but for the small ones (`0x494515`): no case of the
+/// vectors has one of just sixteen tiles.
+#[test]
+fn native_further_maps_number_a_late_sea_by_its_size() {
+    let (width, height) = (160, 60);
+    let stride = (width / 2) as usize;
+    let mut tiles = vec![2u8; stride * height as usize];
+    // 63 ponds of one tile and one more, whose number 64 reads as none at all; then a sea of sixteen and one of seventeen in a row of their own each.
+    for pond in 0..64 {
+        tiles[(2 + 4 * (pond / 30)) * stride + 2 * (pond % 30)] = 10;
+    }
+    for (row, long) in [(30, 16), (40, 17)] {
+        tiles[row * stride..][..long].fill(10);
+    }
+    let of = lands(width, height, true, 0, &tiles).of;
+    assert_eq!(of[2 * stride], 63);
+    assert_eq!(of[10 * stride + 2 * 3], 0);
+    assert_eq!(of[30 * stride], 63);
+    assert_eq!(of[40 * stride], 1);
+}

@@ -109,6 +109,12 @@ fn everybody_begins_on_the_map_of_the_leader() {
             assert_eq!(w.checksum(), again.checksum());
             let first = worldgen::generate(config(kind, seed, 7).world).unwrap();
             assert_eq!(w.map.terrain[..w.map.surface()], first.terrain[..]);
+            // An ordinary further map is a world of its own, and not the first one in other colours.
+            if kind == Kind::Extended {
+                let sea = |t: &[u8]| t.iter().map(|t| t & 15 == 10).collect::<Vec<_>>();
+                let (here, there) = w.map.terrain.split_at(w.map.surface());
+                assert_ne!(sea(here), sea(there));
+            }
         }
         assert_eq!(elsewhere, if kind == Kind::Extended { 12 } else { 0 });
     }

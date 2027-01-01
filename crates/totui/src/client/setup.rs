@@ -1568,6 +1568,7 @@ impl Client {
         self.modal = None;
         self.entry.clear();
         self.begin(session, w.resources, w.atlas)?;
+        self.tell_of_the_worlds();
         self.remember_setup(Some(memory));
         self.remember_game(None);
         Ok(())

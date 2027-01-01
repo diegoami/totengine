@@ -324,6 +324,33 @@ impl Client {
         name.unwrap_or(format!("Map {}", map + 1))
     }
 
+    /// On the first turn: that there are more worlds than the one in sight, and how to look at them.
+    pub(super) fn tell_of_the_worlds(&mut self) {
+        let (shown, maps) = (self.map_shown, self.maps());
+        let Some(v) = self.whole_view().filter(|_| maps > 1) else {
+            return;
+        };
+        let names = |all: Vec<usize>| {
+            let names = all.into_iter().map(|m| self.map_name(m));
+            names.collect::<Vec<_>>().join(", ")
+        };
+        let worlds = match maps {
+            2 => format!("the other world, {}", names(vec![1 - shown])),
+            _ => format!(
+                "the next of the {maps} worlds: {}",
+                names((0..maps).collect())
+            ),
+        };
+        let words = format!(
+            "The key {}/{maps} at the small map, or the full stop, shows {worlds}.",
+            shown + 1
+        );
+        self.notice_log.push((v.observation.turn, words.clone()));
+        if self.own_list() {
+            self.list_event(&v, &words);
+        }
+    }
+
     /// What the title line adds in a game on several maps.
     pub(super) fn map_title(&self) -> Option<String> {
         (self.maps() > 1).then(|| self.map_name(self.map_shown))

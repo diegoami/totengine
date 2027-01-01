@@ -74,6 +74,24 @@ fn the_page_has_a_card_for_each_kind() {
                 let inside = b.x >= 0. && b.x + b.w <= width && b.y + b.h <= 740.;
                 assert!(inside, "{} at {width}", b.label);
             }
+            // In no face of the clients do the words of a card leave it.
+            for b in buttons
+                .iter()
+                .filter(|b| matches!(b.action, Action::Kind(_)))
+            {
+                for d in c.frame().draws {
+                    let Draw::Text {
+                        x, y, text, size, ..
+                    } = d
+                    else {
+                        continue;
+                    };
+                    if (b.x..b.x + b.w).contains(&x) && (b.y..b.y + b.h).contains(&y) {
+                        let end = x + style::letters_width(&text, size) * style::WIDEST;
+                        assert!(end <= b.x + b.w - 11., "{text} at {width}");
+                    }
+                }
+            }
             let pictures = c.frame().draws.into_iter().filter_map(|d| match d {
                 Draw::Sprite { sprite, .. } => Some(sprite),
                 _ => None,
@@ -117,6 +135,25 @@ fn a_game_of_each_kind_is_saved_and_goes_on() {
         assert_eq!(c.maps(), if kind == Kind::Extended { 2 } else { 4 });
         assert_eq!(c.map_shown, map, "{kind:?}");
         assert_eq!(lacking(&c), [""; 0]);
+        // The first turn says that there are more worlds, and the key that it names shows the next.
+        let said = match kind {
+            Kind::Extended => "The key 2/2 at the small map, or the full stop, shows the other world, Earth.",
+            Kind::ScienceFiction => "The key 1/4 at the small map, or the full stop, shows the next of the 4 worlds: Funestis, Orbit, Naumachia, Nona.",
+            _ => "The key 1/4 at the small map, or the full stop, shows the next of the 4 worlds: Surface World, Undersea World, Underworld, Cloud World.",
+        };
+        assert!(
+            c.notice_log.iter().any(|n| n.1 == said),
+            "{:?}",
+            c.notice_log
+        );
+        assert!(texts_of(&c).iter().any(|t| t.contains(&said[..11])));
+        let label = &said[8..11];
+        assert!(c.buttons().iter().any(|b| b.label == label), "{label}");
+        key(&mut c, ".");
+        assert_ne!(c.map_shown, map);
+        while c.map_shown != map {
+            key(&mut c, ".");
+        }
         rounds(&mut c, 6);
         assert_eq!(lacking(&c), [""; 0]);
         let board = c.checkpoint().unwrap();

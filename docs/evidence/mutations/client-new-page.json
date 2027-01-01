@@ -33,5 +33,10 @@
   "Bloodlust in the extended game",
   "            Step::Rules if self.kind == Kind::Extended => &[SIMPLE, FLAT, NO_RESTART],\n",
   ""
+ ],
+ [
+  "nobody hears of the other worlds",
+  "        self.tell_of_the_worlds();\n",
+  ""
  ]
 ]

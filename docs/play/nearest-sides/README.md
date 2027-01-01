@@ -30,8 +30,8 @@ Seed 1, followed order by order. The trace ended on the same board as the baseli
 | --- | ---: | --- | --- |
 | [Union Infantry in place of Field Artillery](federals-infantry.jsonl) | 0/8 | 34, 30, 19, 20, 25, 28, 28, 26 | The AI sent more units into combat. Losses in attacks with estimated odds below 10% rose from 20.63 to 51.38 per game. |
 | [Gather attackers with `muster`](federals-muster.jsonl) | 0/8 | 32, 30, 27, 32, 29, 28, 33, 38 | Mean points rose from 28.13 to 31.13. The best seed still finished eight short. |
+| [Guard objective towns](federals-guards.jsonl) | 0/8 | 35, 30, 31, 31, 24, 30, 31, 31 | Mean 30.38. The best seed still finished 11 short. |
 
 The seed-1 seat never offered a Diplomat or Spy in any city's production list
 through turn 83. The tactical reruns therefore used the units the seat could
-build. The third experiment tests whether garrisons can keep gains like Richmond
-and protect the three points in Washington.
+build. The fourth experiment adds an eastern and western target list to objective guards. It tests whether separate concentrations can turn the retained points into a winning score.

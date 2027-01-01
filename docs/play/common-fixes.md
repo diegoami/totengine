@@ -94,3 +94,9 @@ The program alone: 19.33 points, 4 of 12 won; 24 points are a victory. It has gu
 
 **Criterion for the judgement of `sell_buildings`, written before any of its games (1 January 2027):** seeds 28501 to 28548, which nobody has played, the program with `["sell_buildings"]` and the program
 alone, same engine and same files. It helps if the mean gain is above zero by more than two standard errors. Anything less is a miss and is written here as one.
+
+### The Rise of Rome, Ptolemaic Greeks, Prince practice
+
+The scenario file sets Deity (5) with Restless Tribes (2). The practice games on engine `ea8ce885` used Prince (2) with Restless Tribes. Replaying a standard-AI seed-1 checkpoint at turn 12 and continuing to turn 65 gave 5 points in the control. `guard_objectives`, `use_idle` and `escorted_ships` each also finished with 5. `spend_gold` and `hold_conquered` each finished with 4 after losing Raphia. These are individual branches from one position.
+
+Where each owned wonder adds one point, use [`WonderPoints`](../../tools/player/wonder_points.py) as a standard-AI tweak. It reserves a defended workshop, brings reachable Caravans to it, and funds completion while keeping a cash reserve. On Prince seed 1 the Ptolemaic standard AI finished with 4 points. The wonder plan with `guard_objectives` reached 10. On seed 2 it also finished with the standard AI's 4 after losing its outlying cities. Starting walls and local garrisons kept more of the economy and brought that seed to 10 points. [Paired practice and checkpoint results](rise-of-rome/prince.md)

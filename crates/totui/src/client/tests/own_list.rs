@@ -294,7 +294,7 @@ fn every_lost_city_is_told(opponents: AiPolicy, told_so: impl Fn(&str) -> String
     c.pick_scenario(file).unwrap();
     button(&mut c, "Play alone");
     // The box with the great news is to be there however long the machine takes.
-    c.options.set_great(options::GreatNews::Wait);
+    c.options.set_great(crate::client::options::GreatNews::Wait);
     assert!(c.loaded.is_some() && c.modal.is_none(), "{}", c.status);
     let own = |c: &Client| -> std::collections::BTreeSet<String> {
         let o = c.view().unwrap().observation;

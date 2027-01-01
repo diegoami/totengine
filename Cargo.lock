@@ -695,6 +695,7 @@ name = "totui"
 version = "0.31.0"
 dependencies = [
  "engine",
+ "flate2",
  "fontdue",
  "getrandom",
  "image",

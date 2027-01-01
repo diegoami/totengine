@@ -113,7 +113,7 @@ pub fn beside(home: &Path, relative: &str) -> Vec<ReadMe> {
     }
 }
 
-fn in_folder(root: &Path, folder: &str, start: &str) -> Vec<ReadMe> {
+pub(super) fn in_folder(root: &Path, folder: &str, start: &str) -> Vec<ReadMe> {
     let entries = |dir: &Path| {
         let mut all: Vec<_> = std::fs::read_dir(dir)
             .into_iter()

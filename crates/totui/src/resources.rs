@@ -15,6 +15,8 @@ pub mod edition;
 pub mod gallery;
 pub mod intro;
 mod maps;
+pub mod packs;
+pub use maps::kinds;
 pub mod meant;
 mod old_sheets;
 pub mod original;
@@ -165,6 +167,10 @@ pub struct Resources {
     pub music: crate::sounds::SoundFiles,
     /// The scenario's scripts, if they choose the music.
     pub music_scripts: Option<std::sync::Arc<engine::scripts::ScriptFiles>>,
+    /// The `Events.txt` of a new game's kind ([`Resources::load_kind`]).
+    kind_events: sets::Events,
+    /// The identity of a game with a modpack ([`packs`]): not that of its pictures.
+    kept_identity: Option<String>,
 }
 
 /// The scenario-specific inputs of an experimental scenario load.
@@ -506,7 +512,27 @@ struct FreecivManifest {
 
 impl Resources {
     pub fn load(home: &Path, profile: &str) -> Result<Self, String> {
-        Self::load_with_art_fallback(home, profile, None, None)
+        let mut all = Self::load_with_art_fallback(home, profile, None, None)?;
+        // No part of the identity: games saved before these events were run must go on.
+        if let Some(path) = all.profile_file(home, "Events.txt")? {
+            all.kind_events = sets::events_of(&read(&path)?, false);
+        }
+        Ok(all)
+    }
+
+    /// A file of the profile's own folder.
+    fn profile_file(&self, home: &Path, name: &str) -> Result<Option<PathBuf>, String> {
+        let root = (home.canonicalize()).map_err(|e| format!("installation directory: {e}"))?;
+        let mut folder = root.clone();
+        for part in self.profile.split('/') {
+            let Some(inner) = folder_in(&folder, part)? else {
+                return Ok(None);
+            };
+            folder = contained(&root, inner)?;
+        }
+        child(&folder, name)?
+            .map(|p| contained(&root, p))
+            .transpose()
     }
 
     /// [`Resources::load`] with one more art folder searched between the
@@ -690,6 +716,8 @@ impl Resources {
             sounds,
             music,
             music_scripts: None,
+            kind_events: Default::default(),
+            kept_identity: None,
         })
     }
 
@@ -798,6 +826,8 @@ impl Resources {
             sounds: Default::default(),
             music: Default::default(),
             music_scripts: None,
+            kind_events: Default::default(),
+            kept_identity: None,
         })
     }
 
@@ -997,6 +1027,9 @@ impl Resources {
     /// Stable versioned Rules/art identity for human checkpoints. This is an
     /// accidental-change detector, not a cryptographic authenticity signature.
     pub fn identity(&self) -> String {
+        if let Some(kept) = &self.kept_identity {
+            return kept.clone();
+        }
         let mut text = format!(
             "totengine-resources 1\nprofile {}\n",
             self.profile.to_ascii_lowercase()

@@ -1,6 +1,6 @@
-// The new-game boxes in a real browser against a running client (#567): a name typed and
+// The page of a new game in a real browser against a running client (#567): a name typed and
 // confirmed before the host has answered must reach the game, and a second fast Enter must not
-// skip the city-style box. Requests are held back so that both races happen every time.
+// accept the city-style box. Requests are held back so that both races happen every time.
 //
 // Start `totplay --no-open --port=8773` first (with TOTENGINE_SAVES set to a scratch folder), then:
 //   node tools/new_game_browser.cjs
@@ -35,6 +35,8 @@ const origin = process.env.TOTENGINE_CLIENT_ORIGIN || "http://127.0.0.1:8773";
   const expect = (ok, what) => { if (!ok) throw Error(what); };
 
   await click("New Game");
+  expect(await has("Begin [Enter]"), "not on the page of a new game");
+  await click("You are");
   for (let i = 0; i < 9 && !(await has("Name:")); i++) await key("Enter");
   expect(await has("Name:"), "the name box never came");
 
@@ -51,12 +53,14 @@ const origin = process.env.TOTENGINE_CLIENT_ORIGIN || "http://127.0.0.1:8773";
   await page.waitForTimeout(700);
   await idle();
   await page.unroute("**/input");
-  expect(await has("Start game [Enter]"), "not on the city-style box");
+  expect(!(await has("Begin [Enter]")) && !(await has("Name:")), "not on the city-style box");
   expect(!(await has("Turn")) && !(await has("Choose research")), "the second Enter started the game");
 
   await key("Enter");
+  expect(await has("Begin [Enter]"), "the last box did not lead back to the page");
+  await click("Begin [Enter]");
   expect(await has("Zenobia of the"), "the typed name did not reach the game");
   expect(errors.length === 0, errors.join("; "));
-  console.log("new-game boxes: a fast Enter reached the game once, with the typed name");
+  console.log("new game: a fast Enter reached the game once, with the typed name");
   await browser.close();
 })().catch((e) => { console.error(e.message); process.exit(1); });

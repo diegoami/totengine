@@ -8,6 +8,7 @@
 //! ([`Resources::load_scenario_inputs`]) and get the family's pictures all the same.
 
 use super::*;
+use engine::kinds::Kind;
 
 /// The folder of a game's family, by the byte of the file.
 fn family_folder(root: &Path, family: u8) -> Result<Option<PathBuf>, String> {
@@ -48,7 +49,68 @@ pub(super) fn family_of(bytes: &[u8]) -> u8 {
     family.copied().unwrap_or(0)
 }
 
+/// The kinds of new game that an installation has: the original's own menu leaves out those without Rules too (`0x419735`).
+/// The ordinary game is always there, for the open demo as well.
+pub fn kinds(home: &Path) -> Vec<Kind> {
+    let has = |kind: &Kind| -> Option<()> {
+        let root = home.canonicalize().ok()?;
+        let folder = contained(&root, folder_in(&root, kind.folder()).ok()??).ok()?;
+        let rules = contained(&root, child(&folder, "Rules.txt").ok()??).ok()?;
+        let rules = tot_kit::parse_rules(&tot_kit::latin1(&read(&rules).ok()?));
+        kind.check(&rules).ok()
+    };
+    let others = Kind::ALL.into_iter().skip(1);
+    let there = !home.as_os_str().is_empty();
+    std::iter::once(Kind::Original)
+        .chain(others.filter(|k| there && has(k).is_some()))
+        .collect()
+}
+
 impl Resources {
+    /// The files of a new game of this kind: those of its folder, the pictures that it lacks from `Original`'s, the events,
+    /// and what each of its maps looks like. Only `Events.txt` is run, as by the original: a patched installation may have
+    /// Lua files there.
+    pub fn load_kind(home: &Path, kind: Kind) -> Result<Self, String> {
+        if kind == Kind::Original {
+            return Self::load(home, kind.folder());
+        }
+        let mut all = Self::load_with_art_fallback(home, kind.folder(), Some("Original"), None)?;
+        kind.check(&all.rules)?;
+        let root = (home.canonicalize()).map_err(|e| format!("installation directory: {e}"))?;
+        let folder =
+            folder_in(&root, kind.folder())?.ok_or("the folder of this kind is missing")?;
+        let folder = contained(&root, folder)?;
+        if let Some(path) = child(&folder, "Events.txt")? {
+            let path = contained(&root, path)?;
+            let data = read(&path)?;
+            let relative = path.strip_prefix(&root).unwrap_or(&path);
+            all.sources.insert(
+                "events".into(),
+                Source {
+                    relative: relative.to_string_lossy().replace('\\', "/"),
+                    bytes: data.len(),
+                    fingerprint: fingerprint(&data),
+                    content: Some(edition::of_text(&data)),
+                },
+            );
+            all.kind_events = sets::events_of(&data, false);
+        }
+        let within = folder.strip_prefix(&root).unwrap_or(&folder);
+        let path = format!("{}/new", within.to_string_lossy());
+        let maps = engine::further_maps::recipes(&all.rules).len() + 1;
+        all.on_all_maps(home, &path, kind.family(), maps)?;
+        Ok(all)
+    }
+
+    /// The events of a new game of this kind.
+    pub fn kind_events(&self) -> Option<engine::events::EventEngine> {
+        let file = self.kind_events.first.clone()?;
+        let events = engine::events::EventEngine::new(file)
+            .with_apart(self.kind_events.apart.clone())
+            .with_original(self.kind_events.original.clone());
+        Some(events)
+    }
+
     /// Makes ready for all maps, if the scenario's scripts need them.
     pub fn for_scripts(&mut self, home: &Path, files: &mut ScenarioFiles) -> Result<(), String> {
         if files.scripts_need_all_maps() {
@@ -191,6 +253,8 @@ impl Resources {
             pedia: None,
             labels: None,
             map_names: Vec::new(),
+            kind_events: Default::default(),
+            kept_identity: None,
             told_pictures: self.told_pictures.clone(),
             backdrops: self.backdrops.clone(),
             sounds: Default::default(),

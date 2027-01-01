@@ -219,7 +219,9 @@ fn a_program_that_never_won_has_no_card() {
             "falklands",
             "hannibal-road",
             "civil-war-south",
-            "rise-of-rome-ptolemies"
+            "rise-of-rome-ptolemies",
+            "rise-of-rome-carthaginians",
+            "rise-of-rome-seleucids"
         ]
     );
     // It is the newest measurement that counts, and being able to sit there is not enough.

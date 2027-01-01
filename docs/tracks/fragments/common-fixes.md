@@ -30,3 +30,4 @@ Owner, 2027-01-01: save the common remedies for custom AIs as a library, with a 
 ## CHANGELOG.md
 
 - Common fixes for custom AIs: sixteen small remedies that a program switches on by name, `try_fixes.py` to try each on the same seeds, and `why_lost.py` names those that fit what it measured.
+- **Judged:** The Rise of Rome with `guard_objectives`, `calm_cities` and `finish_wonders` at Prince: Carthaginians 12 of 24, Seleucids 17 of 24, the standard AI alone 0 and 0. Both are partners (`tools/player/tweaks/rise_of_rome_wonders.py`). [The page](../../play/rise-of-rome/judged-carthage-seleucids.md).

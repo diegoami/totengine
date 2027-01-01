@@ -364,6 +364,68 @@
    ],
    "note": "It is the game's own AI with walls, guards and wonders added, and like that AI it knows the whole board when it chooses its marches. Three of the 24 games ended before the deadline.",
    "plan": "docs/play/rise-of-rome/strategy.md"
+  },
+  {
+   "id": "rise-of-rome-carthaginians",
+   "name": "the Carthaginian program",
+   "scenario": "Scenario/ROME/ROME.SCN",
+   "mark": "ae28361df006ed0a",
+   "civ": 2,
+   "side": "Carthaginians",
+   "module": "tweaks.rise_of_rome_wonders",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 12,
+     "of": 24,
+     "seeds": "53201 to 53224",
+     "build": "b0b6270d",
+     "day": "1 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 2,
+     "note": "on Prince, not the author's Deity; no victory was decisive; the game's own AI in the same seat won 0",
+     "page": "docs/play/rise-of-rome/judged-carthage-seleucids.md"
+    }
+   ],
+   "note": "It is the game's own AI with guards, calm towns and wonders added, and like that AI it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/rise-of-rome/carthage-seleucids.md"
+  },
+  {
+   "id": "rise-of-rome-seleucids",
+   "name": "the Seleucid program",
+   "scenario": "Scenario/ROME/ROME.SCN",
+   "mark": "ae28361df006ed0a",
+   "civ": 5,
+   "side": "Seleucid Greeks",
+   "module": "tweaks.rise_of_rome_wonders",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 17,
+     "of": 24,
+     "seeds": "53501 to 53524",
+     "build": "b0b6270d",
+     "day": "1 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 2,
+     "note": "on Prince, not the author's Deity; one victory was decisive; the game's own AI in the same seat won 0",
+     "page": "docs/play/rise-of-rome/judged-carthage-seleucids.md"
+    }
+   ],
+   "note": "It is the game's own AI with guards, calm towns and wonders added, and like that AI it knows the whole board when it chooses its marches. Three of the 24 games ended before the deadline.",
+   "plan": "docs/play/rise-of-rome/carthage-seleucids.md"
   }
  ]
 }

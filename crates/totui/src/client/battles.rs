@@ -414,8 +414,13 @@ impl Client {
     }
 
     fn show_fights(&mut self, fights: Vec<Fight>, look: Look, begun: Instant) {
-        // Its pictures are kept as they are drawn now.
+        // Its pictures are kept as they are drawn now; what the list keeps afterwards is in the dark scheme's colours again.
         self.paint_by_scheme();
+        self.paint_fights(fights, look, begun);
+        style::choose(0);
+    }
+
+    fn paint_fights(&mut self, fights: Vec<Fight>, look: Look, begun: Instant) {
         // In the others' turn the next move waits; and what the order has opened stays behind the battle.
         let others = self.whole_view().is_none_or(|v| v.phase != Phase::Human);
         let boxed = self.modal.is_some() || self.city_open || others;

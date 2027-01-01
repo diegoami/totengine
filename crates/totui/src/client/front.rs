@@ -293,6 +293,15 @@ impl ScenarioChoice {
                 action: Action::StartPage(Page::Starts(0)),
             });
         }
+        if !self.paints.is_empty() {
+            let chosen = (self.painted.checked_sub(1)).and_then(|n| self.paints.get(n));
+            out.push(Cell {
+                what: "Pictures",
+                value: chosen.map_or("The author's".into(), |p| p.title.clone()),
+                other: chosen.is_some(),
+                action: Action::StartPage(Page::Pictures(0)),
+            });
+        }
         if self.has_options() {
             out.push(Cell {
                 what: "More options",
@@ -623,8 +632,9 @@ impl Client {
     fn front_settings(choice: &ScenarioChoice, s: &mut Sheet, w: f64, y: f64) {
         let head = fit(&choice.settings_head(), style::TYPE_BODY, w - 2. * EDGE);
         s.words(EDGE, y, &head, style::TYPE_BODY, style::text_bright());
-        // As many as there can be, so that the places stay from one scenario to the next.
-        let step = ((w - 2. * EDGE + 8.) / 6.).floor();
+        // As many as there are mostly, so that the places stay from one scenario to the next; one more with modpacks.
+        let most = if choice.paints.is_empty() { 6. } else { 7. };
+        let step = ((w - 2. * EDGE + 8.) / most).floor();
         let room = step - 8. - 20.;
         for (n, cell) in choice.cells(room).into_iter().enumerate() {
             let place = (EDGE + n as f64 * step, y + 24., step - 8., 48.);

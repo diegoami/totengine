@@ -7,6 +7,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **A partner for the French of The American Revolution**, 14 of 24 test games won on Prince; who only ends the turns wins 8 of the same. It is the standard AI
+  itself. The Iroquois win 21 of 24 with it and 23 without an order: that is said, and is no partner. Gold is for a side whose orders win something.
 - **Every scenario has a result of the standard AI** on its card: 68 scenario files of Test of Time, Multiplayer Gold and the Scenario League, every side,
   on Prince (`docs/play/standard.md`, with the list of those nearest to a win).
 - A partner's tests under the same conditions are shown with their sum. The clients can hold a partner for each side of a scenario, and a quiet card for one

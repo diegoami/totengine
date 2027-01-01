@@ -323,10 +323,11 @@ impl Program {
         self.module == "standard"
     }
 
-    /// It can, and it has won at least half of its tests under these conditions, as every judgement demands: only such a one is
-    /// offered first.
+    /// It can, and it has won at least half of its tests under these conditions, as every judgement demands, and more than who
+    /// only ends the turns: only such a one is offered first.
     pub fn is_partner(&self) -> bool {
-        self.plays_with_me() && self.won().is_some_and(|m| m.won > 0 && m.won * 2 >= m.of)
+        let good = |m: &Measured| m.won > 0 && m.won * 2 >= m.of && !m.as_often_idle();
+        self.plays_with_me() && self.won().is_some_and(|m| good(&m))
     }
 
     /// It can sit beside a person and is no partner, but has won at least once or reached more points than the standard AI.

@@ -1,5 +1,5 @@
 {
- "about": "Which programs know a scenario, how often each has won its own games and under which conditions, and what each can be used for. The clients read it (crates/totui/src/programs.rs). A figure stands here only with the page that proves it; the newest measurement first. Measurements under the same conditions are shown as their sum; apart: one that is not to be added, for the program or the game's rules were others then. A program for several sides has a row for each side, with the same module. points: the mean at the end, its own (mean) and the standard AI's (standard) in the same seat on the same seeds, and what a marginal victory needs (needed); a program that has not won but has more than the standard AI gets a card of its own, without gold; so does one that has won fewer than half of its tests, and gold begins at half. standard_won: what the standard AI won on the same seeds. idle: [won, of] of the same side when it only ends its turns; where that is at least three quarters of the share, card and page say that it wins as often without an order. difficulty: 0 Chieftain to 5 Deity; barbarians: 0 Villages Only to 3 Raging Hordes; plays_with_me: it can sit beside a person in the clients. mark: what the scenario is in a folder of any name (programs.rs, Which); a test names the one of a new row.",
+ "about": "Which programs know a scenario, how often each has won its own games and under which conditions, and what each can be used for. The clients read it (crates/totui/src/programs.rs). A figure stands here only with the page that proves it; the newest measurement first. Measurements under the same conditions are shown as their sum; apart: one that is not to be added, for the program or the game's rules were others then. A program for several sides has a row for each side, with the same module. points: the mean at the end, its own (mean) and the standard AI's (standard) in the same seat on the same seeds, and what a marginal victory needs (needed); a program that has not won but has more than the standard AI gets a card of its own, without gold; so does one that has won fewer than half of its tests or wins as often without an order, and gold begins at half. standard_won: what the standard AI won on the same seeds. idle: [won, of] of the same side when it only ends its turns; where that is at least three quarters of the share, card and page say that it wins as often without an order. difficulty: 0 Chieftain to 5 Deity; barbarians: 0 Villages Only to 3 Raging Hordes; plays_with_me: it can sit beside a person in the clients. mark: what the scenario is in a folder of any name (programs.rs, Which); a test names the one of a new row.",
  "programs": [
   {
    "id": "rome",
@@ -369,6 +369,70 @@
    ],
    "note": "It is the game's own AI with walls, guards and wonders added, and like that AI it knows the whole board when it chooses its marches. Three of the 24 games ended before the deadline.",
    "plan": "docs/play/rise-of-rome/strategy.md"
+  },
+  {
+   "id": "american-revolution-french",
+   "name": "the standard AI for the French",
+   "scenario": "Scenario/INDEPEND/independ.scn",
+   "mark": "ab4ec86bfa7be68c",
+   "civ": 3,
+   "side": "French",
+   "module": "standard",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 14,
+     "of": 24,
+     "seeds": "54301 to 54324",
+     "build": "3947b48f",
+     "day": "1 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 1,
+     "idle": [8, 24],
+     "note": "four victories were decisive",
+     "page": "docs/play/american-revolution/README.md"
+    }
+   ],
+   "note": "The French partner is the unchanged standard AI. It sees the whole board when it proposes moves.",
+   "plan": "docs/play/independence/strategy.md"
+  },
+  {
+   "id": "american-revolution-iroquois",
+   "name": "the standard AI for the Iroquois and Allies",
+   "scenario": "Scenario/INDEPEND/independ.scn",
+   "mark": "ab4ec86bfa7be68c",
+   "civ": 7,
+   "side": "Iroquois and Allies",
+   "module": "standard",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 21,
+     "of": 24,
+     "seeds": "54701 to 54724",
+     "build": "3947b48f",
+     "day": "1 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 1,
+     "idle": [23, 24],
+     "note": "eight victories were decisive; who only ends the turns wins 23 of the same 24",
+     "page": "docs/play/american-revolution/README.md"
+    }
+   ],
+   "note": "The Iroquois partner is the unchanged standard AI. It sees the whole board when it proposes moves.",
+   "plan": "docs/play/independence/strategy.md"
   }
  ]
 }

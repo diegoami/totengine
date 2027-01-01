@@ -22,6 +22,37 @@ def seeds(text):
     return out
 
 
+HOPELESS = 0.1
+
+
+def counted(player):
+    """The player with its attacks counted: how many, how many were lost, and how many of those had less than one chance in ten as far as the seat saw."""
+    from tactics import View
+
+    class Counted(player):
+        def __init__(self, *a, **k):
+            self.attacks = {"made": 0, "lost": 0, "hopeless": 0, "hopeless_lost": 0}
+            super().__init__(*a, **k)
+
+        def write(self, message):
+            # Here every order passes, also what a fix has put in the place of another.
+            self.odds_now = None
+            if message.get("action") == "move" and any([u["x"], u["y"]] == list(message["to"]) for u in self.state["seen_units"]):
+                u = next((u for u in self.state["units"] if u["index"] == message["unit"]), None)
+                self.odds_now = u and View(self).duel(u, tuple(message["to"]))["win_estimate"]
+            super().write(message)
+
+        def apply(self, order, r):
+            if r.get("won") is not None:
+                hopeless, lost = self.odds_now is not None and self.odds_now < HOPELESS, not r["won"]
+                for key, yes in (("made", True), ("lost", lost), ("hopeless", hopeless), ("hopeless_lost", hopeless and lost)):
+                    self.attacks[key] += yes
+            super().apply(order, r)
+
+    Counted.__name__ = player.__name__
+    return Counted
+
+
 def game(job):
     module, seed, orders, levels, idle, log, use = job
     began = time.time()
@@ -33,7 +64,7 @@ def game(job):
         if use:
             from fixes import fixed
             player = fixed(player, use)
-        p = player(m.SCENARIO, m.CIV, seed, log=lines.append if log else None, **levels)
+        p = counted(player)(m.SCENARIO, m.CIV, seed, log=lines.append if log else None, **levels)
         out.update({k: p.hello.get(k) for k in ("difficulty", "barbarian_level")})
         if idle:
             while not p.over:
@@ -41,7 +72,7 @@ def game(job):
             end = p.over
         else:
             end = p.play()
-        out["cities"] = len(p.cities)
+        out["cities"], out["attacks"] = len(p.cities), p.attacks
         if getattr(p, "began", None):
             out["parts"] = p.began
         out.update({k: end.get(k) for k in ("verdict", "won", "own", "deciding", "total", "turn", "reason", "board")})

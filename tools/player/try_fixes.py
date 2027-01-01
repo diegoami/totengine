@@ -30,7 +30,7 @@ sys.path.insert(0, HERE)
 ROOT = os.path.dirname(os.path.dirname(HERE))
 
 from fixes import fixed, names, parsed
-from judge import seeds
+from judge import counted, seeds
 from skills import Player
 
 
@@ -108,7 +108,7 @@ def game(job):
     base, _, _ = player_of(module)
     bad = []
 
-    class Watched(fixed(base, uses)):
+    class Watched(counted(fixed(base, uses))):
         def end_turn(self):
             if not self.over:
                 bad.append(sum(bool(c["disorder"]) for c in self.state["cities"]))
@@ -121,7 +121,7 @@ def game(job):
         out.update({k: end.get(k) for k in ("won", "own", "deciding", "verdict", "turn", "reason", "board")})
         # A game that ended otherwise than at the deadline counts no points; a victory of the author's own says so in `ending`.
         out["won"], out["score"] = bool(end.get("won")), score(end, p.hello, civ)
-        out.update(gold=p.state["civ"]["gold"], cities=len(p.state["cities"]), fixes=p.kit.report())
+        out.update(gold=p.state["civ"]["gold"], cities=len(p.state["cities"]), fixes=p.kit.report(), attacks=p.attacks)
         with open(path + ".orders", "w") as f:
             json.dump(p.recorded(), f)
         p.close()
@@ -190,7 +190,7 @@ def compared(games, base):
     return {"gain": statistics.mean(d), "error": statistics.stdev(d) / len(d) ** 0.5 if len(d) > 1 else float("inf"), "better": sum(x > 0 for x in d), "same": sum(x == 0 for x in d),
             "worse": sum(x < 0 for x in d), "won": sum(g["won"] for g in games), "points": statistics.mean(map(worth, games)),
             "disorder": statistics.mean(g["disorder"] for g in games), "seconds": statistics.mean(g["seconds"] for g in games),
-            "gold": told("gold"), "orders": told("orders"), "refused": told("refused"), "crashes": sum("error" in g for g in games),
+            "gold": told("gold"), "hopeless": statistics.mean((g.get("attacks") or {}).get("hopeless_lost", 0) for g in games), "orders": told("orders"), "refused": told("refused"), "crashes": sum("error" in g for g in games),
             "not_played": sum("not_played" in g for g in games)}
 
 
@@ -217,13 +217,13 @@ def helps(c, least):
     return c["gain"] > 0 and c["gain"] > least * c["error"]
 
 
-HEAD = "| With | Points a game | Gained | Better / same / worse | Won | Towns in disorder | Gold paid by fixes | Their orders / refusals | Seconds | Seeds to prove it |\n| --- | ---: | ---: | --- | ---: | ---: | ---: | --- | ---: | ---: |"
+HEAD = "| With | Points a game | Gained | Better / same / worse | Won | Towns in disorder | Hopeless attacks lost | Gold paid by fixes | Their orders / refusals | Seconds | Seeds to prove it |\n| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: |"
 
 
 def row(name, c, n):
     crash = f" **{c['crashes']} crashed**" if c["crashes"] else ""
     crash += f" (nothing to do on {n - c['not_played']} seeds, no more played)" if c["not_played"] else ""
-    return (f"| {name}{crash} | {c['points']:.2f} | {c['gain']:+.2f} ± {c['error']:.2f} | {c['better']} / {c['same']} / {c['worse']} | {c['won']} of {n} | {c['disorder']:.2f} | "
+    return (f"| {name}{crash} | {c['points']:.2f} | {c['gain']:+.2f} ± {c['error']:.2f} | {c['better']} / {c['same']} / {c['worse']} | {c['won']} of {n} | {c['disorder']:.2f} | {c['hopeless']:.1f} | "
             f"{c['gold']:.0f} | {c['orders']:.0f} / {c['refused']:.0f} | {c['seconds']:.0f} | {seeds_for(c['gain'], c['error'], n) or '-'} |")
 
 

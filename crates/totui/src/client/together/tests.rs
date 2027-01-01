@@ -1272,6 +1272,9 @@ fn a_plan_that_is_all_ticked_is_the_programs_own_day() {
     let (mut lists, mut asked) = (0, 0);
     while turn(&c) < last {
         if until_the_plan(&mut c) {
+            if turn(&c) == last {
+                break; // Nothing was asked before the list of the next turn.
+            }
             lists += 1;
             let plan = c.plan().unwrap();
             assert_eq!(plan.turn, turn(&c));
@@ -1622,6 +1625,9 @@ fn what_is_said_once_holds_on_all_turns() {
         if !until_the_plan(&mut c) {
             yes(&mut c);
             continue;
+        }
+        if turn(&c) == begun + 2 {
+            break; // Nothing was asked before the list of the next turn.
         }
         let plan = c.plan().unwrap();
         for row in &plan.rows {

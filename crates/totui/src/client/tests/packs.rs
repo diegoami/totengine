@@ -371,6 +371,20 @@ fn a_scenario_is_shown_with_the_pictures_chosen_for_it() {
         .unwrap();
     assert_no_overlaps(&c, "pictures of a scenario");
     let labels: Vec<String> = c.buttons().into_iter().map(|b| b.label).collect();
+    // Each of the three has its units beside it, and the author's row has none.
+    let samples: Vec<String> = (c.frame().draws.into_iter())
+        .filter_map(|d| match d {
+            Draw::Sprite { sprite, w, .. } if w == 196. => Some(sprite),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(samples.len(), 3);
+    for name in &samples {
+        assert!(
+            c.picture(name).is_some_and(|p| (p.w, p.h) == (196, 62)),
+            "{name}"
+        );
+    }
     // The one that names this scenario comes first.
     for label in [
         "● As its author made them",

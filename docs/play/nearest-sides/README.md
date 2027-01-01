@@ -8,7 +8,7 @@ native barbarians. The plain AI and the tweaked AI in the seat both use
 | Side | Plain AI, seeds 1–8 | Best practice | Judgment |
 | --- | --- | --- | --- |
 | Federals | 0/8, 22–31 of 46 points | 0/8, up to 38 | Stopped after four trials |
-| Japanese | 0/8, 10–20 of 28 points | 0/8, up to 18 | Pending the practice threshold |
+| Japanese | 0/8, 10–20 of 28 points | 0/8, up to 20 | Pending the practice threshold |
 | Allies | Pending | Pending | Pending |
 | Vandals | Pending | Pending | Pending |
 
@@ -63,7 +63,10 @@ Seed 1, followed order by order to the same final board as the baseline.
 | Practice change | Wins | Final points by seed | What happened |
 | --- | ---: | --- | --- |
 | [Buy mainland objectives with Diplomats](japanese-envoys.jsonl) | 0/8 | 15, 14, 13, 16, 15, 18, 13, 14 | No successful incitements in eight order records. Seed 1's first Peking quote returned `TooClose` and Shanghai cost 2,628 against 1,227 on hand. Mean points fell from 16.38 to 14.75. |
+| [Keep two defenders in conquests](japanese-hold.jsonl) | 0/8 | 20, 19, 20, 18, 16, 19, 18, 14 | Mean 18.00. Five seeds improved, two matched the baseline and one fell. |
 
-The next experiment tests two defenders in captured towns for the rest of the
-scenario. Kendari and Makassar both started turn 35 without a land fighter.
-Tsingtao opened turn 39 with one and was lost before the next turn.
+The defense experiment sets `hold_conquered.turns` to 45. In the baseline
+Kendari and Makassar both started turn 35 without a land fighter. Tsingtao
+opened turn 39 with one and was lost before the next turn. The third experiment
+keeps those guards and directs a land army and nearby aircraft at one Chinese
+objective at a time.

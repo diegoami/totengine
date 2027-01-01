@@ -208,22 +208,14 @@ fn every_way_begins_by_its_own_button() {
 /// Only who has won is offered as a partner. The others keep their page, with their record.
 #[test]
 fn a_program_that_never_won_has_no_card() {
-    let partners: Vec<&str> = (all().iter())
-        .filter(|p| p.is_partner())
-        .map(|p| p.id.as_str())
-        .collect();
-    assert_eq!(
-        partners,
-        [
-            "rome",
-            "falklands",
-            "hannibal-road",
-            "civil-war-south",
-            "rise-of-rome-ptolemies"
-        ]
-    );
     // It is the newest measurement that counts, and being able to sit there is not enough.
     let mut p: Program = all().iter().find(|p| p.id == "rome").unwrap().clone();
+    assert!(p.is_partner());
+    let won = p.measured[0].won;
+    p.measured[0].idle = Some([won, p.measured[0].of]);
+    assert!(!p.is_partner(), "nothing is won by its orders");
+    p.measured[0].idle = Some([1, p.measured[0].of]);
+    assert!(p.is_partner());
     p.measured[0].won = 0;
     assert!(p.plays_with_me() && !p.is_partner());
     p.measured.clear();
@@ -241,11 +233,6 @@ fn a_program_that_never_won_has_no_card() {
             "A program for the Macedonians has no measured victory.",
             "It has never won: 7 to 10",
         ),
-        (
-            "Scenario/INDEPEND/independ.scn",
-            "A program for the British has no measured victory.",
-            "that is no judgement",
-        ),
     ] {
         let mut c = named_as(&f, path);
         assert_eq!(focused(&c), "Play alone [Enter]", "{path}");
@@ -257,6 +244,31 @@ fn a_program_that_never_won_has_no_card() {
         button(&mut c, "About the program that knows it");
         assert!(texts_of(&c).join(" ").contains(more), "{path}");
         assert!(!has(&c, "Play with it") && has(&c, "Read its plan"));
+    }
+
+    let revolution = "Scenario/INDEPEND/independ.scn";
+    let has_partner =
+        |civ| crate::programs::beside(revolution, civ).is_some_and(Program::is_partner);
+    assert!(has_partner(3));
+    assert!(!has_partner(5) && !has_partner(6));
+    // The Iroquois win as often when they only end their turns.
+    assert!(!has_partner(7));
+
+    if let Some(mut c) = box_of(&f.saves(), revolution) {
+        button(&mut c, "French ♦");
+        assert_eq!(choice(&c).partner().map(|p| p.civ), Some(3));
+        assert_eq!(focused(&c), "Play together [Enter]");
+        for seat in ["British", "Americans"] {
+            assert!(has(&c, seat));
+            button(&mut c, seat);
+            assert!(choice(&c).partner().is_none());
+            assert_eq!(focused(&c), "Play alone [Enter]");
+            let page = told(&c);
+            assert!(
+                page.contains(&format!("No partner for the {seat} yet")),
+                "{page}"
+            );
+        }
     }
 }
 
@@ -409,7 +421,15 @@ fn a_program_has_the_figures_of_each_side() {
     assert_front(&c, "a program that wins seldom");
     few.measured.push(few.measured[0].clone());
     few.measured[1].won = 13;
+    assert!(
+        !few.is_partner() && few.better().is_some(),
+        "24 of 48, and 18 of 48 without an order"
+    );
+    for m in &mut few.measured {
+        m.idle = Some([8, 24]);
+    }
     assert!(few.is_partner() && few.better().is_none(), "24 of 48");
+    few.measured[0].idle = Some([9, 24]);
     // The standard AI itself may have a row.
     few.measured.truncate(1);
     few.module = "standard".into();

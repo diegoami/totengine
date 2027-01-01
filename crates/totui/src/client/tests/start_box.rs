@@ -445,9 +445,9 @@ fn installed_readmes_are_read() {
     assert_eq!(above, own);
 }
 
-/// The side that the box chooses is one its author means a person to play; the box says which those are.
+/// A partner takes precedence over the author's suggested side when the box opens.
 #[test]
-fn the_side_chosen_first_is_one_the_author_means() {
+fn the_side_chosen_first_prefers_a_partner_to_the_authors_choice() {
     let Ok(home) = std::env::var("CIVTOT_HOME") else {
         return;
     };
@@ -458,11 +458,16 @@ fn the_side_chosen_first_is_one_the_author_means() {
             continue;
         }
         let choice = choice(&c);
-        let Some(civ) = choice.preflight.civs.get(choice.civ) else {
+        let Some(civ) = choice.preflight.civs.get(choice.usual) else {
             continue;
         };
         let meant = choice.meant.is_empty() || choice.meant.iter().any(|m| m == civ.name.trim());
         assert!(meant, "{path}: {} of {:?}", civ.name, choice.meant);
+        let first = choice
+            .partners()
+            .next()
+            .map_or(choice.usual, |(seat, _)| seat);
+        assert_eq!(choice.civ, first, "{path}: side selected at startup");
         if path.ends_with("TotalWar_BR.scn") {
             assert_eq!(civ.name, "British");
         }

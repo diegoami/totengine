@@ -1120,7 +1120,9 @@ impl Client {
             } else {
                 lines.extend(odds);
             }
-            lines.extend(d.lines.iter().cloned());
+            // They are kept in the dark scheme's colours.
+            let kept = d.lines.iter();
+            lines.extend(kept.map(|(l, ink)| (l.clone(), style::ink_of_dark(ink))));
             View {
                 civ: Some(d.civ),
                 kind: d.kind,

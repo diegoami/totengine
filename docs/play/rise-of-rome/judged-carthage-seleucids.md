@@ -25,7 +25,7 @@ standard AI alone in the same seat on the same seeds. **A side passes if the pro
 | **Seleucids**, the program | **17**, one of them decisively | 9.3 | 3 |
 | the standard AI alone | 0 | 4.0 | 0 |
 
-**The Carthaginians pass with exactly the 12 that were asked for:** one game less would have been a miss, so their share may well be somewhat under a half. Another eight of their games ended with 8 points, one short. The practice had said 8 of 8 and 7 of 8; once more eight games had promised too much.
+**The Carthaginians pass with exactly the 12 that were asked for:** one game less would have been a miss, so their share may well be somewhat under a half. Another six of their games ended with 8 points, one short. The practice had said 8 of 8 and 7 of 8; once more eight games had promised too much.
 
 **The price for the Seleucids:** the program lost three games outright, on turns 111, 117 and 134. The standard AI alone never was wiped out.
 

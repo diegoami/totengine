@@ -16,7 +16,7 @@ Everything else, the marching, the trade and the attacks, is the game's own AI.
 
 **How a game goes.** The Carthaginians won 12 of 24 games, with 9 to 12 points: Carthage, Gades and seven to ten wonders. They have the ninth point between turn 156 and turn 223. The Seleucids won 17 of 24, with 11 to 14 points.
 
-**How it fails.** Twice over, with the Carthaginians. Either the time runs out one wonder short: eight games ended with exactly 8 points. Or **Carthage falls in the last turns, and every wonder in it is gone with it**: the side had its ninth point long before and ended with 1.
+**How it fails.** Twice over, with the Carthaginians. Either the time runs out one wonder short: six games ended with exactly 8 points. Or **Carthage falls in the last turns, and every wonder in it is gone with it**: the side had its ninth point long before and ended with 1.
 The Seleucids lost three games outright, before turn 135.
 
 **What you can do better than it.** With the Carthaginians, put more men and walls into Carthage from turn 200 on: nearly all your points stand behind them. And begin the first wonder early; a single one more turns most of the lost games.

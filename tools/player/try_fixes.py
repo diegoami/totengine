@@ -4,7 +4,8 @@ try_fixes.py SCENARIO CIV SEEDS [--player MODULE] [--fixes a,b] [--keep DIR] [--
 try_fixes.py --from GAME.orders --until TURN [--fixes a,b]                     a quick look from a position, without the program
 
 SCENARIO and CIV may be `-`: those of the program. MODULE is a program of tools/player (`PLAYER` in it), or `idle`, which only ends its turns.
-A fix may have numbers: --fixes '["rehome", {"hold_conquered": {"guards": 3}}]'. First every fix alone; then the best one is kept and the
+A fix may have numbers: --fixes '["rehome", {"hold_conquered": {"guards": 3}}]'. Several in one pair of braces
+are tried as one: '[{"use_idle": {}, "spend_gold": {}}]'. First every fix alone; then the best one is kept and the
 others are tried on top of it, until none helps (--rounds N for fewer). A fix helps if it gains more points a game than --least standard errors.
 
 It can be stopped at any time. Finished games lie in --keep (default /tmp/totengine-tries), and the same command goes on from there; a game counts
@@ -266,10 +267,8 @@ def main():
     p.add_argument("--from", dest="start", help="a record or checkpoint: a quick look from there")
     p.add_argument("--until", type=int, help="with --from: the turn to stop at")
     a = p.parse_args()
-    parsed(a.fixes)
-    a.fixes = [{n: k} if k else n for n, k in parsed(a.fixes)]
-    for n, k in parsed(a.fixes):
-        fixed(Idle, [{n: k}]), importlib.import_module("fixes").Kit([{n: k}])
+    for use in a.fixes:
+        importlib.import_module("fixes").Kit([use])     # a wrong name is told now, and every fix is read before a file changes
     if a.start:
         if not a.until:
             p.error("--from needs --until")

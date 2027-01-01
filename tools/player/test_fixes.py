@@ -234,6 +234,10 @@ class Tries(unittest.TestCase):
         kept, _ = self.climb(lambda k, seed: (3 if seed % 2 else -2.9) * len(k))
         self.assertEqual(kept, [])
 
+    def test_several_fixes_are_one_try(self):
+        try_fixes.parsed = self.parsed
+        self.assertEqual(try_fixes.called([{"use_idle": {}, "spend_gold": {"reserve": 5}}]), 'use_idle + spend_gold {"reserve": 5}')
+
     def test_a_fix_with_nothing_to_do_is_not_played_on(self):
         class Counted(try_fixes.Trials):
             def __init__(self):

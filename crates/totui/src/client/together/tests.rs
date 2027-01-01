@@ -1984,16 +1984,25 @@ fn an_attack_says_against_whom() {
             let now = c.panel_parts().unwrap().now;
             let mut draws = Vec::new();
             c.teller_draw(&mut draws);
-            let lowest = draws.iter().filter_map(|d| match d {
-                Draw::Words { y, size, .. } => Some(y + f64::from(*size)),
-                _ => None,
-            });
             let within = now.1..now.1 + now.3;
-            let keys = c.teller_buttons().into_iter().map(|b| b.y);
-            let keys = keys.filter(|y| within.contains(y)).fold(f64::MAX, f64::min);
-            assert!(keys < f64::MAX, "the answers");
-            let lowest = lowest.filter(|y| within.contains(y)).fold(0., f64::max);
-            assert!(lowest <= keys, "{lowest} under {keys}");
+            let keys = c.teller_buttons().into_iter();
+            let keys: Vec<_> = keys.filter(|b| within.contains(&b.y)).collect();
+            let answers = keys.first().expect("the answers");
+            let (from, to) = (answers.y, answers.y + answers.h);
+            // Each line stands above the answers or below them, and ends before the card does.
+            let mut below = 0;
+            for d in &draws {
+                let Draw::Words { y, size, .. } = d else {
+                    continue;
+                };
+                let end = y + f64::from(*size);
+                if within.contains(y) {
+                    assert!(end <= from || *y >= to, "{y} on {from}");
+                    assert!(end <= now.1 + now.3, "{end} is cut");
+                    below += usize::from(*y >= to);
+                }
+            }
+            assert!(below >= 3, "what it asks");
         }
         if !c.proposes_the_end() {
             yes(&mut c);

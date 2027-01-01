@@ -20,16 +20,22 @@ type Area = (f64, f64, f64, f64);
 const SWITCH: f64 = 48.;
 const KEYS: f64 = 52.;
 const LINKS: f64 = 34.;
-/// What happens now has so much of the rest, and never less or more than this.
-const NOW: (f64, f64) = (58., 196.);
+/// What happens now is never lower or higher than this: about half of the panel where that has the small map above it.
+const NOW: (f64, f64) = (58., 230.);
 /// Above its lines, and how many there is room for at least, so that nothing jumps while it plays.
 const ABOVE: f64 = 47.;
+/// The answers to what is asked stand right below that, so that they keep their place whatever the words below come to.
+const ANSWERS: f64 = 32.;
 const LINES: usize = 3;
 /// Where there is no column the panel lies over the map, without a list.
 const FLOATING: f64 = 290.;
 const PAD: f64 = 10.;
 const LINE: f64 = 17.;
+/// Below the last line.
+const BELOW: f64 = 5.;
 const PICTURE: f64 = 46.;
+/// So long a new question takes no click.
+const UNREAD: Duration = Duration::from_millis(300);
 /// Of what happened so much can be looked through again.
 const KEPT: usize = 300;
 
@@ -283,6 +289,8 @@ struct View {
     what: String,
     way: String,
     lines: Vec<(String, &'static str)>,
+    /// What stands below them where there is room for all of it.
+    spare: Vec<(String, &'static str)>,
 }
 
 /// So long a box that tells something is there to be read at this pace.
@@ -726,7 +734,7 @@ impl Client {
         let here = self.program_here();
         let program = self.together.is_some() || here.is_some();
         // Without the column the panel lies over the map: for a program that knows the scenario, or that has been called.
-        let knows = here.is_some_and(|p| !p.is_standard());
+        let knows = here.is_some_and(|p| !p.is_standard() || p.is_partner());
         let (whole, listed) = match self.column_rest() {
             Some(rest) => (rest, true),
             None if knows && !self.alone() || self.together.is_some() => {
@@ -739,18 +747,20 @@ impl Client {
         let (x, y, w, h) = whole;
         let switch = program.then_some((x, y, w, SWITCH));
         let top = y + if program { SWITCH } else { 0. };
-        let rest = y + h - LINKS - KEYS - top;
+        // The recorder right below the switch: what one presses while it plays does not move with the words.
+        let keys = (x, top, w, KEYS);
+        let top = top + KEYS;
+        let rest = y + h - LINKS - top;
         let now = match listed {
             // As high as its words; the list has the rest, and three lines of its own in any case.
             true => {
                 let most = (rest - 84.).clamp(NOW.0, NOW.1);
-                self.now_height(w).min(most).min(rest.max(0.))
+                self.now_height(w, most).min(rest.max(0.))
             }
             false => rest,
         };
-        let keys = (x, top + now, w, KEYS);
         let links = (x, y + h - LINKS, w, LINKS);
-        let list = (x, top + now + KEYS, w, rest - now);
+        let list = (x, top + now, w, rest - now);
         Some(Parts {
             whole,
             switch,
@@ -877,6 +887,12 @@ impl Client {
         Some(self.together_does(what))
     }
 
+    /// An answer that was clicked before anybody can have read the question: it was meant for the one before.
+    pub(super) fn clicked_too_soon(&self, action: &Action) -> bool {
+        let answers = matches!(action, Action::Together(Do::Yes | Do::YesToAll | Do::No));
+        answers && self.asked_for().is_some_and(|since| since < UNREAD)
+    }
+
     /// Where they are, also behind an open box.
     pub(super) fn panel_keys(&self) -> Vec<Button> {
         let Some(p) = self.panel_parts() else {
@@ -910,15 +926,19 @@ impl Client {
                 configure(),
             );
         }
-        // The answers to what is asked stand at the foot of what happens now.
-        let (x, y, w, h) = p.now;
+        // The answers to what is asked stand below its two first lines.
+        let (x, y, w, _) = p.now;
         let mut at = x + PAD;
         for (label, what) in self.asks_keys() {
             let wide = ledger::width(&label, style::TYPE_SMALL) + 20.;
             if at + wide > x + w - 4. {
                 break;
             }
-            add((at, y + h - 31., wide, 25.), &label, Action::Together(what));
+            add(
+                (at, y + ABOVE + 1., wide, 25.),
+                &label,
+                Action::Together(what),
+            );
             at += wide + 6.;
         }
         let (x, y, ..) = p.keys;
@@ -1042,11 +1062,11 @@ impl Client {
     // ---- how it looks ---------------------------------------------------------------------------------------------
 
     /// How high its words are. Asked often, and the same until something happens.
-    fn now_height(&self, w: f64) -> f64 {
+    fn now_height(&self, w: f64, most: f64) -> f64 {
         let t = &self.teller;
         let key = (
             self.revision,
-            w as i64,
+            w as i64 * 10_000 + most as i64,
             t.deeds.len() + t.back * 1000,
             self.modal_id,
         );
@@ -1055,11 +1075,20 @@ impl Client {
             return high;
         }
         let view = self.now_view();
-        let lines = now_lines(&view, w - PAD * 2. - 4.).len().max(LINES);
-        let keys = if self.asks_keys().is_empty() { 5. } else { 36. };
-        let high = ABOVE + lines as f64 * LINE + keys;
+        let above = self.above_the_lines();
+        let lines = now_lines(&view, w - PAD * 2. - 4., room_for(most - above));
+        let high = above + lines.len().max(LINES) as f64 * LINE + BELOW;
+        let high = high.min(most);
         t.high.set(Some((key, high)));
         high
+    }
+
+    /// Of what happens now, down to its lines.
+    fn above_the_lines(&self) -> f64 {
+        match self.asks_keys().is_empty() {
+            true => ABOVE,
+            false => ABOVE + ANSWERS,
+        }
     }
 
     fn now_view(&self) -> View {
@@ -1071,22 +1100,29 @@ impl Client {
             what: what.into(),
             way: String::new(),
             lines: vec![(line.to_string(), style::text())],
+            spare: Vec::new(),
         };
         let of = |d: &Deed, state: String| {
             let mut lines = Vec::new();
             // The pictures of a fight go on: nobody knows yet.
             let open = self.staging().is_some();
             let last = !self.looks_back();
-            // The chance, what came of it, and then what had made the chance.
+            // The chance and what makes it; afterwards what came of it, and that from which it came only if there is room.
             let mut odds = (d.odds.as_ref())
                 .map_or_else(Vec::new, |odds| self.odds_lines(odds))
                 .into_iter();
             lines.extend(odds.next());
-            if !(open && last) {
+            let came = !(open && last) && !d.came.is_empty();
+            let mut spare = Vec::new();
+            if came {
                 lines.extend(d.came.iter().map(|l| (l.clone(), style::text_bright())));
+                spare.extend(odds);
+            } else {
+                lines.extend(odds);
             }
-            lines.extend(odds);
-            lines.extend(d.lines.iter().cloned());
+            // They are kept in the dark scheme's colours.
+            let kept = d.lines.iter();
+            lines.extend(kept.map(|(l, ink)| (l.clone(), style::ink_of_dark(ink))));
             View {
                 civ: Some(d.civ),
                 kind: d.kind,
@@ -1094,6 +1130,7 @@ impl Client {
                 what: d.what.clone(),
                 way: d.way.clone(),
                 lines,
+                spare,
             }
         };
         if let (true, Some(d)) = (self.looks_back(), self.shown_deed()) {
@@ -1211,8 +1248,6 @@ impl Client {
         // What happens now.
         let (nx, ny, nw, nh) = p.now;
         let view = self.now_view();
-        let keys = !self.asks_keys().is_empty();
-        let end = ny + nh - if keys { 34. } else { 4. };
         if let Some(civ) = view.civ {
             draws.push(rect(nx, ny + 1., 4., nh - 1., color(civ)));
         }
@@ -1265,11 +1300,9 @@ impl Client {
             Part::new(what, style::text_bright()).bold(),
         );
         at += 21.;
-        at = at.max(ny + ABOVE - 1.);
-        for (words, ink) in now_lines(&view, room) {
-            if at + LINE > end + 1. {
-                break;
-            }
+        let above = self.above_the_lines();
+        at = at.max(ny + above - 1.);
+        for (words, ink) in now_lines(&view, room, room_for(nh - above)) {
             line(draws, left, at, room, small, Part::new(words, ink));
             at += LINE;
         }
@@ -1419,16 +1452,37 @@ pub(super) fn verb(name: &str, does: &str) -> String {
 }
 
 /// The lines below the title, each as long as there is room.
-fn now_lines(view: &View, room: f64) -> Vec<(String, &'static str)> {
+/// At most so many, and each whole: what is left out is said by three points.
+fn now_lines(view: &View, room: f64, most: usize) -> Vec<(String, &'static str)> {
     let way = (!view.way.is_empty()).then(|| (view.way.clone(), style::text()));
-    let mut out = Vec::new();
-    for (words, ink) in way.into_iter().chain(view.lines.iter().cloned()) {
-        for parts in style::wrap_parts(&[Part::new(words, ink)], style::TYPE_SMALL, room * 0.97) {
-            let words: String = parts.into_iter().map(|p| p.text).collect();
-            out.push((words.trim_end().to_string(), ink));
+    let wrapped = |said: &mut dyn Iterator<Item = (String, &'static str)>| {
+        let mut out = Vec::new();
+        for (words, ink) in said {
+            let parts = [Part::new(words, ink)];
+            for parts in style::wrap_parts(&parts, style::TYPE_SMALL, room * 0.97) {
+                let words: String = parts.into_iter().map(|p| p.text).collect();
+                out.push((words.trim_end().to_string(), ink));
+            }
+        }
+        out
+    };
+    let mut out = wrapped(&mut way.into_iter().chain(view.lines.iter().cloned()));
+    let spare = wrapped(&mut view.spare.iter().cloned());
+    if out.len() + spare.len() <= most {
+        out.extend(spare);
+    }
+    if out.len() > most {
+        out.truncate(most);
+        if let Some((last, _)) = out.last_mut() {
+            *last = ledger::cut(&format!("{last} …"), style::TYPE_SMALL, room);
         }
     }
     out
+}
+
+/// So many whole lines.
+fn room_for(high: f64) -> usize {
+    ((high - BELOW + 0.5) / LINE).max(1.) as usize
 }
 
 /// A scroll bar: the track, and the part of it that is in sight.

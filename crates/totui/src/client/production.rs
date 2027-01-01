@@ -175,9 +175,9 @@ impl Client {
         let items = self.production_page();
         let (rows, headings) = self.production_places(&items);
         for (y, words) in headings {
-            draws.push(text(LEFT, y + 2., &words, small, style::GOLD));
+            draws.push(text(LEFT, y + 2., &words, small, style::gold()));
             let x = LEFT + ledger::width(&words, small) + 8.;
-            draws.push(rect(x, y + 10., LEFT + WIDE - x, 1., style::GOLD_DIM));
+            draws.push(rect(x, y + 10., LEFT + WIDE - x, 1., style::gold_dim()));
         }
         let own = v.city_production.iter().find(|p| p.index == city.slot);
         let (Some(own), Some(l)) = (own, &self.loaded) else {
@@ -190,7 +190,7 @@ impl Client {
             _ => format!("{all} things · page {} of {pages}", self.page + 1),
         };
         let at = LEFT + WIDE - ledger::width(&words, small);
-        draws.push(text(at, DOWN.0 + 46., &words, small, style::TEXT_DIM));
+        draws.push(text(at, DOWN.0 + 46., &words, small, style::text_dim()));
         for (item, y) in items.into_iter().zip(rows) {
             // A unit's picture has a wide clear edge, so it may reach over its row.
             let over = if kind(item) == 0 { 8. } else { -1. };
@@ -201,23 +201,23 @@ impl Client {
                 draws.push(text(x.round(), y + 6., words, small, color));
             };
             if item == own.item {
-                right("being built", FIGURES - 132., style::GOLD);
+                right("being built", FIGURES - 132., style::gold());
             }
             if let Some(unit) = engine::scripts::unit_in_item(item) {
                 let figures = figures::unit_figures(l.session.rules_in_force(), unit);
-                right(&figures, FIGURES, style::TEXT);
+                right(&figures, FIGURES, style::text());
             }
             let cost = l.session.preview_production(city, item);
             let cost = cost.ok().and_then(|q| q.target_cost);
             if let Some(cost) = cost {
-                right(&format!("{cost} shields"), COST, style::TEXT);
+                right(&format!("{cost} shields"), COST, style::text());
             }
             let turns = l.session.production_turns(city, item, own.net_shields);
             let turns = match l.session.cities_work_again() {
                 true => turns.map_or_else(|| "no end".into(), figures::turns),
                 false => "too late".into(),
             };
-            right(&turns, WIDE - 8., style::TEXT);
+            right(&turns, WIDE - 8., style::text());
         }
     }
 
@@ -228,7 +228,7 @@ impl Client {
         let quote = match l.session.preview_production(city, item) {
             Ok(quote) => quote,
             Err(why) => {
-                draws.push(text(LEFT, CHOICE_Y, why, small, style::WARN));
+                draws.push(text(LEFT, CHOICE_Y, why, small, style::warn()));
                 return;
             }
         };
@@ -237,17 +237,17 @@ impl Client {
             Some(cost) => format!("{name}: {cost} shields"),
             None => format!("{name}: goes on without an end"),
         };
-        draws.push(text(LEFT, CHOICE_Y, &words, small, style::TEXT_BRIGHT));
+        draws.push(text(LEFT, CHOICE_Y, &words, small, style::text_bright()));
         let (now, then) = (quote.current_shields, quote.retained);
         let words = match i32::from(then) - i32::from(now) {
             0 => format!("The {now} shields in the box stay."),
             n @ ..0 => format!("Of the {now} shields in the box {} are lost.", -n),
             n => format!("The {n} shields lost by the last change come back: {then} in the box."),
         };
-        draws.push(text(LEFT, CHOICE_Y + 16., &words, small, style::TEXT));
+        draws.push(text(LEFT, CHOICE_Y + 16., &words, small, style::text()));
         if !l.session.cities_work_again() {
             let words = "This is the last turn: nothing more is built.";
-            draws.push(text(LEFT, CHOICE_Y + 32., words, small, style::WARN));
+            draws.push(text(LEFT, CHOICE_Y + 32., words, small, style::warn()));
         }
     }
 

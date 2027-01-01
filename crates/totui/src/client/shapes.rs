@@ -5,8 +5,6 @@ use super::atlas::Sprite;
 use super::*;
 
 const NAME: &str = "overview-shape-";
-/// What is drawn on a full ground.
-const INK: [u8; 3] = [0x17, 0x20, 0x15];
 /// So many samples a pixel, across and down.
 const FINE: u32 = 4;
 
@@ -109,6 +107,7 @@ pub(super) fn picture(name: &str) -> Option<Sprite> {
     let hex = parts.next()?;
     let channel = |i: usize| u8::from_str_radix(hex.get(i..i + 2)?, 16).ok();
     let color = [channel(0)?, channel(2)?, channel(4)?];
+    let ink_color = style::rgb(style::on_primary());
     let wide = f64::from(w) / f64::from(h);
     let mut rgba = Vec::with_capacity((w * h * 4) as usize);
     for y in 0..h {
@@ -128,7 +127,7 @@ pub(super) fn picture(name: &str) -> Option<Sprite> {
             }
             let all = ground + ink;
             for c in 0..3 {
-                let sum = u32::from(color[c]) * ground + u32::from(INK[c]) * ink;
+                let sum = u32::from(color[c]) * ground + u32::from(ink_color[c]) * ink;
                 rgba.push((sum / all.max(1)) as u8);
             }
             rgba.push((all * 255 / (FINE * FINE)) as u8);

@@ -48,6 +48,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **The panel at the right says what happens**, in every game: our moves and the others' with the odds before a fight and its result, the keys of a
   recorder with one pace for both sides, and one list with a scroll bar. The map has no words on it any more.
 - **Pictures for great news** can be shown for a moment only, or not at all.
+- **Six colour schemes**: Dark, Parchment, Light grey, Stone, Night blue and High contrast, under "Colours…" in the Game Options and in the start
+  screen's Options. The letters are measured against their ground in every new one.
 
 ### Fixed
 

@@ -78,7 +78,7 @@ pub(super) fn words(draws: &[Draw]) -> String {
 /// The units in a picture, with the length of the bar of each.
 fn bars(draws: &[Draw]) -> Vec<(String, f64, f64)> {
     let mut out: Vec<(String, f64, f64)> = Vec::new();
-    let colours = [style::MOVE_OK, style::MOVE_SOME, style::MOVE_NONE];
+    let colours = [style::move_ok(), style::move_some(), style::move_none()];
     for d in draws {
         match d {
             Draw::Sprite { sprite, x, .. } if sprite.starts_with("unit-") => {

@@ -185,9 +185,14 @@ impl Client {
 
     /// The pictures' mark for the adapters, another for each map: they keep pictures by name.
     pub(super) fn assets_shown(&self) -> String {
-        match self.map_shown {
+        let here = match self.map_shown {
             0 => self.assets.clone(),
             map => format!("{}-{map}", self.assets),
+        };
+        // Some pictures fade into the scheme's ground or have its colour.
+        match self.scheme_on() {
+            0 => here,
+            scheme => format!("{here}-c{scheme}"),
         }
     }
 

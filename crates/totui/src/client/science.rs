@@ -174,13 +174,13 @@ impl Client {
     /// without the picture.
     fn flasks_draw(&self, draws: &mut Vec<Draw>, y: f64, progress: i32, cost: i32) {
         let (x, w) = (LEFT + 12., WIDE - 24.);
-        draws.push(rect(x, y, w, 16., style::INSET));
+        draws.push(rect(x, y, w, 16., style::inset()));
         if cost <= 0 {
             return;
         }
         let share = (f64::from(progress) / f64::from(cost)).clamp(0., 1.);
         if !self.has_picture("resource-science") {
-            draws.push(rect(x, y, w * share, 16., style::LINK));
+            draws.push(rect(x, y, w * share, 16., style::link()));
             return;
         }
         // More than one at every third place cannot be told apart.
@@ -208,14 +208,14 @@ impl Client {
             .target
             .map_or_else(|| "none yet".to_string(), |t| self.tech_name(t));
         let line = format!("{}: {topic}", self.label(0xec, "Researching"));
-        say_centred(draws, BOX_Y, &line, style::TYPE_BODY, style::TEXT_BRIGHT);
+        say_centred(draws, BOX_Y, &line, style::TYPE_BODY, style::text_bright());
         let cost = o.research.cost.unwrap_or(0);
         let progress = i32::from(o.research.progress);
         self.flasks_draw(draws, BOX_Y + 22., progress, cost);
         ledger::outline(
             draws,
             (LEFT + 4., BOX_Y - 3., WIDE - 8., 45.),
-            style::GOLD_DIM,
+            style::gold_dim(),
         );
         let science = self.science_per_turn(v).filter(|s| *s > 0);
         let turns = |bulbs: i32| science.map(|s| (bulbs.max(0) + s - 1) / s);
@@ -238,7 +238,7 @@ impl Client {
                 bulbs.push_str(&format!(" · about {t} turns"));
             }
         }
-        say_centred(draws, BOX_Y + 48., &bulbs, style::TYPE_BODY, style::TEXT);
+        say_centred(draws, BOX_Y + 48., &bulbs, style::TYPE_BODY, style::text());
         let goal = v
             .goal
             .map_or_else(|| "none".to_string(), |g| self.tech_name(g));
@@ -250,7 +250,7 @@ impl Client {
             (at, KEYS_Y + 5.),
             &goal,
             style::TYPE_BODY,
-            style::TEXT_BRIGHT,
+            style::text_bright(),
             room,
         );
         let path = if estimates { self.goal_path(v) } else { None };
@@ -258,7 +258,7 @@ impl Client {
             let names: Vec<String> = path.iter().map(|&t| self.tech_name(t)).collect();
             let line = format!("Path: {}", names.join(" → "));
             let (x, room, size) = (LEFT + 8., WIDE - 16., style::TYPE_SMALL);
-            say(draws, (x, 293.), &line, size, style::TEXT_BRIGHT, room);
+            say(draws, (x, 293.), &line, size, style::text_bright(), room);
             // Each advance costs at least the current one, so this is a lower
             // bound; the running project finishes first either way.
             let current_on_path = o.research.target.is_some_and(|t| path.contains(&t));
@@ -275,7 +275,7 @@ impl Client {
                     path.len()
                 ),
             };
-            say(draws, (x, 309.), &estimate, size, style::GOLD, room);
+            say(draws, (x, 309.), &estimate, size, style::gold(), room);
         }
         let (lists, first, rows) = self.science_lists();
         let per_page = 2 * rows;
@@ -290,7 +290,7 @@ impl Client {
             available.sort_by_key(|(_, n)| n.to_lowercase());
         }
         let title = format!("Available next ({})", available.len());
-        let (size, bright) = (style::TYPE_BODY, style::TEXT_BRIGHT);
+        let (size, bright) = (style::TYPE_BODY, style::text_bright());
         say(draws, (LEFT + 8., lists), &title, size, bright, 162.);
         let shown = if available.len() > rows {
             rows - 1
@@ -300,8 +300,8 @@ impl Client {
         for (row, (t, _)) in available.iter().take(shown).enumerate() {
             let toward = path.as_ref().is_some_and(|p| p.contains(t));
             let (color, more) = match toward {
-                true => (style::GOLD, " · toward goal"),
-                false => (style::TEXT, ""),
+                true => (style::gold(), " · toward goal"),
+                false => (style::text(), ""),
             };
             let at = (LEFT + 8., first + row as f64 * ROW);
             self.advance_draw(draws, at, *t, NEXT_W - 8., color, more);
@@ -314,7 +314,7 @@ impl Client {
                 at,
                 &line,
                 style::TYPE_SMALL,
-                style::TEXT_DIM,
+                style::text_dim(),
                 NEXT_W - 8.,
             );
         }
@@ -335,7 +335,7 @@ impl Client {
         {
             let x = KNOWN_X + (i / rows) as f64 * KNOWN_W;
             let at = (x, first + (i % rows) as f64 * ROW);
-            self.advance_draw(draws, at, t, KNOWN_W, style::TEXT, "");
+            self.advance_draw(draws, at, t, KNOWN_W, style::text(), "");
         }
         let line = "The goal only steers the next suggestion; the running project never changes.";
         let at = (LEFT + 8., FOOT_Y + 34.);
@@ -344,7 +344,7 @@ impl Client {
             at,
             line,
             style::TYPE_SMALL,
-            style::TEXT_DIM,
+            style::text_dim(),
             WIDE - 16.,
         );
     }

@@ -14,6 +14,8 @@ when a later fix added breakages.
 
 | List | File | Test filter | Breakages |
 | --- | --- | --- | --- |
+| `colours.json` | `crates/totui/src/client/colours.rs` | `client::tests::colours` | 9 |
+| `schemes.json` | `crates/totui/src/client/schemes.rs` | `client::tests::colours` | 9 |
 | `forecast.json` | `crates/engine/src/forecast.rs` | `forecast` | 20 |
 | `battle-shown.json` | `crates/engine/src/fights.rs` | `fights` | 11 |
 | `demographics.json` | `crates/engine/src/demographics.rs` | `demographics` | 34 |
@@ -522,7 +524,7 @@ when a later fix added breakages.
 | `autosave.json` | `crates/totui/src/client/autosave.rs` | `reports_and_saves` (`-p totui --lib`) | 2 |
 | `autosave-files.json` | `crates/totui/src/client/storage.rs` | `reports_and_saves` (`-p totui --lib`) | 4 |
 | `start-screen.json` | `crates/totui/src/client/gallery.rs` | `tests::gallery` (`-p totui --lib`) | 16 |
-| `standard.json` | `crates/totui/src/standard.rs` | `standard` (`-p totui --lib`) | 5 |
+| `standard.json` | `crates/totui/src/standard.rs` | `standard` (`-p totui --lib`) | 7 |
 | `scenario-versions.json` | `crates/totui/src/resources/gallery.rs` | `resources::gallery` (`-p totui --lib`) | 4 |
 | `scenario-dates.json` | `crates/totui/src/resources/dates.rs` | `dates` (`-p totui --lib`) | 4 |
 | `scenario-page.json` | `crates/totui/src/client/front.rs` | `tests::front` (`-p totui --lib`) | 12 |

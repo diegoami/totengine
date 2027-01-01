@@ -414,6 +414,8 @@ impl Client {
     }
 
     fn show_fights(&mut self, fights: Vec<Fight>, look: Look, begun: Instant) {
+        // Its pictures are kept as they are drawn now.
+        self.paint_by_scheme();
         // In the others' turn the next move waits; and what the order has opened stays behind the battle.
         let others = self.whole_view().is_none_or(|v| v.phase != Phase::Human);
         let boxed = self.modal.is_some() || self.city_open || others;
@@ -580,7 +582,10 @@ impl Client {
         let n = n.min(BLASTS - 1);
         let r = z * (5. + 1.2 * f64::from(n));
         let glow = ["e8", "e8", "d8", "c0", "a0", "70", "40", "20"][n as usize];
-        for (r, color) in [(r, "#ff7a24"), (r * 0.6, "#ffe27a")] {
+        for (r, color) in [
+            (r, style::fixed::BLAST[0]),
+            (r * 0.6, style::fixed::BLAST[1]),
+        ] {
             let color = format!("{color}{glow}");
             draws.push(rect(x - r, y - r * 0.4, r * 2., r * 0.8, &color));
             draws.push(rect(x - r * 0.4, y - r, r * 0.8, r * 2., &color));
@@ -612,14 +617,26 @@ impl Client {
         }
         let r = 16. * z * f64::from(n + 2) / f64::from(CLOUDS);
         let cap = y - r * 1.8;
-        draws.push(rect(x - r * 0.25, cap, r * 0.5, r * 1.8, "#b8a58a"));
-        draws.push(rect(x - r, cap - r * 0.4, r * 2., r * 0.8, "#e8c06a"));
+        draws.push(rect(
+            x - r * 0.25,
+            cap,
+            r * 0.5,
+            r * 1.8,
+            style::fixed::CLOUD[0],
+        ));
+        draws.push(rect(
+            x - r,
+            cap - r * 0.4,
+            r * 2.,
+            r * 0.8,
+            style::fixed::CLOUD[1],
+        ));
         draws.push(rect(
             x - r * 0.6,
             cap - r * 0.7,
             r * 1.2,
             r * 1.4,
-            "#ffe9a8",
+            style::fixed::CLOUD[2],
         ));
     }
 

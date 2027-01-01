@@ -1,5 +1,5 @@
 {
- "about": "How the original's AI fares in the scenarios when it plays every side: for each side its games, how many of them it won and drew, and its most points. The clients read it (crates/totui/src/standard.rs). Only counted games stand here; seeds, build and day go to the page about them. difficulty: 0 Chieftain to 5 Deity; barbarians: 0 Villages Only to 3 Raging Hordes; needed: the points of a marginal victory; mark: as in players.json.",
+ "about": "How the original's AI fares in the scenarios when it plays every side: for each side its games, how many of them it won and drew, and its most points. The clients read it (crates/totui/src/standard.rs). Only counted games stand here; seeds, build and day go to the page about them. difficulty: 0 Chieftain to 5 Deity; barbarians: 0 Villages Only to 3 Raging Hordes; needed: the points of a marginal victory; mark: as in players.json; seat: computer, or person for the same AI in a person's seat, without a computer's advantages (docs/play/unsolved.md); where nothing is said, computer. Of several entries the later one counts.",
  "build": "7deb6871",
  "day": "1 January 2027",
  "against": "original-units-1",
@@ -69,7 +69,26 @@
    {"civ": 7, "won": 0, "drawn": 0, "of": 12, "best": 2}]},
   {"scenario": "Scenario/ALEXANDR/Alexandr.scn", "mark": "db84f93cf8473cae", "needed": 21, "difficulty": 5, "barbarians": 2, "sides": [
    {"civ": 1, "won": 0, "drawn": 0, "of": 12, "best": 14}]},
-  {"scenario": "Scenario/MOOJR/MOO_JR.SCN", "difficulty": 2, "barbarians": 0, "seat": "person", "fault": "The standard AI cannot play it here.", "meant_by": "file", "sides": []},
+  {"scenario": "Scenario/CIVILWAR/civilwar.SCN", "mark": "558584e9fd48fc20", "needed": 46, "difficulty": 2, "barbarians": 1, "seat": "person", "seeds": "1 to 8", "sides": [
+   {"civ": 5, "won": 0, "drawn": 0, "of": 8, "points": [null, 26, 31]}]},
+  {"scenario": "Scenario/CRUSADES/crusades.scn", "mark": "60d5c01a423d1b93", "needed": 37, "difficulty": 2, "barbarians": 2, "seat": "person", "seeds": "1 to 8", "sides": [
+   {"civ": 1, "won": 8, "drawn": 0, "of": 8}]},
+  {"scenario": "Scenario/INDEPEND/independ.scn", "mark": "ab4ec86bfa7be68c", "needed": 24, "difficulty": 2, "barbarians": 1, "seat": "person", "seeds": "1 to 8", "sides": [
+   {"civ": 6, "won": 0, "drawn": 2, "of": 8, "points": [null, 10, 20]}]},
+  {"scenario": "Scenario/JIHAD/jihad.SCN", "mark": "ab6c6a7ad17f2f39", "needed": 21, "difficulty": 2, "barbarians": 3, "seat": "person", "seeds": "1 to 8", "sides": [
+   {"civ": 1, "won": 0, "drawn": 0, "of": 8}]},
+  {"scenario": "Scenario/NAPOLEON/napoleon.SCN", "mark": "7c4c5257b23d8ab1", "needed": 27, "difficulty": 2, "barbarians": 2, "seat": "person", "seeds": "1 to 8", "sides": [
+   {"civ": 3, "won": 0, "drawn": 0, "of": 8, "points": [null, 10, 12]}]},
+  {"scenario": "Scenario/Roman Civil Wars/RomCivWars.SCN", "mark": "91edb4daf7461e2b", "needed": 24, "difficulty": 2, "barbarians": 0, "seat": "person", "seeds": "1 to 8", "sides": [
+   {"civ": 1, "won": 0, "drawn": 8, "of": 8, "points": [null, 13, 15]}]},
+  {"scenario": "Scenario/ToT_AE-1200BC/ae-1200b.scn", "mark": "88f535439da1cde8", "needed": 30, "difficulty": 2, "barbarians": 3, "seat": "person", "seeds": "1 to 8", "sides": [
+   {"civ": 5, "won": 0, "drawn": 0, "of": 8, "points": [null, 4, 14]}]},
+  {"scenario": "Scenario/ToT_Constantine/Const.scn", "mark": "6e71212135e4b2b8", "needed": 12, "difficulty": 2, "barbarians": 3, "seat": "person", "seeds": "1 to 8", "sides": [
+   {"civ": 1, "won": 0, "drawn": 0, "of": 8}]},
+  {"scenario": "Scenario/WWII/WWII.SCN", "mark": "f0b9c9512a950b56", "needed": 32, "difficulty": 2, "barbarians": 2, "seat": "person", "seeds": "1 to 8", "sides": [
+   {"civ": 3, "won": 0, "drawn": 7, "of": 8, "points": [null, 15, 20]}]},
+  {"scenario": "Scenario/ALEXANDR/Alexandr.scn", "mark": "db84f93cf8473cae", "needed": 21, "difficulty": 2, "barbarians": 2, "seat": "person", "seeds": "1 to 8", "sides": [
+   {"civ": 1, "won": 0, "drawn": 0, "of": 8, "points": [null, 7, 7]}]},
   {"scenario": "FallRome/ROMFALL.scn", "mark": "9a49ce5e4c112215", "needed": 37, "decides": 1, "difficulty": 2, "barbarians": 3, "seat": "computer", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 111, "sides": [
    {"civ": 1, "won": 0, "drawn": 0, "of": 4, "points": [17.5, 11, 26], "best": 26, "cities": [43, 14.5], "place": 3.5, "gone": 0},
    {"civ": 2, "won": 4, "drawn": 0, "of": 4, "points": [6.2, 3, 12], "best": 12, "cities": [6, 21], "place": 4.2, "gone": 0},
@@ -626,11 +645,20 @@
    {"civ": 2, "won": 1, "drawn": 0, "of": 1, "points": [4, 4, 4], "best": 4, "cities": [6, 16], "place": 3, "gone": 0},
    {"civ": 3, "won": 0, "drawn": 1, "of": 1, "points": [11, 11, 11], "best": 11, "cities": [10, 22], "place": 3, "gone": 0},
    {"civ": 4, "won": 0, "drawn": 1, "of": 1, "points": [8, 8, 8], "best": 8, "cities": [11, 16], "place": 4, "gone": 0},
-   {"civ": 5, "won": 1, "drawn": 0, "of": 1, "points": [7, 7, 7], "best": 7, "cities": [6, 11], "place": 7, "gone": 0}]},
+   {"civ": 5, "won": 1, "drawn": 0, "of": 1, "points": [7, 7, 7], "best": 7, "cities": [6, 11], "place": 7, "gone": 0},
+   {"civ": 7, "won": 1, "drawn": 0, "of": 1, "points": [8, 8, 8], "best": 8, "cities": [10, 18], "place": 6, "gone": 0}]},
   {"scenario": "FallRome/SCN/ROMFALL_FRA.scn", "mark": "7999b9ba98b28a54", "needed": 16, "decides": 3, "difficulty": 2, "barbarians": 3, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 111, "of_sides": 7, "meant_by": "file", "sides": [
-   {"civ": 3, "won": 0, "drawn": 0, "of": 4, "points": [9.2, 8, 11], "best": 11, "cities": [10, 17.8], "place": 3.8, "gone": 0}]},
+   {"civ": 3, "won": 0, "drawn": 0, "of": 4, "points": [9.2, 8, 11], "best": 11, "cities": [10, 17.8], "place": 3.8, "gone": 0},
+   {"civ": 1, "won": 1, "drawn": 0, "of": 1, "points": [15, 15, 15], "best": 15, "cities": [43, 13], "place": 3, "gone": 0},
+   {"civ": 2, "won": 1, "drawn": 0, "of": 1, "points": [4, 4, 4], "best": 4, "cities": [6, 13], "place": 5, "gone": 0},
+   {"civ": 4, "won": 1, "drawn": 0, "of": 1, "points": [8, 8, 8], "best": 8, "cities": [11, 16], "place": 4, "gone": 0},
+   {"civ": 5, "won": 1, "drawn": 0, "of": 1, "points": [8, 8, 8], "best": 8, "cities": [6, 13], "place": 4, "gone": 0},
+   {"civ": 6, "won": 1, "drawn": 0, "of": 1, "points": [14, 14, 14], "best": 14, "cities": [39, 17], "place": 3, "gone": 0},
+   {"civ": 7, "won": 1, "drawn": 0, "of": 1, "points": [8, 8, 8], "best": 8, "cities": [10, 9], "place": 6, "gone": 0}]},
   {"scenario": "FallRome/SCN/ROMFALL_HUN.scn", "mark": "5c1d1a92a0444419", "needed": 49, "decides": 7, "difficulty": 2, "barbarians": 3, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 111, "of_sides": 7, "meant_by": "file", "sides": [
-   {"civ": 7, "won": 0, "drawn": 0, "of": 4, "points": [15.5, 9, 22], "best": 22, "cities": [10, 25], "place": 3.5, "gone": 0}]},
+   {"civ": 7, "won": 0, "drawn": 0, "of": 4, "points": [15.5, 9, 22], "best": 22, "cities": [10, 25], "place": 3.5, "gone": 0},
+   {"civ": 1, "won": 1, "drawn": 0, "of": 1, "points": [15, 15, 15], "best": 15, "cities": [43, 12], "place": 3, "gone": 0},
+   {"civ": 2, "won": 1, "drawn": 0, "of": 1, "points": [4, 4, 4], "best": 4, "cities": [6, 14], "place": 5, "gone": 0}]},
   {"scenario": "FallRome/SCN/ROMFALL_SAX.scn", "mark": "96633ecfc82aca39", "needed": 12, "decides": 2, "difficulty": 2, "barbarians": 3, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 111, "of_sides": 7, "meant_by": "file", "sides": [
    {"civ": 2, "won": 0, "drawn": 0, "of": 4, "points": [3, 0, 4], "best": 4, "cities": [6, 12], "place": 5.5, "gone": 0}]},
   {"scenario": "FallRome/SCN/ROMFALL_VAN.scn", "mark": "2160bfd2c6863410", "needed": 14, "decides": 4, "difficulty": 2, "barbarians": 3, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 111, "of_sides": 7, "meant_by": "file", "sides": [
@@ -645,8 +673,6 @@
    {"civ": 1, "won": 0, "drawn": 0, "of": 4, "points": [0.8, 0, 1], "best": 1, "cities": [1, 4], "place": 6.5, "gone": 1}]},
   {"scenario": "Scenario/Hannibal/Hannibal.scn", "mark": "85c538f60833f89c", "needed": 40, "decides": 6, "difficulty": 2, "barbarians": 0, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 203, "of_sides": 4, "meant_by": "rules", "sides": [
    {"civ": 6, "won": 0, "drawn": 0, "of": 4, "points": [15.2, 15, 16], "best": 16, "cities": [18, 57.2], "place": 2, "gone": 0}]},
-  {"scenario": "Scenario/ALEXANDR/Alexandr.scn", "mark": "db84f93cf8473cae", "needed": 21, "decides": 1, "difficulty": 2, "barbarians": 2, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 149, "of_sides": 7, "meant_by": "text", "sides": [
-   {"civ": 1, "won": 0, "drawn": 0, "of": 4, "points": [7, 7, 7], "best": 7, "cities": [3, 4], "place": 5.8, "gone": 0}]},
   {"scenario": "Scenario/ALIEN/ALIEN.SCN", "mark": "f33dd27ff3c282bf", "needed": 13, "decides": 1, "difficulty": 2, "barbarians": 2, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 149, "of_sides": 4, "meant_by": "file", "sides": [
    {"civ": 1, "won": 0, "drawn": 3, "of": 4, "points": [6.5, 2, 10], "best": 10, "cities": [1, 6.5], "place": 3, "gone": 0}]},
   {"scenario": "Scenario/APOCALYP/apocalyp.scn", "mark": "d6fc2969027ee582", "difficulty": 2, "barbarians": 2, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 249, "of_sides": 7, "meant_by": "text", "sides": [
@@ -685,8 +711,6 @@
    {"civ": 4, "won": 0, "drawn": 0, "of": 4, "cities": [8, 12.2], "place": 2.5, "gone": 0}]},
   {"scenario": "Scenario/ZEUS/ZEUS.SCN", "mark": "621b516dd0698fce", "needed": 14, "decides": 4, "difficulty": 2, "barbarians": 2, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 99, "of_sides": 7, "meant_by": "file", "sides": [
    {"civ": 7, "won": 4, "drawn": 0, "of": 4, "points": [1, 1, 1], "best": 1, "cities": [1, 1], "place": 6, "gone": 0}]},
-  {"scenario": "Scenario/CIVILWAR/civilwar.SCN", "mark": "558584e9fd48fc20", "needed": 46, "decides": 5, "difficulty": 2, "barbarians": 1, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 83, "of_sides": 5, "meant_by": "text", "sides": [
-   {"civ": 5, "won": 0, "drawn": 0, "of": 4, "points": [27.5, 24, 31], "best": 31, "cities": [29, 38.8], "place": 2, "gone": 0}]},
   {"scenario": "Scenario/CRUSADES/crusades.scn", "mark": "60d5c01a423d1b93", "needed": 37, "decides": 5, "difficulty": 2, "barbarians": 2, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 124, "of_sides": 7, "meant_by": "text", "sides": [
    {"civ": 2, "won": 4, "drawn": 0, "of": 4, "points": [5.8, 4, 9], "best": 9, "cities": [7, 19.8], "place": 3, "gone": 0}]},
   {"scenario": "Scenario/DINOSAUR/DINOSAUR.SCN", "mark": "5716322d84486762", "difficulty": 2, "barbarians": 0, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 428, "of_sides": 7, "meant_by": "file", "sides": [
@@ -695,10 +719,6 @@
    {"civ": 1, "won": 0, "drawn": 0, "of": 4, "cities": [3, 2.5], "place": 6.5, "gone": 0}]},
   {"scenario": "Scenario/ICEPLNET/ICEPLNET.SCN", "mark": "edc00a1f6d062d15", "difficulty": 2, "barbarians": 0, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 200, "of_sides": 3, "meant_by": "file", "sides": [
    {"civ": 2, "won": 0, "drawn": 0, "of": 4, "cities": [8, 74.5], "place": 1, "gone": 0}]},
-  {"scenario": "Scenario/INDEPEND/independ.scn", "mark": "ab4ec86bfa7be68c", "needed": 24, "decides": 6, "difficulty": 2, "barbarians": 1, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 77, "of_sides": 4, "meant_by": "text", "sides": [
-   {"civ": 6, "won": 0, "drawn": 1, "of": 4, "points": [14.8, 13, 18], "best": 18, "cities": [8, 16.8], "place": 1.5, "gone": 0}]},
-  {"scenario": "Scenario/JIHAD/jihad.SCN", "mark": "ab6c6a7ad17f2f39", "needed": 21, "decides": 6, "difficulty": 2, "barbarians": 3, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 51, "of_sides": 6, "meant_by": "text", "sides": [
-   {"civ": 1, "won": 0, "drawn": 0, "of": 4, "points": [0.2, 0, 1], "best": 1, "cities": [2, 0.2], "place": 5.8, "gone": 3}]},
   {"scenario": "Scenario/MARS/MARS.SCN", "mark": "9d2bbd18d058cfec", "difficulty": 2, "barbarians": 1, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 332, "of_sides": 7, "meant_by": "file", "sides": [
    {"civ": 7, "won": 0, "drawn": 0, "of": 4, "cities": [1, 0], "place": 4.2, "gone": 2}]},
   {"scenario": "Scenario/MIDGARD/MIDGARD.SCN", "mark": "76347b2e62a2e513", "difficulty": 2, "barbarians": 2, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 399, "of_sides": 7, "meant_by": "file", "sides": [
@@ -707,8 +727,6 @@
    {"civ": 1, "won": 0, "drawn": 0, "of": 4, "cities": [0, 0], "place": 4.5, "gone": 4}]},
   {"scenario": "Scenario/MONGOL/mongol.SCN", "mark": "cf9c3bf4415ed237", "needed": 32, "decides": 7, "difficulty": 2, "barbarians": 3, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 88, "of_sides": 7, "meant_by": "text", "sides": [
    {"civ": 7, "won": 0, "drawn": 0, "of": 4, "points": [0, 0, 0], "best": 0, "cities": [5, 0], "place": 7, "gone": 4}]},
-  {"scenario": "Scenario/NAPOLEON/napoleon.SCN", "mark": "7c4c5257b23d8ab1", "needed": 27, "decides": 3, "difficulty": 2, "barbarians": 2, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 119, "of_sides": 7, "meant_by": "text", "sides": [
-   {"civ": 3, "won": 0, "drawn": 0, "of": 4, "points": [10, 10, 10], "best": 10, "cities": [18, 15.8], "place": 2, "gone": 0}]},
   {"scenario": "Scenario/NEWWORLD/NEWWORLD.SCN", "mark": "098638cd7dac7fd0", "difficulty": 2, "barbarians": 2, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 518, "of_sides": 7, "meant_by": "text", "sides": [
    {"civ": 1, "won": 0, "drawn": 0, "of": 4, "cities": [0, 7.8], "place": 5.2, "gone": 3}]},
   {"scenario": "Scenario/ROME/ROME.SCN", "mark": "ae28361df006ed0a", "needed": 9, "difficulty": 2, "barbarians": 2, "seat": "person", "build": "1b67f106", "day": "1 January 2027", "seeds": "1 to 4", "turns": 250, "of_sides": 7, "meant_by": "file", "sides": [
@@ -721,15 +739,10 @@
    {"civ": 1, "won": 4, "drawn": 0, "of": 4, "points": [21.5, 14, 29], "best": 29, "cities": [23, 33.5], "place": 2.5, "gone": 0}]},
   {"scenario": "Scenario/WW79/WW79.SCN", "mark": "0c5738ede73bee21", "needed": 52, "decides": 1, "difficulty": 2, "barbarians": 2, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 64, "of_sides": 7, "meant_by": "text", "sides": [
    {"civ": 1, "won": 0, "drawn": 0, "of": 4, "points": [9.2, 5, 16], "best": 16, "cities": [24, 9.8], "place": 4.5, "gone": 0}]},
-  {"scenario": "Scenario/WWII/WWII.SCN", "mark": "f0b9c9512a950b56", "needed": 32, "decides": 3, "difficulty": 2, "barbarians": 2, "seat": "person", "build": "1b67f106", "day": "1 January 2027", "seeds": "1 to 4", "turns": 45, "of_sides": 7, "meant_by": "file", "sides": [
-   {"civ": 3, "won": 0, "drawn": 3, "of": 4, "points": [17.8, 16, 20], "best": 20, "cities": [22, 21.8], "place": 2, "gone": 0}]},
   {"scenario": "Scenario/X-COM/X-COM.SCN", "mark": "480d00fbcb491582", "difficulty": 2, "barbarians": 0, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 317, "of_sides": 2, "meant_by": "text", "sides": [
    {"civ": 1, "won": 0, "drawn": 0, "of": 4, "cities": [3, 1], "place": 2, "gone": 2}]},
-  {"scenario": "Scenario/Roman Civil Wars/RomCivWars.SCN", "mark": "91edb4daf7461e2b", "needed": 24, "difficulty": 2, "barbarians": 0, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 163, "of_sides": 7, "meant_by": "file", "sides": [
-   {"civ": 1, "won": 0, "drawn": 4, "of": 4, "points": [13.2, 13, 14], "best": 14, "cities": [44, 48.8], "place": 1, "gone": 0}]},
   {"scenario": "Scenario/ToT_AE-1200BC/ae-1200b.scn", "mark": "88f535439da1cde8", "needed": 30, "difficulty": 2, "barbarians": 3, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 149, "of_sides": 7, "meant_by": "file", "sides": [
    {"civ": 1, "won": 0, "drawn": 0, "of": 4, "points": [7.5, 1, 15], "best": 15, "cities": [1, 18.8], "place": 5, "gone": 0}]},
-  {"scenario": "Scenario/ToT_Constantine/Const.scn", "mark": "6e71212135e4b2b8", "needed": 12, "decides": 5, "difficulty": 2, "barbarians": 3, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 185, "of_sides": 7, "meant_by": "text", "sides": [
-   {"civ": 1, "won": 0, "drawn": 0, "of": 4, "points": [0.8, 0, 1], "best": 1, "cities": [4, 8], "place": 5.5, "gone": 0}]}
+  {"scenario": "Scenario/china/Warring States.scn", "difficulty": 2, "barbarians": 0, "seat": "computer", "fault": "A turn takes 2 to 4 seconds: its author's script goes over the whole world.", "sides": []}
  ]
 }

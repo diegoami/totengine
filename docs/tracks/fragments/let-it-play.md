@@ -33,6 +33,12 @@ right "instead of putting the messages in the map", slowly enough to read, with 
   client's orders are those of the program's own game to the last one, played on by itself and with the list of every day.
 - **The page opens at the partner's difficulty** (`ScenarioChoice::settle`), until the person chooses one. The command line keeps the author's.
 
+- **The standard AI beside a person in every game** (`programs::standard`, no row of `players.json`): `program_here` gives it where no program knows the side. `Voice::of_a_world` tells a program of a generated world, which has no
+  file. `Adviser::of_the_seat` keeps it to what the person sees, whatever the program asks for; not in a game with scripts. Without the column at the right the panel comes only when it has been called.
+- **Results** (`standard.rs`): an entry of `standard.json` is a scenario, a level and a seat. For a side the person's seat comes first, then the level of the page, then the newest. A card says points and how the games ended, or the place
+  and the cities where no points decide. The sorting is by won, drawn, and the share of the points needed.
+- How the seat's sight compares: `how_it_fares_with_the_seats_sight`, ignored, a minute. Seeds 1 to 8, 150 turns, a mean of 6.5 cities against 7.1, 19 citizens against 23, 13.3 advances against 14.4. Eight worlds, no proof.
+
 ## Checks
 
 - `client::together::tests::led`, `a_question_can_be_given_back`, `the_page_opens_at_the_partners_level`, and `test_beside.py`. The American Civil War is no part of the usual installation: its whole games

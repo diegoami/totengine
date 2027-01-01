@@ -272,7 +272,11 @@ fn a_scenario_that_nobody_knows_is_played_alone() {
     }
     assert!(has(&c, "Watch") && !says(&c, "Larger"));
     let cards = c.buttons().into_iter().filter(|b| b.h == 40.).count();
-    assert_eq!(cards, 2, "no empty card");
+    assert_eq!(cards, 3, "alone, with the standard AI, to watch");
+    assert!(
+        page.contains("Nobody has counted how it fares with this side")
+            && page.contains("sees the whole board")
+    );
     assert!(c.buttons()[0].y < 370., "no hole above");
     assert_front(&c, "nobody knows it");
 }
@@ -325,7 +329,30 @@ fn a_long_text_goes_on_behind_read_more() {
     assert!(page.contains(" …") && !page.contains("and ends."), "{page}");
 }
 
-/// The line of the side chosen, with the level of the count where the game has another, and the page about it.
+/// Where the AI has led the person's own seat that is the figure, and nothing is said of a computer's side.
+#[test]
+fn the_figure_of_the_persons_seat_comes_first() {
+    let f = Fixture::new();
+    let path = "Scenario/Own/Own.scn";
+    crate::standard::made_up(&format!(
+        r#"{{"build":"abc1234","day":"1 May 2027","against":"original-units-1","scenarios":[{{
+        "scenario":"{path}","needed":32,"difficulty":2,"barbarians":2,"seat":"person",
+        "sides":[{{"civ":2,"won":0,"drawn":7,"of":8,"points":[null,15,20]}}]}},{{
+        "scenario":"{path}","needed":32,"difficulty":5,"barbarians":2,"sides":[{{"civ":2,"won":9,"of":12}}]}}]}}"#
+    ));
+    let c = named_as(&f, path);
+    let page = told(&c);
+    assert!(
+        page.contains(
+            "In your seat on Prince: 7 draws, 1 defeat in 8 games, 15 to 20 of 32 points."
+        ),
+        "{page}"
+    );
+    assert!(!page.contains("As a computer's side"), "{page}");
+    assert_front(&c, "the person's seat");
+}
+
+/// The card of the side chosen, and the page about the count.
 #[test]
 fn the_page_says_what_the_standard_ai_does_with_a_side() {
     let f = Fixture::new();
@@ -342,17 +369,23 @@ fn the_page_says_what_the_standard_ai_does_with_a_side() {
     let mut c = named_as(&f, path);
     let side = |c: &Client| choice(c).preflight.civs[choice(c).civ].civ;
     assert_eq!(side(&c), 2);
-    let never = "As a computer's side the standard AI never wins with it: best 24 of 32 points";
-    assert!(told(&c).contains(never), "{}", told(&c));
+    // On the card that seats it beside the person, whose seat has none of a computer's advantages.
+    let level = crate::programs::level(hard);
+    let there = "in your seat, without a computer's advantages, nobody has counted";
+    let never = format!(
+        "As a computer's side on {level}: 12 defeats in 12 games, best 24 of 32 points; {there}"
+    );
+    assert!(told(&c).contains(&never), "{}", told(&c));
     assert!(told(&c).contains("The standard AI (the original's) plays every side"));
-    assert!(!told(&c).contains("(counted"));
     assert_front(&c, "the standard AI");
     c.action(Action::ScenarioCiv(0)).unwrap();
-    let wins = "As a computer's side the standard AI wins 11 of 12 games with it";
-    assert!(told(&c).contains(wins));
+    let wins = format!("As a computer's side on {level}: 11 victories, 1 defeat in 12 games, best 40 of 32 points; {there}");
+    assert!(told(&c).contains(&wins));
     button(&mut c, "Difficulty: ");
-    let on = choice(&c).difficulty.named(hard).to_string();
-    assert!(told(&c).contains(&format!("{wins} (counted on {on})")));
+    assert!(
+        told(&c).contains(&wins),
+        "the level of the count, whatever is chosen"
+    );
     // Day and build stand with the whole count alone.
     assert!(!told(&c).contains("abc1234") && !told(&c).contains("1 May"));
     button(&mut c, "The standard AI's games");
@@ -378,13 +411,15 @@ fn the_page_says_what_the_standard_ai_does_with_a_side() {
     };
     crate::standard::made_up(&format!(
         r#"{{"build":"b","day":"d","against":"original-units-1","scenarios":[{{"scenario":"{ROME}","needed":55,
-        "difficulty":5,"barbarians":3,"sides":[{{"civ":1,"won":1,"of":12}},{{"civ":7,"won":0,"of":12,"best":9}}]}}]}}"#
+        "difficulty":5,"barbarians":3,"sides":[{{"civ":1,"won":1,"of":12}}]}}]}}"#
     ));
     assert!(!told(&c).contains("As a computer's side"));
     assert!(!told(&c).contains("decide for all"));
     button(&mut c, "Huns");
     // Eleven defeats of the West Romans, whose objectives decide.
-    assert!(told(&c).contains("As a computer's side the standard AI wins 11 of 12 games with it"));
+    assert!(
+        told(&c).contains("As a computer's side on Deity: 11 victories, 1 defeat in 12 games; ")
+    );
     let who = "The objectives of the West Romans decide for all: their defeat is your victory.";
     assert!(told(&c).contains(who), "{}", told(&c));
     assert_front(&c, "Rome with the count");

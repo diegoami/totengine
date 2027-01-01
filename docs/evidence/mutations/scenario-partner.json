@@ -1,0 +1,4 @@
+[
+ ["who never won is a partner", "is_some_and(|m| m.won > 0)", "is_some()"],
+ ["who cannot sit there is a partner", "self.plays_with_me() && self.measured.first()", "self.measured.first()"]
+]

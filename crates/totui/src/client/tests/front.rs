@@ -1,0 +1,280 @@
+//! The first page of a scenario ([`front`]): what it offers first, for which side, and what it says of a program.
+use super::start_box::{assert_front, box_of, choice, says};
+use super::*;
+use crate::client::brief::Page;
+use crate::client::front::Way;
+use crate::programs::{all, Program};
+
+const ROME: &str = "FallRome/ROMFALL.scn";
+const HANNIBAL: &str = "Scenario/Hannibal/Hannibal.scn";
+
+fn focused(c: &Client) -> String {
+    c.buttons()[c.focus_button].label.clone()
+}
+
+fn labels(c: &Client) -> Vec<String> {
+    c.buttons().into_iter().map(|b| b.label).collect()
+}
+
+/// All words of the page, also those that run over several lines.
+fn told(c: &Client) -> String {
+    let draws = c.front(choice(c), c.stage_w).draws.into_iter();
+    let words = draws.filter_map(|d| match d {
+        Draw::Text { text, .. } => Some(text),
+        _ => None,
+    });
+    words.collect::<Vec<_>>().join(" ")
+}
+
+fn has(c: &Client, label: &str) -> bool {
+    labels(c).iter().any(|l| l == label)
+}
+
+/// A scenario of our own under the name of one in the table; the second side is the person's in its file.
+fn named_as(f: &Fixture, path: &str) -> Client {
+    let file = f.rules_root().join(path);
+    fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let mut save = engine::tests_support::synthetic_save_bytes();
+    save[660] = 0x50;
+    (save[680], save[687]) = (2, 1 << 2);
+    save.extend([0; 1453 + 60 + 100]);
+    fs::write(file, save).unwrap();
+    let mut c = f.client();
+    c.pick_scenario(path).unwrap();
+    c
+}
+
+#[test]
+fn the_side_with_a_partner_opens_and_enter_plays_with_it() {
+    let scratch = tempfile::tempdir().unwrap();
+    for (path, side, another) in [
+        (ROME, "West Romans", "Huns"),
+        (HANNIBAL, "Carthaginians", "Romans"),
+    ] {
+        let Some(mut c) = box_of(scratch.path(), path) else {
+            continue;
+        };
+        let partner = crate::programs::partner(path).unwrap();
+        let civ = |c: &Client| choice(c).preflight.civs[choice(c).civ].clone();
+        assert_eq!(
+            (civ(&c).civ, civ(&c).name.trim()),
+            (partner.civ, side),
+            "{path}"
+        );
+        assert_eq!(focused(&c), "Play together [Enter]");
+        assert_eq!(choice(&c).first_way(), Way::Together);
+        assert!(has(&c, &format!("{side} ♦")) && has(&c, "Play alone") && has(&c, "Watch"));
+        let m = &partner.measured[0];
+        assert!(says(&c, &format!("{} of {}", m.won, m.of)));
+        assert!(says(&c, "test games won on"));
+        // How it was measured stands with the partner, and not here.
+        let page = told(&c);
+        for hidden in [&m.seeds, &m.build, &m.day] {
+            assert!(!page.contains(hidden.as_str()), "{hidden}");
+        }
+        button(&mut c, "About the partner and its plan");
+        let about = texts_of(&c).join(" ");
+        for there in [&m.seeds, &m.build, &m.day] {
+            assert!(about.contains(there.as_str()), "{there}");
+        }
+        key(&mut c, "Escape");
+        assert_eq!(choice(&c).page, Page::Front);
+
+        let chosen = |c: &Client, name: &str| {
+            let frame = c.buttons().into_iter().find(|b| b.label == name).unwrap();
+            let gold = |d: &Draw| matches!(d, Draw::Rect { x, y, color, .. } if (*x, *y) == (frame.x, frame.y) && color == style::GOLD);
+            c.front(choice(c), c.stage_w).draws.iter().any(gold)
+        };
+        assert!(chosen(&c, &format!("{side} ♦")) && !chosen(&c, another));
+        // A side that nobody knows: one line says who has one, and Enter plays alone.
+        button(&mut c, another);
+        assert_eq!(focused(&c), "Play alone [Enter]");
+        assert_eq!(choice(&c).first_way(), Way::Alone);
+        let line = format!("No partner for the {another} yet. One knows the {side}.");
+        assert!(told(&c).contains(&line), "{}", told(&c));
+        assert!(!says(&c, &format!("{} of {}", m.won, m.of)));
+        assert!(!has(&c, "Play together [Enter]"));
+        assert_front(&c, "a side without a partner");
+        button(&mut c, &format!("Choose the {side}"));
+        assert_eq!(civ(&c).civ, partner.civ);
+        assert!(has(&c, "Play together [Enter]"));
+    }
+}
+
+/// The command line takes the side it always took, and sits nobody beside the person.
+#[test]
+fn the_side_of_the_command_line_is_the_files() {
+    let f = Fixture::new();
+    let c = named_as(&f, ROME);
+    let of = |n: usize| choice(&c).preflight.civs[n].civ;
+    assert_eq!(of(choice(&c).civ), 1, "the page opens with the partner's");
+    assert_eq!(of(choice(&c).usual), 2);
+    assert_eq!(focused(&c), "Play together [Enter]");
+    let mut words = vec![format!("--play={ROME}").into()];
+    let asked = crate::client::start::watch_of(&mut words).unwrap().unwrap();
+    let mut c = f.client();
+    c.watch_from_command(&asked).unwrap();
+    assert!(c.together.is_none(), "{}", c.status);
+    assert_eq!(c.view().unwrap().observation.civ, 2);
+}
+
+/// What is otherwise than in the test games is said beside their figure.
+#[test]
+fn the_figure_says_what_it_does_not_hold_for() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = box_of(scratch.path(), ROME) else {
+        return;
+    };
+    button(&mut c, "Opponents: ");
+    assert!(told(&c).contains("won on Deity; not measured against these opponents"));
+    assert_front(&c, "the longest words on the cards");
+    button(&mut c, "Opponents: ");
+    assert!(told(&c).contains("test games won on Deity"));
+    button(&mut c, "Barbarians: ");
+    assert!(told(&c).contains("won on Deity; not measured with Villages Only"));
+    button(&mut c, "Difficulty: ");
+    assert!(told(&c).contains("won on Deity; not measured with these settings"));
+    let his = "Settings · the author's: difficulty Deity, barbarians Raging Hordes";
+    assert!(says(&c, his));
+    assert_front(&c, "other settings");
+}
+
+/// Each way begins at once.
+#[test]
+fn every_way_begins_by_its_own_button() {
+    let scratch = tempfile::tempdir().unwrap();
+    for (label, beside, asks) in [
+        ("Play alone", false, false),
+        ("Play together [Enter]", true, true),
+        ("Watch", true, false),
+    ] {
+        let Some(mut c) = box_of(scratch.path(), ROME) else {
+            return;
+        };
+        let b = c.buttons().into_iter().find(|b| b.label == label).unwrap();
+        input(
+            &mut c,
+            Input::Click {
+                x: b.x + 4.,
+                y: b.y + 4.,
+            },
+        );
+        assert!(c.loaded.is_some(), "{label}: {}", c.status);
+        assert!(!c.watching(), "{label}: a game that one can take over");
+        assert!(!matches!(c.modal, Some(Modal::ScenarioStart(_))));
+        assert_eq!(c.together.is_some(), beside, "{label}: {}", c.status);
+        let looks_on = c.status.starts_with("The program plays, and you look on");
+        assert_eq!(beside && !looks_on, asks, "{label}: {}", c.status);
+    }
+}
+
+/// Only who has won is offered as a partner. The others keep their page, with their record.
+#[test]
+fn a_program_that_never_won_has_no_card() {
+    let partners: Vec<&str> = (all().iter())
+        .filter(|p| p.is_partner())
+        .map(|p| p.id.as_str())
+        .collect();
+    assert_eq!(partners, ["rome", "falklands", "hannibal-road"]);
+    // It is the newest measurement that counts, and being able to sit there is not enough.
+    let mut p: Program = all().iter().find(|p| p.id == "rome").unwrap().clone();
+    p.measured[0].won = 0;
+    assert!(p.plays_with_me() && !p.is_partner());
+    p.measured.clear();
+    assert!(!p.is_partner());
+
+    let f = Fixture::new();
+    for (path, record, more) in [
+        (
+            "Scenario/Ancient Empires 3500 BC (Assyrians)/AE-3500B.SCN",
+            "A program for the Assyrians has won 0 of 24 test games.",
+            "It has never won.",
+        ),
+        (
+            "Scenario/ALEXANDR/Alexandr.scn",
+            "A program for the Macedonians has no measured victory.",
+            "It has never won: 7 to 10",
+        ),
+        (
+            "Scenario/INDEPEND/independ.scn",
+            "A program for the British has no measured victory.",
+            "that is no judgement",
+        ),
+    ] {
+        let mut c = named_as(&f, path);
+        assert_eq!(focused(&c), "Play alone [Enter]", "{path}");
+        let page = told(&c);
+        assert!(page.contains(record), "{page}");
+        assert!(!page.contains("partner") && !page.contains('♦'), "{page}");
+        assert!(crate::programs::partner(path).is_none());
+        assert_front(&c, path);
+        button(&mut c, "About the program that knows it");
+        assert!(texts_of(&c).join(" ").contains(more), "{path}");
+        assert!(!has(&c, "Play with it") && has(&c, "Read its plan"));
+    }
+}
+
+/// No program, no word of one; and without a picture the head is as high as its words.
+#[test]
+fn a_scenario_that_nobody_knows_is_played_alone() {
+    let f = Fixture::new();
+    let c = named_as(&f, "Scenario/Own/Own.scn");
+    assert_eq!(focused(&c), "Play alone [Enter]");
+    let page = told(&c);
+    for word in ["partner", "program", "♦"] {
+        assert!(!page.contains(word), "{page}");
+    }
+    assert!(has(&c, "Watch") && !says(&c, "Larger"));
+    let cards = c.buttons().into_iter().filter(|b| b.h == 40.).count();
+    assert_eq!(cards, 2, "no empty card");
+    assert!(c.buttons()[0].y < 370., "no hole above");
+    assert_front(&c, "nobody knows it");
+}
+
+#[test]
+fn the_arrows_reach_every_button_of_the_page() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = box_of(scratch.path(), ROME) else {
+        return;
+    };
+    c.stage_w = 1365.;
+    let many = c.buttons().len();
+    let mut seen = std::collections::BTreeSet::from([c.focus_button]);
+    let mut open = vec![c.focus_button];
+    while let Some(from) = open.pop() {
+        for arrow in ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"] {
+            c.focus_button = from;
+            key(&mut c, arrow);
+            if seen.insert(c.focus_button) {
+                open.push(c.focus_button);
+            }
+        }
+    }
+    assert_eq!(seen.len(), many);
+}
+
+/// Two lines of the author's words; the way to the rest is there when there is a rest.
+#[test]
+fn a_long_text_goes_on_behind_read_more() {
+    use crate::resources::intro::Paragraph;
+    let f = Fixture::new();
+    let mut c = named_as(&f, "Scenario/Own/Own.scn");
+    let mut tells = |words: &str| {
+        let Some(Modal::ScenarioStart(choice)) = &mut c.modal else {
+            panic!("no page");
+        };
+        choice.intro = vec![Paragraph {
+            text: words.into(),
+            centred: false,
+        }];
+        (told(&c), has(&c, "Read more"))
+    };
+    let (page, more) = tells("A short tale.");
+    assert!(page.contains("A short tale.") && !more, "{page}");
+    let (page, more) = tells(&format!(
+        "It begins, {} and ends.",
+        "and goes on, ".repeat(60)
+    ));
+    assert!(more && page.contains("It begins, and goes on,"));
+    assert!(page.contains(" …") && !page.contains("and ends."), "{page}");
+}

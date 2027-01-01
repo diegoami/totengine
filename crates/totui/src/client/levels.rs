@@ -72,17 +72,25 @@ impl Level {
         self.chosen.or(self.filed).map(|level| self.name(level))
     }
 
-    /// The button on the first page.
-    pub(super) fn button(&self) -> Option<String> {
-        let (filed, now) = (self.filed?, self.now()?);
-        let beside = match (self.chosen, self.meant) {
-            (None, _) => "as the author made it".into(),
-            (Some(level), Some(meant)) if meant >> level & 1 != 0 => {
-                "the author means it for this too".into()
-            }
-            _ => format!("the author's is {}", self.name(filed)),
+    /// The same by its number.
+    pub(super) fn level(&self) -> Option<u8> {
+        self.chosen.or(self.filed)
+    }
+
+    /// What such a level is called.
+    pub(super) fn named(&self, level: u8) -> &str {
+        self.name(level)
+    }
+
+    /// The author's, where the person has chosen another.
+    pub(super) fn his(&self) -> Option<String> {
+        let (filed, chosen) = (self.filed?, self.chosen?);
+        let what = self.what.to_lowercase();
+        let too = match self.meant.is_some_and(|m| m >> chosen & 1 != 0) {
+            true => ", and it is meant for this too",
+            false => "",
         };
-        Some(format!("{}: {now} ({beside}) ▸", self.what))
+        Some(format!("{what} {}{too}", self.name(filed)))
     }
 
     /// For the status line, where it is not the author's.

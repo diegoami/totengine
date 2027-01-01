@@ -20,6 +20,7 @@ mod emissary;
 mod ending;
 mod facts;
 mod figures;
+mod front;
 mod gallery;
 mod great;
 mod ground;
@@ -887,8 +888,8 @@ fn pillage_label(entry: u8) -> &'static str {
 enum Action {
     /// Playing together with a program ([`together`]).
     Together(together::Do),
-    /// With whom one plays, in a scenario's start box.
-    PlayWith,
+    /// On the first page of a scenario: begins it so.
+    Begin(front::Way),
     Gallery(gallery::Go),
     /// To the place that great news speaks of.
     GreatPlace,
@@ -1389,7 +1390,9 @@ pub struct Client {
     /// The page of the start screen, what is searched for there, and the page of the cards.
     stage: gallery::Stage,
     search: String,
-    card_page: usize,
+    /// The first row of its cards that is to be seen, and in which order they stand.
+    card_row: usize,
+    card_sort: gallery::Sort,
     /// The button that had the focus when a box was opened from there.
     gallery_at: usize,
     /// The next card chosen is to be watched; and whether the open scenario was chosen by a card.
@@ -1562,7 +1565,10 @@ impl Client {
             catalogue: Default::default(),
             stage: Default::default(),
             search: String::new(),
-            card_page: 0,
+            card_row: 0,
+            card_sort: (memory.as_ref())
+                .and_then(|m| gallery::Sort::named(m.scenario_sort.as_deref()?))
+                .unwrap_or_default(),
             gallery_at: 0,
             watch_next: false,
             from_gallery: false,
@@ -1677,6 +1683,7 @@ impl Client {
                 difficulty: self.difficulty,
                 size: self.size,
                 scenario_opponents: self.scenario_opponents.map(|p| p.id().into()),
+                scenario_sort: self.card_sort.name().map(str::to_string),
                 scenario_seats: (self.scenario_seats.iter())
                     .map(|(path, seats)| (path.clone(), seats.to_string()))
                     .collect(),
@@ -3019,7 +3026,7 @@ impl Client {
             Some(_) if !self.current_choices().is_empty() => self.action(Action::Page(delta)),
             Some(_) => Ok(()),
             None if self.in_gallery() => {
-                self.turn_cards(delta);
+                self.scroll_cards(self.card_row.saturating_add_signed(delta as isize));
                 Ok(())
             }
             None if self.city_open && x - self.dx() >= city::INFO_PANE.0 => {
@@ -3082,6 +3089,9 @@ impl Client {
             return result;
         }
         self.tabbed = matches!(key, "Tab" | "ShiftTab");
+        if self.front_open() && self.arrow(key) {
+            return Ok(());
+        }
         if key == "Tab" || key == "ShiftTab" {
             let count = self.buttons().len();
             if count > 0 {
@@ -4470,21 +4480,18 @@ impl Client {
                 };
                 let side = side.ok_or("This side is not in this start of the scenario")?;
                 self.action(Action::ScenarioCiv(side))?;
-                if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
-                    choice.companion = false;
-                    choice.next_companion();
-                    choice.looks_on = what == brief::Knower::Watch;
-                    choice.page = brief::Page::Front;
-                }
-                self.focus_the_answer();
-                if what == brief::Knower::Watch {
-                    self.action(Action::Accept)?;
-                }
+                self.action(Action::Begin(match what {
+                    brief::Knower::Play => front::Way::Together,
+                    brief::Knower::Watch => front::Way::Watch,
+                }))?;
             }
-            Action::PlayWith => {
-                if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
-                    choice.next_companion();
-                }
+            Action::Begin(way) => {
+                self.begin_this_way(way)?;
+                self.modal = self
+                    .modal
+                    .take()
+                    .filter(|m| !matches!(m, Modal::ScenarioStart(_)));
+                self.required();
             }
             Action::End if self.proposes_the_end() => self.together_does(together::Do::Yes)?,
             Action::End => {
@@ -5752,6 +5759,9 @@ impl Client {
         if ledger::Page::of(modal).is_some() || matches!(modal, Modal::Pedia { .. }) {
             return ledger::WINDOW;
         }
+        if self.front_open() {
+            return (-self.dx(), 0., self.stage_w, 768.);
+        }
         let (x, w) = match modal {
             Modal::ScenarioStart(choice) if !choice.seats_open => choice.across(),
             Modal::ShipView(view) => view.across(),
@@ -6618,19 +6628,29 @@ impl Client {
             }
         }
         let buttons = self.buttons();
+        // Beside the large map the keys stay as they are, though it has to be closed first.
+        let large = matches!(self.modal, Some(Modal::Chart));
+        let mut behind = Vec::new();
+        if let (true, Some(v)) = (large, &view) {
+            behind = self.band_buttons(v);
+            behind.extend(self.card_buttons());
+            let (x, y, w, h) = self.large_rect();
+            behind.retain(|b| b.x >= x + w || b.x + b.w <= x || b.y >= y + h || b.y + b.h <= y);
+        }
         // One label size per button row (#283): if any label in a row would
         // clip at body size, the whole row uses the small step, so a toolbar
         // never mixes two sizes.
         let row_size = |y: f64| {
-            buttons
-                .iter()
+            (behind.iter().chain(&buttons))
                 .filter(|o| (o.y - y).abs() < 1. && !matches!(o.action, Action::QuickStart))
                 .map(|o| style::button_label_size(&o.label, o.w))
                 .min()
                 .unwrap_or(style::TYPE_BODY)
         };
-        for (i, b) in buttons.iter().enumerate() {
-            if matches!(b.action, Action::Menu(_) | Action::MenuItem(..)) || self.in_gallery() {
+        let behind = behind.iter().map(|b| (usize::MAX, b));
+        for (i, b) in behind.chain(buttons.iter().enumerate()) {
+            let drawn = self.in_gallery() || self.front_open();
+            if matches!(b.action, Action::Menu(_) | Action::MenuItem(..)) || drawn {
                 continue;
             }
             if matches!(b.action, Action::Slot(_)) {
@@ -6657,7 +6677,7 @@ impl Client {
             // original's frame. Dialogs keep their own buttons: several sit
             // inside the band's y range (Save game, Civilopedia).
             if map_screen
-                && self.modal.is_none()
+                && (self.modal.is_none() || large)
                 && !self.city_open
                 && !self.watching_map()
                 && b.y >= chrome::MENU_H
@@ -6693,9 +6713,7 @@ impl Client {
                 }
                 continue;
             }
-            let begin = matches!(b.action, Action::Accept)
-                && matches!(&self.modal, Some(Modal::ScenarioStart(c)) if !c.seats_open && c.page == brief::Page::Front);
-            let primary = begin || matches!(b.action, Action::QuickStart);
+            let primary = matches!(b.action, Action::QuickStart);
             let focused = i == self.focus_button;
             let fill = if primary {
                 if focused {
@@ -6709,7 +6727,7 @@ impl Client {
                 style::BUTTON
             };
             style::button(&mut draws, b.x, b.y, b.w, b.h, fill, focused);
-            if self.loaded.is_some() && !begin {
+            if self.loaded.is_some() {
                 draws.push(Draw::Tile {
                     x: b.x + 2.,
                     y: b.y + 2.,

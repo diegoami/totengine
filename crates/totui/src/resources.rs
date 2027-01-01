@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use image::{ImageFormat, ImageReader, Limits, RgbaImage};
 
 pub mod backdrops;
+pub mod dates;
 pub mod edition;
 pub mod gallery;
 pub mod intro;

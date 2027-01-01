@@ -401,6 +401,9 @@ pub struct SetupMemory {
     /// Who played whom in the scenarios played last, by the file's name: the last one first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub scenario_seats: Vec<(String, String)>,
+    /// How the start screen sorts the scenarios, if not by their age ([`super::gallery::Sort`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scenario_sort: Option<String>,
     /// The last choices of the new-game boxes (#567); absent in older files.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub new_game: Option<NewGameMemory>,

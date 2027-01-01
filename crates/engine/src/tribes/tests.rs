@@ -334,6 +334,19 @@ fn opponents_are_chosen_for_their_slots() {
         }
     }
     assert!(!lot.descriptor().contains("rivals"));
+    // The one after a chosen one is who he was, whatever the lot.
+    for seed in 0..12 {
+        let mut lot = lot;
+        lot.gameplay_seed = seed;
+        let (slots, first) = (
+            lot.slots(&rules).unwrap(),
+            lot.opponents(&rules).unwrap()[0].clone(),
+        );
+        let last = slots.iter().rposition(|&s| s != 3).unwrap();
+        let mut c = given(&[Some(first.1[0].leader)]);
+        c.gameplay_seed = seed;
+        assert_eq!(leaders(c).unwrap().0[last], leaders(lot).unwrap().0[last]);
+    }
     // One of another slot, and one more than there are.
     assert!(leaders(given(&[Some(ids[0])])).is_err());
     assert!(leaders(given(&[None, None, Some(1)])).is_err());

@@ -270,7 +270,7 @@ impl Options {
                     }
                     "rivals" => {
                         let given: Vec<&str> = value.split(',').collect();
-                        if given.len() > RIVALS || given.last() == Some(&"-") {
+                        if given.len() > RIVALS {
                             return Err("invalid generated-game setup".into());
                         }
                         p.rivals = [None; RIVALS];

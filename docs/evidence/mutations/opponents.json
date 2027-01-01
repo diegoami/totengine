@@ -20,11 +20,6 @@
   "if chosen.flatten().next().is_some_and(|l| l > 99) {"
  ],
  [
-  "the word may end in the lot",
-  "given.len() > RIVALS || given.last() == Some(&\"-\")",
-  "given.len() > RIVALS"
- ],
- [
   "the player's own slot is asked for, too",
   ".filter(|&c| c != human);\n        Ok(slots",
   ".filter(|&c| c != human || c == 3);\n        Ok(slots"

@@ -275,6 +275,7 @@
    "id": "civil-war-south",
    "name": "the Confederate program",
    "scenario": "Scenario/CIVILWAR/civilwar.SCN",
+   "mark": "558584e9fd48fc20",
    "civ": 6,
    "side": "Confederates",
    "module": "tweaks.civil_war_south",

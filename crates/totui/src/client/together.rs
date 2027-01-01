@@ -228,10 +228,17 @@ impl Client {
         (self.together.as_ref()).is_some_and(|t| t.mode == Mode::PlaysOn)
     }
 
+    /// It makes its plan of the day.
+    fn program_drafts(&self) -> bool {
+        (self.together.as_ref()).is_some_and(|t| t.drafting.is_some())
+    }
+
     /// Milliseconds until it is worth asking again whether it has said something.
     pub(super) fn program_wait(&self) -> u32 {
         let thinks = |t: &Together| matches!(t.due, Due::Nothing) || t.asked.is_some();
-        let waits = self.program_ticks() && self.together.as_deref().is_some_and(thinks);
+        let waits = self.program_ticks()
+            && !self.program_drafts()
+            && self.together.as_deref().is_some_and(thinks);
         if waits {
             30
         } else {
@@ -838,7 +845,10 @@ impl Client {
             }
             if !more {
                 // While it plays on its next word is mostly there in a moment, sooner than another tick.
-                if !(quick || self.program_plays_on()) || begun.elapsed() > MOMENT {
+                // A plan is hundreds of words, and one in each picture would take a long time.
+                let drafts = self.program_drafts();
+                let patient = quick || drafts || self.program_plays_on();
+                if !patient || begun.elapsed() > if drafts { WORK } else { MOMENT } {
                     return;
                 }
                 std::thread::sleep(Duration::from_millis(1));

@@ -224,7 +224,9 @@ class Fixes(unittest.TestCase):
             army = k.memory.armies
             if day == 0:
                 self.assertGreaterEqual(len(army), 2)
-                self.assertTrue(all(b.kinds[u["type"]]["attack"] > 1 or u["index"] not in (1, 2, 11, 12) for u in b.state["units"] if (u["index"], u["id"]) in army))
+                feet = [u["index"] for u in b.state["units"] if u["type"] == FOOT and (u["index"], u["id"]) in army]
+                self.assertLessEqual(len(feet), 1)          # one shield for the nights, and not out of the point town
+                self.assertFalse({11, 12} & set(feet))
                 who = next(iter(army))[0]
                 self.assertIs(k.before(b, {"action": "fortify", "unit": who}), False)
             if any(o["to"] == [14, 4] for o in b.given("move")):

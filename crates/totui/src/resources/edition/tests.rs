@@ -50,6 +50,8 @@ fn a_texts_line_ends_and_last_blanks_do_not_count() {
             );
         }
     }
+    // A return alone ends no line here, and is a letter as any other.
+    assert_ne!(of_text(b"a\rb"), of_text(b"ab"));
     let read = |t: &str| tot_kit::parse_events_as_original(t).unwrap();
     assert_eq!(read(EVENTS), read(&windows(EVENTS)));
     let rules = include_str!("../../../../engine/tests/fixtures/campaign-rules.txt");

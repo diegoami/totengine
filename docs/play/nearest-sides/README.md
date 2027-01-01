@@ -9,7 +9,7 @@ native barbarians. The plain AI and the tweaked AI in the seat both use
 | --- | --- | --- | --- |
 | Federals | 0/8, 22–31 of 46 points | 0/8, up to 38 | Stopped after four trials |
 | Japanese | 0/8, 10–20 of 28 points | 0/8, up to 26 | Stopped after four trials |
-| Allies | In progress | Pending | Pending |
+| Allies | 0/8, Axis at 17–20 | In progress | Pending the practice threshold |
 | Vandals | Pending | Pending | Pending |
 
 ## Federals
@@ -80,3 +80,17 @@ turn of capture.
 All four variants fell below 3 of 8. The 24 Japanese judgment seeds are unused.
 The garrison-only file has the same mean as the island-landing variant and
 is retained as the smaller change.
+
+## Allies
+
+The [eight baseline games](allies-baseline.jsonl) reached turn 46 and all ended
+in stalemate. The Axis point totals by seed were 18, 17, 17, 18, 18, 19, 17 and
+20. At most 16 Axis points gives the Allies a win.
+
+Seed 1, followed order by order to the same final board as the baseline.
+
+- Turn 10 found two soldiers in Alexandria, three in Suez and one in newly captured Tobruk. The Armor that took Tobruk on turn 4 had opened the road west.
+- Turn 20 found one soldier in Alexandria, three in Suez and one in Tobruk. London had six and Washington five. Of 80 land fighters, 51 ended where they started.
+- Turn 40 still found one soldier each in Alexandria and Tobruk, three in Suez, and five each in Manchester and Edinburgh. The fleet had kept a transport at Scapa Flow throughout.
+- Opening gold on turns 10, 20 and 40 was 1,234, 1,158 and 395. The AI spent 1,431 gold on 19 rush buys and raised 180 from three sales.
+- Tripoli had two visible defenders on turn 20 and no walls. A Cruiser lost on turn 3, then the turn-19 Armor attack failed while a Bomber won. Of five attacks on Tripoli, two succeeded, and the Allies never occupied it. No Allied unit attacked Oslo in this seed.

@@ -311,7 +311,7 @@ fn kind_of(name: &str, folder: &Path, rules: &tot_kit::Rules) -> Kind {
 fn rules_of(path: &Path) -> Result<tot_kit::Rules, String> {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let cannot = |why: String| format!("Its {name} cannot be read: {why}.");
-    let bytes = read(path).map_err(|e| cannot(e))?;
+    let bytes = read(path).map_err(&cannot)?;
     let text = tot_kit::latin1(&bytes);
     let (mut sections, mut numbered) = (0, false);
     for (n, line) in text.lines().enumerate() {

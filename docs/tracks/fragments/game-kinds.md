@@ -173,11 +173,11 @@ same log (`cargo run --release -p totui --example packs`).
 
 | Pack | What it is | Recognised | Played |
 | --- | --- | --- | --- |
-| EmpireEarthMod | a whole mod, maker named | rules, events, pictures, city names, Civilopedia, sounds; not used: 13 saves, 32 films, 4 programs | by ToTEngine's AI to the last year; its roads shut the original's AI out |
+| EmpireEarthMod | a whole mod, maker named | rules, events, pictures, city names, Civilopedia, sounds; not used: 13 saves, 32 films, 4 programs | by ToTEngine's AI until its own event ends it on turn 451; its roads shut the original's AI out |
 | Triumph and Tragedy for ToTPP | a whole mod that tells its story by 133 Lua scripts | the same and music; not used: the scripts, 2 saves, 8 programs, 34 unit types beyond 80 | by ToTEngine's AI to the last year, **without its story**, which the card says; its roads shut the original's AI out |
 | ToT Original Graphics | pictures and two Rules | both kinds, Original and Extended; its `Install.bat` is not run | both kinds by both AIs to the last year |
 | Modern Nations (older edition) | rules, names, GIF pictures | completed from Test of Time's rules; from its ZIP file | by both AIs to the last year |
-| Nations at War (older edition) | the same, 8 maps, 2 scenarios | completed; the scenarios not used here | by ToTEngine's AI to the last year, by the original's to a conquest on turn 142 |
+| Nations at War (older edition) | the same, 8 maps, 2 scenarios | completed; the scenarios not used here | by both AIs to the last year |
 | 100y, Hellas | pictures and rules for one scenario each | yes, and for which scenario | by ToTEngine's AI to the last year; their roads shut the original's AI out |
 | Casus Belli | the same | yes | no: its leaders have no settlers to begin with, which the card says |
 | Sengoku, ZWK, Imperium | pictures for one scenario each | yes | pictures alone, read for all four kinds |

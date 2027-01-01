@@ -245,7 +245,8 @@ impl Client {
             free -= 1;
         }
         if waiting.is_some() {
-            free -= 2;
+            // Five lines over four rows of keys: why it asks, who in two, whom, and the chance.
+            free -= 1;
         }
         for (words, color) in lines {
             let whole = [Part::new(words, color)];

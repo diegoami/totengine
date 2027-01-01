@@ -1847,3 +1847,40 @@ fn a_program_without_an_opinion_withdraws_the_troops() {
         assert_eq!(said.contains(&city), default == 1, "{said}");
     }
 }
+
+/// Whatever stands on the card of an attack, it says whom it is against, and nothing lies under the keys.
+#[test]
+fn an_attack_says_against_whom() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path(), 26217, true) else {
+        return;
+    };
+    let mut attacks = 0;
+    while !c.proposes_the_end() {
+        until_it_asks(&mut c);
+        if waiting(&c).words.matters.contains(&Matter::Attack) {
+            attacks += 1;
+            // The longest card: why it asks, and a unit whose words go on in a second line.
+            let t = c.together.as_mut().unwrap();
+            t.stopped = Some("This is not in the plan.".into());
+            let p = t.waiting.as_mut().unwrap();
+            p.words.lines[0] = "Horse Archer (veteran), Grassland, shield beside Sirmium".into();
+            let whom = p.words.lines[1].clone();
+            assert!(whom.starts_with("attacks "), "{whom}");
+            assert!(card(&c).contains(&whom), "{:?}", card(&c));
+            let mut draws = Vec::new();
+            c.program_draw(&mut draws);
+            let lowest = draws.iter().filter_map(|d| match d {
+                Draw::Words { y, size, .. } => Some(y + f64::from(*size)),
+                _ => None,
+            });
+            let keys = c.card_buttons().into_iter().map(|b| b.y);
+            let (lowest, keys) = (lowest.fold(0., f64::max), keys.fold(f64::MAX, f64::min));
+            assert!(lowest <= keys, "{lowest} under {keys}");
+        }
+        if !c.proposes_the_end() {
+            yes(&mut c);
+        }
+    }
+    assert!(attacks > 0);
+}

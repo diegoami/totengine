@@ -334,15 +334,18 @@ impl Client {
     pub(super) fn what_it_sees(&self) -> Option<&'static str> {
         let l = self.loaded.as_ref()?;
         self.program_here().filter(|p| p.is_standard())?;
-        Some(
-            match (l.session.scenario_origin(), l.session.standard(true)) {
-                (Some(_), _) => "It sees the whole board, as the computer's sides do.",
-                (None, Ok(_)) => "It sees only what you see.",
-                (None, Err(_)) => {
-                    "It sees the whole board: in a game with scripts it cannot be kept from that."
-                }
-            },
-        )
+        let scenario = l.session.scenario_origin().is_some();
+        let blind = match &self.together {
+            Some(t) => t.adviser.sees_as_the_seat(),
+            None => !scenario && l.session.standard(true).is_ok(),
+        };
+        Some(match (scenario, blind) {
+            (_, true) => "It sees only what you see.",
+            (true, _) => "It sees the whole board, as the computer's sides do.",
+            (false, _) => {
+                "It sees the whole board: in a game with scripts it cannot be kept from that."
+            }
+        })
     }
 
     fn sit_down(&mut self, program: &'static Program, link: Link, voice: Voice) {

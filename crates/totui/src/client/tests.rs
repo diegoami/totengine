@@ -7593,6 +7593,11 @@ fn wide_stage_moves_messages_into_a_side_column() {
             .map(|b| b.x)
             .collect::<Vec<_>>()
     };
+    // In the column they stand behind "More", for the standard AI can be called in every game.
+    let more = |c: &mut Client| {
+        let keys = c.buttons().into_iter();
+        keys.filter(|b| b.label == "More").count()
+    };
     // 4:3 and 16:10: no side column; the dock and overlay as before.
     for width in [1024, 1228] {
         display(&mut c, width);
@@ -7612,9 +7617,10 @@ fn wide_stage_moves_messages_into_a_side_column() {
     assert!(!c.notice_overlay(), "the side column replaces the overlay");
     assert_eq!(
         all(&mut c),
-        vec![sx + 6.],
-        "one All messages, in the side column"
+        Vec::<f64>::new(),
+        "no All messages beside the column"
     );
+    assert_eq!(more(&mut c), 1);
     let side: Vec<String> = texts(&mut c)
         .into_iter()
         .filter(|(x, _)| *x == sx + 6.)
@@ -7636,7 +7642,8 @@ fn wide_stage_moves_messages_into_a_side_column() {
         "{side:?}"
     );
     // The All messages button opens the log.
-    button(&mut c, "All messages (3)");
+    button(&mut c, "More");
+    button(&mut c, "All messages");
     assert!(matches!(c.modal, Some(Modal::Messages)));
     key(&mut c, "Escape");
     assert_eq!(

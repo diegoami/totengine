@@ -205,6 +205,11 @@ impl Program {
         self.uses.contains(&Use::PlaysWithMe)
     }
 
+    /// The game's own AI as it is, which can sit in any seat.
+    pub fn is_standard(&self) -> bool {
+        self.id == STANDARD
+    }
+
     /// It can, and it has won in its newest measurement: only such a one is offered first.
     pub fn is_partner(&self) -> bool {
         self.plays_with_me() && self.measured.first().is_some_and(|m| m.won > 0)
@@ -421,6 +426,28 @@ fn tail(path: &str) -> Vec<String> {
 /// The program that can sit beside a person in this seat.
 pub fn beside<'a>(which: impl Into<Which<'a>>, civ: u8) -> Option<&'static Program> {
     knows(which).find(|p| p.civ == civ)
+}
+
+const STANDARD: &str = "standard-ai";
+
+/// The game's own AI without a correction, for every seat that no program of the table knows. It stands in no row: nothing is
+/// claimed for it.
+pub fn standard() -> &'static Program {
+    static IT: OnceLock<Program> = OnceLock::new();
+    IT.get_or_init(|| Program {
+        id: STANDARD.into(),
+        name: "the standard AI".into(),
+        scenario: String::new(),
+        mark: None,
+        civ: 0,
+        side: "your side".into(),
+        module: "standard".into(),
+        uses: vec![Use::PlaysWithMe],
+        measured: Vec::new(),
+        sacrifices: None,
+        note: String::new(),
+        plan: String::new(),
+    })
 }
 
 /// The program that is offered first in this scenario.

@@ -449,6 +449,8 @@ Pull request 1046 merged: New Game is one page, with four kinds of game and modp
 
 Pull request 1049 merged: the Confederates of The American Civil War are the fourth AI partner; The Rise of Rome is solved on Prince; a person's seat computes a third to a half less. Gate at 698ed355: Rust 2364 passed, 0 failed, 36 ignored; desktop 784 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Played in the real desktop window from the start page on.
 
+Pull request 1050 merged: the Ptolemies of The Rise of Rome are the fifth AI partner; a scenario can be shown with a modpack's pictures; large worlds compute about three times as fast. Gate at f1e8b305: Rust 2370 passed, 0 failed, 36 ignored; desktop 787 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Looked at in the real desktop window; both tweak partners play their judged games order for order.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

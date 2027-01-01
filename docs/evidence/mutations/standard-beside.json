@@ -1,0 +1,4 @@
+[
+ ["it sees the black map", "let blind = origin.is_none() && l.session.standard(true).is_ok();", "let blind = false;"],
+ ["nobody can be called where no program knows", "knows.or_else(|| session.standard(false).is_ok().then(programs::standard))", "knows"]
+]

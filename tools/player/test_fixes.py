@@ -259,6 +259,40 @@ class Fixes(unittest.TestCase):
         k.apply(b)
         self.assertEqual((fix.wars, k.memory.armies), ([], {}))
 
+    def wonders(self):
+        b = Board()
+        b.hello["improvements"] += [dict(id=40, name="Pyramids", wonder=True, cost=20, requires="Mas", upkeep=0), dict(id=41, name="Gardens", wonder=True, cost=20, requires="Pot", upkeep=0)]
+        for i in b.hello["improvements"]:
+            i.setdefault("wonder", False)
+        b.state["civ"]["advances"] = [47]       # Masonry
+        b.state["wonders"] = []
+        for c in b.state["cities"]:
+            c["can_build"]["improvements"] = [4, 8, 40]
+        for i in range(2):
+            b.unit(i, FOOT, 8, 4)
+        return b
+
+    def test_a_wonder_is_begun_where_it_counts_and_not_dropped(self):
+        b, k = self.wonders(), Kit(["finish_wonders"])
+        k.apply(b)
+        self.assertEqual(b.given("build"), [{"action": "build", "city": 2, "improvement": 40}])     # the town with two guards
+        self.assertEqual(b.given("research_goal"), [{"action": "research_goal", "advance": 65}])     # Pottery, for the Gardens
+        self.assertIs(k.before(b, {"action": "build", "city": 2, "unit_type": FOOT}), False)
+        b.state["units"].clear()
+        b.look()
+        k.apply(b)
+        self.assertEqual((len(b.given("build")), k.fixes[0].sites), (1, {2: 40}))
+        ask = {"ask": "research", "default": 3, "options": [{"id": 3}, {"id": 65}]}
+        self.assertEqual(k.answer(b, ask), {"answer": 65})
+        self.assertEqual(k.answer(b, {**ask, "options": [{"id": 3}]}), {"answer": 3})
+
+    def test_where_wonders_are_no_points_none_is_begun(self):
+        b, k = self.wonders(), Kit(["finish_wonders"])
+        del b.state["wonders"]
+        k.apply(b)
+        self.assertEqual(b.orders, [])
+        self.assertIsNone(k.answer(b, {"ask": "research", "default": 3, "options": [{"id": 65}]}))
+
     def test_a_town_on_an_unknown_square_stops_no_fix(self):
         """As Artaxata in the Roman Civil Wars: its name is known and not the ground it stands on."""
         for name in names():

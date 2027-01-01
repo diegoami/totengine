@@ -43,7 +43,7 @@ pub(super) enum Go {
 pub(super) enum Sort {
     /// What was played last first, and those with an AI partner in a group before the others.
     #[default]
-    Age,
+    Played,
     /// By the time in which it plays; `back`: the latest first.
     Date {
         back: bool,
@@ -55,7 +55,7 @@ impl Sort {
     /// As it is kept; the usual one is not.
     pub(super) fn name(self) -> Option<&'static str> {
         match self {
-            Sort::Age => None,
+            Sort::Played => None,
             Sort::Date { back: false } => Some("date"),
             Sort::Date { back: true } => Some("date-back"),
             Sort::Name => Some("name"),
@@ -122,6 +122,11 @@ struct Hero {
 
 fn same(a: &str, b: &str) -> bool {
     a.eq_ignore_ascii_case(b)
+}
+
+/// The program that is offered with a card.
+pub(super) fn partner_of(s: &Scenario) -> Option<&'static crate::programs::Program> {
+    (s.starts.iter()).find_map(|start| crate::programs::partner(&start.path))
 }
 
 /// The names of these pictures: what for, whose, and for which room.
@@ -201,9 +206,9 @@ impl Client {
             .collect();
         let of = |n: &usize| &all.scenarios[*n];
         let mut groups = match self.card_sort {
-            Sort::Age => {
+            Sort::Played => {
                 self.sort_cards(all, &mut out);
-                let with = |n: &usize| crate::programs::partner(of(n).path()).is_some();
+                let with = |n: &usize| partner_of(of(n)).is_some();
                 let (with, without): (Vec<_>, Vec<_>) = out.into_iter().partition(with);
                 let rest = if with.is_empty() {
                     "Scenarios"
@@ -390,7 +395,7 @@ impl Client {
             }
         }
         // Before the first game: one that can be played with a partner, if there is such.
-        let partner = |s: &Scenario| crate::programs::partner(s.path()).is_some();
+        let partner = |s: &Scenario| partner_of(s).is_some();
         let first = all.scenarios.iter().position(partner).unwrap_or(0);
         match all.scenarios.get(first) {
             Some(s) => Hero {
@@ -486,7 +491,7 @@ impl Client {
             for (label, sort) in [
                 ("by name", Sort::Name),
                 (date, Sort::Date { back: false }),
-                ("by age", Sort::Age),
+                ("last played", Sort::Played),
             ] {
                 let w = style::letters_width(label, style::TYPE_SMALL) * style::WIDEST;
                 let w = w.ceil() + 2. * SORT_PAD;
@@ -645,11 +650,8 @@ impl Client {
                 };
             }
             Go::Card(n) => {
-                let path = self
-                    .catalogue()
-                    .scenarios
-                    .get(n)
-                    .map(|s| s.path().to_string());
+                let all = self.catalogue();
+                let path = all.scenarios.get(n).map(|s| self.first_start(s));
                 self.open_card(&path.ok_or("That scenario is no longer there")?)?;
             }
             Go::Sort(sort) => {
@@ -695,6 +697,18 @@ impl Client {
             }
         }
         Ok(())
+    }
+
+    /// The file that a card opens: its own; of several versions the one played last, or one with a partner.
+    fn first_start(&self, s: &Scenario) -> String {
+        if s.versions == 0 {
+            return s.path().into();
+        }
+        let played = self.last.iter().flat_map(|l| &l.played);
+        let mut played = played.filter_map(|p| s.starts.iter().find(|t| same(&t.path, p)));
+        let partner = |t: &&pictures::Start| crate::programs::partner(&t.path).is_some();
+        let first = played.next().or_else(|| s.starts.iter().find(partner));
+        first.map_or_else(|| s.path().into(), |t| t.path.clone())
     }
 
     fn open_card(&mut self, path: &str) -> Result<(), String> {
@@ -948,7 +962,7 @@ impl Client {
             None => {
                 let mark = u64::from_str_radix(whose, 16).ok()?;
                 let all = self.catalogue();
-                intro::title_image(home, all.pictured(mark)?.path())
+                intro::title_image(home, &all.pictured(mark)?.picture_of)
             }
         };
         let Some(whole) = whole else {
@@ -1009,7 +1023,7 @@ impl Client {
                 sprite: picture_name("card", &format!("{mark:x}"), w, PICTURE_H),
             });
         }
-        if let Some(m) = crate::programs::partner(s.path()).and_then(|p| p.measured.first()) {
+        if let Some(m) = partner_of(s).and_then(|p| p.measured.first()) {
             let words = format!("♦ AI partner · won {} of {}", m.won, m.of);
             let sizes = [style::TYPE_BODY, style::TYPE_SMALL, style::TYPE_FINE];
             let size = front::size_for(&words, &sizes, w - 16.);

@@ -8,9 +8,10 @@
  ["a spoilt picture is an error", "        let Some(whole) = whole else {\n            return Some(atlas::Sprite {\n                w: 1,\n                h: 1,\n                rgba: vec![0; 4],\n            });\n        };", "        let whole = whole?;"],
  ["nothing brightens", "self.buttons().into_iter().map(one).collect()", "Vec::new()"],
  ["those with a partner do not come first", "vec![(\"Play with an AI partner\", with), (rest, without)]", "vec![(rest, without), (\"Play with an AI partner\", with)]"],
- ["the badge is gone", "if let Some(m) = crate::programs::partner(s.path()).and_then(|p| p.measured.first()) {", "if let Some(m) = crate::programs::partner(s.path()).and_then(|p| p.measured.get(99)) {"],
+ ["the badge is gone", "if let Some(m) = partner_of(s).and_then(|p| p.measured.first()) {", "if let Some(m) = partner_of(s).and_then(|p| p.measured.get(99)) {"],
  ["by date the other way round is the same", "true => dated.sort_by_key(|n| std::cmp::Reverse(of(n).when)),", "true => dated.sort_by_key(|n| of(n).when),"],
  ["another order is forgotten", "                self.focus_button = self.buttons().iter().position(same).unwrap_or(0);\n                self.remember_setup(None);", "                self.focus_button = self.buttons().iter().position(same).unwrap_or(0);"],
  ["the frame leaves its card", "Some(at) => self.focus_button = at,\n            None => self.focus_first_card(),", "Some(_) | None => self.focus_first_card(),"],
- ["an arrow does not draw the rows along", "(top..=row).find(|&first| seen(first)).unwrap_or(row)", "top"]
+ ["an arrow does not draw the rows along", "(top..=row).find(|&first| seen(first)).unwrap_or(row)", "top"],
+ ["the version played last does not open", "let first = played.next().or_else(|| s.starts.iter().find(partner));", "let first = played.next().and(None).or_else(|| s.starts.iter().find(partner));"]
 ]

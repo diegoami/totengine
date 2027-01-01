@@ -93,10 +93,12 @@ Two programs are shipped:
   mouse wheel, Page Up and Page Down, or the scroll bar at the right, show the others. A
   scenario without a picture has its first letters. Where a scenario has several files to
   begin from, as The Fall of Rome, it has one card, and **Start** on its page shows them all.
-  Two with the same name say in which folder they lie.
-- **Sort** at the right over the cards: **by age** is the order above, **by date** the time in which a
+  Two with the same name say in which folder they lie. Three or more that also begin in the same year share a card, as
+  "8 versions": **Version** on the page chooses among them, and the one you played last opens first.
+- **Sort** at the right over the cards: **last played** is the order above, **by date** the time in which a
   scenario plays, with the oldest first, a second click the other way round, and **by name**. Those whose calendar is
-  none of this world, as Midgard's, stand at the end under **No date**. Your choice is kept.
+  none of this world, as Midgard's, stand at the end under **No date**. Warring States counts
+  from 116 B.C. in its file, though its script writes 351 BC, and stands there. Your choice is kept.
 - **New Game** (Ctrl+N) asks the original's questions, **Load** (Ctrl+L) shows your
   saved games, **Watch** lets the computer play every side, and **Options** (Ctrl+O)
   has everything else: the folder of your installation, the settings of a quick game

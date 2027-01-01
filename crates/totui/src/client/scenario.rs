@@ -445,7 +445,7 @@ impl Client {
         let files_of_it = card.map(|s| s.starts.clone()).filter(|s| s.len() > 1);
         // The other starts of a scenario lie in a folder below its picture.
         let picture = brief::Picture::of(home, &files.path)
-            .or_else(|| brief::Picture::of(home, card?.path()));
+            .or_else(|| brief::Picture::of(home, &card?.picture_of));
         self.open(Modal::ScenarioStart(Box::new(ScenarioChoice {
             files: files_of_it.unwrap_or_default(),
             date,

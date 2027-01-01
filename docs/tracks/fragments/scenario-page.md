@@ -18,10 +18,11 @@ Owner, 2027-01-01, before the Fall of the Roman Empire: the page did not tell th
 - **Sort** (`gallery::Sort`, kept as `scenario_sort` in `setup.json`): the date is the scenario's first turn by the engine's calendar (`resources/dates.rs`, `Scenario::when`, in months). "No date" is a calendar whose era or month is called otherwise than
   in the installation or in our list of eras. Of those installed here that is Midgard alone (Hel, Bor). Warring States stands at 116 B.C., for so its calendar counts; its script writes 351 BC over it, which no file tells without running the script.
 - **B.C.**: the original writes months without an era, and in a game we do too. The cards, the page and the list of saved games say it where the number is below zero.
+- **Versions** (`in_versions`): more than two scenarios with one name and one first year are one card, by the names of their folders; "Version" on the page is the list of starts. `first_start` opens the one played last.
 - Two scenarios with one name say from where on their folders differ; that with a picture comes first.
 - The desktop client puts the edges of every area on whole pixels (`on_pixels`); thin lines lost a side in windows of some sizes.
 - If the program cannot be started, the sentence about it stays on the screen; before, Enter closed it at once.
-- Tests: `client/tests/front.rs`, and `start_box.rs` (`assert_front` at 1024 x 768, 1366 x 768, 1600 x 900, 1882 x 1063 and 2560 x 1080 for every installed scenario). Mutations: `scenario-dates.json`, `scenario-page.json`, `scenario-partner.json`, `start-screen.json`, `start-box.json`.
+- Tests: `client/tests/front.rs`, and `start_box.rs` (`assert_front` at 1024 x 768, 1366 x 768, 1600 x 900, 1882 x 1063 and 2560 x 1080 for every installed scenario). Mutations: `scenario-dates.json`, `scenario-versions.json`, `scenario-page.json`, `scenario-partner.json`, `start-screen.json`, `start-box.json`.
 - Not seen: the page of the Falklands, which is a download and not installed where this was made.
 
 ## Registry texts
@@ -30,4 +31,4 @@ Owner, 2027-01-01, before the Fall of the Roman Empire: the page did not tell th
 
 - **The page of a scenario** is new and fills the window: play together with an AI partner that knows the scenario, with the number of test games it has won, play alone, or watch. Each button begins at once. Your side and the settings stand
   below with the author's values. The start screen puts the scenarios with a partner first and says how often it has won.
-- **The start screen has a scroll bar** and sorts the scenarios by age, by the time in which they play, or by name. Dates before Christ say so.
+- **The start screen has a scroll bar** and sorts the scenarios by when they were played last, by the time in which they play, or by name. Dates before Christ say so.

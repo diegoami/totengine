@@ -17,6 +17,8 @@ pub struct Start {
     pub path: String,
     /// The side that its author chose in it.
     pub side: String,
+    /// What its folder is called, where the card stands for several versions of a scenario.
+    pub version: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -32,6 +34,10 @@ pub struct Scenario {
     pub starts: Vec<Start>,
     /// The name of its picture; without one `None`.
     pub picture: Option<u64>,
+    /// The file beside which that lies.
+    pub picture_of: String,
+    /// So many scenarios of one name and one first year are on this card; 0 where it is one.
+    pub versions: usize,
     /// Where another scenario has the same name: what its folder has that the other's has not.
     pub folder: Option<String>,
     /// What a search looks through, [`folded`].
@@ -56,6 +62,10 @@ impl Scenario {
             0 => String::new(),
             1 => "1 side".into(),
             n => format!("{n} sides"),
+        };
+        let sides = match self.versions {
+            0 => sides,
+            n => format!("{n} versions"),
         };
         let mut out = Vec::new();
         if let Some((from, span)) = &self.dates {
@@ -248,6 +258,74 @@ fn apart(folder: &str, all: &[&str]) -> String {
     parts[shared.min(parts.len() - 1)..].join("/")
 }
 
+/// The names without the words that all begin with: "Seeds (Hittites)" and "Seeds (Assyrians)" are Hittites and Assyrians.
+fn without_the_common(names: Vec<String>) -> Vec<String> {
+    let words = |n: &String| n.split(' ').map(str::to_string).collect::<Vec<_>>();
+    let all: Vec<Vec<String>> = names.iter().map(words).collect();
+    let same = |&k: &usize| {
+        all.iter()
+            .all(|n| n.get(k).is_some() && n.get(k) == all[0].get(k))
+    };
+    let shared = (0..).take_while(same).count();
+    let bare = |n: &Vec<String>| {
+        let rest = n[shared..].join(" ");
+        let signs = |c: char| !c.is_alphanumeric();
+        rest.trim_matches(signs).to_string()
+    };
+    let short: Vec<String> = all.iter().map(bare).collect();
+    // One may have nothing else, and two may come to the same.
+    let odd = |n: &String| n.is_empty() || short.iter().filter(|m| *m == n).count() > 1;
+    match short.iter().any(odd) {
+        true => names,
+        false => short,
+    }
+}
+
+/// More than two scenarios of one name that begin in one year are versions of one, for other sides mostly: they share a card,
+/// by the names of their folders.
+fn in_versions(scenarios: Vec<Scenario>) -> Vec<Scenario> {
+    let mut cards: Vec<Vec<Scenario>> = Vec::new();
+    let of = |s: &Scenario| {
+        let year = s.when.map(|months| months.div_euclid(12));
+        // Without a place in time the same words will do.
+        let words = s.dates.as_ref().map(|d| d.0.clone());
+        (folded(&s.title), year, words.filter(|_| year.is_none()))
+    };
+    for s in scenarios {
+        let same = |c: &&mut Vec<Scenario>| c[0].dates.is_some() && of(&c[0]) == of(&s);
+        match cards.iter_mut().find(same) {
+            Some(card) => card.push(s),
+            None => cards.push(vec![s]),
+        }
+    }
+    let one = |mut card: Vec<Scenario>| {
+        if card.len() < 3 {
+            return card;
+        }
+        card.sort_by_cached_key(|s| folder_of(s.path()).to_lowercase());
+        let folders: Vec<String> = card.iter().map(|s| folder_of(s.path()).into()).collect();
+        let all: Vec<&str> = folders.iter().map(String::as_str).collect();
+        let names = without_the_common(folders.iter().map(|f| apart(f, &all)).collect());
+        for (s, name) in card.iter_mut().zip(&names) {
+            for start in &mut s.starts {
+                start.version = Some(name.clone());
+            }
+        }
+        let versions = card.len();
+        let words: Vec<String> = card.iter().map(|s| s.words.clone()).collect();
+        let pictured = card.iter().find(|s| s.picture.is_some());
+        let picture = pictured.map(|s| (s.picture, s.picture_of.clone()));
+        let starts = card.iter().flat_map(|s| s.starts.clone()).collect();
+        let mut whole = card.swap_remove(0);
+        if let Some((mark, of)) = picture {
+            (whole.picture, whole.picture_of) = (mark, of);
+        }
+        (whole.versions, whole.words, whole.starts) = (versions, words.join(" "), starts);
+        vec![whole]
+    };
+    cards.into_iter().flat_map(one).collect()
+}
+
 /// The scenarios of the installation `home`, saved games not among them.
 pub fn catalogue(home: &Path) -> Catalogue {
     let root = home.canonicalize().ok().filter(|r| r.is_dir());
@@ -286,7 +364,7 @@ pub fn catalogue(home: &Path) -> Catalogue {
             kept.push(group);
         }
     }
-    let mut scenarios: Vec<Scenario> = kept
+    let scenarios: Vec<Scenario> = kept
         .into_iter()
         .map(|group| {
             let own = &group[0];
@@ -296,6 +374,8 @@ pub fn catalogue(home: &Path) -> Catalogue {
             let picture = intro::title_file(home, &own.path);
             Scenario {
                 picture: picture.map(|_| fingerprint(own.path.as_bytes())),
+                picture_of: own.path.clone(),
+                versions: 0,
                 words: folded(&words),
                 dates: own.dates.clone(),
                 when: own.when,
@@ -307,11 +387,13 @@ pub fn catalogue(home: &Path) -> Catalogue {
                     .map(|f| Start {
                         path: f.path,
                         side: f.side,
+                        version: None,
                     })
                     .collect(),
             }
         })
         .collect();
+    let mut scenarios = in_versions(scenarios);
     let titles: Vec<String> = scenarios.iter().map(|s| folded(&s.title)).collect();
     let folders: Vec<String> = (scenarios.iter())
         .map(|s| folder_of(s.path()).to_string())
@@ -596,6 +678,56 @@ mod tests {
     }
 
     #[test]
+    fn versions_of_one_scenario_share_a_card() {
+        let home = tempfile::tempdir().unwrap();
+        std::fs::write(home.path().join("Rules.txt"), b"").unwrap();
+        let mut save = engine::tests_support::synthetic_save_bytes();
+        save[660] = 0x50;
+        save.extend([0; 1453 + 60 + 100]);
+        let put = |folder: &str, file: &str, turn: u8| {
+            let folder = home.path().join("Scenario").join(folder);
+            std::fs::create_dir_all(&folder).unwrap();
+            let mut save = save.clone();
+            save[668] = turn;
+            std::fs::write(folder.join(file), save).unwrap();
+            // Else one would be a copy of the other.
+            std::fs::write(folder.join("note.txt"), folder.to_string_lossy().as_bytes()).unwrap();
+            folder
+        };
+        put("Seeds (Hittites)", "Seeds.scn", 1);
+        put("Seeds (Assyrians)", "Seeds.scn", 1);
+        assert_eq!(catalogue(home.path()).scenarios.len(), 2, "two stay two");
+        let pictured = put("Seeds Roving", "Seeds.scn", 1);
+        let picture = RgbaImage::from_pixel(40, 40, Rgba([9, 9, 9, 255]));
+        picture.save(pictured.join("Title.gif")).unwrap();
+        // Another year, and another name.
+        put("Seeds later", "Seeds.scn", 90);
+        put("Other", "Other.scn", 1);
+        let found = catalogue(home.path());
+        let titles: Vec<&str> = found.scenarios.iter().map(|s| s.title.as_str()).collect();
+        assert_eq!(titles, ["Other", "Seeds", "Seeds"]);
+        let card = found.scenarios.iter().find(|s| s.versions > 0).unwrap();
+        assert_eq!(card.versions, 3);
+        let names = card.starts.iter().map(|s| s.version.as_deref().unwrap());
+        let names: Vec<&str> = names.collect();
+        assert_eq!(names, ["Assyrians", "Hittites", "Roving"]);
+        assert!(card.lines()[1..]
+            .iter()
+            .any(|l| l.ends_with(" · 3 versions")));
+        assert!(card.answers("hittites") && card.answers("roving"));
+        assert!(card.picture_of.contains("Roving"));
+        assert!(intro::title_image(home.path(), &card.picture_of).is_some());
+        let short = |names: &[&str]| {
+            without_the_common(names.iter().map(|n| n.to_string()).collect()).join("|")
+        };
+        assert_eq!(short(&["A", "A (b)", "A c"]), "A|A (b)|A c");
+        assert_eq!(short(&["A (b)", "A b", "A c"]), "A (b)|A b|A c");
+        for start in &card.starts {
+            assert_eq!(found.of(&start.path), found.of(card.path()));
+        }
+    }
+
+    #[test]
     fn the_installed_scenarios_have_one_card_each_by_their_own_names() {
         let Some(home) = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from) else {
             return;
@@ -620,7 +752,7 @@ mod tests {
             assert!(s.answers(&s.title.to_uppercase()) && !s.answers("no such words"));
             assert_eq!(
                 s.picture.is_some(),
-                intro::title_image(&home, s.path()).is_some()
+                intro::title_image(&home, &s.picture_of).is_some()
             );
         }
         if let Some(rome) = found.of("FallRome/ROMFALL.scn") {

@@ -295,9 +295,12 @@ impl ScenarioChoice {
         let file = start.path.strip_prefix(folder).unwrap_or(&start.path);
         let file = file.trim_start_matches('/');
         let file = file.rsplit_once('.').map_or(file, |f| f.0);
-        let words = match start.side.as_str() {
-            "" => file.to_string(),
-            side => format!("{side} ({file})"),
+        let words = match (&start.version, start.side.as_str()) {
+            // Its folder says more than its file, and mostly the side too.
+            (Some(version), side) if version.contains(side) => version.clone(),
+            (Some(version), side) => format!("{version}: {side}"),
+            (None, "") => file.to_string(),
+            (None, side) => format!("{side} ({file})"),
         };
         saves::fit(&words, style::TYPE_BODY, ROOM - 40.)
     }
@@ -973,7 +976,11 @@ impl Client {
                 }
             }
             Page::Starts(_) => {
-                head(&paged("From where it begins".into()), draws);
+                let title = match choice.files.iter().any(|f| f.version.is_some()) {
+                    true => "Which version",
+                    false => "From where it begins",
+                };
+                head(&paged(title.into()), draws);
                 small(150., &choice.title, style::TEXT_DIM, draws);
             }
             Page::Knowers(n) => {

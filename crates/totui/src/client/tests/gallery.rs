@@ -686,6 +686,50 @@ fn the_cards_with_a_partner_are_a_group() {
     assert!(shows(&c, "Scenarios") && !shows(&c, "Play with an AI partner"));
 }
 
+/// Several versions have one card: it opens the one played last, and the page has all of them under Version.
+#[test]
+fn versions_are_chosen_on_the_page() {
+    let f = Fixture::new();
+    let mut save = engine::tests_support::synthetic_save_bytes();
+    save[660] = 0x50;
+    save.extend([0; 1453 + 60 + 100]);
+    for folder in ["Seeds Assyrians", "Seeds Hittites", "Seeds Roving"] {
+        let to = f.rules_root().join("Scenario").join(folder);
+        fs::create_dir_all(&to).unwrap();
+        fs::write(to.join("Seeds.scn"), &save).unwrap();
+        fs::write(to.join("note.txt"), folder).unwrap();
+    }
+    let mut c = f.client();
+    assert_eq!(cards(&c), ["Seeds"]);
+    assert!(shows(&c, " · 3 versions"));
+    laid_out(&mut c, "versions");
+    let path = |c: &Client| match &c.modal {
+        Some(Modal::ScenarioStart(choice)) => choice.path.clone(),
+        _ => panic!("{}", c.status),
+    };
+    typed(&mut c, "hittites");
+    key(&mut c, "Enter");
+    assert_eq!(
+        path(&c),
+        "Scenario/Seeds Assyrians/Seeds.scn",
+        "the first by its folder"
+    );
+    button(&mut c, "Version: Assyrians");
+    laid_out(&mut c, "the versions");
+    button(&mut c, "Hittites");
+    assert_eq!(path(&c), "Scenario/Seeds Hittites/Seeds.scn");
+    assert!(labels(&c)
+        .iter()
+        .any(|l| l.starts_with("Version: Hittites")));
+    button(&mut c, "Play alone");
+    assert!(c.loaded.is_some(), "{}", c.status);
+    // Next time it is the first.
+    let mut d = f.client();
+    typed(&mut d, "seeds");
+    key(&mut d, "Enter");
+    assert_eq!(path(&d), "Scenario/Seeds Hittites/Seeds.scn");
+}
+
 /// By the time in which they play, and by name: kept for the next time, and no group of partners.
 #[test]
 fn the_scenarios_are_sorted_by_date_and_by_name() {
@@ -760,7 +804,7 @@ fn the_scenarios_are_sorted_by_date_and_by_name() {
     laid_out(&mut d, "by name");
     let mut e = seeded_client(home, saves);
     assert_eq!(e.card_sort, Sort::Name);
-    button(&mut e, "by age");
+    button(&mut e, "last played");
     assert_eq!(cards(&e), first);
 }
 

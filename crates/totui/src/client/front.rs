@@ -269,9 +269,12 @@ impl ScenarioChoice {
         });
         if let Some(at) = self.files.iter().position(|s| s.path == self.path) {
             out.push(Cell {
-                what: "Start",
+                what: match self.files[at].version {
+                    Some(_) => "Version",
+                    None => "Start",
+                },
                 value: self.start_words(at),
-                other: at > 0,
+                other: at > 0 && self.files[at].version.is_none(),
                 action: Action::StartPage(Page::Starts(0)),
             });
         }
@@ -573,7 +576,9 @@ impl Client {
                 style::TEXT_BRIGHT
             };
             // The name of a start file is the first thing to go.
-            let bare = cell.value.split(" (").next().unwrap_or(&cell.value);
+            let start = cell.what == "Start";
+            let bare = cell.value.split(" (").next().filter(|_| start);
+            let bare = bare.unwrap_or(&cell.value);
             let value = match wide(&cell.value, size) <= room {
                 true => cell.value.clone(),
                 false => fit(bare, size, room),

@@ -34,7 +34,7 @@ class Muster(TakeObjectives):
     def enemy(self, view, place):
         """Whoever has no treaty with us, met or not, and those who are named."""
         c = view.away.get(place)
-        return bool(c) and (c["owner"] in self.against or view.ties.get(c["owner"]) not in TREATY)
+        return bool(c) and (c["owner"] in self.against or c["owner"] in self.kit.memory.foes or view.ties.get(c["owner"]) not in TREATY)
 
     def attacker(self, view, u):
         """Made for attack, and no slower than half of the best: who lags behind holds up all the others for a night in the open."""

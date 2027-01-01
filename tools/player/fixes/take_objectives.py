@@ -297,7 +297,7 @@ class TakeObjectives(Fix):
         """Nearer by a day, in groups of `stack` at most, each with a shield on a square of its own, strong ground before weak. Nobody goes farther
         ahead than the hindmost can follow, so that all are there on the same day; they may come from several sides."""
         view, near, parts = board(seat), war["near"], board(seat).parts
-        reach, best, foreign = {}, {}, watched(view)
+        reach, best, foreign = {}, {}, watched(view, self.kit.memory.foes)
         for u in men:
             i, here = uid(u), at(u)
             places = {here: 0}

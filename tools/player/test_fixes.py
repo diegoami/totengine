@@ -389,6 +389,25 @@ class Fixes(unittest.TestCase):
         k.apply(b)
         self.assertEqual(k.memory.armies, {})
 
+    def test_who_has_won_his_war_chooses_the_next(self):
+        from fixes.common import board
+        b, k = Board(), Kit([{"press_on": {"near": 12}}, {"muster": {"wait": 0}}])
+        b.state["seen_cities"] = [dict(index=7, owner=2, name="Far", x=14, y=4, size=3, walled=False)]
+        b.state["others"][0]["relation"] = "Peace"
+        b.state["turn"] = 10
+        b.look()
+        k.apply(b)
+        self.assertEqual(k.memory.foes, set())
+        demand = dict(ask="emissary", section="VIOLATOR", civ=2, default=1)
+        self.assertIsNone(k.answer(b, demand))
+        self.assertEqual(k.answer(b, dict(demand, section="PROPOSEPEACE")), {"answer": 0})
+        b.state["turn"] = 31
+        b.look()
+        k.apply(b)
+        self.assertEqual(k.memory.foes, {2})
+        self.assertEqual(k.answer(b, demand), {"answer": 0})
+        self.assertTrue(k.fixes[1].enemy(board(b), (14, 4)))
+
     def test_no_army_sleeps_near_a_town_of_a_civ_that_would_send_it_home(self):
         from fixes.common import board, watched
         b, k, fix = self.muster()

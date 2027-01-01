@@ -292,7 +292,9 @@ fn every_lost_city_is_told(opponents: AiPolicy, told_so: impl Fn(&str) -> String
     c.seed = "3".into();
     c.scenario_opponents = Some(opponents);
     c.pick_scenario(file).unwrap();
-    key(&mut c, "Enter");
+    button(&mut c, "Play alone");
+    // The box with the great news is to be there however long the machine takes.
+    c.options.set_great(crate::client::options::GreatNews::Wait);
     assert!(c.loaded.is_some() && c.modal.is_none(), "{}", c.status);
     let own = |c: &Client| -> std::collections::BTreeSet<String> {
         let o = c.view().unwrap().observation;
@@ -466,7 +468,7 @@ fn a_cut_entry_says_that_there_is_more() {
     let last = parts.last().unwrap();
     assert_eq!(
         (last.text.as_str(), last.color.as_str()),
-        ("more", style::GOLD)
+        ("more", style::gold())
     );
     let long: f64 = (parts.iter())
         .map(|p| style::letters_width(&p.text, 15))

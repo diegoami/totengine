@@ -1,0 +1,47 @@
+[
+ [
+  "the list keeps the colours it was written in",
+  "    here.map_or_else(|| color.into(), Into::into)",
+  "    let _ = here;\n    color.into()"
+ ],
+ [
+  "pale letters on paper",
+  "\n        text: \"#3a2614\",",
+  "\n        text: \"#a08a6a\","
+ ],
+ [
+  "the grey scheme's accent is pale",
+  "        gold: \"#1a478f\",",
+  "        gold: \"#7aa0d8\","
+ ],
+ [
+  "dark letters on the blue key of the turn",
+  "on_turn: \"#ffffff\",",
+  "on_turn: \"#1b1b16\","
+ ],
+ [
+  "black letters on black",
+  "text_dim: \"#f0f0f0\",",
+  "text_dim: \"#303030\","
+ ],
+ [
+  "a civilization's yellow on light grey",
+  "\"#665300\", \"#055862\",\n        ],\n        bg: \"#e3e6e9\",",
+  "\"#f2d21b\", \"#055862\",\n        ],\n        bg: \"#e3e6e9\","
+ ],
+ [
+  "the unknown is as dark as the known",
+  "unknown: \"#d9c69c\",",
+  "unknown: \"#39426b\","
+ ],
+ [
+  "two schemes of one name",
+  "name: \"Stone\",",
+  "name: \"Dark\","
+ ],
+ [
+  "a veil nobody can see through",
+  "veil: \"#efe3c6b0\",",
+  "veil: \"#efe3c6\","
+ ]
+]

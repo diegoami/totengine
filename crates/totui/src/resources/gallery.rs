@@ -30,6 +30,11 @@ pub struct Scenario {
     /// Its first date's place in time, unless its calendar is none of this world.
     pub when: Option<i64>,
     pub sides: Vec<String>,
+    /// Their numbers, in the same order, and that of the side whose objectives decide for all.
+    pub civs: Vec<u8>,
+    pub decides: Option<u8>,
+    /// The side that a person is meant to play, by its author's words or the file.
+    pub meant: Option<u8>,
     /// Its own file first.
     pub starts: Vec<Start>,
     /// The name of its picture; without one `None`.
@@ -80,7 +85,7 @@ impl Scenario {
     }
 }
 
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Catalogue {
     /// The folder has the game in it.
     pub installed: bool,
@@ -124,6 +129,9 @@ struct Found {
     dates: Option<(String, String)>,
     when: Option<i64>,
     sides: Vec<String>,
+    civs: Vec<u8>,
+    decides: Option<u8>,
+    meant: Option<u8>,
     side: String,
 }
 
@@ -150,6 +158,9 @@ fn look(home: &Path, path: String, labels: Option<&tot_kit::Labels>) -> Found {
         dates: None,
         when: None,
         sides: Vec::new(),
+        civs: Vec::new(),
+        decides: None,
+        meant: None,
         side: String::new(),
         path,
     };
@@ -187,7 +198,16 @@ fn look(home: &Path, path: String, labels: Option<&tot_kit::Labels>) -> Found {
         name.map(str::to_string)
     };
     let alive = (1..8u8).filter(|&c| world.civ_alive(c));
-    found.sides = alive.filter_map(side).collect();
+    (found.civs, found.sides) = alive.filter_map(|c| Some((c, side(c)?))).unzip();
+    let decides = sav.objectives.and_then(|o| o.protagonist());
+    found.decides = decides.and_then(|c| u8::try_from(c).ok());
+    let names: Vec<&str> = found.sides.iter().map(String::as_str).collect();
+    let meant = super::meant::meant(&found.path, &names);
+    // As the page chooses it: the file's, unless the author means others.
+    let filed = (found.civs.iter()).position(|&c| world.human_mask & 1 << c != 0);
+    let filed = filed.unwrap_or(0);
+    let first = meant.first().copied().filter(|_| !meant.contains(&filed));
+    found.meant = found.civs.get(first.unwrap_or(filed)).copied();
     found.side = side(sav.player_civ).unwrap_or_default();
     found.name = sav.scenario_name.clone();
     let own = found
@@ -380,6 +400,9 @@ pub fn catalogue(home: &Path) -> Catalogue {
                 dates: own.dates.clone(),
                 when: own.when,
                 sides: own.sides.clone(),
+                civs: own.civs.clone(),
+                decides: own.decides,
+                meant: own.meant,
                 folder: None,
                 title,
                 starts: group
@@ -506,11 +529,12 @@ pub fn beside_words(picture: &RgbaImage, room: (u32, u32), dark: [u8; 3]) -> Rgb
     out
 }
 
-/// The picture as a ground for a box in front of it.
-pub fn dim(picture: &RgbaImage, dark: [u8; 3]) -> RgbaImage {
+/// The picture as a ground for a box in front of it, of which so much is left before
+/// this colour.
+pub fn dim(picture: &RgbaImage, dark: [u8; 3], left: f64) -> RgbaImage {
     let mut out = imageops::blur(picture, 1.2);
     for p in out.pixels_mut() {
-        toward(p, dark, 0.5);
+        toward(p, dark, left);
     }
     out
 }

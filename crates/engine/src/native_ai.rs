@@ -34,6 +34,7 @@
 pub(crate) mod automated;
 pub(crate) mod civ_pass;
 mod frame;
+pub(crate) mod lent;
 mod mixed;
 mod notes;
 mod noticed;
@@ -286,6 +287,8 @@ pub struct NativeAi {
     pub(crate) deeds: Vec<(u8, usize, crate::diplomat::Detail)>,
     /// The coarse region maps, built once from the land and the sea as at a game's start (`0x523e40`).
     pub(crate) regions: RegionCache,
+    /// Only where a person asks it what it would do ([`lent`]): what the last run did, and each visit stops after a run.
+    pub(crate) told: Option<Vec<lent::Told>>,
     pub tally: Tally,
 }
 
@@ -325,7 +328,15 @@ impl NativeAi {
             blows: Vec::new(),
             deeds: Vec::new(),
             regions: RegionCache::lazy(),
+            told: None,
             tally: Tally::default(),
+        }
+    }
+
+    /// Takes note of a deed, where somebody wants to hear of it.
+    fn tells(&mut self, deed: lent::Told) {
+        if let Some(told) = &mut self.told {
+            told.push(deed);
         }
     }
 

@@ -165,6 +165,9 @@ pub(super) struct GameOptions {
     pub(super) wait_at_end: bool,
     #[serde(default = "on")]
     pub(super) great_news: bool,
+    /// Such a box closes by itself.
+    #[serde(default = "on")]
+    pub(super) great_moment: bool,
     #[serde(default = "on")]
     pub(super) warnings: bool,
     #[serde(default)]
@@ -198,7 +201,27 @@ fn usual_volume() -> u8 {
     7
 }
 
+/// What becomes of the boxes with a picture for great news.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum GreatNews {
+    Wait,
+    Moment,
+    Not,
+}
+
 impl GameOptions {
+    pub(super) fn great(&self) -> GreatNews {
+        match (self.great_news, self.great_moment) {
+            (false, _) => GreatNews::Not,
+            (true, true) => GreatNews::Moment,
+            (true, false) => GreatNews::Wait,
+        }
+    }
+
+    pub(super) fn set_great(&mut self, how: GreatNews) {
+        (self.great_news, self.great_moment) = (how != GreatNews::Not, how == GreatNews::Moment);
+    }
+
     fn path(saves: &Path) -> Option<PathBuf> {
         saves.parent().map(|p| p.join("game-options.json"))
     }
@@ -230,6 +253,7 @@ impl GameOptions {
                 tutorial: false,
                 pedia_for_advances: false,
                 great_news: true,
+                great_moment: true,
                 warnings: true,
             })
     }
@@ -339,6 +363,13 @@ impl Client {
         b.extend(volumes);
         let reports = "City report options…".into();
         b.push(button(212., PAGES, 294., reports, Action::CityReports));
+        b.push(button(
+            518.,
+            PAGES,
+            294.,
+            "Colours…".into(),
+            Action::Colours,
+        ));
         b
     }
 
@@ -349,7 +380,7 @@ impl Client {
         {
             let y = TOP + row as f64 * ROW + 6.;
             let words = format!("{} of 10", volume.min(10));
-            draws.push(text(658., y, &words, style::TYPE_SMALL, style::TEXT));
+            draws.push(text(658., y, &words, style::TYPE_SMALL, style::text()));
         }
         let buttons = self.buttons();
         let framed = buttons.get(self.focus_button).map(|b| &b.action);
@@ -358,7 +389,7 @@ impl Client {
             this.then_some(told)
         });
         let told = told.unwrap_or("Saved beside your saves for both clients.");
-        draws.push(text(212., TOLD, told, style::TYPE_SMALL, style::TEXT_DIM));
+        draws.push(text(212., TOLD, told, style::TYPE_SMALL, style::text_dim()));
     }
 
     pub(super) fn toggle_option(&mut self, option: GameOption) {

@@ -95,8 +95,14 @@ Two programs are shipped:
   begin from, as The Fall of Rome, it has one card, and **Start** on its page shows them all.
   Two with the same name say in which folder they lie. Three or more that also begin in the same year share a card, as
   "8 versions": **Version** on the page chooses among them, and the one you played last opens first.
+- **Where no partner knows a scenario**, a quiet line says how the standard AI fares in it, the original's, when it plays
+  every side: how many games it wins or draws, or that no AI wins it yet. It speaks of the side you are meant to play; where
+  each side is judged by itself, of the best one. In some scenarios another side's objectives decide for all: its defeat is your victory,
+  and the page says whose they are.
+  Scenarios that nobody has counted have no such line.
 - **Sort** at the right over the cards: **last played** is the order above, **by date** the time in which a
-  scenario plays, with the oldest first, a second click the other way round, and **by name**. Those whose calendar is
+  scenario plays, with the oldest first, a second click the other way round, **by name**, and **what the AI
+  wins**: first those with a partner, then those that the standard AI wins most often. Those whose calendar is
   none of this world, as Midgard's, stand at the end under **No date**. Warring States counts
   from 116 B.C. in its file, though its script writes 351 BC, and stands there. Your choice is kept.
 - **New Game** (Ctrl+N) asks the original's questions, **Load** (Ctrl+L) shows your
@@ -342,12 +348,16 @@ the music on and off, and Game Options has a volume of its own for it.
 The start screen has the original's loop until a game begins; **Shift+S**
 switches all sounds off.
 
+**The panel at the right of the map** says what happens, and the map shows it without words: on top what happens now, whose move it is and what came of it; below the keys of a recorder (the move before, play or pause,
+the next move) with a slider for how long each move stands; then one list of moves and messages with a scroll bar. A click on a line shows its place. While the others move the space bar pauses and then goes on move by
+move, Enter plays on, Backspace looks back, and 1 to 6 set the pace.
+
 **Game Options** (menu Game) has the original's choices; the line below them tells what the framed one does, and both
 clients keep them for you. Without **Always wait at end of turn** a turn ends by itself after your last unit has moved.
 **Show enemy moves** takes the map to each foreign unit that moves in your sight while the others play, and frames its
-square; **No pause after enemy moves** and **Fast piece slide** make that quicker, and the latter your own units and the
-battles too. Four are
-ours: without **Show battles blow by blow** a battle is only told at its square, **Show the odds before an attack** has the
+square. How long each move stands is set with the slider in the panel at the right; **No pause after enemy moves** takes that time away, and **Fast piece slide** makes your own units and the
+battles quicker too. Four are
+ours: without **Show battles blow by blow** a battle is only told in the panel, **Show the odds before an attack** has the
 panel beside an enemy, **Ask before every attack** asks where the original does not, and **Pictures for great news** has the
 boxes of the list of events below. **Tutorial help** gives a beginner a
 lesson when it is of use, each once in a game. **Civilopedia for Advances** opens the page of each advance you gain. Not
@@ -373,7 +383,7 @@ come once in one box, before your first choice: Enter or the right arrow turns
 the page, the left arrow goes back, Esc closes it. **Great news** has a box with a
 picture from your installation, once in a turn for each kind: cities lost or
 taken, a wonder finished, a civil war, a people destroyed; **Show the place**
-leads there. **Game Options > Pictures for great news** turns these boxes off.
+leads there. They go by themselves after a moment, unless you choose otherwise in **Configure autoplay**; "Do not show these again" on the box and **Game Options > Pictures for great news** turn them off.
 Nothing else opens a box unless it asks you something. **View > Hide the list
 of events** gives the room to the map; then the messages open as boxes, as in
 the original, and on wide windows the latest ones stand in their own column:
@@ -671,9 +681,8 @@ that waits for its order; the city window has them all.
   Whether an enemy is fortified cannot be seen, so a second figure says what it would change. Nobody knows who stands in a
   foreign city: there it gives no figure. **Game Options** turns the panel off.
 - **Watching a battle**: your own attacks, attacks on you and battles in your sight are shown round by round, as they were
-  fought: the bar over the shield of whoever is hit grows shorter. Then it stands at the square for some seconds who won,
-  how many hit points the winner has left, what fell with the loser and whether the winner is a veteran now. The messages
-  of the turn keep it, and the words stay a while longer under the pointer. A click, **Esc**, **Enter** or the space bar skips the battle and is no order; any other key ends it
+  fought: the bar over the shield of whoever is hit grows shorter. Who won, how many hit points the winner has left, what fell with the loser and whether the winner is a
+  veteran now stands in the panel at the right of the map, and its list keeps it. A click, **Esc**, **Enter** or the space bar skips the battle and is no order; any other key ends it
   and does what it always does. If something else has opened meanwhile, every key only skips. The others wait until a battle
   in their turn is over, whether or not **Show enemy moves** is on.
 - **What changes a battle**, as in the original:
@@ -934,6 +943,21 @@ keep the middle of the map. When the next unit's turn comes, the map stays if th
 stands well inside of it. A larger window shows more land, not larger land; **Z** and
 the wheel make it larger.
 
+### The colours
+
+**Game > Game Options > Colours…**, or **Options > Colours…** on the start screen, shows six colour schemes, each with a small
+picture of itself. A click changes everything at once, and the choice is kept beside the saves, for both clients:
+
+- **Dark**, as it has always been;
+- **Parchment**: warm light paper with dark brown letters and deep red;
+- **Light grey**: bright and plain, dark letters and blue;
+- **Stone**: the original's grey stone, from your installation, nearly everywhere, with gold headings;
+- **Night blue**: dark blue-grey instead of black;
+- **High contrast**: black, white and strong yellow, for weak eyes.
+
+What nobody has seen on the map has the scheme's colour too. The map itself, its names and the civilizations' colours stay the
+same. The film of a watched game is always dark.
+
 ### The size of the bars, and the map alone
 
 Drag the border between the top bar and the map, or between the map and the side bar,
@@ -1011,7 +1035,7 @@ Then choose how you want to play. Each button begins at once:
   plays every side; beside a partner **Watch the original's AI play every side** below does that.
 
 **Your side** has all civilizations, and ♦ marks the one that a partner knows; the page opens with it. Elsewhere it
-chooses a side that the author means a person to play. The line below says which those are, and you may take any other. With a side that no partner knows, one
+chooses a side that the author means a person to play. The line below says which those are, and you may take any other. Where it was counted it says too how often the standard AI wins with that side as a computer's side. That is not your footing: a computer's side pays no upkeep, and on Emperor and Deity its building is cheaper. **The standard AI's games** at the foot has the whole count. With a side that no partner knows, one
 button brings you back to the one it does.
 
 **Settings** begin as the author made them, and a click, or Tab and Enter, takes the next value; what you have changed is gold, and the author's stands in the line above.
@@ -1231,10 +1255,14 @@ Romans of The Fall of Rome, the British of the Falklands War and the Carthaginia
 conditions. It needs Python 3.
 
 Each turn begins with **the plan of the day**: a list of all that the program would do, and of the units that stay. Take away the ticks you do not
-want, click a row to see it on the map, click it again to give the order yourself; **Enter** does what is ticked. **Shift+L** makes a new list, **Esc** goes on without.
+want, click a row to see it on the map, click it again to give the order yourself; **Enter** does what is ticked. **Shift+L** makes a new list. Its
+left edge can be dragged, **»** makes it a narrow strip, and **×** or **Esc** closes it: nothing is done then, and **Plan of the day** brings it back.
+
+**AI plays for me** (**Shift+J**), the switch in the panel at the right of the map, lets the program play by itself: this turn, until something important comes, or until you switch it off.
+**Configure autoplay**, behind the gear, chooses how far, what is important, and how long each move stands.
 
 Then, or without the list, the program proposes its orders one by one in the panel at the right of the map, with an arrow on the map and the chance of an attack.
-**Enter** does it, **N** says no, **Esc** lets you play, **J** gives the word back, **Shift+J** has it play on until something matters, and **Y**
+**Enter** does it, **N** says no, **Esc** lets you play, **J** gives the word back, and **Y**
 writes a remark. Your ordinary orders work at any time. Enter never ends the turn while a program sits beside you; Ctrl+N does.
 
 Every game of a scenario is recorded, with a program or without. **Game > Save the Record of This Game** shows the file. It has no

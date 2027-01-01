@@ -10,6 +10,8 @@ use engine::human::{Dispatch, Report, Work};
 use std::collections::BTreeSet;
 
 const ELECTRICITY: usize = 37;
+/// A box that goes by itself is there for so long at least.
+const MOMENT: std::time::Duration = std::time::Duration::from_secs(2);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Kind {
@@ -72,10 +74,29 @@ pub(super) struct Watcher {
     revision: u64,
     dispatches: u64,
     waiting: std::collections::VecDeque<News>,
+    /// The box that is to go by itself, by its number, and since when it is there.
+    shown: Option<(u64, std::time::Instant)>,
+}
+
+#[cfg(test)]
+impl News {
+    pub(super) fn for_tests(title: &str) -> Self {
+        Self {
+            kind: Kind::Taken,
+            title: title.into(),
+            lines: vec!["It is so.".into()],
+            at: None,
+        }
+    }
 }
 
 #[cfg(test)]
 impl Watcher {
+    pub(super) fn a_moment_later(&mut self) {
+        let (id, since) = self.shown.expect("a box");
+        self.shown = Some((id, since - std::time::Duration::from_secs(20)));
+    }
+
     /// A test changes the world without an order.
     pub(super) fn look_again(&mut self) {
         self.revision = u64::MAX;
@@ -302,6 +323,35 @@ impl Client {
             action: Action::GreatPlace,
         });
         place.into_iter().collect()
+    }
+
+    /// No such box comes any more; the list in the panel goes on telling.
+    pub(super) fn show_no_great_news(&mut self) -> Result<(), String> {
+        self.modal = None;
+        self.great.waiting.clear();
+        self.options.set_great(options::GreatNews::Not);
+        self.status = "Great news has no box any more, only the list. \"Configure autoplay\" or Game Options brings it back.".into();
+        self.options.save(&self.saves)
+    }
+
+    /// A box that is to be seen for a moment only is open.
+    pub(super) fn great_news_passes(&self) -> bool {
+        let moment = self.options.great() == options::GreatNews::Moment;
+        moment && matches!(self.modal, Some(Modal::Great(_))) && !self.program_plays_on()
+    }
+
+    pub(super) fn let_great_news_pass(&mut self) {
+        let since = match self.great.shown {
+            Some((id, since)) if id == self.modal_id => since,
+            _ => {
+                let now = std::time::Instant::now();
+                self.great.shown = Some((self.modal_id, now));
+                now
+            }
+        };
+        if since.elapsed() >= teller::reading(self.stops.pace).max(MOMENT) {
+            self.modal = None;
+        }
     }
 
     pub(super) fn show_great_place(&mut self) {

@@ -1,7 +1,7 @@
 //! Lets a scenario play itself to its end, nobody in any seat, and writes down the whole board turn by turn, as JSON lines: for
 //! `tools/player/why_lost.py`, which makes a page of facts of it. Here are names of the installation in, and what no side sees.
 //!
-//! cargo run --release -p totui --example whole_game -- SCENARIO LINEUP SEED
+//! cargo run --release -p totui --example whole_game -- SCENARIO LINEUP SEED [difficulty=0..5] [barbarians=0..3]
 //!
 //! The first line has the names, the rules of the units, the objectives and the thresholds; then one line a round, with what
 //! happened in it and how the board stands after it; and last the verdicts.
@@ -57,11 +57,23 @@ fn board(w: &WorldState, rules: &tot_kit::Rules) -> Value {
 
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let [path, lineup, seed] = args.as_slice() else {
-        return Err("whole_game SCENARIO LINEUP SEED".into());
+    let [path, lineup, seed, levels @ ..] = args.as_slice() else {
+        return Err("whole_game SCENARIO LINEUP SEED [difficulty=0..5] [barbarians=0..3]".into());
     };
     let seed = seed.parse().map_err(|_| "SEED is a number")?;
-    let (scenario, _) = from_words(path, None)?;
+    let (mut scenario, _) = from_words(path, None)?;
+    let (mut difficulty, mut barbarians) = (None, None);
+    for word in levels {
+        let level = |name: &str, most: u8| {
+            let level = word.strip_prefix(name)?.parse().ok();
+            level.filter(|&l| l <= most)
+        };
+        match (level("difficulty=", 5), level("barbarians=", 3)) {
+            (None, None) => return Err(format!("{word}: difficulty=0..5 or barbarians=0..3")),
+            (d, b) => (difficulty, barbarians) = (d.or(difficulty), b.or(barbarians)),
+        }
+    }
+    scenario.at_levels(difficulty, barbarians);
     let mut s = scenario.session(LineUp::parse(lineup)?, None, seed)?;
     let rules = &scenario.resources().rules;
     let names = rules.unit_names();

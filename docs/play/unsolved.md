@@ -1,28 +1,30 @@
 # Scenarios nobody wins yet
 
-Neither the standard AI (the original's, `original-units-1`) nor a player program of ours wins these at the author's level, with the standard AI on all other sides. Nearest first: **points** is the best result of 24 games against what a marginal victory needs.
+What the standard AI (the original's, `original-units-1`) reaches when it leads **the person's side**, with the standard AI on all other sides, on Prince, seeds 1 to 8, 1 January 2027. Nearest to a win first. The sides are those the authors mean a person to play ([their words](../scenario-readmes.md)).
 
-| # | Scenario | Side | Points | Needed | Of 24 games | Turns | Who works on it |
-| ---: | --- | --- | ---: | ---: | --- | ---: | --- |
-| 1 | The Rise of Rome | Ptolemaic Greeks | 7 | 9 | 24 draws | 250 | free |
-| 2 | Bronze Age, Ancient Empires 1200 BC | Assyrians (or Egyptians, 23) | 24 | 30 | 4 draws, 20 defeats | 150 | free |
-| 3 | World War II, Europe | Axis | 24 | 32 | 24 draws | 46 | free |
-| 4 | Roman Civil Wars | Roman Senate | 16 | 24 | 24 draws | 164 | free |
-| 5 | The Crusades | Seljuk Turks | 31 | 37 | 1 draw, 23 defeats | 125 | free |
-| 6 | The Great War | Central Powers | 40 | 55 | 3 draws, 21 defeats | 66 | free |
-| 7 | The American Civil War | Federals | 34 | 46 | 24 defeats | 84 | free |
-| 8 | The Age of Napoleon | French | 16 | 27 | 2 draws, 22 defeats | 120 | free |
+| # | Scenario | Side | Result of 8 games | Points | A win needs |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | The American Civil War | Confederates | 3 won, 5 draws | the Federals hold 31 to 43 | the Federals at 40 or fewer |
+| 2 | The Rise of Rome | Ptolemaic Greeks | 8 draws | 4 in every game | 9 |
+| 3 | Roman Civil Wars | Roman Senate | 8 draws | 13 to 15 | 24 |
+| 4 | World War II, Europe | Axis | 7 draws, 1 defeat | 15 to 20 | 32 |
+| 5 | The American Revolution | British | 2 draws, 6 defeats | 10 to 20 | 24 |
+| 6 | The Age of Napoleon | French | 8 defeats | 10 to 12 | 27 |
+| 7 | Alexander the Great | Macedonian Greeks | 8 defeats | 7 in every game | 21 |
+| 8 | Constantine | Constantine's Romans | 8 defeats | the Western Dyarchy holds 17 to 20 | the Western Dyarchy at 7 or fewer |
+| 9 | The American Civil War | Federals | 8 defeats | 26 to 31 | 46 |
+| 10 | Bronze Age, Ancient Empires 1200 BC | Egyptians | 7 defeats, wiped out once | 4 to 14 | 30 |
+| 11 | Jihad, the Rise of Islam | Arabs | wiped out in 7 of 8 | | the Byzantines at 18 or fewer |
 
-Far off, for later: Alexander the Great (Macedonians; a program wins on Chieftain and Warlord only), The Fall of Rome as Huns, Visigoths, Franks or Anglo-Saxons, Caesar's Gallic Wars (Romans, 32 of 50 points by hand), Ancient Empires 3500 BC (won once by hand with Babylon), Napoléon I, World War One, The First World War.
+The Crusades are no open case: the English Normans win 8 of 8 decisively, for the Seljuk Turks, whose objectives decide, fall by themselves. Partner programs of ours win The Fall of Rome (West Romans), the Falklands War (British) and Hannibal (Carthaginians). Not measured here: Ancient Empires 3500 BC (won once by hand, with Babylon), Caesar's Gallic Wars, Napoléon I, the World War One scenarios.
 
-Counted on 28 December 2026, engine `ed19ae1f`, before later changes of the AI. Points as ToTPP counts them, a major objective three. The draws and defeats are those of the scenario's own table.
+**Two seats, two results.** [`standard.json`](standard.json) has the same AI as a COMPUTER's side at the author's level. A computer's side has advantages that a person's has not (no upkeep; on Emperor and Deity cheaper building), so its figures are higher and say nothing about how near a person's side is to a win.
 
 ## How they are to be won
 
 **The standard AI stays the base. We correct only where it goes wrong**: a city it leaves empty, an objective it never attacks, troops that stand idle, gold it does not spend. No whole new program, and no change of the engine or of the computer sides' play.
 
-1. Look at 8 to 12 of its games with [`why_lost.py`](why-lost.md) and write one page: which points it holds at the end, which it loses, when and to whom, which it never attacks, what stands idle.
-   It ends with the names of the [common fixes](common-fixes.md) to try; `try_fixes.py` plays them on the same seeds.
-2. Choose the two or three corrections that bring the missing points. Test the chosen way by hand where it is in doubt.
-3. Write them as a short file of tweaks on the standard AI. The base for it is being built; until it is merged, do steps 1 and 2.
-4. Judge: criterion written first, a frozen commit, at least 24 fresh seeds, the standard AI alone on the same seeds beside it. Good enough: 12 wins of 24. Write down a miss as a miss.
+1. Play 8 games of it in the person's seat (`tools/player/standard.py`) and write one page: what costs the victory. [`why_lost.py`](why-lost.md) helps with the map and the targets, and ends with the names of the [common fixes](common-fixes.md) to try; `try_fixes.py` plays them on the same seeds.
+2. Choose the two or three corrections that bring the missing points.
+3. Write them as a short file of tweaks (`docs/play/protocol.md`), with the common fixes where they fit. One change at a time, on the same seeds.
+4. Judge: criterion written first, a frozen commit, at least 24 fresh seeds, the AI without tweaks on the same seeds beside it. Write down a miss as a miss.

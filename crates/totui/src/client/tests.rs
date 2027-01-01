@@ -4,6 +4,7 @@ mod bars;
 mod battles;
 mod by_name;
 mod city_window;
+mod colours;
 mod edition;
 mod emissary;
 mod facts;
@@ -672,7 +673,8 @@ fn map_count(c: &Client, such: impl Fn(&Draw) -> bool) -> usize {
 /// The tips of the map; those of the top bar are always there.
 fn on_the_map(c: &Client) -> Vec<Tip> {
     let tips = c.frame().tips.into_iter();
-    tips.filter(|t| t.y >= c.frame_top()).collect()
+    tips.filter(|t| t.y >= c.frame_top() && !c.on_the_panel(t.x, t.y))
+        .collect()
 }
 /// What the box with great news says that is open.
 fn great_lines(c: &Client) -> &[String] {
@@ -4164,16 +4166,20 @@ fn turn_feedback_banner_and_title_round() {
     // An open box has the place of the strip.
     c.modal = None;
     c.stage_w = stage;
-    // While the opponents run, a framed strip explains the wait (#283).
+    // While the opponents run, the panel explains the wait (#283), and nothing lies on the map.
     c.advancing = true;
     let has = |c: &Client, s: &str| {
-        c.frame()
-            .draws
-            .iter()
-            .any(|d| matches!(d, Draw::Text{text,..} if text.starts_with(s)))
+        let words = |d: &Draw| match d {
+            Draw::Words { parts, .. } => parts.iter().any(|p| p.text.starts_with(s)),
+            Draw::Text { text, .. } => text.starts_with(s),
+            _ => false,
+        };
+        c.frame().draws.iter().any(words)
     };
-    assert!(has(&c, "Opponents are moving"));
-    c.advancing = false;
+    let mut c = f.client();
+    start(&mut c);
+    c.order(Command::EndTurn).unwrap();
+    assert!(has(&c, "The others move"), "{:?}", c.panel_parts());
     assert!(!has(&c, "Opponents are moving"));
 }
 
@@ -5620,7 +5626,7 @@ fn map_screen_menus_and_band_reach_every_command_and_never_touch_the_game() {
             .frame()
             .draws
             .iter()
-            .any(|d| matches!(d, Draw::Rect { color, .. } if color == style::MENU_DROP)));
+            .any(|d| matches!(d, Draw::Rect { color, .. } if color == style::menu_drop())));
         assert!(c.frame().tips.is_empty(), "no map tips under an open menu");
         input(&mut c, Input::Click { x: 380., y: 390. });
         assert_eq!(c.menu, None);
@@ -5757,7 +5763,7 @@ fn layout_b_city_and_science_windows_rearrange_without_touching_the_game() {
     // The menu bar stays visible but inert over the city window.
     assert!(texts(&c).iter().any(|(_, y, t, color)| *y < chrome::MENU_H
         && t == "Orders"
-        && color == style::MENU_DISABLED));
+        && color == style::menu_disabled()));
     key(&mut c, "F10");
     assert_eq!(c.menu, None);
     for panel in ["Info", "Support", "Improvements", "Happy"] {
@@ -5868,14 +5874,14 @@ fn city_window_starts_on_a_band_text_boundary() {
         &|d| {
             matches!(d, Draw::Rect { x, y, w, h, color }
                 if (*x, *y, *w, *h) == (0., chrome::MENU_H, f64::from(WIDTH), 768. - chrome::MENU_H)
-                    && color == city::VEIL)
+                    && color == style::veil())
         },
         "the whole map screen is darkened",
     );
     let ground = place(
         &|d| {
             matches!(d, Draw::Rect { x, y, w, h, color }
-                if (*x, *y, *w, *h) == city::WINDOW && color == style::INSET)
+                if (*x, *y, *w, *h) == city::WINDOW && color == style::inset())
         },
         "the window has a ground of its own",
     );
@@ -6065,7 +6071,7 @@ fn wide_stage_widens_the_map_centres_windows_and_toggles_full_screen() {
         }
     }
     assert!(c.frame().draws.iter().any(
-        |d| matches!(d, Draw::Rect { w, color, .. } if *w == 1365. && color == style::MENU_BAR)
+        |d| matches!(d, Draw::Rect { w, color, .. } if *w == 1365. && color == style::menu_bar())
     ));
     // Centring keeps a unit in the middle of the wider map.
     c.action(Action::Center).unwrap();
@@ -7670,7 +7676,7 @@ fn band_focus_is_visible_and_end_only_covers_the_end_prompt() {
     assert!(c.frame().draws.iter().any(|d| matches!(
         d,
         Draw::Rect { x, y, w, h, color }
-            if *x == b.x && *y == b.y && *w == b.w && *h == 2. && color == style::GOLD
+            if *x == b.x && *y == b.y && *w == b.w && *h == 2. && color == style::gold()
     )));
     // Once every unit has orders, the real End of Turn prompt is actionable.
     for _ in 0..10 {
@@ -7798,7 +7804,7 @@ fn loaded_modal_uses_the_stone_frame() {
         .any(|d| matches!(d, Draw::Tile { sprite, .. } if sprite == "band")));
     assert!(!draws.iter().any(|d| matches!(
         d,
-        Draw::Rect { x, y, color, .. } if *x == 180. && *y == 105. && color == style::GOLD
+        Draw::Rect { x, y, color, .. } if *x == 180. && *y == 105. && color == style::gold()
     )));
 }
 

@@ -69,7 +69,58 @@ impl Client {
 
     fn put(&mut self, v: &HumanView, item: Item) {
         let turn = dated(self.date_label(&v.observation), v.observation.turn);
+        // Their own doings, not the words of a scenario that come meanwhile.
+        let theirs = item.civ.is_some_and(|civ| civ != v.observation.civ);
+        let turn = match v.phase {
+            Phase::Opponents if theirs => "The others move".to_string(),
+            _ => turn,
+        };
         self.chronicle.push(&turn, item);
+    }
+
+    /// A move that the panel shows, ours or theirs. What came of a fight has an entry of its own.
+    pub(in crate::client) fn list_the_deed(&mut self, d: &teller::Deed) -> u64 {
+        let Some(v) = self.whole_view().filter(|_| self.own_list()) else {
+            return 0;
+        };
+        if d.worth == teller::Worth::Nothing || !d.came.is_empty() {
+            return 0;
+        }
+        self.put(&v, Self::item_of(d));
+        self.chronicle.told()
+    }
+
+    /// The deed has gone further: its entry says so.
+    pub(in crate::client) fn amend_the_deed(&mut self, told: u64, d: &teller::Deed) {
+        if told > 0 {
+            self.chronicle.amend(told, Self::item_of(d));
+        }
+    }
+
+    fn item_of(d: &teller::Deed) -> Item {
+        let heap = d.heap.as_ref().filter(|h| h.each.len() > 1);
+        let mut parts = vec![of(d.civ, d.what.clone())];
+        // A city's name goes on with what it does; a unit's move has its way after a colon.
+        let colon = if d.heap.is_some() { " " } else { ": " };
+        match heap {
+            Some(_) => parts.push(Part::new("  each …", style::gold())),
+            None if !d.way.is_empty() => {
+                parts.push(Part::new(format!("{colon}{}", d.way), style::text_dim()));
+            }
+            None => {
+                let first = d.lines.first().map(|l| format!("{colon}{}", l.0));
+                parts.extend(first.map(|l| Part::new(l, style::text_dim())));
+            }
+        }
+        let sign = if d.odds.is_some() {
+            Sign::Fight
+        } else {
+            Sign::March
+        };
+        Item {
+            each: heap.map_or_else(Vec::new, |h| h.each.clone()),
+            ..Item::new(sign, Some(d.civ), d.to.or(d.from), parts)
+        }
     }
 
     /// Words of the game's as an entry; all of them open by a click where the list has not the room.
@@ -110,7 +161,10 @@ impl Client {
     /// Takes up what was seen and heard of the others since the last look, when they have done with moving or wait for
     /// an answer.
     pub(in crate::client) fn list_the_others_moves(&mut self, v: &HumanView) {
-        if !self.own_list() || (v.phase == Phase::Opponents && v.decision.is_none()) {
+        // Where their moves are shown they are told one by one, in their order.
+        let live = self.pace() != teller::Pace::AT_ONCE;
+        let others = v.phase == Phase::Opponents && v.decision.is_none();
+        if !self.own_list() || others && !live {
             return;
         }
         let new =

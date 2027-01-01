@@ -82,7 +82,7 @@ fn the_side_with_a_partner_opens_and_enter_plays_with_it() {
 
         let chosen = |c: &Client, name: &str| {
             let frame = c.buttons().into_iter().find(|b| b.label == name).unwrap();
-            let gold = |d: &Draw| matches!(d, Draw::Rect { x, y, color, .. } if (*x, *y) == (frame.x, frame.y) && color == style::GOLD);
+            let gold = |d: &Draw| matches!(d, Draw::Rect { x, y, color, .. } if (*x, *y) == (frame.x, frame.y) && color == style::gold());
             c.front(choice(c), c.stage_w).draws.iter().any(gold)
         };
         assert!(chosen(&c, &format!("{side} ♦")) && !chosen(&c, another));
@@ -277,4 +277,69 @@ fn a_long_text_goes_on_behind_read_more() {
     ));
     assert!(more && page.contains("It begins, and goes on,"));
     assert!(page.contains(" …") && !page.contains("and ends."), "{page}");
+}
+
+/// The line of the side chosen, with the level of the count where the game has another, and the page about it.
+#[test]
+fn the_page_says_what_the_standard_ai_does_with_a_side() {
+    let f = Fixture::new();
+    let path = "Scenario/Own/Own.scn";
+    let c = named_as(&f, path);
+    assert!(!told(&c).contains("standard AI never") && !has(&c, "The standard AI's games"));
+    let hard = choice(&c).difficulty.level().unwrap();
+    let wild = choice(&c).barbarians.level().unwrap();
+    crate::standard::made_up(&format!(
+        r#"{{"build":"abc1234","day":"1 May 2027","against":"original-units-1","scenarios":[{{
+        "scenario":"{path}","needed":32,"difficulty":{hard},"barbarians":{wild},"sides":[
+        {{"civ":1,"won":11,"drawn":0,"of":12,"best":40}},{{"civ":2,"won":0,"drawn":0,"of":12,"best":24}}]}}]}}"#
+    ));
+    let mut c = named_as(&f, path);
+    let side = |c: &Client| choice(c).preflight.civs[choice(c).civ].civ;
+    assert_eq!(side(&c), 2);
+    let never = "As a computer's side the standard AI never wins with it: best 24 of 32 points";
+    assert!(told(&c).contains(never), "{}", told(&c));
+    assert!(told(&c).contains("The standard AI (the original's) plays every side"));
+    assert!(!told(&c).contains("(counted"));
+    assert_front(&c, "the standard AI");
+    c.action(Action::ScenarioCiv(0)).unwrap();
+    let wins = "As a computer's side the standard AI wins 11 of 12 games with it";
+    assert!(told(&c).contains(wins));
+    button(&mut c, "Difficulty: ");
+    let on = choice(&c).difficulty.named(hard).to_string();
+    assert!(told(&c).contains(&format!("{wins} (counted on {on})")));
+    // Day and build stand with the whole count alone.
+    assert!(!told(&c).contains("abc1234") && !told(&c).contains("1 May"));
+    button(&mut c, "The standard AI's games");
+    let page = texts_of(&c).join(" ");
+    for there in [
+        "abc1234",
+        "1 May 2027",
+        "Testers",
+        "11",
+        "32 points are a marginal victory",
+        "A computer's side",
+    ] {
+        assert!(page.contains(there), "{there}: {page}");
+    }
+    super::start_box::assert_room(&c, "the standard AI's games");
+    key(&mut c, "Escape");
+    assert_eq!(choice(&c).page, Page::Front);
+
+    // A side with a partner has its figure, and the others have the count.
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = box_of(scratch.path(), ROME) else {
+        return;
+    };
+    crate::standard::made_up(&format!(
+        r#"{{"build":"b","day":"d","against":"original-units-1","scenarios":[{{"scenario":"{ROME}","needed":55,
+        "difficulty":5,"barbarians":3,"sides":[{{"civ":1,"won":1,"of":12}},{{"civ":7,"won":0,"of":12,"best":9}}]}}]}}"#
+    ));
+    assert!(!told(&c).contains("As a computer's side"));
+    assert!(!told(&c).contains("decide for all"));
+    button(&mut c, "Huns");
+    // Eleven defeats of the West Romans, whose objectives decide.
+    assert!(told(&c).contains("As a computer's side the standard AI wins 11 of 12 games with it"));
+    let who = "The objectives of the West Romans decide for all: their defeat is your victory.";
+    assert!(told(&c).contains(who), "{}", told(&c));
+    assert_front(&c, "Rome with the count");
 }

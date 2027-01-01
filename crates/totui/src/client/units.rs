@@ -89,7 +89,7 @@ impl Client {
         let (small, all) = (style::TYPE_SMALL, self.current_choices());
         let words = format!("{} units", all.len());
         let x = 812. - ledger::width(&words, small);
-        draws.push(text(x, 131., &words, small, style::TEXT_DIM));
+        draws.push(text(x, 131., &words, small, style::text_dim()));
         let shown = all.iter().skip(self.page * STACK_ROWS).take(STACK_ROWS);
         for (row, (slot, _)) in shown.enumerate() {
             let y = 170. + ROW * row as f64;
@@ -110,10 +110,10 @@ impl Client {
             }
             let line = format!("{} · {}", words.from(), words.order);
             let line = ledger::cut(&line, small, 280.);
-            draws.push(text(212. + NAME, y + 21., &line, small, style::TEXT_DIM));
+            draws.push(text(212. + NAME, y + 21., &line, small, style::text_dim()));
             let moves = ledger::cut(&words.moves, small, 240.);
             let x = 804. - ledger::width(&moves, small);
-            draws.push(text(x.round(), y + 11., &moves, small, style::TEXT));
+            draws.push(text(x.round(), y + 11., &moves, small, style::text()));
         }
     }
 
@@ -183,8 +183,8 @@ impl Client {
             });
         }
         for (dy, words, size, color) in [
-            (0., title, style::TYPE_SMALL, style::TEXT_BRIGHT),
-            (15., line, style::TYPE_SMALL, style::TEXT_DIM),
+            (0., title, style::TYPE_SMALL, style::text_bright()),
+            (15., line, style::TYPE_SMALL, style::text_dim()),
         ] {
             let words = ledger::cut(words, size, room - 38.);
             draws.push(text(x + 38., y + dy, &words, size, color));

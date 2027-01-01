@@ -568,7 +568,7 @@ impl Painter<'_> {
             }
             Draw::Tile { x, y, w, h, sprite } => {
                 if !sprites.contains_key(&sprite) {
-                    if let Some(s) = client.atlas().and_then(|a| a.picture(&sprite)) {
+                    if let Some(s) = client.picture(&sprite) {
                         let mut t = tc
                             .create_texture_static(PixelFormatEnum::RGBA32, s.w, s.h)
                             .map_err(|e| e.to_string())?;
@@ -644,7 +644,11 @@ impl Painter<'_> {
                     }
                     let mut at = x as f32;
                     for p in &parts {
-                        let color = if dark { "#000000" } else { p.color.as_str() };
+                        let color = if dark {
+                            super::style::fixed::LETTER_EDGE
+                        } else {
+                            p.color.as_str()
+                        };
                         let key = (p.text.clone(), size, color.to_string());
                         letters(texts, tc, font, face * sharp, &key)?;
                         let next = at + wide(&p.text) * narrow;
@@ -757,7 +761,7 @@ fn onto<'t>(
     let mut done = Ok(());
     painter.still = true;
     let there = canvas.with_texture_canvas(picture, |canvas| {
-        canvas.set_draw_color(color(super::style::INSET));
+        canvas.set_draw_color(color(super::style::inset()));
         canvas.clear();
         done = canvas.set_scale(painter.sharp, painter.sharp);
         for draw in draws {
@@ -1313,7 +1317,10 @@ pub fn run(mut client: Client) -> Result<(), String> {
                         drag = None;
                     }
                     // A press on a border is no click.
-                    if matches!(grip, Some(Grip::Band | Grip::Side | Grip::Divide)) {
+                    if matches!(
+                        grip,
+                        Some(Grip::Band | Grip::Side | Grip::List | Grip::Divide)
+                    ) {
                         press = None;
                     }
                     if clicks == 2 && !press_skips && grip == Some(Grip::Divide) {
@@ -1327,6 +1334,13 @@ pub fn run(mut client: Client) -> Result<(), String> {
                         drag = None;
                         looks.push(Input::Border {
                             side: grip == Some(Grip::Side),
+                            to: None,
+                            done: true,
+                        });
+                    }
+                    if clicks == 2 && !press_skips && grip == Some(Grip::List) {
+                        drag = None;
+                        looks.push(Input::ListEdge {
                             to: None,
                             done: true,
                         });
@@ -1561,7 +1575,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
         }
         let shape = match going.or(under) {
             Some(Grip::Band | Grip::Divide) => 2,
-            Some(Grip::Side) => 3,
+            Some(Grip::Side | Grip::List) => 3,
             Some(Grip::Map | Grip::Overview) if going.is_some() => 1,
             _ => 0,
         };
@@ -1661,7 +1675,10 @@ pub fn run(mut client: Client) -> Result<(), String> {
             if let Some(tip) =
                 super::tip_at(&frame.tips, f64::from(pointer.0), f64::from(pointer.1))
             {
-                draws.extend(super::tip_draws(&frame.route, tip));
+                let gone = super::TIP_DELAY_MS + super::TIP_STAYS_MS;
+                if !tip.brief || rested_since.elapsed().as_millis() < gone {
+                    draws.extend(super::tip_draws(&frame.route, tip));
+                }
             }
         }
         if pointer_inside && !in_a_scene && client.focused {
@@ -1709,7 +1726,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
                 let marked = editor.range();
                 if !marked.is_empty() {
                     let (from, to) = (reach(marked.start), reach(marked.end));
-                    canvas.set_draw_color(color("#e8c85a50"));
+                    canvas.set_draw_color(color(super::style::marked()));
                     let (x, y) = (entry.x as i32 + 7 + from as i32, entry.y as i32 + 5);
                     let (w, h) = ((to - from).max(1.) as u32, entry.h as u32 - 10);
                     canvas.fill_rect(Rect::new(x, y, w, h))?;

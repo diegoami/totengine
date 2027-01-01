@@ -46,7 +46,7 @@ pub(super) const MENUS: [&str; 7] = [
 /// A civ's colour on the dark overview: that of the map, and light for the barbarians' black.
 pub(super) fn civ_color(owner: u8) -> &'static str {
     if owner == 0 {
-        watch::letters(0)
+        watch::letters_on_map(0)
     } else {
         watch::color(owner)
     }
@@ -280,13 +280,7 @@ impl Client {
             ),
             (x, end, self.stage_w, 768. - end),
         ] {
-            draws.push(Draw::Tile {
-                x,
-                y,
-                w,
-                h,
-                sprite: "panel-mid".into(),
-            });
+            draws.push(style::stone((x, y, w, h), "panel-mid"));
         }
     }
 
@@ -750,8 +744,8 @@ impl Client {
     /// The menu bar, drawn under the band and map: its background and the
     /// window title at the right end.
     pub(super) fn menu_bar_draw(&self, draws: &mut Vec<Draw>, title: &str) {
-        draws.push(rect(0., 0., self.stage_w, MENU_H, style::MENU_BAR));
-        draws.push(rect(0., MENU_H, self.stage_w, 1., style::MENU_EDGE));
+        draws.push(rect(0., 0., self.stage_w, MENU_H, style::menu_bar()));
+        draws.push(rect(0., MENU_H, self.stage_w, 1., style::menu_edge()));
         // The menu bar already says which application this is.
         let title = title.strip_prefix("ToT Engine — ").unwrap_or(title);
         // With a little for a wider face.
@@ -796,7 +790,7 @@ impl Client {
             8.,
             &title,
             style::TYPE_SMALL,
-            style::MENU_TEXT,
+            style::menu_text(),
         ));
     }
 
@@ -809,20 +803,26 @@ impl Client {
             let on = self.menu == Some(m) || matches!(focused, Some(Action::Menu(f)) if *f == m);
             // Over a dialog or the city window the titles are inert, and look it.
             let idle = if self.map_surface() || m == 0 && self.menu_over_question() {
-                style::MENU_TEXT
+                style::menu_text()
             } else {
-                style::MENU_DISABLED
+                style::menu_disabled()
             };
             let x = title_x(m);
             if on {
-                draws.push(rect(x, 1., title_w(title), MENU_H - 2., style::MENU_SELECT));
+                draws.push(rect(
+                    x,
+                    1.,
+                    title_w(title),
+                    MENU_H - 2.,
+                    style::menu_select(),
+                ));
             }
             draws.push(text(
                 x + 11.,
                 6.,
                 title,
                 style::TYPE_SMALL,
-                if on { style::MENU_SELECT_TEXT } else { idle },
+                if on { style::menu_select_text() } else { idle },
             ));
         }
         let Some(m) = self.menu else { return };
@@ -830,15 +830,21 @@ impl Client {
         let apart = items.iter().filter(|i| i.apart).count() as f64;
         let high = items.len() as f64 * ITEM_H + apart * APART_H;
         let x = title_x(m).min(self.stage_w - DROP_W - 4.);
-        draws.push(rect(x + 3., MENU_H + 3., DROP_W, high + 6., style::SHADOW));
+        draws.push(rect(
+            x + 3.,
+            MENU_H + 3.,
+            DROP_W,
+            high + 6.,
+            style::shadow(),
+        ));
         draws.push(rect(
             x - 1.,
             MENU_H,
             DROP_W + 2.,
             high + 6.,
-            style::MENU_EDGE,
+            style::menu_edge(),
         ));
-        draws.push(rect(x, MENU_H + 1., DROP_W, high + 4., style::MENU_DROP));
+        draws.push(rect(x, MENU_H + 1., DROP_W, high + 4., style::menu_drop()));
         for (i, b) in buttons.iter().enumerate() {
             let Action::MenuItem(_, row) = b.action else {
                 continue;
@@ -846,15 +852,15 @@ impl Client {
             let Some(it) = items.get(row) else { continue };
             let selected = self.menu_row == Some(row) || i == focus;
             let color = if selected {
-                draws.push(rect(b.x, b.y, b.w, b.h, style::MENU_SELECT));
-                style::MENU_SELECT_TEXT
+                draws.push(rect(b.x, b.y, b.w, b.h, style::menu_select()));
+                style::menu_select_text()
             } else if it.action.is_ok() {
-                style::MENU_TEXT
+                style::menu_text()
             } else {
-                style::MENU_DISABLED
+                style::menu_disabled()
             };
             if it.apart {
-                draws.push(rect(b.x + 6., b.y - 4., b.w - 12., 1., style::GOLD_DIM));
+                draws.push(rect(b.x + 6., b.y - 4., b.w - 12., 1., style::gold_dim()));
             }
             draws.push(text(b.x + 12., b.y + 5., &b.label, style::TYPE_BODY, color));
             if let Some(letter) = it.letter {
@@ -923,8 +929,8 @@ impl Client {
         }
         let (mx, my, mw, mh) = self.map_rect();
         let mh = mh + bars::BAR;
-        draws.push(rect(mx, my + mh, mw, STRIP_H, style::STATUS_BG));
-        draws.push(rect(mx, my + mh, mw, 1., style::GOLD_DIM));
+        draws.push(rect(mx, my + mh, mw, STRIP_H, style::status()));
+        draws.push(rect(mx, my + mh, mw, 1., style::gold_dim()));
         draws.push(text(
             mx + 8.,
             my + mh + 16.,
@@ -934,7 +940,7 @@ impl Client {
                 "Orders wait for your turn."
             },
             style::TYPE_SMALL,
-            style::TEXT_BRIGHT,
+            style::text_bright(),
         ));
     }
 
@@ -984,7 +990,7 @@ impl Client {
         // A narrow stage has only the list of events there.
         let side = self
             .side()
-            .filter(|_| self.side_x().is_some() || !self.watching());
+            .filter(|_| self.side_x().is_some() && self.watching());
         let side = side.map(|(x, w)| {
             let (_, my, _, mh) = self.map_rect();
             let end = if self.list_shown() && self.watching() {
@@ -1025,9 +1031,8 @@ impl Client {
             return;
         };
         let top = self.column_rest().map_or(0., |r| r.1);
-        let top = top + self.head_reach() + self.card_height();
+        let top = top + self.head_reach();
         if self.list_shown() && !self.watching() {
-            style::panel_frame(draws, x, top, w, 768. - 8. - top, false);
             self.list_draw(draws);
             return;
         }
@@ -1041,10 +1046,18 @@ impl Client {
             self.list_draw(draws);
             return;
         }
-        let h = 768. - 8. - top;
-        style::panel_frame(draws, x, top, w, h, false);
+        // In a person's own game it is a part of the panel that says what happens.
+        let own = self.panel_parts().map(|p| p.list);
+        let (top, h) = match own {
+            Some(None) => return,
+            Some(Some((_, y, _, h))) => (y, h),
+            None => (top, 768. - 8. - top),
+        };
+        if own.is_none() {
+            style::panel_frame(draws, x, top, w, h, false);
+        }
         let cx = x + 6.;
-        let bottom = top + h - 44.;
+        let bottom = top + h - if own.is_none() { 44. } else { 4. };
         let mut y = top + 8.;
         if self.watching_map() {
             self.roster_draw(draws, x, top);
@@ -1062,7 +1075,13 @@ impl Client {
             Some(t) => format!("Turn {t} messages"),
             None => "Messages".into(),
         };
-        draws.push(text(cx, y, &header, style::TYPE_SMALL, style::TEXT_BRIGHT));
+        draws.push(text(
+            cx,
+            y,
+            &header,
+            style::TYPE_SMALL,
+            style::text_bright(),
+        ));
         y += 22.;
         if self.notice_log.is_empty() {
             draws.push(text(
@@ -1070,7 +1089,7 @@ impl Client {
                 y,
                 "No messages yet.",
                 style::TYPE_SMALL,
-                style::TEXT_DIM,
+                style::text_dim(),
             ));
         }
         let (now, earlier): (Vec<_>, Vec<_>) = self
@@ -1083,21 +1102,21 @@ impl Client {
                 if y + 16. > bottom {
                     break 'now;
                 }
-                draws.push(text(cx, y, &part, style::TYPE_SMALL, style::TEXT));
+                draws.push(text(cx, y, &part, style::TYPE_SMALL, style::text()));
                 y += 16.;
             }
             y += 4.;
         }
         if !earlier.is_empty() && y + 42. <= bottom {
             y += 6.;
-            draws.push(rect(x, y - 4., w, 1., style::INSET));
-            draws.push(rect(x, y - 1., w, 1., style::GOLD_DIM));
+            draws.push(rect(x, y - 4., w, 1., style::inset()));
+            draws.push(rect(x, y - 1., w, 1., style::gold_dim()));
             draws.push(text(
                 cx,
                 y + 4.,
                 "Earlier",
                 style::TYPE_SMALL,
-                style::TEXT_BRIGHT,
+                style::text_bright(),
             ));
             y += 26.;
             for (t, line) in earlier {
@@ -1112,7 +1131,7 @@ impl Client {
                         break;
                     }
                     for part in parts {
-                        draws.push(text(cx, y, &part, style::TYPE_SMALL, style::TEXT_DIM));
+                        draws.push(text(cx, y, &part, style::TYPE_SMALL, style::text_dim()));
                         y += 16.;
                     }
                     y += 4.;
@@ -1121,7 +1140,7 @@ impl Client {
                 if s.chars().count() > side_chars {
                     s = s.chars().take(side_chars - 1).collect::<String>() + "…";
                 }
-                draws.push(text(cx, y, &s, style::TYPE_SMALL, style::TEXT_DIM));
+                draws.push(text(cx, y, &s, style::TYPE_SMALL, style::text_dim()));
                 y += 16.;
             }
         }
@@ -1131,16 +1150,10 @@ impl Client {
     /// (decision 0009, #439), and the small map beside them.
     pub(super) fn band_draw(&self, draws: &mut Vec<Draw>, v: &HumanView) {
         let w = self.band_end();
-        draws.push(Draw::Tile {
-            x: 0.,
-            y: MENU_H,
-            w,
-            h: self.band(),
-            sprite: "band".into(),
-        });
-        draws.push(rect(0., MENU_H, w, 1., style::INSET));
-        draws.push(rect(0., MENU_H + 1., w, 1., style::BAND_LIGHT));
-        draws.push(rect(0., MENU_H + self.band() - 1., w, 1., style::INSET));
+        draws.push(style::stone((0., MENU_H, w, self.band()), "band"));
+        draws.push(rect(0., MENU_H, w, 1., style::inset()));
+        draws.push(rect(0., MENU_H + 1., w, 1., style::band_light()));
+        draws.push(rect(0., MENU_H + self.band() - 1., w, 1., style::inset()));
         self.panels_draw(draws, v);
         self.overview_draw(draws, v);
     }
@@ -1181,7 +1194,7 @@ impl Client {
             y + 18.,
             "Messages",
             style::TYPE_SMALL,
-            style::TEXT_BRIGHT,
+            style::text_bright(),
         ));
         let rows = ((h - 40.) / 16.).floor().max(0.) as usize;
         if self.notice_log.is_empty() {
@@ -1190,7 +1203,7 @@ impl Client {
                 y + 38.,
                 "No messages yet.",
                 style::TYPE_SMALL,
-                style::TEXT_DIM,
+                style::text_dim(),
             ));
             return;
         }
@@ -1204,7 +1217,7 @@ impl Client {
                 y + 38. + i as f64 * 16.,
                 &s,
                 style::TYPE_SMALL,
-                style::TEXT,
+                style::text(),
             ));
         }
     }

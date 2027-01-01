@@ -69,8 +69,8 @@ impl Bar {
     /// Across (0) or down (1).
     pub(super) fn draw(&self, axis: usize, draws: &mut Vec<Draw>) {
         let (x, y, w, h) = self.place;
-        draws.push(rect(x, y, w, h, style::INSET));
-        draws.push(rect(x + 1., y + 1., w - 2., h - 2., style::STATUS_BG));
+        draws.push(rect(x, y, w, h, style::inset()));
+        draws.push(rect(x + 1., y + 1., w - 2., h - 2., style::status()));
         let (start, track) = if axis == 0 { (x, w) } else { (y, h) };
         let end = start + track;
         let mut parts = vec![(self.from, self.long.min(end - self.from))];
@@ -82,8 +82,8 @@ impl Bar {
                 0 => (from, y + 2., long, h - 4.),
                 _ => (x + 2., from, w - 4., long),
             };
-            draws.push(rect(x, y, w, h, style::BAND_KEY));
-            draws.push(rect(x, y, w, 1., style::BAND_LIGHT));
+            draws.push(rect(x, y, w, h, style::bar_thumb()));
+            draws.push(rect(x, y, w, 1., style::band_light()));
         }
     }
 }
@@ -112,7 +112,7 @@ impl Client {
             true => BAND_LEAST,
             false => MAP_LEAST + 44.,
         };
-        let most = self.stage_w - beside - 16.;
+        let most = self.stage_w - beside - 16. - self.plan_least();
         own.clamp(least, most.max(least))
     }
 
@@ -157,6 +157,22 @@ impl Client {
             // Best effort, as with the other switches.
             if let Err(why) = storage::save_enhancements(&self.saves, &self.enhancements) {
                 self.status = format!("The size is not kept: {why}.");
+            }
+        }
+    }
+
+    /// The left edge of the plan of the day dragged to this place, or put back where it usually is.
+    pub(super) fn move_list_edge(&mut self, to: Option<f64>, done: bool) {
+        let before = self.anchor();
+        self.enhancements.list = match to {
+            Some(x) => self.plan_wide_from(x),
+            None => 0,
+        };
+        self.keep_the_middle(before);
+        self.keep_near();
+        if done {
+            if let Err(why) = storage::save_enhancements(&self.saves, &self.enhancements) {
+                self.status = format!("The width is not kept: {why}.");
             }
         }
     }
@@ -258,7 +274,7 @@ impl Client {
         // Where the two meet.
         let (x, y, w, h) = self.map_rect();
         if !self.filming() && !self.city_open {
-            draws.push(rect(x + w, y + h, BAR, BAR, style::INSET));
+            draws.push(rect(x + w, y + h, BAR, BAR, style::inset()));
         }
     }
 
@@ -326,16 +342,17 @@ impl Client {
     }
 
     pub(super) fn edge_draw(&self, draws: &mut Vec<Draw>, v: &HumanView) {
-        draws.push(rect(0., EDGE, self.stage_w, 768. - EDGE, style::STATUS_BG));
-        draws.push(rect(0., EDGE, self.stage_w, 1., style::GOLD_DIM));
+        draws.push(rect(0., EDGE, self.stage_w, 768. - EDGE, style::status()));
+        draws.push(rect(0., EDGE, self.stage_w, 1., style::gold_dim()));
         let buttons = self.edge_buttons(v);
         let end = buttons.first().map_or(self.stage_w, |b| b.x) - 12.;
         let half = (end - 24.) / 2.;
         let size = style::TYPE_SMALL;
         let y = EDGE + 8.;
         let words = ledger::cut(&self.edge_words(v), size, half);
-        draws.push(text(12., y, &words, size, style::TEXT_BRIGHT));
-        let told = ledger::cut(&self.feedback(), size, half);
-        draws.push(text(24. + half, y, &told, size, style::GOLD));
+        draws.push(text(12., y, &words, size, style::text_bright()));
+        let told = self.deed_in_a_line().unwrap_or_else(|| self.feedback());
+        let told = ledger::cut(&told, size, half);
+        draws.push(text(24. + half, y, &told, size, style::gold()));
     }
 }

@@ -1,7 +1,7 @@
 //! The map of the whole known world: what of it is drawn and what is not, where a click lands, and its place.
 use super::super::hand::{Drag, Grip};
-use super::super::overview::{Chart, Key, Mark, EDGE, GAP, GOAL, GROUND, MARKS, ROW, TOP};
-use super::super::overview::{UNKNOWN, WAR};
+use super::super::overview::WAR;
+use super::super::overview::{Chart, Key, Mark, EDGE, GAP, GROUND, MARKS, ROW, TOP};
 use super::hand::{flat, hand, look};
 use super::*;
 use engine::player::{CityView, TileView, UnitView};
@@ -268,7 +268,7 @@ fn no_switch_shows_what_is_not_known() {
             let (x, y) = (i % (w2 / 2) * 2 + i / (w2 / 2) % 2, i / (w2 / 2));
             for half in [x, (x + 1) % w2] {
                 let at = 4 * (y * w2 + half);
-                let unknown = sprite.rgba[at..at + 3] == UNKNOWN;
+                let unknown = sprite.rgba[at..at + 3] == style::rgb(style::unknown());
                 assert_eq!(unknown, tile.is_none(), "{switches}: {x},{y}");
             }
         }
@@ -356,7 +356,7 @@ fn units_are_there_when_asked_for_and_never_larger_than_a_city() {
             };
             let all = all
                 .filter(inside)
-                .filter(|d| d.4 != style::WHITE || d.2 < 10.);
+                .filter(|d| d.4 != style::white() || d.2 < 10.);
             all.collect::<Vec<_>>()
         };
         only(&mut c, &[]);
@@ -402,7 +402,7 @@ fn the_unit_in_hand_blinks_whatever_is_off() {
             all.into_iter().filter(|d| d.5).collect::<Vec<_>>()
         };
         let all = blinks(&c);
-        assert_eq!(of_color(&all, style::WHITE).len(), 1);
+        assert_eq!(of_color(&all, style::white()).len(), 1);
         assert_eq!(of_color(&all, EDGE).len(), 1);
         let active = c.active.take();
         assert!(blinks(&c).is_empty());
@@ -424,7 +424,7 @@ fn what_counts_and_the_capital_stand_out() {
             .count()
     };
     let chart = c.small_chart(&v).unwrap();
-    assert!(of_color(&marks(&c, &v, &chart), GOAL).is_empty());
+    assert!(of_color(&marks(&c, &v, &chart), style::goal()).is_empty());
     assert_eq!(keys(&c, &v), 0, "no switch where nothing counts");
     v.objectives = vec![engine::victory::CityObjective {
         city: 1,
@@ -433,7 +433,7 @@ fn what_counts_and_the_capital_stand_out() {
     }];
     assert_eq!(keys(&c, &v), 1);
     let all = marks(&c, &v, &chart);
-    let goal = of_color(&all, GOAL);
+    let goal = of_color(&all, style::goal());
     assert_eq!(goal.len(), 1);
     let [l, _, r, _] = chart.pixels(20, 10).unwrap();
     assert!(goal[0].0 * 2. < l && (goal[0].0 + goal[0].2) * 2. > r);
@@ -972,11 +972,13 @@ fn the_keys_below_the_folded_map_are_drawn() {
     c.stage_w = 1365.;
     for folded in [false, true] {
         c.enhancements.overview_folded = folded;
-        let keys = c.card_buttons();
+        let keys = c.teller_buttons();
         assert!(!keys.is_empty() && keys[0].x > c.band_end());
         assert_eq!(keys[0].y < chrome::MENU_H + c.band(), folded);
         let draws = c.frame().draws;
-        for k in keys {
+        // Those with words; the others are drawn as shapes.
+        let links = c.panel_parts().unwrap().links.1;
+        for k in keys.into_iter().filter(|k| k.y >= links) {
             let said = |d: &Draw| matches!(d, Draw::Text { text, .. } if *text == k.label);
             assert!(draws.iter().any(said), "{folded}: {}", k.label);
         }
@@ -1037,10 +1039,10 @@ fn the_large_map_begins_with_what_is_known() {
         let size = |c: &Client| {
             let draws = c.frame().draws.into_iter();
             let play = |d| match d {
-                Draw::Text { text, size, .. } if text.starts_with("Play with") => Some(size),
+                Draw::Text { text, size, .. } if text.starts_with("Plan of the day") => Some(size),
                 _ => None,
             };
-            draws.filter_map(play).next().expect("the key to play with")
+            draws.filter_map(play).next().expect("a link of the panel")
         };
         let before = size(&c);
         key(&mut c, "Shift+w");
@@ -1065,8 +1067,8 @@ fn the_large_map_begins_with_what_is_known() {
             let said = |d: &&Draw| matches!(d, Draw::Text { text, .. } if text.starts_with(w));
             draws.iter().filter(said).count()
         };
-        assert_eq!(words("All messages"), 1);
-        assert!(words("Play with") >= 1);
+        assert_eq!(words("More"), 1);
+        assert!(words("Plan of the day") >= 1);
         let folds =
             |d: &&Draw| matches!(d, Draw::Sprite { sprite, .. } if sprite.contains("-fold-"));
         assert_eq!(draws.iter().filter(folds).count(), 1);

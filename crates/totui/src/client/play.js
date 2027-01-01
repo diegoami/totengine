@@ -443,7 +443,8 @@ function hoverTip() {
     const inside = t.diamond
       ? Math.abs(hover.x - t.x) / t.hw + Math.abs(hover.y - t.y) / t.hh <= 1
       : hover.x >= t.x && hover.x < t.x + 2 * t.hw && hover.y >= t.y && hover.y < t.y + 2 * t.hh;
-    if (inside) return t;
+    // A key's words go again (`TIP_STAYS_MS`).
+    if (inside) return t.brief && performance.now() - hover.since > 4000 ? null : t;
   }
   return null;
 }
@@ -471,7 +472,13 @@ function restartHover() {
   if (hover) hover.rested = false;
   if (shown) drawCanvas();
   if (hover && paintedFrame?.tips?.length)
-    hoverTimer = setTimeout(() => { if (hover) { hover.rested = true; drawCanvas(); } }, dragPress?.unit ? 0 : 450);
+    hoverTimer = setTimeout(() => {
+      if (!hover) return;
+      hover.rested = true;
+      hover.since = performance.now();
+      drawCanvas();
+      hoverTimer = setTimeout(drawCanvas, 4050);
+    }, dragPress?.unit ? 0 : 450);
 }
 canvas.addEventListener("mousemove", (e) => {
   const r = canvas.getBoundingClientRect();
@@ -511,14 +518,15 @@ canvas.addEventListener("mousedown", (e) => {
   // With the left button a drag from the selected unit is the original's Go To.
   if (dragPress) Object.assign(dragPress, { x, y, unit: grip === "unit" });
   // Neither the map nor the unit: what is sent is where the pointer is, not how far it went.
-  const part = ["overview", "across", "down", "band", "side", "divide"].includes(grip) ? grip : null;
+  const part = ["overview", "across", "down", "band", "side", "list", "divide"].includes(grip) || grip?.track ? grip : null;
   if (part && part !== "overview" && e.button) return void (press = null);
   press = grip && (e.button || grip !== "unit")
     ? { button: e.button, x, y, disc: part, going: false, seen, text: shownText(), look: lookSerial } : null;
   if (!press || !part || part === "overview") return;
-  if (part === "band" || part === "side" || part === "divide") {
-    const i = part === "side" ? 1 : 0;
-    press.off = part === "divide" ? y - hand.divide[1] : [y, x][i] - hand.borders[i][1 - i] - 8;
+  if (part === "band" || part === "side" || part === "list" || part === "divide") {
+    const i = part === "side" || part === "list" ? 1 : 0;
+    press.off = part === "list" ? x - hand.list_edge[0] - 6 : part === "divide" ? y - hand.divide[1]
+      : [y, x][i] - hand.borders[i][1 - i] - 8;
     // A double click gives the bar its usual size back.
     noClick = true;
     if (e.detail === 2) {
@@ -528,6 +536,12 @@ canvas.addEventListener("mousedown", (e) => {
     }
     return;
   }
+  // A slider of ours, or the bar of a list: to where it is pressed, and along.
+  if (part.track) {
+    noClick = true;
+    takeHold(x, y);
+    return;
+  }
   // A scroll bar goes to where it is pressed at once; its thumb stays where it is held.
   const i = part === "down" ? 1 : 0, bar = hand.bars[i], along = [x, y][i], track = bar.place[2 + i];
   let off = along - bar.from;
@@ -535,24 +549,29 @@ canvas.addEventListener("mousedown", (e) => {
   press.off = off >= 0 && off < bar.long ? off : bar.long / 2;
   takeHold(x, y);
 });
-// A border, or the line below the small map, dragged to this place.
-function borderAt(part, to, done) {
-  return part === "divide" ? { type: "divide", to, done } : { type: "border", side: part === "side", to, done };
-}
 // The map or the overview in the hand. The page moves the picture by itself and tells the host the new place at this rate.
 const HAND_SLOP = 5, LOOK_MS = 60;
 function place(e) {
   const r = canvas.getBoundingClientRect();
   return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale];
 }
+// A border is there now: that of the top bar, of the side bar, the left edge of the plan of the day, or the line below the
+// small map.
+function borderAt(part, to, done) {
+  if (part === "divide") return { type: "divide", to, done };
+  return part === "list" ? { type: "list_edge", to, done } : { type: "border", side: part === "side", to, done };
+}
 // What a button takes hold of there, as `Hand::at` says it.
 function grips(hand, x, y) {
   const within = ([ax, ay, w, h]) => x >= ax && x < ax + w && y >= ay && y < ay + h;
+  const slide = hand?.slides?.find((s) => within(s.place));
+  if (slide) return slide;
   if (!hand || hand.over.some(within)) return null;
   if (hand.overview && within(hand.overview)) return "overview";
   if (hand.divide && within(hand.divide)) return "divide";
   for (const [i, name] of [[0, "across"], [1, "down"]]) if (hand.bars?.[i] && within(hand.bars[i].place)) return name;
   for (const [i, name] of [[0, "band"], [1, "side"]]) if (hand.borders?.[i] && within(hand.borders[i])) return name;
+  if (hand.list_edge && within(hand.list_edge)) return "list";
   if (!within(hand.map)) return null;
   const tile = ([cx, cy, w, h]) => Math.abs(x - cx) / w + Math.abs(y - cy) / h <= 1;
   return hand.unit.some(within) || hand.tile.some(tile) ? "unit" : "map";
@@ -591,9 +610,12 @@ function followHand(x, y) {
   if (!look) return;
   ++lookSerial;
   const { disc, off } = press;
-  if (disc === "overview") look.at = { type: "overview", x, y };
+  if (disc?.track) {
+    const [sx, sy, w, h] = disc.place, part = w > h ? (x - sx - disc.spare) / (w - 2 * disc.spare) : (y - sy - disc.spare) / (h - 2 * disc.spare);
+    look.at = { type: "slide", track: disc.track, part: Math.min(1, Math.max(0, part)) };
+  } else if (disc === "overview") look.at = { type: "overview", x, y };
   else if (disc === "across" || disc === "down") look.at = { type: "scroll", down: disc === "down", to: (disc === "down" ? y : x) - off };
-  else if (disc) look.at = borderAt(disc, (disc === "side" ? x : y) - off, false);
+  else if (disc) look.at = borderAt(disc, (disc === "side" || disc === "list" ? x : y) - off, false);
   else {
     look.x = press.from[0] + x;
     look.y = press.from[1] + y;
@@ -606,7 +628,7 @@ function followHand(x, y) {
 canvas.addEventListener("mousemove", (e) => {
   if (press?.going) return;
   const grip = grips(paintedFrame?.hand, ...place(e));
-  canvas.style.cursor = { band: "ns-resize", divide: "ns-resize", side: "ew-resize" }[grip] || "";
+  canvas.style.cursor = { band: "ns-resize", side: "ew-resize", list: "ew-resize", divide: "ns-resize" }[grip] || "";
 });
 addEventListener("mousemove", (e) => {
   if (!press) return;
@@ -627,7 +649,7 @@ function letGo() {
   if (!going || !look) return;
   look.held = false;
   // A size is kept when its border is let go.
-  if (["border", "divide"].includes(look.wanted?.type)) look.at = { ...look.wanted, done: true };
+  if (["border", "list_edge", "divide"].includes(look.wanted?.type)) look.at = { ...look.wanted, done: true };
   tellLook();
 }
 addEventListener("mouseup", (e) => {
@@ -649,7 +671,7 @@ addEventListener("blur", letGo);
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 canvas.addEventListener("auxclick", (e) => e.preventDefault());
 let lookTimer = null, lookSent = 0;
-const LOOKS = ["pan", "zoom", "overview", "scroll", "border", "divide"];
+const LOOKS = ["pan", "zoom", "overview", "scroll", "border", "list_edge", "divide", "slide"];
 // Sends what the hand has done since the last time, one input at a time; called again after every answer.
 function tellLook() {
   if ((!look && !zooming) || busy || staleHost || !frame) return;
@@ -856,6 +878,10 @@ async function paint(next) {
   }
   document.body.classList.toggle("film", !!next.film);
   document.body.classList.toggle("alone", !!next.alone);
+  // The page around the picture has the scheme's colours; without them its own, which are the dark one's.
+  const own = document.documentElement.style;
+  for (const name of [...own]) if (name.startsWith("--") && !next.page?.[name]) own.removeProperty(name);
+  for (const [name, color] of Object.entries(next.page || {})) own.setProperty(name, color);
   if (assets !== next.assets) {
     assets = next.assets;
     sprites.clear();
@@ -1003,7 +1029,7 @@ function sendTyped() {
 // What a player does to the screen that is seen.
 const ACTS = ["key", "click", "right_click", "middle_click", "drag", "double_click"];
 // Inputs that do not depend on what is on screen.
-const UNSEEN_OK = ["focus", "display", "tick", "pixels", "music_over", "pan", "zoom", "overview", "scroll", "border", "divide"];
+const UNSEEN_OK = ["focus", "display", "tick", "pixels", "music_over", "pan", "zoom", "overview", "scroll", "border", "list_edge", "divide", "slide"];
 async function send(input, requestId = id(), focusRequest = null, typed = false) {
   // Nothing this page sends is accepted any more (#291).
   if (!frame || staleHost) return;
@@ -1014,7 +1040,7 @@ async function send(input, requestId = id(), focusRequest = null, typed = false)
     return sendTyped();
   }
   const ticking = frame.ticks && (loading() || inFlight?.input.type === "tick");
-  if ((frame.watching || ticking && entry.hidden) &&
+  if ((frame.watching || (ticking || frame.plays_on) && entry.hidden) &&
       ["key", "click", "right_click", "middle_click", "wheel"].includes(input.type) && (loading() || busy)) {
     pendingWatch = { input, seen: paintedFrame };
     if (!busy) setTimeout(sendPendingWatch, 10);
@@ -1204,7 +1230,8 @@ canvas.addEventListener("click", (e) => {
   // Every other click must have been pressed on the picture it is released
   // on, a second press whose gesture is no longer valid included (#749).
   const double = e.detail > 1 && lastClick && (frame.city_click === lastClick || inFlight?.id === lastClick);
-  if (!double && press && !samePicture(press)) {
+  // While a program plays on the picture never stands still, and a click is for that alone.
+  if (!double && press && !samePicture(press) && !(frame?.plays_on && press.seen?.plays_on)) {
     showError("The screen changed during the click; try again", true);
     return;
   }

@@ -12,7 +12,14 @@ const INSET: f64 = 10.;
 const FIRST: f64 = 32.;
 pub(super) const ROW: f64 = 37.;
 /// The dark ground of each row, after the bars of `City.gif`.
-const GROUNDS: [&str; 4] = ["#20351a", "#40300f", "#421c10", "#1c2448"];
+fn grounds() -> [&'static str; 4] {
+    [
+        style::sum_food(),
+        style::sum_trade(),
+        style::sum_tax(),
+        style::sum_shields(),
+    ]
+}
 
 /// So many icons at one place of a row.
 struct Group {
@@ -81,8 +88,8 @@ pub(super) fn box_draw(
     filled: i32,
     sprite: &str,
 ) {
-    draws.push(rect(x, y, w, h, style::GOLD_DIM));
-    draws.push(rect(x + 1., y + 1., w - 2., h - 2., style::INSET));
+    draws.push(rect(x, y, w, h, style::gold_dim()));
+    draws.push(rect(x + 1., y + 1., w - 2., h - 2., style::inset()));
     let (columns, lines) = (columns.max(1), lines.max(1));
     let (x, y, w, h) = (x + 4., y + 3., w - 8., h - 6.);
     let across = step_for(w, columns);
@@ -242,7 +249,7 @@ impl Client {
         ];
         for (i, (words, groups)) in rows.iter().enumerate() {
             let y = py + FIRST + ROW * i as f64;
-            draws.push(rect(x - 4., y + 15., w + 8., ICON + 4., GROUNDS[i]));
+            draws.push(rect(x - 4., y + 15., w + 8., ICON + 4., grounds()[i]));
             let third = w / 3.;
             for (k, (words, bad)) in words.iter().enumerate() {
                 let words = ledger::cut(words, style::TYPE_SMALL, third - 8.);
@@ -256,9 +263,9 @@ impl Client {
                     x + (w - wide) / 2.
                 };
                 let color = if *bad {
-                    style::WARN
+                    style::warn()
                 } else {
-                    style::TEXT_BRIGHT
+                    style::text_bright()
                 };
                 draws.push(text(at.round(), y, &words, style::TYPE_SMALL, color));
             }
@@ -266,7 +273,7 @@ impl Client {
         }
         let y = py + FIRST + ROW * 4. + 1.;
         let mood = format!("Happy {} · unhappy {}", economy.happy, economy.unhappy);
-        draws.push(text(x, y, &mood, style::TYPE_SMALL, style::TEXT_DIM));
+        draws.push(text(x, y, &mood, style::TYPE_SMALL, style::text_dim()));
         let upkeep = format!("Upkeep {} gold", economy.upkeep);
         let at = x + w - ledger::width(&upkeep, style::TYPE_SMALL);
         draws.push(text(
@@ -274,7 +281,7 @@ impl Client {
             y,
             &upkeep,
             style::TYPE_SMALL,
-            style::TEXT_DIM,
+            style::text_dim(),
         ));
     }
 
@@ -383,6 +390,7 @@ impl Client {
             hw: w / 2.,
             hh: h / 2.,
             diamond: false,
+            brief: false,
             draws: tip_beside((x + dx, y, w, h), self.stage_w, &lines),
             route: None,
         };
@@ -422,14 +430,14 @@ fn tip_beside((x, y, w, h): Place, stage: f64, lines: &[String]) -> Vec<Draw> {
         _ => (y - tall - 4.).max(chrome::MENU_H + 4.),
     };
     let mut draws = vec![
-        rect(left - 1., top - 1., wide + 2., tall + 2., style::GOLD),
-        rect(left, top, wide, tall, style::INSET),
+        rect(left - 1., top - 1., wide + 2., tall + 2., style::gold()),
+        rect(left, top, wide, tall, style::tip()),
     ];
     for (i, line) in lines.iter().enumerate() {
         let color = if i == 0 {
-            style::TEXT_BRIGHT
+            style::text_bright()
         } else {
-            style::TEXT
+            style::text()
         };
         let y = top + 5. + LINE * i as f64;
         draws.push(text(left + 8., y, line, size, color));

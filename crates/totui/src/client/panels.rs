@@ -86,9 +86,9 @@ fn strength(eighths: i32) -> String {
 
 fn compared(now: i32, plain: i32) -> &'static str {
     match now.cmp(&plain) {
-        std::cmp::Ordering::Greater => "#8fd66b",
-        std::cmp::Ordering::Less => "#ff8d70",
-        std::cmp::Ordering::Equal => style::TEXT_BRIGHT,
+        std::cmp::Ordering::Greater => style::better(),
+        std::cmp::Ordering::Less => style::worse(),
+        std::cmp::Ordering::Equal => style::text_bright(),
     }
 }
 
@@ -172,7 +172,7 @@ fn shorter(line: &str, room: f64) -> Vec<String> {
 }
 
 fn bar(draws: &mut Vec<Draw>, (x, y, w, h): Area, part: f64, color: &str) {
-    draws.push(rect(x, y, w, h, style::INSET));
+    draws.push(rect(x, y, w, h, style::inset()));
     let full = ((w - 2.) * part.clamp(0., 1.)).round();
     if full > 0. {
         draws.push(rect(x + 1., y + 1., full, h - 2., color));
@@ -181,9 +181,9 @@ fn bar(draws: &mut Vec<Draw>, (x, y, w, h): Area, part: f64, color: &str) {
 
 fn health_color(part: f64) -> &'static str {
     match part {
-        p if p > 0.6 => style::MOVE_OK,
-        p if p > 0.3 => style::MOVE_SOME,
-        _ => style::MOVE_NONE,
+        p if p > 0.6 => style::move_ok(),
+        p if p > 0.3 => style::move_some(),
+        _ => style::move_none(),
     }
 }
 
@@ -323,7 +323,11 @@ impl Client {
             Figure {
                 label: "Moves",
                 value: moves,
-                color: if spent { "#ff8d70" } else { style::TEXT_BRIGHT },
+                color: if spent {
+                    style::worse()
+                } else {
+                    style::text_bright()
+                },
                 parts: vec![match s.guessed {
                     true => format!("{all} moves in a turn"),
                     false => format!(
@@ -341,7 +345,7 @@ impl Client {
             Figure {
                 label: "Firepower",
                 value: s.firepower.to_string(),
-                color: style::TEXT_BRIGHT,
+                color: style::text_bright(),
                 parts: vec![format!("Each hit takes {} hit points", s.firepower)],
             },
         ]
@@ -678,7 +682,7 @@ impl Client {
             },
         };
         for (n, words) in rows.iter().enumerate() {
-            draws.push(text(x, y + line * n as f64, words, size, style::TEXT));
+            draws.push(text(x, y + line * n as f64, words, size, style::text()));
         }
     }
 
@@ -701,7 +705,7 @@ impl Client {
         let (lines, part) = self.realm_lines(v);
         let (x, room, end) = (x + PAD, w - 2. * PAD, y + h - 5.);
         let sizes = [style::TYPE_BODY, SMALL, FINE];
-        put(draws, (x, y + 5.), room, &lines[0], &sizes, style::GOLD);
+        put(draws, (x, y + 5.), room, &lines[0], &sizes, style::gold());
         let icon = 18.;
         let flask = self.has_picture("resource-science");
         draws.extend(flask.then(|| Draw::Sprite {
@@ -718,9 +722,9 @@ impl Client {
             wide,
             &lines[1],
             &[SMALL, FINE],
-            style::TEXT_BRIGHT,
+            style::text_bright(),
         );
-        bar(draws, (tx, y + 36., wide, 5.), part, "#6fb7e8");
+        bar(draws, (tx, y + 36., wide, 5.), part, style::science());
         let lines: Vec<_> = lines[2..].iter().flat_map(|l| shorter(l, room)).collect();
         Self::lines_draw(draws, &lines, (x, y + 43., room), end, None);
     }
@@ -740,7 +744,7 @@ impl Client {
                 w - 2. * PAD,
                 words,
                 &[style::TYPE_BODY, SMALL],
-                style::TEXT_DIM,
+                style::text_dim(),
             );
             let waits = self.ready_units(v).len();
             let more = match waits {
@@ -758,7 +762,7 @@ impl Client {
             return;
         };
         let size = portrait(w, h);
-        draws.push(rect(x + PAD, y + 7., size, size, style::INSET));
+        draws.push(rect(x + PAD, y + 7., size, size, style::inset()));
         draws.push(rect(x + PAD, y + 7., size, 2., civ_color(told.owner)));
         draws.push(Draw::Sprite {
             x: x + PAD,
@@ -778,12 +782,12 @@ impl Client {
             room,
             &told.title,
             &sizes,
-            style::TEXT_BRIGHT,
+            style::text_bright(),
         );
         for (place, f) in self.figure_places((x, y, w, h)).iter().zip(&told.figures) {
             let (fx, fy, fw, _) = *place;
             let sizes = [FINE, FINE - 1, FINE - 2];
-            put(draws, (fx, fy), fw - 3., f.label, &sizes, style::TEXT_DIM);
+            put(draws, (fx, fy), fw - 3., f.label, &sizes, style::text_dim());
             let sizes = [18, style::TYPE_BODY, SMALL, FINE];
             put(draws, (fx, fy + 12.), fw - 3., &f.value, &sizes, f.color);
         }
@@ -820,7 +824,7 @@ impl Client {
             room,
             &lines[0],
             &sizes,
-            style::TEXT_BRIGHT,
+            style::text_bright(),
         );
         // The square's picture always stands in the corner below, except in a low bar.
         let corner = (known && h >= 80.).then_some((y + h - 42., 70.));
@@ -920,7 +924,7 @@ impl Client {
                 room,
                 &mode,
                 &[style::TYPE_BODY, SMALL, FINE],
-                style::GOLD,
+                style::gold(),
             );
         }
         let places = self.crowd_places(units.len());
@@ -932,7 +936,11 @@ impl Client {
         };
         for (u, &(cx, cy, cw, ch)) in units.iter().take(shown).zip(&places) {
             let hand = self.active.is_some_and(|a| a.slot == u.index);
-            let ground = if hand { style::SELECT } else { style::INSET };
+            let ground = if hand {
+                style::select()
+            } else {
+                style::inset()
+            };
             draws.push(rect(cx, cy, cw, ch, ground));
             draws.push(Draw::Sprite {
                 x: cx + 1.,
@@ -952,7 +960,7 @@ impl Client {
             );
         }
         if let (true, Some(&(cx, cy, cw, ch))) = (more, places.last()) {
-            draws.push(rect(cx, cy, cw, ch, style::BUTTON));
+            draws.push(rect(cx, cy, cw, ch, style::quiet_key()));
             let words = format!("+{}", units.len() - shown);
             let wide = ledger::width(&words, SMALL);
             draws.push(text(
@@ -960,19 +968,19 @@ impl Client {
                 cy + 10.,
                 &words,
                 SMALL,
-                style::TEXT_BRIGHT,
+                style::text_bright(),
             ));
         }
         let (kx, ky, kw, kh) = self.turn_key_place();
         let (words, _, calls) = self.turn_key(v);
-        draws.push(rect(kx, ky, kw, kh, style::INSET));
+        draws.push(rect(kx, ky, kw, kh, style::inset()));
         let ground = if calls {
-            style::PRIMARY
+            style::primary()
         } else {
-            style::BAND_KEY
+            style::band_key()
         };
         draws.push(rect(kx + 1., ky + 1., kw - 2., kh - 2., ground));
-        draws.push(rect(kx + 1., ky + 1., kw - 2., 1., style::BAND_LIGHT));
+        draws.push(rect(kx + 1., ky + 1., kw - 2., 1., style::band_light()));
         let fits = |size: &u32| ledger::width(&words, *size) <= kw - 8.;
         let size = [SMALL, FINE].into_iter().find(fits).unwrap_or(FINE);
         let words = ledger::cut(&words, size, kw - 8.);
@@ -982,7 +990,11 @@ impl Client {
             ky + 5. + f64::from(SMALL - size) / 2.,
             &words,
             size,
-            style::MENU_TEXT,
+            if calls {
+                style::on_turn()
+            } else {
+                style::menu_text()
+            },
         ));
     }
 
@@ -1099,6 +1111,7 @@ impl Client {
             hw: w / 2.,
             hh: h / 2.,
             diamond: false,
+            brief: false,
             draws: self.told_below(&lines, x),
             route: None,
         };
@@ -1142,14 +1155,14 @@ impl Client {
         let y = self.frame_top() + 2.;
         let x = x.min(self.stage_w - w - 6.).max(6.);
         let mut draws = vec![
-            rect(x - 1., y - 1., w + 2., h + 2., style::GOLD),
-            rect(x, y, w, h, style::INSET),
+            rect(x - 1., y - 1., w + 2., h + 2., style::gold()),
+            rect(x, y, w, h, style::tip()),
         ];
         for (i, line) in lines.iter().enumerate() {
             let color = if i == 0 {
-                style::TEXT_BRIGHT
+                style::text_bright()
             } else {
-                style::TEXT
+                style::text()
             };
             draws.push(text(x + PAD, y + 6. + LINE * i as f64, line, SMALL, color));
         }

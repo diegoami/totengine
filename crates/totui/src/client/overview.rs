@@ -39,13 +39,9 @@ const LEAST: f64 = 80.;
 pub(super) const SCALES: [f64; 6] = [1., 1.5, 2., 3., 4., 6.];
 
 /// The panel's ground, and that of squares nobody has seen.
-const PANEL: &str = "#12150f";
-const LINE: &str = "#4c4a3a";
-pub(super) const UNKNOWN: Rgb = [0x18, 0x18, 0x18];
 /// Around a city, and around one that the scenario counts.
-pub(super) const EDGE: &str = "#0b0d0a";
-pub(super) const GOAL: &str = "#ffe9a0";
-pub(super) const WAR: &str = "#ffffff";
+pub(super) const EDGE: &str = style::fixed::TOWN_EDGE;
+pub(super) const WAR: &str = style::fixed::FOE;
 
 /// What can be shown or hidden.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -699,7 +695,8 @@ impl Client {
         } else {
             BTreeMap::new()
         };
-        let mut rgba = [UNKNOWN[0], UNKNOWN[1], UNKNOWN[2], 255].repeat(w * usize::from(o.h));
+        let unknown = style::rgb(style::unknown());
+        let mut rgba = [unknown[0], unknown[1], unknown[2], 255].repeat(w * usize::from(o.h));
         for (i, tile) in o.seen.iter().enumerate().take(cols * usize::from(o.h)) {
             let Some(tile) = tile else { continue };
             let y = i / cols;
@@ -753,6 +750,9 @@ impl Client {
 
     /// The pictures of this module, by their names.
     pub(super) fn overview_picture(&self, name: &str) -> Option<Cow<'static, Sprite>> {
+        if let Some(shape) = shapes::picture(name) {
+            return Some(Cow::Owned(shape));
+        }
         if name.starts_with(GROUND) {
             let kept = self.overview.kept.borrow();
             let one = kept.grounds.iter().find(|k| k.0 == name)?;
@@ -810,7 +810,12 @@ impl Client {
             .filter(|(c, _)| s >= 1.5 && goals.contains(&c.index));
         for (_, at) in counts {
             let [l, t, r, _] = chart.around(*at);
-            draws.push(chart.dot([l, t, r, t + 1.], GOAL, false));
+            // Where the ground is light the city keeps its dark edge, and the line stands above that.
+            let t = match style::now().light {
+                true => (t - 1.).max(chart.at.1),
+                false => t,
+            };
+            draws.push(chart.dot([l, t, r, t + 1.], style::goal(), false));
         }
         for (c, at) in &towns {
             draws.push(chart.dot(*at, chrome::civ_color(c.owner), false));
@@ -865,14 +870,21 @@ impl Client {
             let least = if chart.scale >= 1.5 { 3. } else { 2. };
             let at = chart.mark(at, (least, least));
             draws.push(chart.dot(chart.around(at), EDGE, true));
-            draws.push(chart.dot(at, style::WHITE, true));
+            draws.push(chart.dot(at, style::fixed::WHITE, true));
         }
     }
 
     /// A thin line around what the main map shows.
     fn view_outline(&self, draws: &mut Vec<Draw>, chart: &Chart) {
-        for side in self.outline(chart) {
-            draws.push(chart.dot(side, style::WHITE, false));
+        let sides = self.outline(chart);
+        // On a light ground a coloured line has a white one around it, or it is lost over the dark land.
+        if style::now().light {
+            for side in &sides {
+                draws.push(chart.dot(chart.around(*side), style::fixed::WHITE, false));
+            }
+        }
+        for side in sides {
+            draws.push(chart.dot(side, style::outline(), false));
         }
     }
 
@@ -929,16 +941,16 @@ impl Client {
             // No stone up here: the panel is all there is, from the menus' line down.
             let from = (x - 8., chrome::MENU_H + 1.);
             let high = y + h + GAP / 2. - from.1;
-            draws.push(rect(from.0, from.1, w + 16., high, style::INSET));
+            draws.push(rect(from.0, from.1, w + 16., high, style::inset()));
         }
-        draws.push(rect(x, y, w, h, PANEL));
-        ledger::outline(draws, (x, y, w, h), LINE);
+        draws.push(rect(x, y, w, h, style::map_panel()));
+        ledger::outline(draws, (x, y, w, h), style::map_line());
         if let Some(chart) = self.small_chart(v) {
             self.chart_marks(draws, v, &chart);
         }
         let keys = self.overview_buttons(v);
         if self.has_row() {
-            draws.push(rect(x + 1., y + h - ROW, w - 2., 1., LINE));
+            draws.push(rect(x + 1., y + h - ROW, w - 2., 1., style::map_line()));
         }
         self.symbols_draw(draws, &keys);
     }
@@ -954,17 +966,17 @@ impl Client {
         };
         let start = draws.len();
         let (x, y, w, h) = self.large_rect();
-        draws.push(rect(x, y, w, h, PANEL));
-        ledger::outline(draws, (x, y, w, h), style::GOLD_DIM);
+        draws.push(rect(x, y, w, h, style::map_panel()));
+        ledger::outline(draws, (x, y, w, h), style::gold_dim());
         self.chart_marks(draws, &v, &chart);
         self.names_draw(draws, &v, &chart);
-        draws.push(rect(x + 1., y + h - ROW, w - 2., 1., LINE));
+        draws.push(rect(x + 1., y + h - ROW, w - 2., 1., style::map_line()));
         draws.push(text(
             x + 12.,
             y + h - ROW + 6.,
             "A click shows the place · the wheel enlarges · Esc closes",
             style::TYPE_SMALL,
-            style::TEXT_DIM,
+            style::text_dim(),
         ));
         self.symbols_draw(draws, &self.large_buttons());
         shift(&mut draws[start..], -self.dx());
@@ -1028,7 +1040,7 @@ impl Client {
                     y: near(py),
                     w: side / s,
                     h: side / s,
-                    sprite: format!("{SYMBOL}star-{side}-{}", &GOAL[1..]),
+                    sprite: format!("{SYMBOL}star-{side}-{}", &style::on_map().goal[1..]),
                 });
             }
             draws.push(Draw::Words {
@@ -1037,7 +1049,7 @@ impl Client {
                 w: wide - star + 2.,
                 size,
                 edge: true,
-                parts: vec![Part::new(c.name.clone(), watch::letters(c.owner))],
+                parts: vec![Part::new(c.name.clone(), watch::letters_on_map(c.owner))],
             });
         }
     }
@@ -1162,11 +1174,17 @@ impl Client {
                 Action::Overview(key) => key,
                 _ => {
                     // The switch between the maps.
-                    draws.push(rect(b.x + 2., b.y + 3., b.w - 4., b.h - 6., LINE));
+                    draws.push(rect(
+                        b.x + 2.,
+                        b.y + 3.,
+                        b.w - 4.,
+                        b.h - 6.,
+                        style::map_line(),
+                    ));
                     let x = b.x + (b.w - ledger::width(&b.label, style::TYPE_SMALL)) / 2.;
                     let y = b.y + b.h / 2. - 7.;
                     let size = style::TYPE_SMALL;
-                    draws.push(text(x, y, &b.label, size, style::TEXT_BRIGHT));
+                    draws.push(text(x, y, &b.label, size, style::text_bright()));
                     continue;
                 }
             };
@@ -1179,9 +1197,9 @@ impl Client {
                 Key::Fold => ("fold", false),
             };
             let color = match (key, on) {
-                (_, true) => &style::GOLD[1..],
-                (Key::Show(_), false) => "66654f",
-                _ => "b5b096",
+                (_, true) => &style::gold()[1..],
+                (Key::Show(_), false) => &style::symbol_off()[1..],
+                _ => &style::symbol()[1..],
             };
             let s = self.stage_pixels;
             let side = (b.w.min(b.h).min(20.) * s).floor();
@@ -1213,6 +1231,7 @@ impl Client {
             hw: w / 2.,
             hh: h / 2.,
             diamond: false,
+            brief: false,
             draws: self.told_at(line, (x, y, w, h)),
             route: None,
         };
@@ -1277,7 +1296,7 @@ impl Client {
     }
 
     /// A line in its box, above or below a place, on the stage.
-    fn told_at(&self, line: &str, (x, y, w, h): Area) -> Vec<Draw> {
+    pub(super) fn told_at(&self, line: &str, (x, y, w, h): Area) -> Vec<Draw> {
         let size = style::TYPE_SMALL;
         let wide = ledger::width(line, size).ceil() + 14.;
         let left = (x + w / 2. - wide / 2.).min(self.stage_w - wide - 4.);
@@ -1288,9 +1307,9 @@ impl Client {
             y - 26.
         };
         vec![
-            rect(left - 1., top - 1., wide + 2., 24., style::GOLD),
-            rect(left, top, wide, 22., style::INSET),
-            text(left + 7., top + 4., line, size, style::TEXT_BRIGHT),
+            rect(left - 1., top - 1., wide + 2., 24., style::gold()),
+            rect(left, top, wide, 22., style::tip()),
+            text(left + 7., top + 4., line, size, style::text_bright()),
         ]
     }
 

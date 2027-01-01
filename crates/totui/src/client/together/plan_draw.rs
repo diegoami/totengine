@@ -1,6 +1,6 @@
 //! The list of the day between the map and the column at its right: groups with their numbers, rows with a tick, and all the
 //! arrows on the map.
-use super::plan::{Group, Line, Mark, Row};
+use super::plan::{Group, Line, Mark, Row, View};
 use super::*;
 
 const PAD: f64 = 10.;
@@ -14,15 +14,89 @@ const BOX: f64 = 15.;
 const INDENT: f64 = 24.;
 /// At the right side is the bar.
 const SCROLL: f64 = 11.;
+/// The list can be made as narrow as this, and its strip is so wide.
+const LEAST: f64 = 290.;
+const STRIP: f64 = 34.;
+/// The two keys at the right of its title.
+const KEY: (f64, f64) = (26., 22.);
+/// A heading with a second line, for what rests in it.
+const TWO: f64 = 43.;
 
 impl Client {
     /// What the list takes from the map.
     pub(in crate::client) fn plan_width(&self) -> f64 {
-        let there = self.plan_open() && !self.watching() && !self.filming() && !self.alone();
-        match there {
-            true => (self.stage_w * 0.36).clamp(330., 500.) + GAP,
-            false => 0.,
+        match self.plan_view() {
+            Some(View::Full) => {
+                let own = f64::from(self.enhancements.list);
+                let wide = match own > 0. {
+                    true => own,
+                    false => (self.stage_w * 0.36).clamp(330., 500.),
+                };
+                wide.clamp(LEAST, self.plan_most()).floor() + GAP
+            }
+            Some(View::Strip) => STRIP + GAP,
+            _ => 0.,
         }
+    }
+
+    /// How a list that waits stands beside the map.
+    fn plan_view(&self) -> Option<View> {
+        let there = self.plan_waits() && !self.watching() && !self.filming() && !self.alone();
+        self.plan().filter(|_| there).map(|p| p.view)
+    }
+
+    /// The room that the other bars leave to it in any case.
+    pub(in crate::client) fn plan_least(&self) -> f64 {
+        match self.plan_view() {
+            Some(View::Full) => LEAST + GAP,
+            Some(View::Strip) => STRIP + GAP,
+            _ => 0.,
+        }
+    }
+
+    /// Where the list ends at the right.
+    fn plan_right(&self) -> f64 {
+        self.side()
+            .map_or(self.stage_w - chrome::MAP.0, |s| s.0 - 8.)
+    }
+
+    /// The map keeps its least width beside it.
+    fn plan_most(&self) -> f64 {
+        let most = self.plan_right() - chrome::MAP.0 - bars::BAR - GAP - bars::MAP_LEAST;
+        most.max(LEAST)
+    }
+
+    /// The width with the left edge there.
+    pub(in crate::client) fn plan_wide_from(&self, x: f64) -> u16 {
+        (self.plan_right() - x).clamp(LEAST, self.plan_most()) as u16
+    }
+
+    /// The place to take hold of its left edge.
+    pub(in crate::client) fn list_edge(&self) -> Option<(f64, f64, f64, f64)> {
+        let (x, y, _, h) = self.plan_rect().filter(|_| self.map_surface())?;
+        self.plan_open().then_some((x - GAP, y, GAP + 3., h))
+    }
+
+    /// The keys of its title bar, or of the strip.
+    pub(in crate::client) fn plan_buttons(&self) -> Vec<Button> {
+        let Some((x, y, w, _)) = self.plan_rect() else {
+            return Vec::new();
+        };
+        let key = |x: f64, label: &str, what| Button {
+            x,
+            y: y + 5.,
+            w: KEY.0,
+            h: KEY.1,
+            label: label.into(),
+            action: Action::Together(what),
+        };
+        if !self.plan_open() {
+            return vec![key(x + 4., "«", Do::Plan)];
+        }
+        vec![
+            key(x + w - 2. * KEY.0 - 10., "»", Do::Strip),
+            key(x + w - KEY.0 - 6., "×", Do::Close),
+        ]
     }
 
     fn plan_rect(&self) -> Option<(f64, f64, f64, f64)> {
@@ -38,9 +112,9 @@ impl Client {
     /// What a row says, line by line; a sentence that is too long goes on in a second one.
     fn words_of_row(&self, row: &Row, w: f64) -> Vec<Part> {
         let dim = row.mark == Mark::No;
-        let ink = |color| if dim { "#9a9684" } else { color };
+        let ink = |color| if dim { style::done() } else { color };
         let you = if row.mark == Mark::You { "You: " } else { "" };
-        let head = Part::new(format!("{you}{}", row.title), ink(style::TEXT)).bold();
+        let head = Part::new(format!("{you}{}", row.title), ink(style::text())).bold();
         let mut out = vec![head];
         let mut say = |words: &str, color| {
             let whole = [Part::new(words, color)];
@@ -53,14 +127,14 @@ impl Client {
             }
         };
         if !row.detail.is_empty() {
-            say(&row.detail, ink(style::TEXT));
+            say(&row.detail, ink(style::text()));
         }
         if let Some(f) = &row.chance {
             let (words, color) = odds::in_a_line(f);
             say(&words, ink(color));
         }
         if !row.why.is_empty() {
-            say(&row.why, ink(style::TEXT_DIM));
+            say(&row.why, ink(style::text_dim()));
         }
         out
     }
@@ -127,6 +201,10 @@ impl Client {
     }
 
     fn plan_height(&self, plan: &Plan, line: Line, room: f64) -> f64 {
+        if let Line::Head(group) = line {
+            let two = group.rests() && plan.arms(group).1 > 1;
+            return if two { TWO } else { GROUP };
+        }
         self.plan_row(plan, line).map_or(GROUP, |row| {
             LINE * self.words_of_row(&row, room).len() as f64 + 8.
         })
@@ -143,6 +221,9 @@ impl Client {
         let (Some((_, y, _, h)), Some(plan)) = (self.plan_rect(), self.plan()) else {
             return Vec::new();
         };
+        if plan.view != View::Full {
+            return Vec::new();
+        }
         let room = self.plan_room();
         let (mut at, end) = (y + HEAD, y + h - FOOT);
         let mut out = Vec::new();
@@ -198,7 +279,7 @@ impl Client {
     fn plan_bar(&self) -> Option<((f64, f64, f64), f64, f64)> {
         let (x, y, w, h) = self.plan_rect()?;
         let end = self.plan_end();
-        if end == 0 {
+        if end == 0 || !self.plan_open() {
             return None;
         }
         let (top, track) = (y + HEAD, h - HEAD - FOOT);
@@ -217,7 +298,7 @@ impl Client {
 
     pub(in crate::client) fn plan_wheel(&mut self, x: f64, y: f64, delta: i32) -> bool {
         let over = self.on_the_plan(x, y);
-        if over {
+        if over && self.plan_open() {
             self.plan_scroll(delta as isize * 3);
         }
         over
@@ -227,6 +308,11 @@ impl Client {
     pub(in crate::client) fn plan_click(&mut self, x: f64, y: f64) -> bool {
         if !self.on_the_plan(x, y) {
             return false;
+        }
+        if !self.plan_open() {
+            // The strip: anywhere on it.
+            self.show_the_plan(View::Full);
+            return true;
         }
         if let Some(((bar, top, track), _, long)) = self.plan_bar().filter(|b| x >= b.0 .0) {
             debug_assert!(x >= bar);
@@ -298,12 +384,29 @@ impl Client {
                 parts,
             });
         };
-        let bright = |s: &str| Part::new(s, style::TEXT_BRIGHT).bold();
+        let bright = |s: &str| Part::new(s, style::text_bright()).bold();
+        if plan.view != View::Full {
+            for (n, letter) in "PLAN OF THE DAY".chars().enumerate() {
+                let letter = vec![bright(&letter.to_string())];
+                let y = y + 40. + n as f64 * 17.;
+                line(draws, x + w / 2. - 5., y, w / 2., style::TYPE_SMALL, letter);
+            }
+            return;
+        }
+        // The title bar, whose keys are buttons.
+        draws.push(rect(x + 3., y + 3., w - 6., 26., style::shade()));
         let title = vec![bright("The plan of the day")];
-        line(draws, x + PAD, y + 6., room, style::TYPE_TITLE, title);
+        line(
+            draws,
+            x + PAD,
+            y + 6.,
+            room - 2. * KEY.0 - 8.,
+            style::TYPE_TITLE,
+            title,
+        );
         let count = |g| plan.of(g).count();
         let counts = format!(
-            "{} attack, {} move, {}, {} stay. Nothing is done yet.",
+            "Nothing is done yet: {} attack, {} move, {}, {} stay.",
             count(Group::Attacks),
             count(Group::Moves),
             match count(Group::Cities) {
@@ -313,25 +416,26 @@ impl Client {
             plan.stay()
         );
         let small = style::TYPE_SMALL;
+        let counts = ledger::cut(&counts, small, room);
         line(
             draws,
             x + PAD,
             y + 31.,
             room,
             small,
-            vec![Part::new(counts, style::TEXT)],
+            vec![Part::new(counts, style::text())],
         );
         if plan.lines().is_empty() {
             let words = vec![Part::new(
                 "Nothing in the plan has these letters.",
-                style::TEXT,
+                style::text(),
             )];
             line(draws, x + PAD, y + HEAD + 6., room, small, words);
         }
         for (at, top, high) in self.plan_lines() {
             match at {
                 Line::Head(group) => {
-                    draws.push(rect(x + 3., top, w - 6., high - 2., "#00000066"));
+                    draws.push(rect(x + 3., top, w - 6., high - 2., style::shade_more()));
                     let rows: Vec<&Row> = plan.of(group).map(|r| r.1).collect();
                     let on = rows.iter().filter(|r| r.mark == Mark::Yes).count();
                     let mark = match on {
@@ -347,7 +451,9 @@ impl Client {
                     } else {
                         "−"
                     };
+                    let (arms, kinds) = plan.arms(group);
                     let number = match stays {
+                        true if kinds == 1 => arms.clone(),
                         true => rows.len().to_string(),
                         false => format!("{on} of {}", rows.len()),
                     };
@@ -361,16 +467,22 @@ impl Client {
                         15,
                         parts,
                     );
+                    if high > GROUP {
+                        let words = ledger::cut(&arms, small, self.plan_room());
+                        let words = vec![Part::new(words, style::text_dim())];
+                        let x = x + PAD + INDENT + 12.;
+                        line(draws, x, top + 23., room - INDENT - SCROLL, small, words);
+                    }
                 }
                 Line::Row(n) | Line::Place(n) | Line::Why(n) => {
                     let Some(row) = self.plan_row(plan, at) else {
                         continue;
                     };
                     if plan.chosen == Some(n) && at == Line::Row(n) {
-                        draws.push(rect(x + 3., top, w - 6., high, "#ffffff22"));
+                        draws.push(rect(x + 3., top, w - 6., high, style::gleam()));
                     }
                     if matches!(at, Line::Why(_)) {
-                        draws.push(rect(x + 3., top, w - 6., high - 2., "#00000033"));
+                        draws.push(rect(x + 3., top, w - 6., high - 2., style::shade_less()));
                     }
                     if !row.group.rests() {
                         let some = matches!(at, Line::Why(_))
@@ -392,16 +504,16 @@ impl Client {
             }
         }
         if let Some(((bx, by, track), from, long)) = self.plan_bar() {
-            draws.push(rect(bx, by, SCROLL, track, style::INSET));
+            draws.push(rect(bx, by, SCROLL, track, style::inset()));
             draws.push(rect(
                 bx + 1.,
                 by + 1.,
                 SCROLL - 2.,
                 track - 2.,
-                style::STATUS_BG,
+                style::status(),
             ));
-            draws.push(rect(bx + 2., from, SCROLL - 4., long, style::BAND_KEY));
-            draws.push(rect(bx + 2., from, SCROLL - 4., 1., style::BAND_LIGHT));
+            draws.push(rect(bx + 2., from, SCROLL - 4., long, style::bar_thumb()));
+            draws.push(rect(bx + 2., from, SCROLL - 4., 1., style::band_light()));
         }
         let (now, then) = plan.gold;
         let sum = match (plan.typing, plan.search.as_str()) {
@@ -409,8 +521,13 @@ impl Client {
             (false, "") => format!("Gold: {now} now, {then} after the cities. Shift+F searches."),
             (false, words) => format!("Only with \"{words}\". Esc shows the whole list."),
         };
-        let foot = vec![Part::new(sum, style::TEXT_DIM)];
+        let foot = vec![Part::new(ledger::cut(&sum, small, room), style::text_dim())];
         line(draws, x + PAD, y + h - FOOT + 6., room, small, foot);
+    }
+
+    /// Beside the list, or its strip.
+    pub(super) fn plan_arrows_shown(&self) -> bool {
+        self.plan_view().is_some_and(|v| v != View::Away)
     }
 
     /// All that goes somewhere and is ticked, and thick what is looked at.
@@ -433,13 +550,13 @@ impl Client {
 
 /// A box with a tick, or without; `some`: not all of what is below it.
 fn tick_draw(draws: &mut Vec<Draw>, x: f64, y: f64, mark: Mark, some: bool) {
-    draws.push(rect(x, y, BOX, BOX, "#c8c4b0"));
-    draws.push(rect(x + 1., y + 1., BOX - 2., BOX - 2., "#1c1b16"));
+    draws.push(rect(x, y, BOX, BOX, style::box_line()));
+    draws.push(rect(x + 1., y + 1., BOX - 2., BOX - 2., style::tick_box()));
     let ink = match mark {
         Mark::No => return,
-        Mark::You => "#8fb8ff",
-        Mark::Yes if some => "#b9a24a",
-        Mark::Yes => "#ffd84a",
+        Mark::You => style::chosen_you(),
+        Mark::Yes if some => style::chosen_some(),
+        Mark::Yes => style::chosen(),
     };
     if some {
         draws.push(rect(x + 4., y + BOX / 2. - 1., BOX - 8., 3., ink));

@@ -298,7 +298,7 @@ pub(super) fn buttons(page: &Page) -> Vec<Button> {
 
 pub(super) fn draws(page: &Page, draws: &mut Vec<Draw>) {
     let mut line = |x, y, words: &str, size, ink| draws.push(text(x, y, words, size, ink));
-    let bright = style::TEXT_BRIGHT;
+    let bright = style::text_bright();
     line(212., 150., &page.about, style::TYPE_BODY, bright);
     let what = match (page.played, page.own) {
         (None, _) => "For watching. A click on a civilization's bot changes it.",
@@ -307,11 +307,11 @@ pub(super) fn draws(page: &Page, draws: &mut Vec<Draw>) {
         }
         _ => "Bots have all the places, so you watch. More clicks on your own bring you back.",
     };
-    line(212., 172., what, style::TYPE_SMALL, style::TEXT);
+    line(212., 172., what, style::TYPE_SMALL, style::text());
     for (i, (_, name, has)) in page.civs.iter().enumerate() {
         let y = FIRST + i as f64 * STEP + 5.;
         line(218., y, name, style::TYPE_BODY, bright);
-        line(352., y + 2., has, style::TYPE_SMALL, style::TEXT_DIM);
+        line(352., y + 2., has, style::TYPE_SMALL, style::text_dim());
     }
     let y = FIRST + page.civs.len() as f64 * STEP + 8.;
     let mut notes = vec![
@@ -333,6 +333,6 @@ pub(super) fn draws(page: &Page, draws: &mut Vec<Draw>) {
     }
     for (i, words) in notes.into_iter().enumerate() {
         let y = y + i as f64 * 19.;
-        line(212., y, words, style::TYPE_SMALL, style::TEXT);
+        line(212., y, words, style::TYPE_SMALL, style::text());
     }
 }

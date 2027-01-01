@@ -12,6 +12,7 @@ mod city;
 mod city_panels;
 mod city_reports;
 mod city_rows;
+mod colours;
 #[cfg(feature = "desktop")]
 pub mod desktop;
 #[cfg(any(feature = "desktop", test))]
@@ -45,11 +46,13 @@ mod paths;
 mod result;
 mod saves;
 mod scenario;
+mod schemes;
 mod science;
 mod script_box;
 mod seats;
 mod selection;
 mod setup;
+mod shapes;
 mod ship;
 mod sound;
 #[cfg(feature = "desktop")]
@@ -58,6 +61,7 @@ mod square;
 pub mod start;
 pub mod storage;
 mod style;
+mod teller;
 mod tips;
 mod together;
 mod tutorial;
@@ -202,6 +206,16 @@ pub enum Input {
     /// when it is let go: then it is kept.
     Border {
         side: bool,
+        to: Option<f64>,
+        done: bool,
+    },
+    /// A slider or a scroll bar of ours dragged to this part of its track, from 0 to 1.
+    Slide {
+        track: teller::Track,
+        part: f64,
+    },
+    /// The left edge of the plan of the day, in the same way.
+    ListEdge {
         to: Option<f64>,
         done: bool,
     },
@@ -379,6 +393,9 @@ pub struct Entry {
 }
 #[derive(Serialize)]
 pub struct Frame {
+    /// The colours of the page around the picture, where the scheme is not the dark one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    page: Option<BTreeMap<&'static str, &'static str>>,
     pub revision: u64,
     pub phase: String,
     pub advancing: bool,
@@ -474,6 +491,9 @@ pub struct Tip {
     pub hw: f64,
     pub hh: f64,
     pub diamond: bool,
+    /// It goes after [`TIP_STAYS_MS`], for the pointer may rest there while one looks at what it covers.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub brief: bool,
     pub draws: Vec<Draw>,
     /// Path preview: the last route step before this tip's tile.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -520,6 +540,8 @@ pub fn tip_draws(route: &[RouteStep], tip: &Tip) -> Vec<Draw> {
 }
 /// How long the pointer must rest before a tip shows, in both clients.
 pub const TIP_DELAY_MS: u128 = 450;
+/// So long a brief one stays; `play.js` has the same.
+pub const TIP_STAYS_MS: u128 = 4000;
 mod pedia;
 mod production;
 mod reading;
@@ -614,6 +636,8 @@ enum Modal {
     /// The original's Game Options (`Ctrl+O`): the two that act here.
     Options,
     CityReports,
+    /// The colour schemes.
+    Colours,
     Goal,
     /// Civilopedia reference text; `back` is the dialog (and research choice) to
     /// return to when it was opened from one.
@@ -888,11 +912,15 @@ fn pillage_label(entry: u8) -> &'static str {
 enum Action {
     /// Playing together with a program ([`together`]).
     Together(together::Do),
+    /// The recorder in the panel that says what happens ([`teller`]).
+    Recorder(teller::Key),
     /// On the first page of a scenario: begins it so.
     Begin(front::Way),
     Gallery(gallery::Go),
     /// To the place that great news speaks of.
     GreatPlace,
+    /// Such boxes are not to come again.
+    GreatNever,
     /// The box of a square with all its units.
     SquareAt((u16, u16)),
     /// The choice that must be made.
@@ -980,6 +1008,9 @@ enum Action {
     /// Flips one game option.
     ToggleOption(options::GameOption),
     CityReports,
+    /// The box of the colour schemes, and one of them chosen.
+    Colours,
+    Scheme(usize),
     /// A City Report Option by its bit ([`city_reports`]).
     ToggleReport(u8),
     Volume(i8),
@@ -1236,6 +1267,7 @@ pub struct Client {
     notice_log: Vec<(i16, String)>,
     /// The list of events, in a watched game and in a person's own.
     chronicle: watch::Chronicle,
+    teller: teller::Teller,
     /// How many of the session's sights and dispatches are in it.
     sight_seen: u64,
     dispatch_listed: u64,
@@ -1455,6 +1487,7 @@ impl Client {
             advancing: false,
             notice_log: Vec::new(),
             chronicle: watch::Chronicle::default(),
+            teller: teller::Teller::default(),
             sight_seen: 0,
             dispatch_listed: 0,
             lost: (0, 0),
@@ -1863,6 +1896,7 @@ impl Client {
         self.pages_due.clear();
         self.notice_log.clear();
         self.chronicle = watch::Chronicle::default();
+        self.teller = teller::Teller::default();
         self.recruits.clear();
         self.saved_turn = None;
         (self.sight_seen, self.dispatch_listed, self.lost) = (0, 0, (0, 0));
@@ -2673,6 +2707,14 @@ impl Client {
         Ok(())
     }
     pub fn input(&mut self, revision: u64, id: u64, input: Input) -> Result<(), String> {
+        // What is kept in colours is kept in those of the dark scheme ([`schemes::of_dark`]).
+        style::choose(0);
+        let done = self.take_input(revision, id, input);
+        self.paint_by_scheme();
+        done
+    }
+
+    fn take_input(&mut self, revision: u64, id: u64, input: Input) -> Result<(), String> {
         if let Some((old, input_old)) = self.receipts.get(&id) {
             return if *old == revision && *input_old == input {
                 Ok(())
@@ -2818,12 +2860,16 @@ impl Client {
                 self.watch_tick();
                 Ok(())
             }
+            Input::Tick if self.great_news_passes() => {
+                self.let_great_news_pass();
+                Ok(())
+            }
             Input::Tick => {
                 if self.program_ticks() {
                     self.together_tick();
                     return Ok(());
                 }
-                if !self.opponent_work_running() || self.shows_a_move() {
+                if !self.opponent_work_running() || self.shows_a_move() || !self.may_go_on() {
                     return Ok(());
                 }
                 if let Some(l) = self.loaded.as_ref() {
@@ -2908,7 +2954,7 @@ impl Client {
                 if self.large_click(x, y) {
                     return Ok(());
                 }
-                if self.plan_click(x, y) || self.on_the_card(x, y) || self.list_click(x, y) {
+                if self.plan_click(x, y) || self.list_click(x, y) || self.on_the_panel(x, y) {
                     return Ok(());
                 }
                 if matches!(self.modal, Some(Modal::Square { .. })) {
@@ -2969,6 +3015,8 @@ impl Client {
             | Input::Zoom { .. }
             | Input::Scroll { .. }
             | Input::Border { .. }
+            | Input::ListEdge { .. }
+            | Input::Slide { .. }
             | Input::Divide { .. }
             | Input::Overview { .. } => Ok(()),
             Input::Wheel { x, y, delta } => {
@@ -2977,6 +3025,7 @@ impl Client {
                 }
                 let way = delta.signum();
                 if !self.overview_wheel(x, y, way)
+                    && !self.recorder_wheel(x, y, way)
                     && !self.plan_wheel(x, y, way)
                     && !self.list_wheel(x, y, way)
                 {
@@ -3015,13 +3064,17 @@ impl Client {
         let _ = match &self.modal {
             Some(Modal::Report { .. }) => self.report_key(key).unwrap_or(Ok(())),
             Some(Modal::Pedia { .. }) => self.pedia_key(key).unwrap_or(Ok(())),
-            Some(
-                Modal::Messages
-                | Modal::Science
-                | Modal::Load
-                | Modal::Scenarios
-                | Modal::OriginalSaves,
-            ) => self.action(Action::Page(delta)),
+            Some(Modal::Messages) => {
+                let most = self.notice_log.len().saturating_sub(MESSAGE_ROWS);
+                self.page = self
+                    .page
+                    .saturating_add_signed(3 * delta as isize)
+                    .min(most);
+                Ok(())
+            }
+            Some(Modal::Science | Modal::Load | Modal::Scenarios | Modal::OriginalSaves) => {
+                self.action(Action::Page(delta))
+            }
             Some(Modal::Square { .. }) => self.action(Action::Page(delta)),
             Some(_) if !self.current_choices().is_empty() => self.action(Action::Page(delta)),
             Some(_) => Ok(()),
@@ -3136,8 +3189,10 @@ impl Client {
                             | Action::ScriptText(_)
                             | Action::Page(-1)
                             | Action::PickMusic(_)
+                            | Action::Scheme(_)
                             | Action::PediaFor
                             | Action::GreatPlace
+                            | Action::Together(_)
                     ) || matches!(self.modal, Some(Modal::Square { .. } | Modal::Chart))
                     {
                         return self.action(b.action.clone());
@@ -3468,6 +3523,11 @@ impl Client {
             Action::Settings => self.open(Modal::Settings),
             Action::Options => self.open(Modal::Options),
             Action::CityReports => self.open(Modal::CityReports),
+            Action::Colours => {
+                self.open(Modal::Colours);
+                self.focus_button = self.scheme_chosen();
+            }
+            Action::Scheme(n) => self.choose_scheme(n),
             Action::ToggleReport(bit) => self.toggle_report(bit),
             Action::ToggleOption(option) => self.toggle_option(option),
             Action::Volume(by) => self.set_volume(by),
@@ -3794,7 +3854,11 @@ impl Client {
                 let last = if let Some(Modal::Square { at }) = self.modal {
                     self.square_pages(at) - 1
                 } else if matches!(self.modal, Some(Modal::Messages)) {
-                    self.notice_log.len().saturating_sub(1) / MESSAGE_ROWS
+                    // By lines; a key goes on by nearly all that is in sight.
+                    let most = self.notice_log.len().saturating_sub(MESSAGE_ROWS);
+                    let by = delta as isize * (MESSAGE_ROWS as isize - 1);
+                    self.page = self.page.saturating_add_signed(by).min(most);
+                    return Ok(());
                 } else if matches!(self.modal, Some(Modal::Science)) {
                     self.science_pages() - 1
                 } else if matches!(self.modal, Some(Modal::Load)) {
@@ -3878,6 +3942,7 @@ impl Client {
                     | Modal::Settings
                     | Modal::Options
                     | Modal::CityReports
+                    | Modal::Colours
                     | Modal::Scenarios
                     | Modal::ScenarioStart(_)
                     | Modal::WorldSeats
@@ -3912,7 +3977,7 @@ impl Client {
                     Modal::NewGame => return self.open_start_screen(),
                     Modal::GoToTurn => return self.accept_turn(),
                     Modal::Together(together::Sheet::Remark) => return self.keep_the_remark(),
-                    Modal::Together(together::Sheet::Stops) => self.modal = None,
+                    Modal::Together(_) => self.modal = None,
                     Modal::Rename { city } => {
                         // The original's dialog turns leading blanks into
                         // underscores (`0x4f695b`); trailing ones are dropped.
@@ -4470,6 +4535,7 @@ impl Client {
                 .into();
             }
             Action::Together(what) => self.together_does(what)?,
+            Action::Recorder(key) => self.panel_does(key),
             Action::Knower(n, what) => {
                 let side = match &self.modal {
                     Some(Modal::ScenarioStart(choice)) => choice.knowers().get(n).and_then(|p| {
@@ -4794,6 +4860,7 @@ impl Client {
             }
             Action::SquareAt(at) => self.tell_square(at),
             Action::Choice => self.required(),
+            Action::GreatNever => self.show_no_great_news()?,
             Action::GreatPlace => self.show_great_place(),
             Action::Unit(unit) => {
                 self.clicked = Some(unit);
@@ -6023,6 +6090,7 @@ impl Client {
                         | Modal::Messages
                         | Modal::Settings
                         | Modal::CityReports
+                        | Modal::Colours
                         | Modal::Options => "Close [Enter]",
                         Modal::Report { .. } => "Open city [Enter]",
                         // Game.txt @FINDCITY's button.
@@ -6138,6 +6206,7 @@ impl Client {
                         | Modal::Messages
                         | Modal::Settings
                         | Modal::CityReports
+                        | Modal::Colours
                         | Modal::Options
                         | Modal::Report { .. }
                         | Modal::Pedia { reading: false, .. } => "Close [Esc]",
@@ -6182,7 +6251,8 @@ impl Client {
             for cb in self.band_buttons(&v) {
                 add(cb.x, cb.y, cb.w, cb.h, cb.label, cb.action);
             }
-            for cb in self.card_buttons() {
+            let panel = self.teller_buttons().into_iter();
+            for cb in panel.chain(self.plan_buttons()) {
                 add(cb.x, cb.y, cb.w, cb.h, cb.label, cb.action);
             }
         }
@@ -6223,27 +6293,29 @@ impl Client {
         if self.watching() {
             return self.watch_running();
         }
-        if self.program_ticks() {
+        if self.program_ticks() || self.great_news_passes() {
             return true;
         }
         self.opponent_work_running() && self.view().is_some_and(|v| v.phase == Phase::Opponents)
     }
     pub fn frame(&self) -> Frame {
+        self.paint_by_scheme();
         if self.closed {
             return Frame {
+                page: self.page_colours(),
                 revision: self.revision,
                 phase: "Closed".into(),
                 advancing: false,
                 city_click: None,
                 turn: None,
                 draws: vec![
-                    rect(0., 0., self.stage_w, 768., style::BG),
+                    rect(0., 0., self.stage_w, 768., style::bg()),
                     text(
                         100. + self.dx(),
                         200.,
                         "Client closed. Launch again to resume a saved checkpoint.",
                         style::TYPE_TITLE,
-                        style::TEXT_BRIGHT,
+                        style::text_bright(),
                     ),
                 ],
                 entry: None,
@@ -6271,7 +6343,7 @@ impl Client {
                 hand: None,
             };
         }
-        let mut draws = vec![rect(0., 0., self.stage_w, 768., style::BG)];
+        let mut draws = vec![rect(0., 0., self.stage_w, 768., style::bg())];
         let title: String = self.loaded.as_ref().map_or_else(
             || "ToT Engine".to_string(),
             |l| {
@@ -6316,7 +6388,7 @@ impl Client {
         let view = self.view();
         if let Some(v) = &view {
             if self.filming() && !self.city_open {
-                draws.push(rect(0., 0., self.stage_w, 768., style::INSET));
+                draws.push(rect(0., 0., self.stage_w, 768., style::inset()));
                 self.map_draw(&mut draws, v);
                 if !self.watching() {
                     draws.push(Draw::MapEnd);
@@ -6327,20 +6399,22 @@ impl Client {
                 // full-width map. The band replaces the provisional right
                 // column; the map's stone surround stays visible at the
                 // edges.
-                draws.push(Draw::Tile {
-                    x: 0.,
-                    y: self.frame_top() - 4.,
-                    w: self.stage_w,
-                    h: 768. - self.frame_top() + 4.,
-                    sprite: "panel-mid".into(),
-                });
+                draws.push(style::stone(
+                    (
+                        0.,
+                        self.frame_top() - 4.,
+                        self.stage_w,
+                        768. - self.frame_top() + 4.,
+                    ),
+                    "panel-mid",
+                ));
                 let (mx, my, mw, mh) = self.map_rect();
-                draws.push(rect(mx, my, mw, mh, style::INSET));
-                draws.push(rect(mx, my, mw, 1., style::BAND_EDGE));
-                draws.push(rect(mx, my, 1., mh, style::BAND_EDGE));
-                draws.push(rect(mx, my + mh - 1., mw, 1., style::INSET));
-                draws.push(rect(mx + mw - 1., my, 1., mh, style::INSET));
-                draws.push(rect(mx + 1., my + 1., mw - 2., 1., "#2b3028"));
+                draws.push(rect(mx, my, mw, mh, style::unseen()));
+                draws.push(rect(mx, my, mw, 1., style::band_edge()));
+                draws.push(rect(mx, my, 1., mh, style::band_edge()));
+                draws.push(rect(mx, my + mh - 1., mw, 1., style::rim()));
+                draws.push(rect(mx + mw - 1., my, 1., mh, style::rim()));
+                draws.push(rect(mx + 1., my + 1., mw - 2., 1., style::unseen_edge()));
                 self.map_draw(&mut draws, v);
                 if !self.watching() {
                     draws.push(Draw::MapEnd);
@@ -6355,23 +6429,25 @@ impl Client {
                 }
                 self.bars_draw(&mut draws, v);
                 self.dock_draw(&mut draws);
+                self.teller_draw(&mut draws);
                 self.side_draw(&mut draws, v);
-                self.program_draw(&mut draws);
                 self.plan_draw(&mut draws);
                 self.strip_draw(&mut draws, v);
                 if self.city_open {
                     // Decision 0009 / #439: the original's city window floats over the map screen. The map stays in view
                     // around it, darkened; the window covers the band's lower part, and stone stands beside it there, on
                     // a line of the band's text, so that no half prompt peeks out.
-                    draws.push(Draw::Tile {
-                        x: 0.,
-                        y: city::CITY_TOP,
-                        w: self.band_end(),
-                        h: self.frame_top() - city::CITY_TOP,
-                        sprite: "panel-mid".into(),
-                    });
+                    draws.push(style::stone(
+                        (
+                            0.,
+                            city::CITY_TOP,
+                            self.band_end(),
+                            self.frame_top() - city::CITY_TOP,
+                        ),
+                        "panel-mid",
+                    ));
                     let (top, w) = (chrome::MENU_H, self.stage_w);
-                    draws.push(rect(0., top, w, 768. - top, city::VEIL));
+                    draws.push(rect(0., top, w, 768. - top, style::veil()));
                     let start = draws.len();
                     self.city_draw(&mut draws, v);
                     shift(&mut draws[start..], self.city_dx());
@@ -6394,10 +6470,16 @@ impl Client {
                 y + 10.,
                 title,
                 style::TYPE_BODY,
-                style::TEXT_BRIGHT,
+                style::text_bright(),
             ));
             for line in lines {
-                draws.push(text(x + 16., y + 38., line, style::TYPE_SMALL, style::TEXT));
+                draws.push(text(
+                    x + 16.,
+                    y + 38.,
+                    line,
+                    style::TYPE_SMALL,
+                    style::text(),
+                ));
             }
         } else if self.asking_draw(&mut draws)
             || self.told_square_draw(&mut draws)
@@ -6448,6 +6530,7 @@ impl Client {
                     Modal::Settings => "Enhancements (optional, off by default)",
                     Modal::Options => "Game options",
                     Modal::CityReports => "City report options",
+                    Modal::Colours => "Colours",
                     Modal::Report { .. } => "Reports",
                     Modal::Pedia { .. } => "Civilopedia",
                     Modal::Goal => "Choose a research goal",
@@ -6523,7 +6606,7 @@ impl Client {
                     top,
                     &title,
                     style::TYPE_TITLE,
-                    style::TEXT_BRIGHT,
+                    style::text_bright(),
                 )),
             }
             if matches!(modal, Modal::Rename { .. }) {
@@ -6532,13 +6615,13 @@ impl Client {
                     200.,
                     "New city name (up to 15 characters):",
                     style::TYPE_SMALL,
-                    style::TEXT,
+                    style::text(),
                 ));
             }
             if matches!(modal, Modal::GoToTurn) {
                 for (i, line) in self.turn_box_lines().iter().enumerate() {
                     let y = if i == 0 { 200. } else { 262. + 24. * i as f64 };
-                    draws.push(text(212., y, line, style::TYPE_SMALL, style::TEXT));
+                    draws.push(text(212., y, line, style::TYPE_SMALL, style::text()));
                 }
             }
             self.wizard_draws(&mut draws);
@@ -6585,7 +6668,7 @@ impl Client {
                         _ => "Arrow keys select · Enter accepts · Esc closes",
                     },
                     style::TYPE_SMALL,
-                    style::TEXT,
+                    style::text(),
                 ));
             }
         }
@@ -6606,7 +6689,7 @@ impl Client {
                 y + 12.,
                 &format!("Turn {} — new messages", self.notice_turn.unwrap_or(0)),
                 style::TYPE_BODY,
-                style::TEXT_BRIGHT,
+                style::text_bright(),
             ));
             for (i, line) in lines.iter().enumerate() {
                 draws.push(text(
@@ -6614,7 +6697,7 @@ impl Client {
                     y + 42. + i as f64 * 20.,
                     line,
                     style::TYPE_SMALL,
-                    style::TEXT,
+                    style::text(),
                 ));
             }
             if more > 0 {
@@ -6623,7 +6706,7 @@ impl Client {
                     y + 12.,
                     &format!("+{more} more in the log"),
                     style::TYPE_SMALL,
-                    style::TEXT_DIM,
+                    style::text_dim(),
                 ));
             }
         }
@@ -6633,7 +6716,7 @@ impl Client {
         let mut behind = Vec::new();
         if let (true, Some(v)) = (large, &view) {
             behind = self.band_buttons(v);
-            behind.extend(self.card_buttons());
+            // The panel below the small map draws its own in any case ([`teller`]).
             let (x, y, w, h) = self.large_rect();
             behind.retain(|b| b.x >= x + w || b.x + b.w <= x || b.y >= y + h || b.y + b.h <= y);
         }
@@ -6661,8 +6744,12 @@ impl Client {
             let switch = matches!(b.action, Action::Overview(_) | Action::NextMap);
             if switch {
                 if i == self.focus_button && self.tabbed {
-                    ledger::outline(&mut draws, (b.x, b.y, b.w, b.h), style::GOLD);
+                    ledger::outline(&mut draws, (b.x, b.y, b.w, b.h), style::gold());
                 }
+                continue;
+            }
+            // A scheme's card is a picture of it ([`colours`]).
+            if matches!(b.action, Action::Scheme(_)) {
                 continue;
             }
             // The box of a square draws its rows itself, with the units' pictures.
@@ -6694,7 +6781,7 @@ impl Client {
                         (b.x, b.y, 2., b.h),
                         (b.x + b.w - 2., b.y, 2., b.h),
                     ] {
-                        draws.push(rect(rx, ry, rw, rh, style::GOLD));
+                        draws.push(rect(rx, ry, rw, rh, style::gold()));
                     }
                 }
                 continue;
@@ -6702,14 +6789,23 @@ impl Client {
             // The page has drawn its links itself.
             if matches!(b.action, Action::PediaLink(..)) {
                 if i == self.focus_button {
-                    ledger::outline(&mut draws, (b.x, b.y, b.w, b.h), style::GOLD);
+                    ledger::outline(&mut draws, (b.x, b.y, b.w, b.h), style::gold());
                 }
                 continue;
             }
             // A specialist's face stands in the strip already ([`city`]).
             if matches!(b.action, Action::Specialist(..)) {
                 if i == self.focus_button {
-                    ledger::outline(&mut draws, (b.x, b.y, b.w, b.h), style::GOLD);
+                    ledger::outline(&mut draws, (b.x, b.y, b.w, b.h), style::gold());
+                }
+                continue;
+            }
+            if self.draws_its_keys() {
+                continue;
+            }
+            if self.draws_itself(b) {
+                if i == self.focus_button && self.tabbed {
+                    ledger::outline(&mut draws, (b.x, b.y, b.w, b.h), style::gold());
                 }
                 continue;
             }
@@ -6717,24 +6813,21 @@ impl Client {
             let focused = i == self.focus_button;
             let fill = if primary {
                 if focused {
-                    style::PRIMARY_FOCUS
+                    style::primary_focus()
                 } else {
-                    style::PRIMARY
+                    style::primary()
                 }
             } else if focused {
-                style::SELECT
+                style::select()
             } else {
-                style::BUTTON
+                style::quiet_key()
             };
             style::button(&mut draws, b.x, b.y, b.w, b.h, fill, focused);
             if self.loaded.is_some() {
-                draws.push(Draw::Tile {
-                    x: b.x + 2.,
-                    y: b.y + 2.,
-                    w: b.w - 4.,
-                    h: b.h - 4.,
-                    sprite: "chrome".into(),
-                });
+                draws.push(style::stone(
+                    (b.x + 2., b.y + 2., b.w - 4., b.h - 4.),
+                    "chrome",
+                ));
             }
             let size = if primary {
                 style::TYPE_DISPLAY
@@ -6758,9 +6851,9 @@ impl Client {
                 &b.label,
                 size,
                 if primary {
-                    style::ON_PRIMARY
+                    style::on_primary()
                 } else {
-                    style::TEXT_FIELD
+                    style::text_field()
                 },
             ));
         }
@@ -6779,14 +6872,14 @@ impl Client {
             self.menu_draw(&mut draws, &buttons, self.focus_button);
         }
         if let Some(e) = self.entry_meta() {
-            draws.push(rect(e.x - 1., e.y - 1., e.w + 2., e.h + 2., style::GOLD));
-            draws.push(rect(e.x, e.y, e.w, e.h, style::FIELD));
+            draws.push(rect(e.x - 1., e.y - 1., e.w + 2., e.h + 2., style::gold()));
+            draws.push(rect(e.x, e.y, e.w, e.h, style::field()));
             draws.push(text(
                 e.x + 7.,
                 e.y + 10.,
                 &e.value,
                 style::TYPE_TITLE,
-                style::TEXT_FIELD,
+                style::text_field(),
             ));
         }
         // Clear turn-transition feedback (#283): while the opponents run, a
@@ -6797,29 +6890,6 @@ impl Client {
         } else {
             self.opponent_work_running()
         };
-        // An open box or the city window has the place; the band says the same.
-        // Where the moves are shown it would cover them.
-        let covers = self.modal.is_none() && !self.city_open && !self.options.show_enemies;
-        let covers = covers && self.staging().is_none();
-        if advancing && !watching && covers {
-            let start = draws.len();
-            style::modal(&mut draws, 212., 360., 460., 52., self.loaded.is_some());
-            draws.push(text(
-                228.,
-                368.,
-                "Opponents are moving — your turn continues when they finish.",
-                style::TYPE_BODY,
-                style::TEXT_BRIGHT,
-            ));
-            draws.push(text(
-                228.,
-                388.,
-                "You can reconnect or wait; nothing is lost.",
-                style::TYPE_SMALL,
-                style::TEXT_DIM,
-            ));
-            shift(&mut draws[start..], self.dx());
-        }
         // Decision 0009: the original has no bottom status bar. The client's
         // one-line feedback stays, as map text over the stone surround.
         // What helps on the start screen helps in none of its boxes.
@@ -6834,7 +6904,7 @@ impl Client {
                 744.,
                 &ledger::cut(&self.feedback(), style::TYPE_SMALL, room),
                 style::TYPE_SMALL,
-                style::GOLD,
+                style::gold(),
             ));
         }
         let (play, gone) = self.playing().unzip();
@@ -6849,7 +6919,9 @@ impl Client {
             view.as_ref()
                 .map_or_else(Vec::new, |v| self.overview_tips(v)),
         );
+        tips.extend(self.recorder_tips());
         Frame {
+            page: self.page_colours(),
             city_click: self.pending_city_click.map(|g| g.first),
             turn: view.as_ref().map(|v| v.observation.turn),
             revision: self.revision,
@@ -6867,14 +6939,20 @@ impl Client {
             width: self.stage_w,
             fullscreen: self.fullscreen,
             watching,
-            ticks: self.program_ticks(),
+            ticks: self.program_ticks() || self.great_news_passes(),
             plays_on: self.program_plays_on(),
             typing: self.in_gallery() && self.entry_meta().is_none(),
             film: self.filming(),
             alone: self.alone(),
             wait: match watching {
                 true => self.watch_wait(),
-                false => self.move_wait().max(self.program_wait()),
+                false => self
+                    .move_wait()
+                    .max(self.program_wait())
+                    .max(match advancing {
+                        true => self.teller_wait(),
+                        false => 0,
+                    }),
             },
             play,
             gone: gone.unwrap_or(0),
@@ -7281,9 +7359,9 @@ impl Client {
                     w: 64. * self.zoom,
                     h: 32. * self.zoom,
                     color: if self.moving {
-                        style::GOLD
+                        style::gold()
                     } else {
-                        style::TEXT
+                        style::text()
                     }
                     .into(),
                     blink: self.focused && self.modal.is_none() && v.phase == Phase::Human,

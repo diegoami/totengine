@@ -429,15 +429,15 @@ impl Client {
             py + 8.,
             list.panel.label(),
             style::TYPE_BODY,
-            style::GOLD,
+            style::gold(),
         ));
-        draws.push(rect(x, py + 28., 40., 1., style::GOLD_DIM));
+        draws.push(rect(x, py + 28., 40., 1., style::gold_dim()));
         let start = list.start;
         match list.panel {
             CityPanel::Info => {
                 let mut y = py + HEAD;
                 for (line, icon) in self.trade_words(v, d) {
-                    draws.push(text(x, y, &line, small, style::TEXT_BRIGHT));
+                    draws.push(text(x, y, &line, small, style::text_bright()));
                     if let Some(icon) = icon {
                         draws.push(Draw::Sprite {
                             x: px + pw - 23.,
@@ -451,11 +451,11 @@ impl Client {
                 }
                 let words = format!("Own units present: {}", d.present.len());
                 let size = style::TYPE_BODY;
-                draws.push(text(x, y + 1., &words, size, style::TEXT_BRIGHT));
+                draws.push(text(x, y + 1., &words, size, style::text_bright()));
                 self.panel_units(draws, v, d, list);
                 if d.present.is_empty() {
                     let words = "No own units here.";
-                    draws.push(text(x, start, words, small, style::TEXT));
+                    draws.push(text(x, start, words, small, style::text()));
                 }
             }
             CityPanel::Support => {
@@ -463,14 +463,14 @@ impl Client {
                 let food: i32 = d.supported.iter().filter_map(|u| u.food).sum();
                 let y = py + HEAD;
                 let words = format!("Supported units: {}", d.supported.len());
-                draws.push(text(x, y, &words, style::TYPE_BODY, style::TEXT));
+                draws.push(text(x, y, &words, style::TYPE_BODY, style::text()));
                 let words = format!("Shields {shields} · food {food}");
                 let at = px + pw - 8. - ledger::width(&words, small);
-                draws.push(text(at, y + 3., &words, small, style::TEXT));
+                draws.push(text(at, y + 3., &words, small, style::text()));
                 self.panel_units(draws, v, d, list);
                 if d.supported.is_empty() {
                     let words = "No units supported here.";
-                    draws.push(text(x, start, words, small, style::TEXT));
+                    draws.push(text(x, start, words, small, style::text()));
                 }
             }
             CityPanel::Improvements => {
@@ -480,7 +480,7 @@ impl Client {
                 }
                 if d.improvements.is_empty() {
                     let words = "No improvements or wonders.";
-                    draws.push(text(x, start, words, small, style::TEXT));
+                    draws.push(text(x, start, words, small, style::text()));
                 }
             }
             CityPanel::Happy => self.mood_draw(draws, v, d),
@@ -488,7 +488,7 @@ impl Client {
         if pages > 1 {
             let words = format!("Page {} of {pages}", page + 1);
             let at = px + pw - 8. - ledger::width(&words, small);
-            draws.push(text(at, py + ph - 26., &words, small, style::TEXT_DIM));
+            draws.push(text(at, py + ph - 26., &words, small, style::text_dim()));
         }
     }
     /// An improvement: its picture, its name, what it costs a turn, and what it does for the defence; in the narrow rows of
@@ -534,16 +534,16 @@ impl Client {
             let paid = !item.wonder;
             let right = end - if paid { 14. } else { 0. };
             let at = right - ledger::width(&status, small);
-            draws.push(text(at, y + down, &status, small, style::TEXT_DIM));
+            draws.push(text(at, y + down, &status, small, style::text_dim()));
             if paid {
                 coin(draws, right + 2., y + down + 1.);
             }
             let name = ledger::cut(&name, small, at - 6. - from);
-            draws.push(text(from, y + down, &name, small, style::TEXT_BRIGHT));
+            draws.push(text(from, y + down, &name, small, style::text_bright()));
             return;
         }
         let name = ledger::cut(&name, small, end - from);
-        draws.push(text(from, y, &name, small, style::TEXT_BRIGHT));
+        draws.push(text(from, y, &name, small, style::text_bright()));
         let status = match (item.wonder, item.active) {
             (true, true) => "Wonder · active".into(),
             (true, false) => "Wonder · expired".into(),
@@ -554,9 +554,9 @@ impl Client {
             coin(draws, end + 2., y + 15.);
             end += 14.;
         }
-        draws.push(text(from, y + 14., &status, small, style::TEXT_DIM));
+        draws.push(text(from, y + 14., &status, small, style::text_dim()));
         if let Some(words) = defence_words(d.index, item.id) {
-            draws.push(text(end + 6., y + 14., words, small, style::TEXT_DIM));
+            draws.push(text(end + 6., y + 14., words, small, style::text_dim()));
         }
     }
     /// The mood step by step, with a face for each citizen that works.
@@ -587,12 +587,12 @@ impl Client {
             }
             let y = py + HEAD + STEP * f64::from(row);
             row += 1;
-            draws.push(text(x, y, label, small, style::TEXT_BRIGHT));
+            draws.push(text(x, y, label, small, style::text_bright()));
             let words = format!(
                 "Happy {} · unhappy {} · angry {}",
                 stage.happy, stage.unhappy, stage.angry
             );
-            draws.push(text(x + 100., y, &words, small, style::TEXT));
+            draws.push(text(x + 100., y, &words, small, style::text()));
             let columns = city::face_columns(stage, working);
             let step = ((pw - 16. - 25.) / columns.len().max(1) as f64).min(25.);
             for (k, column) in columns.into_iter().enumerate() {
@@ -614,9 +614,9 @@ impl Client {
             false => "No unrest. Steps that change nothing are left out.",
         };
         let color = if unhappy > happy {
-            style::WARN
+            style::warn()
         } else {
-            style::TEXT_DIM
+            style::text_dim()
         };
         draws.push(text(x, py + ph - 22., words, small, color));
     }

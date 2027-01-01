@@ -24,7 +24,7 @@ mod show;
 #[cfg(test)]
 mod tests;
 
-pub(super) use draw::{color, edge, ink, letters, plate, plate_of};
+pub(super) use draw::{color, edge, ink, letters, letters_on_map, plate, plate_of};
 use list::Told;
 pub(super) use list::{coloured, Chronicle};
 use show::{Show, Side};

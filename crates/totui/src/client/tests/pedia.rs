@@ -124,7 +124,7 @@ fn the_list_goes_by_the_alphabet_or_by_the_rules() {
             } = d
             {
                 let row = x > ledger::LEFT + c.dx() && (190. ..620.).contains(&y);
-                if row && color != style::SHADOW && names.contains(&text) {
+                if row && color != style::letter_shadow() && names.contains(&text) {
                     seen.push((x as i64, y as i64, text));
                 }
             }

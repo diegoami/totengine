@@ -9,6 +9,12 @@
 - **Passed**: 12 of 24 or more. A miss stays in the table as a miss, and no side is played again on other seeds.
 - **No tweaks**: the AI plays as it is, and it knows more than the seat sees, as the original's does.
 
+## An addition, written after the first count and before the second
+
+The 15 sides of the first count were played by the Rust tool (`examples/results`). Beside a person sits `tools/player/standard.py`. Both ask the same AI for every order; but where an envoy asks something that the AI has no answer for, the
+tool gives the game's default and the program its own (`skills.Player.on_question`). On seed 62001, looked at for each side before this was written, 13 of 15 games ended alike and two did not. So **the program itself plays the same 24 seeds**,
+and its count is the one that a partner is shown with. The criterion is the same, 12 of 24; a side has to pass in both counts. Beside it stands what a seat that only ends its turns wins on the same 24 seeds.
+
 ## The result
 
 *Not played yet.*

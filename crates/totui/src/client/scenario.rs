@@ -104,21 +104,6 @@ impl ScenarioChoice {
         crate::programs::beside(&self.path, civ)
     }
 
-    /// Nobody, or that program. Its games were all played against the original's AI, so with it comes that opponent; the
-    /// options have it otherwise.
-    pub(super) fn next_companion(&mut self) {
-        self.companion = !self.companion;
-        self.looks_on = false;
-        if self.companion && self.offers_original() {
-            self.wants = AiPolicy::OriginalUnits1;
-            if self.seats.take().is_some() {
-                // The line-up chosen for other games stays as it was.
-                (self.given, self.keeps_seats) = (false, false);
-            }
-            self.settle();
-        }
-    }
-
     /// What is chosen here and is not the scenario's own, as a record of the game has it.
     fn settings(&self) -> crate::seat::Settings {
         let (woman, leader) = self.leader.chosen();

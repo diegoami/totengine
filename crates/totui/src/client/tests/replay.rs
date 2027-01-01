@@ -525,7 +525,7 @@ fn a_persons_game_is_recorded_and_shown_again() {
     let Some(Modal::ScenarioStart(mut choice)) = c.modal.take() else {
         panic!("no start box");
     };
-    choice.next_companion();
+    choice.companion = true;
     c.start_scenario_with(&choice, Some(26207)).unwrap();
     let (mut middle, mut boxes, mut taken) = (None, Vec::new(), 0);
     let (mut path, mut whole) = (PathBuf::new(), Value::Null);

@@ -354,7 +354,8 @@ impl Client {
                     self.start_box_page(next);
                     return Ok(Some(false));
                 } else {
-                    self.start_scenario(choice)?;
+                    self.action(Action::Begin(choice.first_way()))?;
+                    return Ok(Some(false));
                 }
                 Ok(Some(true))
             }

@@ -1,6 +1,5 @@
-//! The box before a scenario begins: what it is called, what its author tells (`resources/intro.rs`), whom one plays,
-//! and the button to begin. What a player must know before that stands on this first page; the options and what is
-//! different from the original have pages of their own. The same words of the author can be read during the game.
+//! The pages before a scenario begins, behind the first one ([`front`]): what its author tells (`resources/intro.rs`), the
+//! options, what is different from the original, and who knows the scenario. The same words of the author can be read during the game.
 use super::scenario::ScenarioChoice;
 use super::*;
 use crate::resources::intro::{self, Introduction, Paragraph};
@@ -44,15 +43,11 @@ const TOP: f64 = 176.;
 /// From one line of the author's words to the next, and from one of the small lines.
 const WORDS: f64 = 20.;
 const SMALL: f64 = 18.;
-const CIV_STEP: f64 = 34.;
-/// From the difficulty to the barbarians under it.
-const LEVEL_STEP: f64 = 28.;
+const ROW: f64 = 34.;
 const FOOT: f64 = 600.;
 const FOOT_H: f64 = 42.;
 /// So many start files on a screen of theirs.
 const STARTS: usize = 11;
-/// The most lines on the first page that a player must know; the author's words keep a few.
-const MOST_NOTES: usize = 9;
 
 /// With a title picture the box is wider by this at each side: the picture has the room at the right.
 const WIDER: f64 = 152.;
@@ -112,7 +107,7 @@ pub(super) type Line = (String, bool);
 /// One of a ReadMe's screens: the name of its file, and its lines.
 pub(super) type Screen = (String, Vec<Line>);
 
-fn plain_wrap(words: &str, size: u32, room: f64) -> Vec<String> {
+pub(super) fn plain_wrap(words: &str, size: u32, room: f64) -> Vec<String> {
     let whole = [Part {
         text: words.into(),
         color: style::TEXT.into(),
@@ -227,7 +222,7 @@ fn known_first(gap: &str) -> bool {
         || gap.ends_with("missing from the Rules and cannot move")
 }
 
-fn counted(n: usize, one: &str, more: &str) -> String {
+pub(super) fn counted(n: usize, one: &str, more: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { more })
 }
 
@@ -235,32 +230,27 @@ fn counted(n: usize, one: &str, more: &str) -> String {
 fn that_fit(head: &str, parts: &[String], size: u32, room: f64) -> String {
     let mut out = head.to_string();
     for (i, part) in parts.iter().enumerate() {
-        let next = format!("{out}{}{part}", if i == 0 { ": " } else { ", " });
+        let between = match i {
+            0 if head.is_empty() => "",
+            0 => ": ",
+            _ => ", ",
+        };
+        let next = format!("{out}{between}{part}");
         if style::letters_width(&format!("{next} …"), size) * 1.06 > room {
-            return format!("{out} …");
+            // Of the first not even a part would fit without a word.
+            return match out.is_empty() {
+                true => saves::fit(part, size, room),
+                false => format!("{out} …"),
+            };
         }
         out = next;
     }
     out
 }
 
-/// Where the parts of the first page stand; they are laid out from below, and the author's words have the rest.
-struct Front {
-    civs: f64,
-    notes: Vec<String>,
-    notes_at: (f64, f64),
-    /// So many lines of the author's words, and whether that is not all.
-    shown: usize,
-    more: bool,
-}
-
 impl ScenarioChoice {
-    fn rows(&self) -> f64 {
-        self.preflight.civs.len().div_ceil(4) as f64
-    }
-
     /// Whether there is anything on the page of options.
-    fn has_options(&self) -> bool {
+    pub(super) fn has_options(&self) -> bool {
         let chosen = self.maps > 1 || self.starts > 1 || self.lots > 1;
         chosen || self.offers_original() || !self.levels.is_empty() || !self.totpp.is_empty()
     }
@@ -270,8 +260,8 @@ impl ScenarioChoice {
         self.has_options()
     }
 
-    /// The options in short: what is chosen, and first what is not as the box opens.
-    fn options_said(&self, room: f64) -> String {
+    /// The options that have no place of their own on the first page, in short: first what is not as the page opens.
+    pub(super) fn options_said(&self, room: f64) -> String {
         let mut parts = Vec::new();
         if let Some(level) = self.levels.get(self.level) {
             parts.push(format!("author's: {level}"));
@@ -290,21 +280,14 @@ impl ScenarioChoice {
             let mode = if self.totpp_rules { "on" } else { "off" };
             parts.insert(place, format!("ToTPP rules {mode}"));
         }
-        // Who plays against one is said first.
-        if self.offers_original() {
-            let who = match self.one_for_all() {
-                Some(AiPolicy::OriginalUnits1) => "opponents the original's AI",
-                Some(AiPolicy::BuiltIn1 | AiPolicy::AiV1) => "opponents built-in",
-                Some(bot) => &format!("opponents {}", watch::bot_name(bot)),
-                None => "opponents each its own AI",
-            };
-            parts.insert(0, who.into());
+        if parts.is_empty() {
+            parts.push("Who plays whom".into());
         }
-        that_fit("Options", &parts, style::TYPE_SMALL, room)
+        that_fit("", &parts, style::TYPE_SMALL, room)
     }
 
     /// A start file in words: the side its author chose in it, and the file.
-    fn start_words(&self, n: usize) -> String {
+    pub(super) fn start_words(&self, n: usize) -> String {
         let Some(start) = self.files.get(n) else {
             return String::new();
         };
@@ -322,21 +305,6 @@ impl ScenarioChoice {
     /// The levels in the words of the status line, where they are not the author's.
     pub(super) fn chosen_levels(&self) -> String {
         self.difficulty.chosen_said() + &self.barbarians.chosen_said()
-    }
-
-    /// The lines beside "You play", one under the other.
-    fn level_buttons(&self) -> Vec<(String, Action)> {
-        let lines = [
-            (self.difficulty.button(), Action::NextDifficulty),
-            (self.barbarians.button(), Action::NextBarbarians),
-        ];
-        let lines = lines.into_iter();
-        lines.filter_map(|(l, a)| Some((l?, a))).collect()
-    }
-
-    /// Where the lines above the civs begin.
-    fn above_the_civs(&self, civs: f64) -> f64 {
-        civs - 30. - LEVEL_STEP * self.level_buttons().len().saturating_sub(1) as f64
     }
 
     /// Left and width of the box.
@@ -431,7 +399,7 @@ impl ScenarioChoice {
     }
 
     /// All that differs from the original, those lines among it.
-    fn different(&self) -> Vec<String> {
+    pub(super) fn different(&self) -> Vec<String> {
         let mut out = Vec::new();
         if !self.totpp.is_empty() && !self.totpp_rules {
             let left = self.totpp.join(", ");
@@ -578,73 +546,40 @@ impl ScenarioChoice {
         lines.chunks(most).map(<[String]>::to_vec).collect()
     }
 
-    /// The lines about the program that knows the side chosen, and how much room they take with their button.
-    fn companion_said(&self) -> (Vec<String>, f64) {
-        let Some(program) = self.program() else {
-            // Of another side that has one nobody would hear otherwise.
-            let sides: Vec<&str> = (self.preflight.civs.iter())
-                .filter(|c| self.known_by_a_program(c.civ))
-                .map(|c| c.name.trim())
-                .collect();
-            let said = match (sides.is_empty(), self.knowers().is_empty()) {
-                (true, true) => return (Vec::new(), 0.),
-                (true, false) => {
-                    "A program has played this scenario. Its plan can be read.".to_string()
-                }
-                (false, _) => format!(
-                    "♦ A program knows the {} and can play that side with you: choose it above.",
-                    sides.join(" and the ")
-                ),
-            };
-            // The button to those who know it stands at their right.
-            let lines = plain_wrap(&said, style::TYPE_SMALL, ROOM - 226.);
-            let room = (lines.len() as f64 * SMALL).max(30.) + 4.;
-            return (lines, room);
-        };
-        let mut said = program.record(crate::seat::own_commit());
-        if self.companion && self.one_for_all() != Some(AiPolicy::OriginalUnits1) {
-            said.push("Your opponents are others than in those games: see Options.".into());
-        }
-        let lines = plain_wrap(&said.join(" "), style::TYPE_SMALL, ROOM);
-        let room = 34. + lines.len() as f64 * SMALL + 4.;
-        (lines, room)
-    }
-
-    fn known_by_a_program(&self, civ: u8) -> bool {
-        crate::programs::knows(&self.path).any(|p| p.civ == civ)
-    }
-
-    /// Where the line about the side chosen stands, under the civs.
-    fn under_the_civs(&self) -> f64 {
-        528. - self.companion_said().1
-    }
-
-    fn front(&self, replaces: bool) -> Front {
-        let civs = self.under_the_civs() - 2. - self.rows() * CIV_STEP;
-        let beside = f64::from(PICTURE_ROOM.0);
-        let room = if self.picture.is_some() { beside } else { ROOM };
+    /// What must be known before beginning, in at most so many lines for the first page.
+    pub(super) fn front_notes(&self, replaces: bool, room: f64, most: usize) -> Vec<String> {
         let mut notes = self.notes(replaces, room);
-        if notes.len() > MOST_NOTES {
-            notes.truncate(MOST_NOTES - 1);
+        if notes.len() > most {
+            notes.truncate(most.saturating_sub(1));
             notes.push("More: What is different here.".into());
         }
-        let top = self.above_the_civs(civs);
-        let above = top - notes.len() as f64 * SMALL;
-        // Under the picture where there is one, and then the author's words have their room.
-        let (notes_at, end) = match &self.picture {
-            Some(picture) => ((self.picture_x(), 118. + picture.height() + 40.), top),
-            None => ((self.left(), above), above),
+        notes
+    }
+
+    /// The side chosen: what it has, for whom the author made the scenario, and its own events.
+    pub(super) fn side_said(&self) -> String {
+        let Some(civ) = self.preflight.civs.get(self.civ) else {
+            return String::new();
         };
-        let lines = author_lines(&self.intro, ROOM).len();
-        let room = ((end - 6. - TOP) / WORDS).max(0.) as usize;
-        let more = lines > room;
-        Front {
-            civs,
-            notes,
-            notes_at,
-            shown: if more { room.saturating_sub(1) } else { lines },
-            more,
-        }
+        let mut has = vec![format!(
+            "{}, {}",
+            counted(civ.units, "unit", "units"),
+            counted(civ.cities, "city", "cities")
+        )];
+        has.push(if self.meant.iter().any(|m| m == civ.name.trim()) {
+            "its author made it for this side".into()
+        } else if !self.meant.is_empty() {
+            let meant = self.meant.join(", ");
+            format!("its author made it to be played as: {meant}")
+        } else if civ.human_in_file {
+            "the side chosen in the file".into()
+        } else {
+            String::new()
+        });
+        let events = self.events.get(self.level);
+        has.extend(events.and_then(|e| e.get(self.civ)).cloned().flatten());
+        has.retain(|w| !w.is_empty());
+        has.join(" · ")
     }
 }
 
@@ -735,6 +670,14 @@ impl Client {
     }
 
     pub(super) fn start_box_buttons(&self, choice: &ScenarioChoice) -> Vec<Button> {
+        if choice.page == Page::Front {
+            // It lies on the whole stage, and what is centred with the other boxes goes there and back.
+            let mut buttons = self.front(choice).buttons;
+            for b in &mut buttons {
+                b.x -= self.dx();
+            }
+            return buttons;
+        }
         let mut b = Vec::new();
         let mut add = |x: f64, y: f64, w: f64, h: f64, label: String, action: Action| {
             b.push(Button {
@@ -754,117 +697,7 @@ impl Client {
             add(x, y, 90., 24., "Larger".into(), page(Page::Picture));
         }
         match choice.page {
-            Page::Front => {
-                let front = choice.front(self.loaded.is_some());
-                if let Some(at) = choice.files.iter().position(|s| s.path == choice.path) {
-                    let label = format!("Start {} of {}: change", at + 1, choice.files.len());
-                    add(
-                        left + ROOM - 180.,
-                        146.,
-                        180.,
-                        24.,
-                        label,
-                        page(Page::Starts(0)),
-                    );
-                }
-                if front.more {
-                    let y = TOP + front.shown as f64 * WORDS - 1.;
-                    let label = "… more".into();
-                    add(left + ROOM - 90., y, 90., 24., label, page(Page::Words(0)));
-                }
-                let top = choice.above_the_civs(front.civs) - 1.;
-                if let Some(label) = choice.leader.button(choice.civ, 198.) {
-                    add(left, front.civs - 31., 214., 26., label, Action::OpenLeader);
-                }
-                for (i, (label, action)) in choice.level_buttons().into_iter().enumerate() {
-                    let (wide, y) = (376., top + i as f64 * LEVEL_STEP);
-                    add(left + ROOM - wide, y, wide, 26., label, action);
-                }
-                for (i, c) in choice.preflight.civs.iter().enumerate() {
-                    let (col, row) = (i % 4, i / 4);
-                    add(
-                        left + col as f64 * 152.,
-                        front.civs + row as f64 * CIV_STEP,
-                        144.,
-                        30.,
-                        format!(
-                            "{} {}{}",
-                            if i == choice.civ { "●" } else { "○" },
-                            c.name,
-                            if choice.known_by_a_program(c.civ) {
-                                " ♦"
-                            } else {
-                                ""
-                            }
-                        ),
-                        Action::ScenarioCiv(i),
-                    );
-                }
-                if let Some(program) = choice.program() {
-                    let with = match choice.companion {
-                        true => &program.name,
-                        false => "nobody",
-                    };
-                    let label = format!("Play with: {with} ▸");
-                    let y = choice.under_the_civs() + 20.;
-                    add(left, y, 376., 28., label, Action::PlayWith);
-                }
-                if !choice.knowers().is_empty() {
-                    let label = "Who knows this scenario ▸".into();
-                    let y = choice.under_the_civs() + 20.;
-                    let x = left + ROOM - 216.;
-                    add(x, y, 216., 28., label, page(Page::Knowers(0)));
-                }
-                let reads = !choice.manual.is_empty();
-                // The options name the opponents, and need the room for it.
-                let (wide, right) = if reads { (276., 172.) } else { (296., 296.) };
-                if choice.has_options() {
-                    let label = choice.options_said(wide - 16.);
-                    add(left, 554., wide, 30., label, page(Page::Options));
-                }
-                if reads {
-                    let action = page(Page::Manual(0));
-                    add(
-                        left + wide + 8.,
-                        554.,
-                        ROOM - wide - right - 16.,
-                        30.,
-                        "Its author's ReadMe".into(),
-                        action,
-                    );
-                }
-                let label = format!("What is different here ({})", choice.different().len());
-                let action = page(Page::Different(0));
-                add(left + ROOM - right, 554., right, 30., label, action);
-                add(
-                    left,
-                    FOOT,
-                    200.,
-                    FOOT_H,
-                    "Begin [Enter]".into(),
-                    Action::Accept,
-                );
-                let watch = match choice.lineup().alike() {
-                    Some(bot) => format!("Watch: {} plays every civ", watch::bot_name(bot)),
-                    None => "Watch: each civ with its own bot".into(),
-                };
-                add(
-                    left + 210.,
-                    FOOT,
-                    280.,
-                    FOOT_H,
-                    watch,
-                    Action::WatchScenario,
-                );
-                add(
-                    left + 500.,
-                    FOOT,
-                    100.,
-                    FOOT_H,
-                    "Back [Esc]".into(),
-                    Action::Cancel,
-                );
-            }
+            Page::Front => {}
             Page::Picture => {
                 add(
                     left,
@@ -941,7 +774,7 @@ impl Client {
                             false => "○",
                         };
                         let label = format!("{mark} {}", choice.start_words(i));
-                        let y = TOP + (i % STARTS) as f64 * CIV_STEP;
+                        let y = TOP + (i % STARTS) as f64 * ROW;
                         let go = Action::Gallery(gallery::Go::Start(start.path.clone()));
                         add(left, y, ROOM, 30., label, go);
                     }
@@ -1058,6 +891,12 @@ impl Client {
     }
 
     pub(super) fn start_box_draws(&self, choice: &ScenarioChoice, draws: &mut Vec<Draw>) {
+        if choice.page == Page::Front {
+            let mut front = self.front(choice).draws;
+            shift(&mut front, -self.dx());
+            draws.extend(front);
+            return;
+        }
         let left = choice.left();
         let head = |title: &str, draws: &mut Vec<Draw>| {
             let sizes = [style::TYPE_DISPLAY, style::TYPE_TITLE, style::TYPE_BODY];
@@ -1082,72 +921,7 @@ impl Client {
             });
         }
         match choice.page {
-            Page::Picture => {}
-            Page::Front => {
-                let front = choice.front(self.loaded.is_some());
-                head(&choice.title, draws);
-                // Many authors tell the dates themselves.
-                let told = |d: &&String| !choice.intro.iter().any(|p| p.text.contains(d.as_str()));
-                let mut about: Vec<String> = choice.date.iter().filter(told).cloned().collect();
-                about.push(counted(p.civs.len(), "civilization", "civilizations"));
-                if choice.maps > 1 && choice.all_maps {
-                    about.push(format!("{} maps", choice.maps));
-                }
-                small(150., &about.join(" · "), style::TEXT_DIM, draws);
-                let lines = author_lines(&choice.intro, ROOM);
-                draw_lines(&lines[..front.shown.min(lines.len())], left, TOP, draws);
-                if lines.is_empty() {
-                    small(
-                        TOP + 2.,
-                        "Its author wrote no introduction.",
-                        style::TEXT_DIM,
-                        draws,
-                    );
-                }
-                for (i, note) in front.notes.iter().enumerate() {
-                    let (x, y) = front.notes_at;
-                    let y = y + i as f64 * SMALL;
-                    draws.push(text(x, y, note, style::TYPE_SMALL, style::WARN));
-                }
-                // Above whom one is, where a leader is chosen.
-                let y = choice.above_the_civs(front.civs) + 6.;
-                draws.push(text(
-                    left,
-                    y,
-                    "You play",
-                    style::TYPE_BODY,
-                    style::TEXT_BRIGHT,
-                ));
-                let Some(civ) = p.civs.get(choice.civ) else {
-                    return;
-                };
-                let mut has = vec![format!(
-                    "{}, {}",
-                    counted(civ.units, "unit", "units"),
-                    counted(civ.cities, "city", "cities")
-                )];
-                has.push(if choice.meant.iter().any(|m| m == civ.name.trim()) {
-                    "its author made it for this side".into()
-                } else if !choice.meant.is_empty() {
-                    let meant = choice.meant.join(", ");
-                    format!("its author made it to be played as: {meant}")
-                } else if civ.human_in_file {
-                    "the side chosen in the file".into()
-                } else {
-                    String::new()
-                });
-                let events = choice.events.get(choice.level);
-                has.extend(events.and_then(|e| e.get(choice.civ)).cloned().flatten());
-                has.retain(|w| !w.is_empty());
-                let line = plain_wrap(&has.join(" · "), style::TYPE_SMALL, ROOM).swap_remove(0);
-                let y = choice.under_the_civs();
-                small(y, &line, style::TEXT, draws);
-                for (i, line) in choice.companion_said().0.iter().enumerate() {
-                    let below = if choice.program().is_some() { 52. } else { 20. };
-                    let y = y + below + i as f64 * SMALL;
-                    small(y, line, style::TEXT_DIM, draws);
-                }
-            }
+            Page::Front | Page::Picture => {}
             Page::Words(_) => {
                 head(&paged(choice.title.clone()), draws);
                 let pages = choice.words_pages();
@@ -1203,7 +977,12 @@ impl Client {
                 small(150., &choice.title, style::TEXT_DIM, draws);
             }
             Page::Knowers(n) => {
-                head(&paged("Who knows this scenario".into()), draws);
+                let partner = choice.knowers().get(n).is_some_and(|p| p.is_partner());
+                let title = match partner {
+                    true => "About the partner",
+                    false => "About a program that knows it",
+                };
+                head(&paged(title.into()), draws);
                 small(150., &choice.title, style::TEXT_DIM, draws);
                 let Some(who) = choice.knowers().get(n).copied() else {
                     return;
@@ -1358,6 +1137,7 @@ mod tests {
             that_fit("Options", &parts, 13, 280.),
             "Options: level Base, all 4 maps"
         );
+        assert_eq!(that_fit("", &parts, 13, 280.), "level Base, all 4 maps");
         assert_eq!(
             that_fit("Options", &parts, 13, 140.),
             "Options: level Base …"

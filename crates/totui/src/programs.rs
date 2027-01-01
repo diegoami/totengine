@@ -132,6 +132,11 @@ impl Program {
         self.uses.contains(&Use::PlaysWithMe)
     }
 
+    /// It can, and it has won in its newest measurement: only such a one is offered first.
+    pub fn is_partner(&self) -> bool {
+        self.plays_with_me() && self.measured.first().is_some_and(|m| m.won > 0)
+    }
+
     /// Its plan as it stands in the documents, without the signs of the page.
     pub fn plan_text(&self) -> String {
         let text = PLANS.iter().find(|p| p.0 == self.plan).map_or("", |p| p.1);
@@ -278,6 +283,11 @@ fn tail(path: &str) -> Vec<String> {
 /// The program that can sit beside a person in this seat. The scenario is known by its folder and file.
 pub fn beside(path: &str, civ: u8) -> Option<&'static Program> {
     knows(path).find(|p| p.civ == civ)
+}
+
+/// The program that is offered first in this scenario.
+pub fn partner(path: &str) -> Option<&'static Program> {
+    knows(path).find(|p| p.is_partner())
 }
 
 /// All programs that can sit beside a person in this scenario, each in its own seat.

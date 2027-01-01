@@ -70,7 +70,7 @@ fn a_version_is_saved_and_loaded_and_older_saves_keep_their_rules() {
     c.pick_scenario(path).unwrap();
     let said = "Scenario/Hannibal, the folder above";
     assert!(choice(&c).preflight.gaps[0].contains(said));
-    button(&mut c, "Begin");
+    button(&mut c, "Play alone");
     let restore = |text: &str| {
         let mut again = client();
         let origin = HumanSession::checkpoint_scenario(text).unwrap();
@@ -130,7 +130,7 @@ fn midgard_looks_like_the_fantasy_game_and_older_saves_load() {
     };
     let mut c = client();
     c.pick_scenario(path).unwrap();
-    button(&mut c, "Begin");
+    button(&mut c, "Play alone");
     fantastic(&c);
     let text = c.checkpoint().unwrap();
     let again = restore(&text).unwrap_or_else(|e| panic!("{e}"));
@@ -165,7 +165,7 @@ fn scripts_run_in_new_games_and_not_in_older_ones() {
     };
     let mut c = client();
     c.pick_scenario(path).unwrap();
-    button(&mut c, "Begin");
+    button(&mut c, "Play alone");
     let text = c.checkpoint().unwrap();
     assert!(engine::scripts::asked_for(&text) && text.contains("\nscripts "));
     assert!(c
@@ -297,7 +297,7 @@ fn the_sets_an_author_made_are_taken_and_found_again() {
         let seat = seat.unwrap_or(choice(&c).civ);
         assert!(civ == 0 || civs[seat] == civ, "{path}");
         c.action(Action::ScenarioCiv(seat)).unwrap();
-        button(&mut c, "Begin");
+        button(&mut c, "Play alone");
         let text = c
             .checkpoint()
             .unwrap_or_else(|| panic!("{path}: {}", c.status));
@@ -353,7 +353,7 @@ fn installed_events_are_read_as_the_original_does() {
         );
         let mut c = client();
         c.pick_scenario(path).unwrap();
-        button(&mut c, "Begin");
+        button(&mut c, "Play alone");
         let bits = |text: &str| -> u64 {
             let line = text.lines().find_map(|l| l.split_once(" corrections "));
             line.map_or(0, |(_, bits)| {
@@ -641,7 +641,7 @@ fn installed_events_are_drawn_by_lot() {
         c.pick_scenario(path).unwrap();
         assert!(choice(&c).preflight.gaps[0].contains("by lot from 9 files"));
         assert_no_overlaps(&c, path);
-        button(&mut c, "Begin");
+        button(&mut c, "Play alone");
         others += usize::from(!has(&c).ends_with("/Events.txt"));
         let text = c.checkpoint().unwrap_or_else(|| panic!("{}", c.status));
         let mut again = client();
@@ -779,7 +779,7 @@ fn installed_starts_are_drawn_by_lot() {
                 }
                 button(&mut c, "Done");
             }
-            button(&mut c, "Begin");
+            button(&mut c, "Play alone");
             let text = c
                 .checkpoint()
                 .unwrap_or_else(|| panic!("{path} {by_hand}: {}", c.status));
@@ -866,7 +866,7 @@ fn installed_seasons_come_by_the_turn() {
     // A person's game, played to the first winter and loaded.
     let mut c = client();
     c.pick_scenario(path).unwrap();
-    button(&mut c, "Begin");
+    button(&mut c, "Play alone");
     let text = c.checkpoint().unwrap();
     let mut again = client();
     let origin = HumanSession::checkpoint_scenario(&text).unwrap();

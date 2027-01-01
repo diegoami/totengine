@@ -383,6 +383,27 @@ pub fn banner(picture: &RgbaImage, room: (u32, u32), dark: [u8; 3]) -> RgbaImage
     out
 }
 
+/// The picture filling `room`, sinking into the `dark` at its left, where words stand, and a little at its foot.
+pub fn beside_words(picture: &RgbaImage, room: (u32, u32), dark: [u8; 3]) -> RgbaImage {
+    let (w, h) = (room.0.max(1), room.1.max(1));
+    let part = filling(picture, (w, h), 1. / 3.);
+    let mut out = match part.dimensions() == (w, h) {
+        true => part,
+        // A small one is enlarged as in [`banner`].
+        false => {
+            let calm = imageops::blur(&part, 0.7);
+            imageops::resize(&calm, w, h, imageops::FilterType::CatmullRom)
+        }
+    };
+    for (x, y, p) in out.enumerate_pixels_mut() {
+        let across = f64::from(x) / f64::from(w);
+        let down = f64::from(y) / f64::from(h);
+        let light = smooth(0., 0.5, across) * (1. - 0.5 * smooth(0.75, 1., down));
+        toward(p, dark, light);
+    }
+    out
+}
+
 /// The picture as a ground for a box in front of it.
 pub fn dim(picture: &RgbaImage, dark: [u8; 3]) -> RgbaImage {
     let mut out = imageops::blur(picture, 1.2);

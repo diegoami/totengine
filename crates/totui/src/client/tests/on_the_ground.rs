@@ -11,7 +11,7 @@ fn scenario(saves: &Path, path: &str) -> Option<Client> {
     }
     let mut c = seeded_client(home, saves.join("saves"));
     c.pick_scenario(path).unwrap();
-    button(&mut c, "Begin");
+    button(&mut c, "Play alone");
     while c.modal.is_some() {
         c.modal = None;
     }

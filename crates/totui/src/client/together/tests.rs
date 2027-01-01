@@ -64,7 +64,6 @@ fn game_of(
         .position(|c| c.civ == civ)
         .unwrap();
     assert!(!choice.companion, "nobody, until the person chooses");
-    choice.next_companion();
     assert_eq!(choice.policy, AiPolicy::OriginalUnits1);
     choice.companion = companion;
     choice.seats = others.map(|o| engine::lineup::LineUp::parse(o).unwrap());

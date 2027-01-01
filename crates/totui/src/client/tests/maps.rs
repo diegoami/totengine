@@ -398,7 +398,7 @@ fn the_start_box_offers_all_maps() {
     assert_eq!(civs(&c).1, 5);
     button(&mut c, "Maps: all 4");
     assert_eq!(civs(&c).0, 3);
-    button(&mut c, "Begin");
+    button(&mut c, "Play alone");
     quiet(&mut c);
     assert_eq!(c.maps(), 1);
     // A scenario whose people live on one map has no such choice.

@@ -6143,7 +6143,7 @@ fn multi_map_scenario_starts_on_its_first_map() {
         let mut c = seeded_client(home.clone(), scratch.path().join("saves"));
         button(&mut c, "Open scenario (experimental)");
         c.pick_scenario(path).unwrap();
-        button(&mut c, "Begin");
+        button(&mut c, "Play alone");
         assert!(c.loaded.is_some(), "{path}: {}", c.status);
         let frame = c.frame();
         assert!(
@@ -6172,7 +6172,7 @@ fn the_barbarians_ask_a_ransom_for_eburacum_and_lindum() {
     let scratch = tempfile::tempdir().unwrap();
     let mut c = seeded_client(home, scratch.path().join("saves"));
     c.pick_scenario("FallRome/ROMFALL.scn").unwrap();
-    button(&mut c, "Begin");
+    button(&mut c, "Play alone");
     let ask = |c: &mut Client, city: &str, tribe: &str, wanted: i32| {
         for _ in 0..4000 {
             if c.modal.is_some() || !c.advancing {
@@ -6315,7 +6315,7 @@ fn experimental_scenario_entry_lists_preflights_starts_and_reloads() {
     key(&mut c, "Escape");
     assert!(matches!(c.modal, Some(Modal::Scenarios)));
     c.pick_scenario("FallRome/ROMFALL.scn").unwrap();
-    button(&mut c, "Begin");
+    button(&mut c, "Play alone");
     assert!(
         c.modal
             .as_ref()

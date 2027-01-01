@@ -39,7 +39,7 @@ pub(super) enum Go {
 
 /// The large picture's height: 45 of a hundred.
 const HERO: f64 = 346.;
-const EDGE: f64 = 28.;
+pub(super) const EDGE: f64 = 28.;
 const ACROSS: usize = 5;
 const DOWN: usize = 2;
 const ON_A_PAGE: usize = ACROSS * DOWN;
@@ -78,7 +78,7 @@ fn same(a: &str, b: &str) -> bool {
 }
 
 /// The names of these pictures: what for, whose, and for which room.
-fn picture_name(what: &str, whose: &str, w: f64, h: f64) -> String {
+pub(super) fn picture_name(what: &str, whose: &str, w: f64, h: f64) -> String {
     format!("{}{what}-{whose}-{w:.0}x{h:.0}", brief::TITLE)
 }
 
@@ -147,13 +147,22 @@ impl Client {
         Ok(())
     }
 
-    /// The scenarios that the search leaves, those played last first, then by name.
+    /// The scenarios that the search leaves, those with an AI partner first; in both groups those played last first, then
+    /// by name.
     fn cards(&self, all: &Catalogue) -> Vec<usize> {
         let mut out: Vec<usize> = (0..all.scenarios.len())
             .filter(|&n| all.scenarios[n].answers(&self.search))
             .collect();
         self.sort_cards(all, &mut out);
+        out.sort_by_key(|&n| crate::programs::partner(all.scenarios[n].path()).is_none());
         out
+    }
+
+    /// So many cards of the group with an AI partner stand on the page that is open.
+    fn partner_cards(&self, all: &Catalogue, cards: &[usize]) -> usize {
+        let shown = cards.iter().skip(self.card_page * ON_A_PAGE);
+        let with = |n: &&usize| crate::programs::partner(all.scenarios[**n].path()).is_some();
+        shown.take(ON_A_PAGE).take_while(with).count()
     }
 
     fn sort_cards(&self, all: &Catalogue, cards: &mut [usize]) {
@@ -697,7 +706,7 @@ impl Client {
         let (what, whose, size) = (parts.next()?, parts.next()?, parts.next()?);
         let (w, h) = size.split_once('x')?;
         let (w, h): (u32, u32) = (w.parse().ok()?, h.parse().ok()?);
-        if !["card", "hero", "back", "box"].contains(&what) || w.max(h) > 4096 {
+        if !["card", "hero", "back", "box", "head"].contains(&what) || w.max(h) > 4096 {
             return None;
         }
         let home = Path::new(self.home.trim());
@@ -724,6 +733,7 @@ impl Client {
         let room = (w * 3 / 2, h * 3 / 2);
         let out = match what {
             "hero" => pictures::banner(&whole, room, DARK),
+            "head" => pictures::beside_words(&whole, room, DARK),
             // Of a painting the upper part matters, of a scene the ground.
             _ if whose.starts_with('s') => pictures::filling(&whole, room, 0.9),
             _ => pictures::filling(&whole, room, 1. / 3.),
@@ -770,12 +780,15 @@ impl Client {
                 sprite: picture_name("card", &format!("{mark:x}"), w, PICTURE_H),
             });
         }
-        if crate::programs::knows(s.path()).next().is_some() {
-            let (words, size) = ("♦ play it with a program", style::TYPE_FINE);
-            let wide = style::letters_width(words, size) * style::WIDEST + 12.;
-            let top = y + PICTURE_H - 18.;
-            draws.push(rect(x, top, wide.min(w), 18., "#000000b0"));
-            draws.push(text(x + 6., top + 2., words, size, style::GOLD));
+        if let Some(m) = crate::programs::partner(s.path()).and_then(|p| p.measured.first()) {
+            let words = format!("♦ AI partner · won {} of {}", m.won, m.of);
+            let sizes = [style::TYPE_BODY, style::TYPE_SMALL, style::TYPE_FINE];
+            let size = front::size_for(&words, &sizes, w - 16.);
+            let (top, high) = (y + PICTURE_H - 24., 24.);
+            draws.push(rect(x, top, w, high, style::PRIMARY));
+            let down = ((high - f64::from(size) * 1.1) / 2.).round();
+            let color = style::ON_PRIMARY;
+            draws.push(text(x + 8., top + down, &words, size, color));
         }
         let (mut body, small) = (style::TYPE_BODY, style::TYPE_SMALL);
         if fit(&s.title, body, w - 16.) != s.title {
@@ -802,7 +815,7 @@ impl Client {
         ));
     }
 
-    fn own_button(b: &Button, focused: bool, main: bool, draws: &mut Vec<Draw>) {
+    pub(super) fn own_button(b: &Button, focused: bool, main: bool, draws: &mut Vec<Draw>) {
         let (fill, color, size) = match (main, focused) {
             (true, true) => (style::PRIMARY_FOCUS, style::ON_PRIMARY, style::TYPE_TITLE),
             (true, false) => (style::PRIMARY, style::ON_PRIMARY, style::TYPE_TITLE),
@@ -845,7 +858,7 @@ impl Client {
             sprite: picture_name("hero", &whose, w, HERO),
         });
         let color = style::BAND_EDGE;
-        draws.push(text(EDGE, 24., "ToTEngine", style::TYPE_BODY, color));
+        draws.push(text(EDGE, 38., "ToTEngine", style::TYPE_BODY, color));
         let room = w * 0.72;
         draws.push(text(EDGE, 96., hero.kicker, style::TYPE_BODY, style::GOLD));
         // Smaller rather than over the middle of the picture.
@@ -893,23 +906,46 @@ impl Client {
 
     fn cards_head(&self, all: &Catalogue, draws: &mut Vec<Draw>) {
         let cards = self.cards(all);
-        let title = match self.watch_next {
-            true => "Choose a scenario to watch",
-            false => "Scenarios",
-        };
-        draws.push(text(
-            EDGE,
-            357.,
-            title,
-            style::TYPE_TITLE,
-            style::TEXT_BRIGHT,
-        ));
+        let (title, size) = ("Scenarios", style::TYPE_TITLE);
+        let bright = style::TEXT_BRIGHT;
+        let partners = self.partner_cards(all, &cards);
+        if self.watch_next {
+            draws.push(text(EDGE, 357., "Choose a scenario to watch", size, bright));
+        } else if partners == 0 {
+            draws.push(text(EDGE, 357., title, size, bright));
+        } else {
+            let words = "Play with an AI partner";
+            let room = self.card_place(1).0 - EDGE - GAP;
+            let size = match partners {
+                1 => front::size_for(words, &[size, style::TYPE_BODY, style::TYPE_SMALL], room),
+                _ => size,
+            };
+            draws.push(text(EDGE, 357., words, size, style::GOLD));
+            // The next group begins in the same row, if it has the room over its first card.
+            let on_page = cards.len() - self.card_page * ON_A_PAGE;
+            if partners < on_page && partners < ACROSS {
+                let x = self.card_place(partners).0;
+                let end = match cards.len() > ON_A_PAGE {
+                    true => self.stage_w - EDGE - 330.,
+                    false => self.stage_w - EDGE,
+                };
+                let fits = |(words, size): &(&str, u32)| {
+                    style::letters_width(words, *size) * style::WIDEST <= end - x
+                };
+                let small = style::TYPE_BODY;
+                let named = [("Other scenarios", style::TYPE_TITLE), ("Others", small)];
+                if let Some((words, size)) = named.into_iter().find(fits) {
+                    draws.push(text(x, 357., words, size, bright));
+                }
+            }
+        }
         if all.scenarios.is_empty() {
             let line = "This installation has no scenarios yet. A scenario is a folder with a .scn file in it.";
             draws.push(text(EDGE, 400., line, style::TYPE_BODY, style::TEXT));
             return;
         }
-        let x = EDGE + style::letters_width(title, style::TYPE_TITLE) * style::WIDEST + 24.;
+        // Beside the name of the game, for the line over the cards names their groups.
+        let x = EDGE + style::letters_width("ToTEngine", style::TYPE_BODY) * style::WIDEST + 30.;
         let search = match self.search.as_str() {
             "" => "Type to search".to_string(),
             typed => format!("Search: {typed}_"),
@@ -918,9 +954,9 @@ impl Client {
             true => style::BAND_EDGE,
             false => style::GOLD,
         };
-        let end = self.stage_w - EDGE - 340.;
+        let end = self.stage_w - EDGE - 4. * 120. - 12.;
         let search = fit(&search, style::TYPE_BODY, end - x);
-        draws.push(text(x, 360., &search, style::TYPE_BODY, color));
+        draws.push(text(x, 38., &search, style::TYPE_BODY, color));
         if cards.is_empty() {
             let line = "No scenario has that in its name or among its sides. Esc shows all again.";
             draws.push(text(EDGE, 400., line, style::TYPE_BODY, style::TEXT));
@@ -994,7 +1030,7 @@ impl Client {
 
     /// What a pointer over a button of the start screen brightens.
     pub(super) fn lit(&self) -> Vec<Tip> {
-        if !self.at_start() {
+        if !self.at_start() && !self.front_open() {
             return Vec::new();
         }
         let one = |b: Button| {

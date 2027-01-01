@@ -1,0 +1,748 @@
+//! The first page before a scenario begins, over the whole window: what it is called and what its author tells, the ways
+//! to play it, the sides, the settings, and the links to the pages of [`brief`]. The whole layout is [`Client::front`];
+//! every button is drawn where it is placed, so what is seen and what can be clicked are never two lists.
+
+use super::brief::{self, Page};
+use super::gallery::{picture_name, EDGE};
+use super::saves::fit;
+use super::scenario::ScenarioChoice;
+use super::*;
+use crate::programs::{Measured, Program};
+
+/// How a scenario is begun.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Way {
+    /// Beside the program that knows the side.
+    Together,
+    Alone,
+    /// That program plays the side, and the person looks on.
+    Watch,
+}
+
+/// The head with a picture is a third of the window; without one it is as high as its words.
+const HEAD: f64 = 256.;
+const LOWEST_HEAD: f64 = 148.;
+/// So much of the width the picture has, at the right.
+const PICTURED: f64 = 0.45;
+const TITLES: [u32; 4] = [40, 32, 24, 20];
+/// Lines of the author's own words.
+const TOLD: usize = 2;
+const LINE: f64 = 21.;
+const SMALL: f64 = 18.;
+/// Where nothing of the page stands any more: the status line has the rest.
+const END: f64 = 738.;
+const GAP: f64 = 14.;
+const CARD_H: f64 = 172.;
+const SIDES_H: f64 = 78.;
+const SETTINGS_H: f64 = 74.;
+const LINKS_H: f64 = 24.;
+/// Inside a card.
+const PAD: f64 = 18.;
+const KEY_H: f64 = 40.;
+const FIGURE: u32 = 40;
+const FIGURE_W: f64 = 176.;
+const GROUND: &str = "#1d221b";
+const GOLD_CARD: &str = "#2d2f20";
+
+/// What stands on the page.
+pub(super) struct Sheet {
+    pub(super) draws: Vec<Draw>,
+    pub(super) buttons: Vec<Button>,
+    focus: usize,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Look {
+    /// The way that Enter takes.
+    Gold,
+    Quiet,
+    Link(u32),
+}
+
+fn wide(words: &str, size: u32) -> f64 {
+    style::letters_width(words, size) * style::WIDEST
+}
+
+/// The first of these sizes at which the words fit, or the last.
+pub(super) fn size_for(words: &str, sizes: &[u32], room: f64) -> u32 {
+    let fits = |&&s: &&u32| wide(words, s) <= room;
+    let found = sizes.iter().find(fits).or(sizes.last());
+    found.copied().unwrap_or(style::TYPE_BODY)
+}
+
+impl Sheet {
+    fn words(&mut self, x: f64, y: f64, words: &str, size: u32, color: &str) {
+        self.draws.push(text(x, y, words, size, color));
+    }
+
+    /// Words in lines; where they end.
+    fn lines(&mut self, (x, y): (f64, f64), lines: &[String], size: u32, color: &str) -> f64 {
+        let step = if size > style::TYPE_SMALL {
+            LINE
+        } else {
+            SMALL
+        };
+        for (n, line) in lines.iter().enumerate() {
+            self.words(x, y + n as f64 * step, line, size, color);
+        }
+        y + lines.len() as f64 * step
+    }
+
+    fn button(&mut self, place: (f64, f64, f64, f64), label: &str, action: Action) -> bool {
+        let (x, y, w, h) = place;
+        self.buttons.push(Button {
+            x,
+            y,
+            w,
+            h,
+            label: label.into(),
+            action,
+        });
+        self.buttons.len() - 1 == self.focus
+    }
+
+    fn key(&mut self, place: (f64, f64, f64, f64), label: &str, action: Action, look: Look) {
+        let focused = self.button(place, label, action);
+        let (x, y, _, h) = place;
+        if let Look::Link(size) = look {
+            let color = if focused {
+                style::WHITE
+            } else {
+                style::TEXT_BRIGHT
+            };
+            self.words(x, y + 2., label, size, color);
+            let long = style::letters_width(label, size);
+            let line = if focused { 2. } else { 1. };
+            let under = if focused {
+                style::GOLD
+            } else {
+                style::GOLD_DIM
+            };
+            self.draws.push(rect(x, y + h - 3., long, line, under));
+        } else if let Some(b) = self.buttons.last() {
+            Client::own_button(b, focused, look == Look::Gold, &mut self.draws);
+        }
+    }
+
+    fn link(&mut self, x: f64, y: f64, label: &str, size: u32, action: Action) -> f64 {
+        let w = wide(label, size).ceil();
+        self.key(
+            (x, y, w, f64::from(size) + 8.),
+            label,
+            action,
+            Look::Link(size),
+        );
+        x + w
+    }
+
+    fn card(&mut self, (x, y, w, h): (f64, f64, f64, f64), gold: bool) {
+        let (edge, line, ground) = match gold {
+            true => (2., style::GOLD, GOLD_CARD),
+            false => (1., style::GOLD_DIM, style::CARD),
+        };
+        self.draws.push(rect(x, y, w, h, line));
+        self.draws.push(rect(
+            x + edge,
+            y + edge,
+            w - 2. * edge,
+            h - 2. * edge,
+            ground,
+        ));
+    }
+
+    /// The words of a card between its title and its button, as large as there is room.
+    fn card_words(&mut self, (x, y): (f64, f64), words: &str, room: (f64, f64)) {
+        let size = [style::TYPE_BODY, style::TYPE_SMALL]
+            .into_iter()
+            .find(|&s| {
+                let step = if s > style::TYPE_SMALL { LINE } else { SMALL };
+                brief::plain_wrap(words, s, room.0).len() as f64 * step <= room.1
+            });
+        let size = size.unwrap_or(style::TYPE_SMALL);
+        let lines = brief::plain_wrap(words, size, room.0);
+        self.lines((x, y), &lines, size, style::TEXT);
+    }
+}
+
+/// Small words over large ones: one of the settings.
+struct Cell {
+    what: &'static str,
+    value: String,
+    /// It is not as the author made it.
+    other: bool,
+    action: Action,
+}
+
+impl ScenarioChoice {
+    /// The program that plays the side chosen with a person and has won: what the page offers first.
+    pub(super) fn partner(&self) -> Option<&'static Program> {
+        self.program().filter(|p| p.is_partner())
+    }
+
+    /// The places in the list of sides that have such a program.
+    fn partners(&self) -> impl Iterator<Item = (usize, &'static Program)> + '_ {
+        let civs = self.preflight.civs.iter().enumerate();
+        civs.filter_map(|(n, c)| {
+            let knows = crate::programs::beside(&self.path, c.civ);
+            Some((n, knows.filter(|p| p.is_partner())?))
+        })
+    }
+
+    /// What Enter does on the first page.
+    pub(super) fn first_way(&self) -> Way {
+        match self.partner() {
+            Some(_) => Way::Together,
+            None => Way::Alone,
+        }
+    }
+
+    /// The figure's own line: on which level it was won, and what is otherwise in the game that begins here.
+    fn figure_said(&self, m: &Measured) -> String {
+        let of = |level: &levels::Level, n: u8| level.named(n).to_string();
+        let on = of(&self.difficulty, m.difficulty);
+        let mut other = Vec::new();
+        if let Some(now) = self.difficulty.level().filter(|&n| n != m.difficulty) {
+            other.push(format!("on {}", of(&self.difficulty, now)));
+        }
+        if let Some(now) = self.barbarians.level().filter(|&n| n != m.barbarians) {
+            other.push(format!("with {}", of(&self.barbarians, now)));
+        }
+        let theirs = engine::lineup::LineUp::parse(&m.against).ok();
+        if self.one_for_all().is_none() || self.one_for_all() != theirs.and_then(|l| l.alike()) {
+            other.push("against these opponents".into());
+        }
+        if self.options_chosen() {
+            other.push("with these options".into());
+        }
+        match other.as_slice() {
+            [] => format!("test games won on {on}"),
+            [one] => format!("won on {on}; not measured {one}"),
+            _ => format!("won on {on}; not measured with these settings"),
+        }
+    }
+
+    /// Something of the other options is not as the page opens with it.
+    fn options_chosen(&self) -> bool {
+        let files = self.level != 0 || self.start.is_some() || self.lot.is_some();
+        files || self.maps > 1 && !self.all_maps || !self.totpp.is_empty() && !self.totpp_rules
+    }
+
+    fn cells(&self, room: f64) -> Vec<Cell> {
+        let mut out = Vec::new();
+        for (what, level, action) in [
+            ("Difficulty", &self.difficulty, Action::NextDifficulty),
+            ("Barbarians", &self.barbarians, Action::NextBarbarians),
+        ] {
+            out.extend(level.now().map(|now| Cell {
+                what,
+                value: now.into(),
+                other: level.chosen.is_some(),
+                action,
+            }));
+        }
+        if let Some(value) = self.leader.said(self.civ, room) {
+            out.push(Cell {
+                what: "You are",
+                value,
+                other: self.leader.chosen() != (None, None),
+                action: Action::OpenLeader,
+            });
+        }
+        let (value, action) = match (self.offers_original(), self.one_for_all()) {
+            (true, Some(bot)) => (watch::bot_name(bot), Action::Opponents),
+            (true, None) => ("each its own AI", Action::Opponents),
+            (false, _) => (
+                watch::bot_name(self.policy),
+                Action::StartPage(Page::Options),
+            ),
+        };
+        out.push(Cell {
+            what: "Opponents",
+            value: capital(value),
+            other: self.offers_original() && self.one_for_all() != Some(AiPolicy::OriginalUnits1),
+            action,
+        });
+        if let Some(at) = self.files.iter().position(|s| s.path == self.path) {
+            out.push(Cell {
+                what: "Start",
+                value: self.start_words(at),
+                other: at > 0,
+                action: Action::StartPage(Page::Starts(0)),
+            });
+        }
+        if self.has_options() {
+            out.push(Cell {
+                what: "More options",
+                value: capital(&self.options_said(room)),
+                other: self.options_chosen(),
+                action: Action::StartPage(Page::Options),
+            });
+        }
+        out
+    }
+
+    fn settings_head(&self) -> String {
+        let his: Vec<String> = [&self.difficulty, &self.barbarians]
+            .into_iter()
+            .filter_map(levels::Level::his)
+            .collect();
+        match (his.is_empty(), self.options_chosen()) {
+            (true, false) => "Settings, as the author made them".into(),
+            (true, true) => "Settings".into(),
+            (false, _) => format!("Settings · the author's: {}", his.join(", ")),
+        }
+    }
+
+    /// The first lines of what the author tells, and whether that is not all of it. A heading that only repeats the title
+    /// is not told twice.
+    fn told(&self, room: f64) -> (Vec<String>, bool) {
+        let plain = |w: &str| {
+            let letters = w.chars().filter(|c| c.is_alphanumeric());
+            letters.flat_map(char::to_lowercase).collect::<String>()
+        };
+        let known = |w: &str| {
+            let (title, w) = (plain(&self.title), plain(w));
+            let date = self.date.as_deref().map(plain).unwrap_or_default();
+            w.is_empty() || title.contains(&w) || date == w
+        };
+        let new = || self.intro.iter().filter(|p| !known(&p.text));
+        // What stands in the middle are headings; some authors have nothing else.
+        let text: Vec<&str> = match new().any(|p| !p.centred) {
+            true => new().filter(|p| !p.centred).map(|p| &*p.text).collect(),
+            false => new().map(|p| &*p.text).collect(),
+        };
+        let lines = text
+            .iter()
+            .flat_map(|t| brief::plain_wrap(t, style::TYPE_BODY, room));
+        let mut lines: Vec<String> = lines.filter(|l| !l.is_empty()).collect();
+        let more = lines.len() > TOLD || text.len() < new().count();
+        if lines.len() > TOLD {
+            lines.truncate(TOLD);
+            if let Some(last) = lines.last_mut() {
+                // Whole words, and the sign that it goes on.
+                while wide(&format!("{last} …"), style::TYPE_BODY) > room {
+                    match last.rsplit_once(' ') {
+                        Some((before, _)) => *last = before.into(),
+                        None => break,
+                    }
+                }
+                last.push_str(" …");
+            }
+        }
+        (lines, more)
+    }
+
+    /// What a program without a victory is said to have done, where the page offers none.
+    fn unproven(&self) -> Option<String> {
+        if self.partners().next().is_some() {
+            return None;
+        }
+        let p = *self.knowers().first()?;
+        let record = match p.measured.first() {
+            Some(m) => format!("has won {} of {} test games", m.won, m.of),
+            None => "has no measured victory".into(),
+        };
+        Some(format!("A program for the {} {record}.", p.side))
+    }
+}
+
+impl Client {
+    /// Whether the first page of a scenario is open.
+    pub(super) fn front_open(&self) -> bool {
+        matches!(&self.modal, Some(Modal::ScenarioStart(c)) if !c.seats_open && c.page == Page::Front)
+    }
+
+    /// Begins the scenario of the open page in this way.
+    pub(super) fn begin_this_way(&mut self, way: Way) -> Result<(), String> {
+        let Some(Modal::ScenarioStart(choice)) = &self.modal else {
+            return Err("No scenario is chosen".into());
+        };
+        let mut choice = choice.clone();
+        choice.companion = way != Way::Alone;
+        choice.looks_on = way == Way::Watch;
+        if choice.companion && choice.program().is_none() {
+            return Err("No program knows this side".into());
+        }
+        self.start_scenario(&choice)
+    }
+
+    /// The whole first page, on the stage as wide as it is.
+    pub(super) fn front(&self, choice: &ScenarioChoice) -> Sheet {
+        let w = self.stage_w;
+        let mut s = Sheet {
+            draws: vec![rect(0., 0., w, 768., GROUND)],
+            buttons: Vec::new(),
+            focus: self.focus_button,
+        };
+        // The keys come first in the order of Tab: the ways to play, and then what stands around them. So the head is
+        // measured here and drawn with its links at the end.
+        let head = self.front_head(choice, &mut s.draws);
+        let parts = CARD_H + SIDES_H + SETTINGS_H + LINKS_H;
+        let spare = (END - head.end - parts).max(0.);
+        // Without a picture there is more room: between the parts first, then in the cards.
+        let gap = (spare / 5.).clamp(8., 30.);
+        let card_h = CARD_H + (spare - 5. * gap).clamp(0., 36.);
+        let mut y = head.end + gap;
+        self.front_ways(choice, &mut s, y, card_h);
+        y += card_h + gap;
+        Self::front_sides(choice, &mut s, w, y);
+        y += SIDES_H + gap;
+        Self::front_settings(choice, &mut s, w, y);
+        y += SETTINGS_H + gap;
+        Self::front_links(choice, &mut s, w, y);
+        let size = style::TYPE_SMALL;
+        if let Some((x, y)) = head.more {
+            s.link(x, y, "Read more", size, Action::StartPage(Page::Words(0)));
+        }
+        if choice.picture.is_some() {
+            let label = "Larger picture";
+            let x = w - EDGE - wide(label, size).ceil();
+            let y = head.end - 28.;
+            s.draws.push(rect(
+                x - 6.,
+                y - 2.,
+                wide(label, size) + 12.,
+                24.,
+                "#000000b0",
+            ));
+            s.link(x, y, label, size, Action::StartPage(Page::Picture));
+        }
+        s
+    }
+
+    fn front_ways(&self, choice: &ScenarioChoice, s: &mut Sheet, y: f64, h: f64) {
+        let inner = self.stage_w - 2. * EDGE;
+        let key = |x: f64, w: f64, most: f64| {
+            (
+                x + PAD,
+                y + h - KEY_H - 14.,
+                (w - 2. * PAD).min(most),
+                KEY_H,
+            )
+        };
+        // Between the title and the key.
+        let (top, room) = (y + 46., h - KEY_H - 14. - 46. - 4.);
+        let title = |s: &mut Sheet, x: f64, w: f64, words: &str, color: &str| {
+            let sizes = [style::TYPE_DISPLAY, style::TYPE_TITLE, style::TYPE_BODY];
+            let size = size_for(words, &sizes, w - 2. * PAD);
+            s.words(x + PAD, y + 12., words, size, color);
+        };
+        let partner = choice.partner();
+        let other = choice.partners().next();
+        let (mut x, mut narrow) = (EDGE, 0.);
+        if partner.is_some() || other.is_some() {
+            let w = ((inner - 2. * GAP) / 2.).floor();
+            narrow = ((inner - 2. * GAP - w) / 2.).floor();
+            s.card((x, y, w, h), partner.is_some());
+            let name = "Play with an AI partner";
+            if let Some(p) = partner {
+                title(s, x, w, name, style::GOLD);
+                let words = format!(
+                    "It plays the {} with you: each turn it lists its moves, and you confirm, refuse or move yourself.",
+                    p.side
+                );
+                let text = w - 2. * PAD - FIGURE_W - 10.;
+                s.card_words((x + PAD, top), &words, (text, room));
+                if let Some(m) = p.measured.first() {
+                    let middle = x + w - PAD - FIGURE_W / 2.;
+                    let figure = format!("{} of {}", m.won, m.of);
+                    let size = size_for(&figure, &[FIGURE, 32], FIGURE_W);
+                    let at = |words: &str, size| middle - style::letters_width(words, size) / 2.;
+                    s.words(at(&figure, size), y + 44., &figure, size, style::GOLD);
+                    let small = style::TYPE_SMALL;
+                    let said = brief::plain_wrap(&choice.figure_said(m), small, FIGURE_W);
+                    for (n, line) in said.iter().enumerate() {
+                        let y = y + 94. + n as f64 * SMALL;
+                        s.words(at(line, small), y, line, small, style::TEXT);
+                    }
+                }
+                let label = "Play together [Enter]";
+                s.key(key(x, w, 250.), label, Action::Accept, Look::Gold);
+            } else if let Some((n, p)) = other {
+                title(s, x, w, name, style::TEXT_DIM);
+                let civ = choice.preflight.civs.get(choice.civ);
+                let words = format!(
+                    "No partner for the {} yet. One knows the {}.",
+                    civ.map_or("side chosen", |c| c.name.trim()),
+                    p.side
+                );
+                s.card_words((x + PAD, top), &words, (w - 2. * PAD, room));
+                let label = format!("Choose the {}", p.side);
+                s.key(key(x, w, 300.), &label, Action::ScenarioCiv(n), Look::Quiet);
+            }
+            x += w + GAP;
+        }
+        // Alone it is the wide one.
+        let gold = partner.is_none();
+        let w = match narrow > 0. {
+            true => narrow,
+            false => ((inner - GAP) * 0.62).floor(),
+        };
+        s.card((x, y, w, h), gold);
+        let color = if gold {
+            style::GOLD
+        } else {
+            style::TEXT_BRIGHT
+        };
+        title(s, x, w, "Play alone", color);
+        let others = match choice.one_for_all() {
+            Some(bot) => format!("{} plays the others.", watch::bot_name(bot)),
+            None => "each of the others has its own AI.".into(),
+        };
+        let words = format!("You give every order yourself; {others}");
+        s.card_words((x + PAD, top), &words, (w - 2. * PAD, room));
+        let (label, action, look) = match gold {
+            true => ("Play alone [Enter]", Action::Accept, Look::Gold),
+            false => ("Play alone", Action::Begin(Way::Alone), Look::Quiet),
+        };
+        s.key(key(x, w, 250.), label, action, look);
+        x += w + GAP;
+
+        let w = self.stage_w - EDGE - x;
+        s.card((x, y, w, h), false);
+        let (name, words, action) = match partner {
+            Some(p) => (
+                "Watch the partner",
+                format!(
+                    "It plays the {} itself. Take over whenever you like.",
+                    p.side
+                ),
+                Action::Begin(Way::Watch),
+            ),
+            None => {
+                let mut words = every_side(choice) + ", and you look on.";
+                if let Some(more) = choice.unproven() {
+                    words = format!("{words} {more}");
+                }
+                ("Watch", words, Action::WatchScenario)
+            }
+        };
+        title(s, x, w, name, style::TEXT_BRIGHT);
+        s.card_words((x + PAD, top), &words, (w - 2. * PAD, room));
+        s.key(key(x, w, 250.), "Watch", action, Look::Quiet);
+    }
+
+    fn front_sides(choice: &ScenarioChoice, s: &mut Sheet, w: f64, y: f64) {
+        let known: Vec<usize> = choice.partners().map(|p| p.0).collect();
+        let head = match known.is_empty() {
+            true => "Your side",
+            false => "Your side (♦ an AI partner knows it)",
+        };
+        s.words(EDGE, y, head, style::TYPE_BODY, style::TEXT_BRIGHT);
+        let civs = &choice.preflight.civs;
+        let many = civs.len().max(1) as f64;
+        let step = ((w - 2. * EDGE + 8.) / many).min(230.).floor();
+        let label = |(n, c): (usize, &engine::scenario::ScenarioCiv)| {
+            let mark = if n == choice.civ { "●" } else { "○" };
+            let knows = if known.contains(&n) { " ♦" } else { "" };
+            format!("{mark} {}{knows}", c.name.trim())
+        };
+        let labels: Vec<String> = civs.iter().enumerate().map(label).collect();
+        let room = step - 8. - 16.;
+        let all = |&size: &u32| labels.iter().all(|l| wide(l, size) <= room);
+        let sizes = [style::TYPE_BODY, style::TYPE_SMALL, style::TYPE_FINE];
+        let size = sizes.into_iter().find(all).unwrap_or(style::TYPE_FINE);
+        for (n, label) in labels.iter().enumerate() {
+            let place = (EDGE + n as f64 * step, y + 24., step - 8., 30.);
+            let focused = s.button(place, label, Action::ScenarioCiv(n));
+            let chosen = n == choice.civ;
+            frame(&mut s.draws, place, focused, chosen);
+            let color = if chosen {
+                style::TEXT_BRIGHT
+            } else {
+                style::TEXT
+            };
+            let words = fit(label, size, room + 6.);
+            let down = ((30. - f64::from(size) * 1.1) / 2.).round();
+            s.words(place.0 + 8., place.1 + down, &words, size, color);
+        }
+        let said = choice.side_said();
+        let line = fit(&said, style::TYPE_SMALL, w - 2. * EDGE);
+        s.words(EDGE, y + 60., &line, style::TYPE_SMALL, style::TEXT_DIM);
+    }
+
+    fn front_settings(choice: &ScenarioChoice, s: &mut Sheet, w: f64, y: f64) {
+        let head = fit(&choice.settings_head(), style::TYPE_BODY, w - 2. * EDGE);
+        s.words(EDGE, y, &head, style::TYPE_BODY, style::TEXT_BRIGHT);
+        // As many as there can be, so that the places stay from one scenario to the next.
+        let step = ((w - 2. * EDGE + 8.) / 6.).floor();
+        let room = step - 8. - 20.;
+        for (n, cell) in choice.cells(room).into_iter().enumerate() {
+            let place = (EDGE + n as f64 * step, y + 24., step - 8., 48.);
+            let label = format!("{}: {}", cell.what, cell.value);
+            let focused = s.button(place, &label, cell.action);
+            frame(&mut s.draws, place, focused, false);
+            let (x, small) = (place.0 + 10., style::TYPE_SMALL);
+            s.words(x, place.1 + 5., cell.what, small, style::TEXT_DIM);
+            let size = size_for(&cell.value, &[style::TYPE_BODY, small], room);
+            let color = if cell.other {
+                style::GOLD
+            } else {
+                style::TEXT_BRIGHT
+            };
+            // The name of a start file is the first thing to go.
+            let bare = cell.value.split(" (").next().unwrap_or(&cell.value);
+            let value = match wide(&cell.value, size) <= room {
+                true => cell.value.clone(),
+                false => fit(bare, size, room),
+            };
+            s.words(x, place.1 + 24., &value, size, color);
+        }
+    }
+
+    fn front_links(choice: &ScenarioChoice, s: &mut Sheet, w: f64, y: f64) {
+        let page = Action::StartPage;
+        let mut links: Vec<(String, Action)> = Vec::new();
+        if !choice.knowers().is_empty() {
+            let words = match choice.partners().next() {
+                Some(_) => "About the partner and its plan",
+                None => "About the program that knows it",
+            };
+            links.push((words.into(), page(Page::Knowers(0))));
+        }
+        if !choice.manual.is_empty() {
+            links.push(("The author's ReadMe".into(), page(Page::Manual(0))));
+        }
+        let words = format!("What is different here ({})", choice.different().len());
+        links.push((words, page(Page::Different(0))));
+        // With a partner the card shows that one.
+        if choice.partner().is_some() {
+            links.push(("Watch the AI play every side".into(), Action::WatchScenario));
+        }
+        links.push(("Back [Esc]".into(), Action::Cancel));
+        let between = 26.;
+        let gaps = between * (links.len() - 1) as f64;
+        let long = |size| links.iter().map(|l| wide(&l.0, size).ceil()).sum::<f64>() + gaps;
+        let size = match long(style::TYPE_BODY) <= w - 2. * EDGE {
+            true => style::TYPE_BODY,
+            false => style::TYPE_SMALL,
+        };
+        let (mut x, mut end) = (EDGE, EDGE);
+        for (n, (label, action)) in links.into_iter().enumerate() {
+            if n > 0 {
+                let middle = (end + x + between) / 2. - 2.;
+                s.words(middle, y + 2., "·", size, style::TEXT_DIM);
+                x += between;
+            }
+            end = x + style::letters_width(&label, size);
+            x = s.link(x, y, &label, size, action);
+        }
+    }
+
+    /// The band at the top, and where its parts end.
+    fn front_head(&self, choice: &ScenarioChoice, draws: &mut Vec<Draw>) -> Head {
+        let w = self.stage_w;
+        let pictured = choice.picture.is_some();
+        let room = match pictured {
+            true => (w * (1. - PICTURED)).floor() - EDGE - 8.,
+            false => w - 2. * EDGE,
+        };
+        let size = size_for(&choice.title, &TITLES, room);
+        let mut words = vec![text(
+            EDGE,
+            16. + f64::from(TITLES[0] - size) / 2.,
+            &fit(&choice.title, size, room),
+            size,
+            style::GOLD,
+        )];
+        let mut about: Vec<String> = choice.date.iter().cloned().collect();
+        let civs = choice.preflight.civs.len();
+        about.push(brief::counted(civs, "civilization", "civilizations"));
+        if choice.maps > 1 && choice.all_maps {
+            about.push(format!("{} maps", choice.maps));
+        }
+        let about = about.join(" · ");
+        let body = style::TYPE_BODY;
+        let size = size_for(&about, &[body, style::TYPE_SMALL], room);
+        words.push(text(EDGE, 68., &about, size, style::TEXT_BRIGHT));
+        let (told, more) = choice.told(room);
+        let mut y = 98.;
+        for line in &told {
+            words.push(text(EDGE, y, line, body, style::TEXT));
+            y += LINE;
+        }
+        if told.is_empty() {
+            let line = "Its author wrote no introduction.";
+            words.push(text(EDGE, y, line, style::TYPE_SMALL, style::TEXT_DIM));
+            y += SMALL;
+        }
+        let more = more.then(|| {
+            let at = (EDGE, y);
+            y += 24.;
+            at
+        });
+        // What must be known beforehand.
+        y += 4.;
+        let most = ((HEAD - 6. - y) / SMALL) as usize;
+        for note in choice.front_notes(self.loaded.is_some(), room, most) {
+            words.push(text(EDGE, y, &note, style::TYPE_SMALL, style::WARN));
+            y += SMALL;
+        }
+        let end = match pictured {
+            true => HEAD,
+            false => (y + 10.).max(LOWEST_HEAD),
+        };
+        draws.push(rect(0., 0., w, end, style::NIGHT));
+        let all = self.catalogue();
+        let mark = all.of(&choice.path).and_then(|n| all.scenarios[n].picture);
+        if let Some(mark) = mark.filter(|_| pictured) {
+            let wide = (w * PICTURED).floor();
+            draws.push(Draw::Sprite {
+                x: w - wide,
+                y: 0.,
+                w: wide,
+                h: end,
+                sprite: picture_name("head", &format!("{mark:x}"), wide, end),
+            });
+        }
+        draws.push(rect(0., end, w, 1., style::GOLD_DIM));
+        draws.extend(words);
+        Head { end, more }
+    }
+}
+
+struct Head {
+    end: f64,
+    /// Where the link to the rest of the author's words stands.
+    more: Option<(f64, f64)>,
+}
+
+/// As a sentence begins.
+fn capital(words: &str) -> String {
+    let mut letters = words.chars();
+    let first = letters.next().into_iter().flat_map(char::to_uppercase);
+    first.chain(letters).collect()
+}
+
+fn every_side(choice: &ScenarioChoice) -> String {
+    match choice.lineup().alike() {
+        Some(bot) => {
+            let name = capital(watch::bot_name(bot));
+            format!("{name} plays every side")
+        }
+        None => "Each side has its own AI".into(),
+    }
+}
+
+/// The ground of a side or a setting.
+fn frame(draws: &mut Vec<Draw>, place: (f64, f64, f64, f64), focused: bool, chosen: bool) {
+    let (x, y, w, h) = place;
+    let (edge, line) = match (focused, chosen) {
+        (true, _) => (2., style::WHITE),
+        (_, true) => (2., style::GOLD),
+        _ => (1., style::GOLD_DIM),
+    };
+    draws.push(rect(x, y, w, h, line));
+    let ground = if focused || chosen {
+        style::SELECT
+    } else {
+        style::CARD
+    };
+    draws.push(rect(
+        x + edge,
+        y + edge,
+        w - 2. * edge,
+        h - 2. * edge,
+        ground,
+    ));
+}

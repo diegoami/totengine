@@ -469,7 +469,7 @@ fn the_difficulty_is_chosen_on_the_first_page() {
     assert_ne!(choice(&c).level, level);
     assert_eq!(choice(&c).difficulty.chosen, Some(chosen));
     c.start_box_page(Page::Front);
-    button(&mut c, "Begin");
+    button(&mut c, "Play alone");
     let session = &c.loaded.as_ref().unwrap().session;
     assert_eq!(session.difficulty(), chosen);
     let word = format!("difficulty {}", name(chosen));
@@ -571,7 +571,7 @@ fn the_barbarians_are_chosen_and_the_game_says_both() {
     assert_eq!(plain.played_at(), Some(as_made));
 
     button(&mut c, "Barbarians: ");
-    button(&mut c, "Begin");
+    button(&mut c, "Play alone");
     let session = &c.loaded.as_ref().unwrap().session;
     assert_eq!(session.barbarian_level(), (filed + 1) % 4);
     assert!(c
@@ -606,20 +606,18 @@ fn the_levels_an_author_means_are_told() {
     let level =
         |meant| crate::client::levels::Level::of("Difficulty", names(), Some(3)).meant_for(meant);
     let mut l = level(Some(0b01_1000));
-    assert_eq!(
-        l.button().unwrap(),
-        "Difficulty: King (as the author made it) ▸"
-    );
+    assert_eq!((l.now(), l.his()), (Some("King"), None));
     l.next();
-    assert!(l.button().unwrap().contains("means it for this too"));
+    let too = "difficulty King, and it is meant for this too";
+    assert_eq!((l.now(), l.his()), (Some("Emperor"), Some(too.into())));
     l.next();
-    assert!(l.button().unwrap().contains("the author's is King"));
+    assert_eq!(l.his().unwrap(), "difficulty King");
     assert!(l.meant_said().unwrap().contains("King, Emperor;"));
     assert_eq!(level(None).meant_said(), None);
     // A saved game is not asked.
     let mut save = crate::client::levels::Level::of("Difficulty", names(), None);
     save.next();
-    assert_eq!((save.button(), save.chosen), (None, None));
+    assert_eq!((save.now(), save.his(), save.chosen), (None, None, None));
 }
 
 /// The leader has a page of its own: a man or a woman and the name, the file's beforehand. The title goes with it, in the
@@ -670,7 +668,7 @@ fn the_leader_is_chosen_on_a_page_of_its_own() {
     edit(&mut c, "Sophonisba");
     c.focus_the_answer();
     key(&mut c, "Enter");
-    button(&mut c, "Begin");
+    button(&mut c, "Play alone");
     let ruler = called;
     let check = |c: &mut Client| {
         while c.modal.is_some() {
@@ -745,7 +743,7 @@ fn a_woman_has_a_womans_title() {
     assert_ne!(man, woman);
     c.focus_the_answer();
     key(&mut c, "Enter");
-    button(&mut c, "Begin");
+    button(&mut c, "Play alone");
     let title = woman.strip_suffix(" Ann").unwrap();
     assert_eq!(c.ruler_title(&c.view().unwrap()), title);
 }
@@ -762,7 +760,7 @@ fn a_long_name_has_room_over_the_reports() {
     c.focus_the_answer();
     key(&mut c, "Enter");
     assert_room(&c, "a wide name");
-    button(&mut c, "Begin");
+    button(&mut c, "Play alone");
     ready(&mut c);
     c.modal = None;
     c.action(Action::Report(ReportFamily::CityStatus)).unwrap();

@@ -164,7 +164,7 @@ def compared(games, base):
 
 def seeds_for(gain, error, n):
     """So many seeds would show a difference of this size four times in five (two-sided, 5%), if the games go on to differ as much as these."""
-    return math.ceil((2.8 * error * n ** 0.5 / gain) ** 2) if gain and error else 0
+    return math.ceil((2.8 * error * n ** 0.5 / gain) ** 2) if gain and 0 < error < math.inf else 0
 
 
 def power(rows, n):

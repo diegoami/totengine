@@ -237,6 +237,7 @@ class Tries(unittest.TestCase):
     def test_it_says_what_so_few_seeds_can_show(self):
         self.assertEqual(try_fixes.seeds_for(1.0, 1.0, 12), 95)     # (2.8 x spread of 3.46)² games for one point
         self.assertEqual(try_fixes.seeds_for(0, 0, 12), 0)
+        self.assertEqual(try_fixes.seeds_for(2, float("inf"), 1), 0)     # one seed says nothing of the spread
         _, said = self.climb(lambda k, seed: (3 if seed % 2 else -2.9) * len(k))
         self.assertIn("What 8 seeds can show", said)
 

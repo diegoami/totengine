@@ -3,6 +3,7 @@
 import os
 
 from fixes.buy_towns import BuyTowns
+from purse import Purse
 from standard import Keep, Led, Rates, Tweak
 
 
@@ -16,6 +17,13 @@ MARKETS = {
         "route": ("Artaxata", "Arascia", "Melitene", "Susa", "Antiochus", "Damascus", "Tarsus",
                   "Jerusalem", "Petra", "Tavium", "Alexandria", "Memphis", "Thebes", "Hieraconpolis",
                   "Byzantium", "Heraclea"),
+    },
+    4: {
+        "tax": 7, "keep": 900, "start": 28, "rivals": (1, 2, 5),
+        "voyage": ("Alexandria", "Rhodus"),
+        "route": ("Petra", "Jerusalem", "Damascus", "Antiochus", "Tarsus", "Edessa", "Melitene",
+                  "Artaxata", "Babylon", "Ctesiphon", "Seleucia", "Ecbatana", "Tavium", "Arascia",
+                  "Susa", "Rhodus", "Hippo Regius"),
     },
 }
 
@@ -46,14 +54,29 @@ class Market(BuyTowns, Tweak):
         player.mine.update(u["index"] for u in player.units if player.kind(u)["role"] == 6)
 
 
-class RomanCivilWars(Led):
+class IslandPurchase(Tweak):
+    def __init__(self, port, target):
+        self.port, self.target = port, target
+        self.reason = f"A spy sails from {port} to buy {target}."
+
+    def morning(self, player):
+        port, target = player.place(self.port), player.place(self.target)
+        city = target and player.foreign_city_at(target)
+        offers = [target] if city and city["owner"] == 0 else []
+        if port and player.city_at(port) and (player.missions or offers):
+            player.voyages(offers, ports={port})
+            player.mine.update(player.missions)
+
+
+class RomanCivilWars(Led, Purse):
     SEES = "seat"
 
     def __init__(self, scenario, civ, seed, **kwargs):
         if civ in MARKETS:
             plan = MARKETS[civ]
+            voyage = (IslandPurchase(*plan["voyage"]),) if "voyage" in plan else ()
             self.TWEAKS = (Rates(plan["tax"], 0), Keep(plan["keep"], but=("Spy", "City Walls")),
-                           Market(plan["start"], plan["rivals"], plan.get("route", ())))
+                           *voyage, Market(plan["start"], plan["rivals"], plan.get("route", ())))
         kwargs.setdefault("difficulty", 2)
         super().__init__(scenario, civ, seed, **kwargs)
 

@@ -153,6 +153,27 @@ fn it_is_let_play_as_the_person_plays() {
     each_choice(26224, From::ByHand);
 }
 
+/// The ways in from a scenario's page: together, the program waits with its list; to watch, it plays. The words of the
+/// scenario's author are no move of the others.
+#[test]
+fn the_scenarios_page_leads_into_the_panel() {
+    let Some(home) = home() else { return };
+    for (way, plays) in [("Play together", false), ("Watch", true)] {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut c = Client::with_fallback(home.clone(), scratch.path().join("saves"), None);
+        c.pick_scenario(ROME).unwrap();
+        press(&mut c, way);
+        assert!(c.together.is_some(), "{way}: {}", c.status);
+        assert_eq!(c.program_plays_on(), plays, "{way}");
+        if !plays {
+            while !until_the_plan(&mut c) {
+                yes(&mut c);
+            }
+            assert!(c.plan_open() && !c.something_plays());
+        }
+    }
+}
+
 /// Nobody sits beside the person yet: the key is there, and brings the program.
 #[test]
 fn it_is_let_play_where_nobody_sits_yet() {

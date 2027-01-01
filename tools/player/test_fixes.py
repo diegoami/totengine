@@ -234,6 +234,13 @@ class Tries(unittest.TestCase):
         kept, _ = self.climb(lambda k, seed: (3 if seed % 2 else -2.9) * len(k))
         self.assertEqual(kept, [])
 
+    def test_points_of_a_side_that_decides_count_against_us(self):
+        hello = lambda who: dict(scenario=dict(thresholds=dict(protagonist=who), objectives=[dict(points=3), dict(points=1)]))
+        self.assertEqual(try_fixes.score(dict(own=2, deciding=2), hello(None), 6), 2)
+        self.assertEqual(try_fixes.score(dict(own=2, deciding=3), hello(4), 6), -3)
+        self.assertEqual(try_fixes.score(dict(own=None, won=None), hello(4), 6), -4)    # wiped out
+        self.assertEqual(try_fixes.worth(dict(own=None)), 0)
+
     def test_several_fixes_are_one_try(self):
         try_fixes.parsed = self.parsed
         self.assertEqual(try_fixes.called([{"use_idle": {}, "spend_gold": {"reserve": 5}}]), 'use_idle + spend_gold {"reserve": 5}')

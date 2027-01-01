@@ -87,6 +87,21 @@ def called(uses):
     return " + ".join(n + (f" {json.dumps(k, sort_keys=True)}" if k else "") for n, k in parsed(uses)) or "the program alone"
 
 
+def score(end, hello, civ):
+    """What the game brought, more being better: our points, or, where another side's objectives decide for everybody, those points against us."""
+    scenario = hello.get("scenario") or {}
+    decides = (scenario.get("thresholds") or {}).get("protagonist")
+    if decides in (None, 0, civ):
+        return end.get("own") or 0
+    worst = sum(o["points"] for o in scenario.get("objectives") or [])
+    return -(end["deciding"] if end.get("deciding") is not None else 0 if end.get("won") else worst)
+
+
+def worth(g):
+    """Of a kept game; a crash is worth what it says."""
+    return g.get("score", g.get("own") or 0)
+
+
 def game(job):
     module, scenario, civ, seed, uses, levels, path = job
     began = time.time()
@@ -101,10 +116,11 @@ def game(job):
     out = {"seed": seed, "use": uses}
     try:
         p = Watched(scenario, civ, seed, **levels)
+        out["score"] = score({}, p.hello, civ)      # for a crash
         end = p.play()
-        out.update({k: end.get(k) for k in ("won", "own", "verdict", "turn", "reason", "board")})
+        out.update({k: end.get(k) for k in ("won", "own", "deciding", "verdict", "turn", "reason", "board")})
         # A game that ended otherwise than at the deadline counts no points; a victory of the author's own says so in `ending`.
-        out["won"] = bool(end.get("won"))
+        out["won"], out["score"] = bool(end.get("won")), score(end, p.hello, civ)
         out.update(gold=p.state["civ"]["gold"], cities=len(p.state["cities"]), fixes=p.kit.report())
         with open(path + ".orders", "w") as f:
             json.dump(p.recorded(), f)
@@ -169,10 +185,10 @@ class Trials:
 
 def compared(games, base):
     """What a list of fixes is worth against the other games on the same seeds."""
-    d = [(g["own"] or 0) - (b["own"] or 0) for g, b in zip(games, base)]
+    d = [worth(g) - worth(b) for g, b in zip(games, base)]
     told = lambda key: statistics.mean(sum(f[key] for f in g.get("fixes", {}).values()) for g in games)
     return {"gain": statistics.mean(d), "error": statistics.stdev(d) / len(d) ** 0.5 if len(d) > 1 else float("inf"), "better": sum(x > 0 for x in d), "same": sum(x == 0 for x in d),
-            "worse": sum(x < 0 for x in d), "won": sum(g["won"] for g in games), "points": statistics.mean(g["own"] or 0 for g in games),
+            "worse": sum(x < 0 for x in d), "won": sum(g["won"] for g in games), "points": statistics.mean(map(worth, games)),
             "disorder": statistics.mean(g["disorder"] for g in games), "seconds": statistics.mean(g["seconds"] for g in games),
             "gold": told("gold"), "orders": told("orders"), "refused": told("refused"), "crashes": sum("error" in g for g in games),
             "not_played": sum("not_played" in g for g in games)}
@@ -220,7 +236,8 @@ def climb(trials, uses, least, rounds, say=print):
         played = trials.play(kits)
         rows = [compared(g, played[0]) for g in played]
         tries += len(left)
-        say(f"\nRound {k}: {'each fix alone' if not kept else 'on top of ' + called(kept)}, seeds {trials.a.seeds_text}\n\n{HEAD}")
+        say(f"\nRound {k}: {'each fix alone' if not kept else 'on top of ' + called(kept)}, seeds {trials.a.seeds_text}"
+            + ("\n\nAnother side's points decide here: they are counted against us, so -38 is better than -40." if rows[0]["points"] < 0 else "") + f"\n\n{HEAD}")
         say(row(called(kept), rows[0], n).replace("+0.00 ± 0.00", "-"))
         order = sorted(range(len(left)), key=lambda i: (-rows[i + 1]["gain"], -rows[i + 1]["won"]))
         for i in order:

@@ -12,6 +12,7 @@ the original's AI (`original-units-1`).
 
 | Scenario | Seat | Difficulty / barbarians | By hand | The program | Read |
 | --- | --- | --- | --- | --- | --- |
+| Ancient Empires 3500 BC | All seven seats | Prince (2) / Roving Bands (1), staged | Babylon 5/7 at the deadline. Four other seats reached 2/7 in practice. Persia and the Minoans held 1/7. | Advisor-assisted hand practice and replay comparisons | [Prince review reports](ae3500-prince-review/README.md) |
 | Ancient Empires 3500 BC | Six non-Babylonian seats | Prince (2) / Roving Bands (1), staged | Six hand openings to T40, three to six cities | No new automation | [Plans and records](ae-openings/README.md) |
 | Alexander the Great | Macedonian Greeks (1) | Chieftain to Prince / Restless Tribes (2) | Four Warlord attempts, best 20/29 | Development wins on Chieftain (2) and Warlord (1), none on Prince | [Walkthroughs](campaign-climb/diary.md) · [Readiness checks](campaign-climb/README.md) |
 | Ancient Empires 3500 BC | Assyrians | 5 Deity / Raging Hordes | Opening only | 0/24 on seeds 23501–23524. No second capital. | [plan](ae3500/strategy.md), [diary](ae3500/diary.md), [judgement](ae3500/judged.md) |

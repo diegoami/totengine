@@ -1,0 +1,16816 @@
+{
+ "scenario": "Scenario/AE3500 Greeks Prince Roving/AE-3500B.SCN",
+ "civ": 6,
+ "seed": 32106,
+ "policy": "original-units-1",
+ "commit": "ebcf3c06",
+ "corrections": 6328549526,
+ "difficulty": 2,
+ "barbarian_level": 1,
+ "orders": [
+  {
+   "action": "rates",
+   "tax": 4,
+   "science": 6
+  },
+  {
+   "action": "goto",
+   "unit": 17,
+   "to": [
+    10,
+    28
+   ]
+  },
+  {
+   "action": "goto",
+   "unit": 18,
+   "to": [
+    10,
+    28
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "found_city",
+   "unit": 17
+  },
+  {
+   "action": "fortify",
+   "unit": 18
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 2
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "build",
+   "city": 5,
+   "unit_type": 0
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 24
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "buy",
+   "city": 9
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 41
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 65
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "buy",
+   "city": 5
+  },
+  {
+   "action": "goto",
+   "unit": 56,
+   "to": [
+    6,
+    28
+   ]
+  },
+  {
+   "action": "goto",
+   "unit": 106,
+   "to": [
+    6,
+    28
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "found_city",
+   "unit": 56
+  },
+  {
+   "action": "fortify",
+   "unit": 106
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "goto",
+   "unit": 115,
+   "to": [
+    10,
+    34
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 13
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    8,
+    32
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 112,
+   "to": [
+    7,
+    29
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 112,
+   "to": [
+    7,
+    31
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    7,
+    33
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    8,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    8,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 112,
+   "to": [
+    7,
+    33
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 105
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    9,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    9,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 112,
+   "to": [
+    8,
+    34
+   ]
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "found_city",
+   "unit": 115
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 112,
+   "to": [
+    9,
+    35
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 57
+  },
+  {
+   "answer": 22
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    8,
+    34
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 112
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    7,
+    33
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    7,
+    31
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    7,
+    29
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    7,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    6,
+    26
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    5,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    4,
+    28
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    8,
+    28
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 100,
+   "to": [
+    5,
+    29
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    4,
+    28
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    3,
+    29
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 100,
+   "to": [
+    3,
+    29
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    6,
+    28
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    5,
+    29
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    1,
+    29
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    2,
+    30
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 100
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    3,
+    29
+   ]
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "found_city",
+   "unit": 115
+  },
+  {
+   "answer": 11
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    2,
+    32
+   ]
+  },
+  {
+   "action": "buy",
+   "city": 5
+  },
+  {
+   "action": "move",
+   "unit": 103,
+   "to": [
+    8,
+    34
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "fortify",
+   "unit": 57
+  },
+  {
+   "action": "move",
+   "unit": 30,
+   "to": [
+    7,
+    29
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    7,
+    33
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 30,
+   "to": [
+    6,
+    28
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 103,
+   "to": [
+    6,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    6,
+    34
+   ]
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "found_city",
+   "unit": 115
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 30,
+   "to": [
+    4,
+    28
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    3,
+    29
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    2,
+    28
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 103
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    1,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    2,
+    26
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 30,
+   "to": [
+    3,
+    27
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    2,
+    26
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 30,
+   "to": [
+    2,
+    26
+   ]
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "found_city",
+   "unit": 30
+  },
+  {
+   "action": "fortify",
+   "unit": 57
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    3,
+    25
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    5,
+    25
+   ]
+  },
+  {
+   "answer": 9
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    6,
+    26
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    7,
+    27
+   ]
+  },
+  {
+   "action": "build",
+   "city": 23,
+   "unit_type": 0
+  },
+  {
+   "action": "fortify",
+   "unit": 121
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    9,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    10,
+    26
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 120,
+   "to": [
+    8,
+    28
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 30,
+   "to": [
+    7,
+    33
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    12,
+    26
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    13,
+    25
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 30,
+   "to": [
+    8,
+    32
+   ]
+  },
+  {
+   "action": "home_city",
+   "unit": 30
+  },
+  {
+   "action": "move",
+   "unit": 120,
+   "to": [
+    9,
+    27
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    14,
+    24
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 57
+  },
+  {
+   "action": "move",
+   "unit": 120,
+   "to": [
+    10,
+    26
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 28,
+   "to": [
+    9,
+    29
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    14,
+    24
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 28,
+   "to": [
+    9,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 120,
+   "to": [
+    12,
+    26
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 28,
+   "to": [
+    10,
+    26
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    14,
+    22
+   ]
+  },
+  {
+   "answer": 23
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 28,
+   "to": [
+    12,
+    26
+   ]
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "found_city",
+   "unit": 28
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    13,
+    21
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    12,
+    20
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 119,
+   "to": [
+    4,
+    28
+   ]
+  },
+  {
+   "action": "build",
+   "city": 24,
+   "unit_type": 0
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    11,
+    19
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 119,
+   "to": [
+    2,
+    28
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    11,
+    17
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 121,
+   "to": [
+    8,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    11,
+    15
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 121,
+   "to": [
+    6,
+    34
+   ]
+  },
+  {
+   "action": "home_city",
+   "unit": 121
+  },
+  {
+   "action": "move",
+   "unit": 122,
+   "to": [
+    9,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    10,
+    14
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 122,
+   "to": [
+    10,
+    26
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    9,
+    13
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 102,
+   "to": [
+    3,
+    27
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 122,
+   "to": [
+    11,
+    25
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    8,
+    12
+   ]
+  },
+  {
+   "answer": 32
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 122,
+   "to": [
+    12,
+    24
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 124,
+   "to": [
+    11,
+    25
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 57,
+   "to": [
+    8,
+    10
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 122,
+   "to": [
+    13,
+    23
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 124,
+   "to": [
+    12,
+    24
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 128,
+   "to": [
+    22,
+    6
+   ]
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "found_city",
+   "unit": 122
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    24,
+    6
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 124,
+   "to": [
+    13,
+    23
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 124
+  },
+  {
+   "action": "wake",
+   "unit": 128
+  },
+  {
+   "action": "move",
+   "unit": 128,
+   "to": [
+    23,
+    5
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    26,
+    6
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    27,
+    7
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    28,
+    8
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    29,
+    9
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 128,
+   "to": [
+    25,
+    5
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 134,
+   "to": [
+    29,
+    9
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    28,
+    8
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    27,
+    7
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 128,
+   "to": [
+    27,
+    5
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 128,
+   "to": [
+    27,
+    7
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    29,
+    7
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    28,
+    8
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    30,
+    8
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 134,
+   "to": [
+    30,
+    8
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    30,
+    6
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 79
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 128,
+   "to": [
+    32,
+    6
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    29,
+    9
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    28,
+    10
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 128,
+   "to": [
+    34,
+    6
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    27,
+    11
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    28,
+    12
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    29,
+    13
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 128,
+   "to": [
+    35,
+    5
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 128,
+   "to": [
+    37,
+    5
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    28,
+    12
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    27,
+    11
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 142,
+   "to": [
+    6,
+    32
+   ]
+  },
+  {
+   "action": "road",
+   "unit": 142
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 128,
+   "to": [
+    38,
+    4
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    26,
+    10
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    25,
+    9
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 30,
+   "to": [
+    6,
+    32
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "build",
+   "city": 30,
+   "improvement": 8
+  },
+  {
+   "action": "buy",
+   "city": 30
+  },
+  {
+   "action": "move",
+   "unit": 128,
+   "to": [
+    40,
+    4
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    24,
+    8
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    23,
+    7
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 30,
+   "to": [
+    8,
+    32
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 128,
+   "to": [
+    39,
+    3
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    22,
+    6
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    21,
+    5
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "build",
+   "city": 30,
+   "unit_type": 3
+  },
+  {
+   "action": "move",
+   "unit": 128,
+   "to": [
+    38,
+    4
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    20,
+    6
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    19,
+    5
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    18,
+    6
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 30
+  },
+  {
+   "action": "fortify",
+   "unit": 18
+  },
+  {
+   "answer": 6
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "build",
+   "city": 19,
+   "unit_type": 34
+  },
+  {
+   "action": "buy",
+   "city": 19
+  },
+  {
+   "action": "move",
+   "unit": 127,
+   "to": [
+    17,
+    5
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 121,
+   "to": [
+    8,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    10,
+    34
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 121,
+   "to": [
+    10,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    11,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    11,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    12,
+    38
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    13,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    14,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    15,
+    41
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    16,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    17,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    18,
+    44
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 121,
+   "to": [
+    19,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    22,
+    46
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 121,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    18,
+    44
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    17,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    16,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    15,
+    41
+   ]
+  },
+  {
+   "answer": 27
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    14,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    13,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    12,
+    38
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    11,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    11,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    10,
+    34
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 121,
+   "to": [
+    8,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    9,
+    35
+   ]
+  },
+  {
+   "action": "buy",
+   "city": 19
+  },
+  {
+   "action": "build",
+   "city": 23,
+   "unit_type": 34
+  },
+  {
+   "action": "buy",
+   "city": 23
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    3,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    10,
+    34
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 121,
+   "to": [
+    10,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    11,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    11,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    12,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    7,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 165,
+   "to": [
+    7,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    8,
+    36
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    4,
+    28
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 126,
+   "to": [
+    7,
+    29
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    11,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    12,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 142,
+   "to": [
+    5,
+    31
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    13,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    14,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    15,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    10,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    5,
+    29
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 126,
+   "to": [
+    8,
+    30
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 133,
+   "to": [
+    4,
+    30
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 98,
+   "to": [
+    4,
+    26
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    16,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    17,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    18,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    14,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 126,
+   "to": [
+    8,
+    32
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    5,
+    31
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 133,
+   "to": [
+    5,
+    31
+   ]
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "found_city",
+   "unit": 142
+  },
+  {
+   "action": "home_city",
+   "unit": 133
+  },
+  {
+   "action": "fortify",
+   "unit": 133
+  },
+  {
+   "action": "move",
+   "unit": 98,
+   "to": [
+    5,
+    25
+   ]
+  },
+  {
+   "answer": 1
+  },
+  {
+   "answer": 0
+  },
+  {
+   "answer": 0
+  },
+  {
+   "answer": 0
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    16,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    17,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    18,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 126,
+   "to": [
+    8,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    6,
+    32
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 107,
+   "to": [
+    4,
+    28
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 121,
+   "to": [
+    19,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    6,
+    34
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 121
+  },
+  {
+   "action": "build",
+   "city": 23,
+   "improvement": 8
+  },
+  {
+   "action": "buy",
+   "city": 23
+  },
+  {
+   "action": "fortify",
+   "unit": 115
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 121,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    18,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    17,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 126,
+   "to": [
+    10,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    11,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    11,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    12,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    17,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    16,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 102,
+   "to": [
+    4,
+    26
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 107,
+   "to": [
+    5,
+    29
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    16,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    15,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    14,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    14,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 107,
+   "to": [
+    5,
+    31
+   ]
+  },
+  {
+   "action": "home_city",
+   "unit": 107
+  },
+  {
+   "action": "fortify",
+   "unit": 107
+  },
+  {
+   "action": "move",
+   "unit": 102,
+   "to": [
+    5,
+    25
+   ]
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "found_city",
+   "unit": 98
+  },
+  {
+   "action": "home_city",
+   "unit": 102
+  },
+  {
+   "action": "fortify",
+   "unit": 102
+  },
+  {
+   "action": "move",
+   "unit": 126,
+   "to": [
+    10,
+    40
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 126
+  },
+  {
+   "action": "move",
+   "unit": 144,
+   "to": [
+    4,
+    30
+   ]
+  },
+  {
+   "action": "build",
+   "city": 23,
+   "unit_type": 3
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 165,
+   "to": [
+    10,
+    40
+   ]
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "found_city",
+   "unit": 165
+  },
+  {
+   "action": "home_city",
+   "unit": 126
+  },
+  {
+   "action": "fortify",
+   "unit": 126
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 121,
+   "to": [
+    10,
+    40
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 121
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    8,
+    36
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 144,
+   "to": [
+    6,
+    30
+   ]
+  },
+  {
+   "answer": 87
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "build",
+   "city": 17,
+   "improvement": 8
+  },
+  {
+   "action": "build",
+   "city": 40,
+   "improvement": 8
+  },
+  {
+   "action": "move",
+   "unit": 119,
+   "to": [
+    3,
+    29
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 144,
+   "to": [
+    7,
+    31
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 157
+  },
+  {
+   "action": "fortify",
+   "unit": 163
+  },
+  {
+   "action": "fortify",
+   "unit": 119
+  },
+  {
+   "action": "fortify",
+   "unit": 100
+  },
+  {
+   "action": "fortify",
+   "unit": 107
+  },
+  {
+   "action": "fortify",
+   "unit": 133
+  },
+  {
+   "action": "buy",
+   "city": 17
+  },
+  {
+   "action": "buy",
+   "city": 40
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    10,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    8,
+    36
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    9,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    7,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    6,
+    34
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 144,
+   "to": [
+    8,
+    32
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 144
+  },
+  {
+   "action": "build",
+   "city": 17,
+   "unit_type": 4
+  },
+  {
+   "action": "build",
+   "city": 40,
+   "unit_type": 3
+  },
+  {
+   "answer": 1
+  },
+  {
+   "answer": 2
+  },
+  {
+   "answer": 0
+  },
+  {
+   "action": "talk",
+   "civ": 7
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    14,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    15,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 146,
+   "to": [
+    12,
+    24
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 182,
+   "to": [
+    7,
+    29
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    16,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    17,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    18,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 182,
+   "to": [
+    5,
+    29
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 146,
+   "to": [
+    11,
+    25
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 161,
+   "to": [
+    9,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    5,
+    33
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 115
+  },
+  {
+   "action": "build",
+   "city": 17,
+   "unit_type": 5
+  },
+  {
+   "action": "buy",
+   "city": 17
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 182,
+   "to": [
+    3,
+    29
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 182
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    6,
+    34
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 115
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 125,
+   "to": [
+    3,
+    31
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 161,
+   "to": [
+    10,
+    26
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 146,
+   "to": [
+    10,
+    26
+   ]
+  },
+  {
+   "action": "home_city",
+   "unit": 146
+  },
+  {
+   "action": "fortify",
+   "unit": 146
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    22,
+    46
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "home_city",
+   "unit": 146
+  },
+  {
+   "action": "fortify",
+   "unit": 146
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    23,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    25,
+    47
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 146,
+   "to": [
+    10,
+    24
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 161,
+   "to": [
+    10,
+    24
+   ]
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "found_city",
+   "unit": 161
+  },
+  {
+   "action": "home_city",
+   "unit": 146
+  },
+  {
+   "action": "fortify",
+   "unit": 146
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    27,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    7,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 188,
+   "to": [
+    7,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    8,
+    36
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    28,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    29,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 188,
+   "to": [
+    10,
+    40
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 188
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    10,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    10,
+    34
+   ]
+  },
+  {
+   "action": "build",
+   "city": 17,
+   "unit_type": 4
+  },
+  {
+   "action": "build",
+   "city": 40,
+   "unit_type": 4
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    27,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    25,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    23,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    9,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    7,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 144,
+   "to": [
+    7,
+    33
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    21,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    18,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 144,
+   "to": [
+    6,
+    34
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 144
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    7,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    8,
+    36
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "answer": 88
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "build",
+   "city": 23,
+   "unit_type": 23
+  },
+  {
+   "action": "buy",
+   "city": 23
+  },
+  {
+   "action": "build",
+   "city": 43,
+   "unit_type": 23
+  },
+  {
+   "action": "buy",
+   "city": 43
+  },
+  {
+   "action": "build",
+   "city": 17,
+   "unit_type": 23
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    17,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    16,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    15,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    10,
+    40
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 115
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    12,
+    38
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    14,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    10,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    8,
+    36
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 193,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "buy",
+   "city": 17
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    7,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 202,
+   "to": [
+    7,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    8,
+    36
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 188,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    12,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    13,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    14,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 208,
+   "to": [
+    4,
+    30
+   ]
+  },
+  {
+   "action": "build",
+   "city": 23,
+   "unit_type": 5
+  },
+  {
+   "action": "build",
+   "city": 43,
+   "improvement": 30
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    15,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    16,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    17,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    14,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    15,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    16,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 208,
+   "to": [
+    5,
+    31
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    18,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    17,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    18,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    14,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    15,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 173,
+   "to": [
+    16,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 208,
+   "to": [
+    6,
+    32
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 208,
+   "to": [
+    6,
+    34
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    21,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "answer": 1
+  },
+  {
+   "answer": 0
+  },
+  {
+   "action": "move",
+   "unit": 188,
+   "to": [
+    20,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 193,
+   "to": [
+    20,
+    48
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 188
+  },
+  {
+   "action": "fortify",
+   "unit": 193
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 193,
+   "to": [
+    21,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 188,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    22,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    24,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    26,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    23,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    25,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    27,
+    47
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    27,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    28,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    29,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    28,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    29,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    30,
+    44
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    28,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    31,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    26,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    24,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    30,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    28,
+    42
+   ]
+  },
+  {
+   "action": "build",
+   "city": 23,
+   "unit_type": 34
+  },
+  {
+   "answer": 12
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    22,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    21,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    26,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    24,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    22,
+    42
+   ]
+  },
+  {
+   "action": "buy",
+   "city": 23
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    19,
+    43
+   ]
+  },
+  {
+   "action": "build",
+   "city": 19,
+   "improvement": 8
+  },
+  {
+   "action": "buy",
+   "city": 19
+  },
+  {
+   "action": "move",
+   "unit": 215,
+   "to": [
+    8,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 147,
+   "to": [
+    7,
+    29
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    46,
+    70
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    45,
+    69
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    44,
+    68
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    20,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    21,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    20,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    23,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    22,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 215,
+   "to": [
+    9,
+    35
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 215
+  },
+  {
+   "action": "move",
+   "unit": 147,
+   "to": [
+    8,
+    30
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    43,
+    67
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    42,
+    66
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    41,
+    65
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    40,
+    64
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    39,
+    63
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    38,
+    62
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 147,
+   "to": [
+    8,
+    32
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 147
+  },
+  {
+   "action": "build",
+   "city": 19,
+   "unit_type": 5
+  },
+  {
+   "action": "build",
+   "city": 42,
+   "improvement": 6
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    37,
+    61
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    36,
+    60
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    35,
+    59
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    34,
+    58
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    33,
+    57
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    32,
+    56
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    31,
+    55
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    30,
+    54
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    29,
+    53
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    28,
+    52
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    29,
+    51
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    29,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    28,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    29,
+    47
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    27,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    25,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    23,
+    47
+   ]
+  },
+  {
+   "action": "buy",
+   "city": 42
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    22,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    21,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    20,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    20,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    22,
+    42
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    19,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    17,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    16,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    19,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    17,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    20,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    18,
+    42
+   ]
+  },
+  {
+   "answer": 54
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    14,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    14,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    16,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    15,
+    41
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 188,
+   "to": [
+    10,
+    40
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 188
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    10,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    14,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 193,
+   "to": [
+    10,
+    40
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 193
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    10,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    10,
+    40
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    9,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    7,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    6,
+    38
+   ]
+  },
+  {
+   "action": "build",
+   "city": 42,
+   "unit_type": 0
+  },
+  {
+   "action": "move",
+   "unit": 62,
+   "to": [
+    6,
+    32
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 209,
+   "to": [
+    9,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 157,
+   "to": [
+    11,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    5,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 62,
+   "to": [
+    6,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 197,
+   "to": [
+    4,
+    30
+   ]
+  },
+  {
+   "action": "build",
+   "city": 32,
+   "unit_type": 0
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    7,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    9,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 62,
+   "to": [
+    5,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 197,
+   "to": [
+    5,
+    31
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 157,
+   "to": [
+    10,
+    26
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 209,
+   "to": [
+    10,
+    26
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 7,
+   "to": [
+    4,
+    26
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 248,
+   "to": [
+    7,
+    29
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    9,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 62,
+   "to": [
+    5,
+    33
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 197,
+   "to": [
+    5,
+    33
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 209,
+   "to": [
+    11,
+    25
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 157,
+   "to": [
+    11,
+    25
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 7,
+   "to": [
+    3,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 248,
+   "to": [
+    8,
+    30
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    9,
+    33
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 248
+  },
+  {
+   "action": "home_city",
+   "unit": 7
+  },
+  {
+   "action": "fortify",
+   "unit": 7
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 197,
+   "to": [
+    3,
+    33
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 62,
+   "to": [
+    3,
+    33
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 157,
+   "to": [
+    12,
+    24
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 209,
+   "to": [
+    12,
+    24
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 248,
+   "to": [
+    8,
+    32
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 248
+  },
+  {
+   "action": "move",
+   "unit": 7,
+   "to": [
+    2,
+    26
+   ]
+  },
+  {
+   "action": "home_city",
+   "unit": 7
+  },
+  {
+   "action": "fortify",
+   "unit": 7
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "found_city",
+   "unit": 62
+  },
+  {
+   "action": "home_city",
+   "unit": 197
+  },
+  {
+   "action": "fortify",
+   "unit": 197
+  },
+  {
+   "action": "move",
+   "unit": 157,
+   "to": [
+    11,
+    23
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 209,
+   "to": [
+    11,
+    23
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 214,
+   "to": [
+    4,
+    32
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 157,
+   "to": [
+    11,
+    21
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 209,
+   "to": [
+    11,
+    21
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 160,
+   "to": [
+    4,
+    30
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 214,
+   "to": [
+    3,
+    33
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 214
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "found_city",
+   "unit": 209
+  },
+  {
+   "action": "home_city",
+   "unit": 157
+  },
+  {
+   "action": "fortify",
+   "unit": 157
+  },
+  {
+   "action": "move",
+   "unit": 160,
+   "to": [
+    5,
+    31
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 215,
+   "to": [
+    8,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 193,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    11,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    11,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    12,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    11,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    11,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 160,
+   "to": [
+    6,
+    32
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 160,
+   "to": [
+    6,
+    34
+   ]
+  },
+  {
+   "answer": 84
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "revolution",
+   "unit": 0
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    13,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    14,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    15,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    14,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    15,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    16,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    12,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    14,
+    40
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    14,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    10,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    14,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    14,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    11,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    10,
+    40
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 115
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    10,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    7,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    8,
+    36
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 193,
+   "to": [
+    10,
+    40
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 193
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    10,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    10,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 128,
+   "to": [
+    39,
+    3
+   ]
+  },
+  {
+   "answer": 2
+  },
+  {
+   "answer": 0
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "rates",
+   "tax": 3,
+   "science": 7
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 128,
+   "to": [
+    40,
+    4
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 248,
+   "to": [
+    10,
+    32
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 215,
+   "to": [
+    9,
+    35
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 215
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 128,
+   "to": [
+    39,
+    5
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 128
+  },
+  {
+   "action": "move",
+   "unit": 248,
+   "to": [
+    8,
+    32
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 248
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 50
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "build",
+   "city": 5,
+   "improvement": 6
+  },
+  {
+   "action": "buy",
+   "city": 5
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 128,
+   "to": [
+    40,
+    4
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 128
+  },
+  {
+   "action": "move",
+   "unit": 226,
+   "to": [
+    33,
+    15
+   ]
+  },
+  {
+   "answer": 16
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 181,
+   "to": [
+    4,
+    26
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 250,
+   "to": [
+    5,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 255,
+   "to": [
+    3,
+    25
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 269,
+   "to": [
+    9,
+    27
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 181,
+   "to": [
+    5,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 250,
+   "to": [
+    7,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 269,
+   "to": [
+    11,
+    27
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 8
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "buy",
+   "city": 23
+  },
+  {
+   "action": "fortify",
+   "unit": 214
+  },
+  {
+   "action": "move",
+   "unit": 274,
+   "to": [
+    3,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 292,
+   "to": [
+    4,
+    34
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 112
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    9,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "build",
+   "city": 23,
+   "improvement": 6
+  },
+  {
+   "action": "build",
+   "city": 42,
+   "improvement": 30
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 1
+  },
+  {
+   "answer": 2
+  },
+  {
+   "answer": 0
+  },
+  {
+   "action": "talk",
+   "civ": 7
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    9,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    10,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 242,
+   "to": [
+    12,
+    20
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 338,
+   "to": [
+    13,
+    21
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 319,
+   "to": [
+    10,
+    22
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 269,
+   "to": [
+    11,
+    25
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 274
+  },
+  {
+   "action": "fortify",
+   "unit": 292
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 242,
+   "to": [
+    13,
+    21
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 242
+  },
+  {
+   "action": "move",
+   "unit": 319,
+   "to": [
+    9,
+    21
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 269,
+   "to": [
+    10,
+    24
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "home_city",
+   "unit": 242
+  },
+  {
+   "action": "move",
+   "unit": 269,
+   "to": [
+    9,
+    23
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 319,
+   "to": [
+    9,
+    23
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 319
+  },
+  {
+   "action": "move",
+   "unit": 201,
+   "to": [
+    4,
+    24
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 255,
+   "to": [
+    4,
+    24
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 201
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 338,
+   "to": [
+    14,
+    22
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 269,
+   "to": [
+    8,
+    22
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 319,
+   "to": [
+    8,
+    22
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 255,
+   "to": [
+    3,
+    25
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 201,
+   "to": [
+    3,
+    25
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 242,
+   "to": [
+    14,
+    22
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 242
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "found_city",
+   "unit": 269
+  },
+  {
+   "action": "home_city",
+   "unit": 319
+  },
+  {
+   "action": "move",
+   "unit": 255,
+   "to": [
+    3,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 201,
+   "to": [
+    3,
+    27
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "home_city",
+   "unit": 242
+  },
+  {
+   "action": "build",
+   "city": 9,
+   "improvement": 6
+  },
+  {
+   "action": "buy",
+   "city": 9
+  },
+  {
+   "action": "build",
+   "city": 19,
+   "unit_type": 34
+  },
+  {
+   "answer": 29
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    12,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    10,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 201,
+   "to": [
+    2,
+    28
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 255,
+   "to": [
+    2,
+    28
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    11,
+    19
+   ]
+  },
+  {
+   "action": "build",
+   "city": 43,
+   "improvement": 8
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 242,
+   "to": [
+    13,
+    21
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 338,
+   "to": [
+    16,
+    22
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 255,
+   "to": [
+    1,
+    29
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 201,
+   "to": [
+    1,
+    29
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    11,
+    17
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 303
+  },
+  {
+   "action": "build",
+   "city": 23,
+   "improvement": 6
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 242,
+   "to": [
+    14,
+    22
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    11,
+    15
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 201,
+   "to": [
+    2,
+    30
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 255,
+   "to": [
+    2,
+    30
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "home_city",
+   "unit": 201
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    11,
+    13
+   ]
+  },
+  {
+   "action": "build",
+   "city": 40,
+   "improvement": 6
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    10,
+    12
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 242,
+   "to": [
+    16,
+    22
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 242
+  },
+  {
+   "action": "build",
+   "city": 62,
+   "improvement": 6
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 30
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    9,
+    11
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 338,
+   "to": [
+    14,
+    22
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 242,
+   "to": [
+    14,
+    22
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    8,
+    10
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 338,
+   "to": [
+    13,
+    21
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 242,
+   "to": [
+    13,
+    21
+   ]
+  },
+  {
+   "action": "buy",
+   "city": 9
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 338,
+   "to": [
+    11,
+    21
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    8,
+    8
+   ]
+  },
+  {
+   "action": "build",
+   "city": 79,
+   "improvement": 6
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    9,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    7,
+    9
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 338,
+   "to": [
+    11,
+    19
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 242,
+   "to": [
+    11,
+    21
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 36
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "build",
+   "city": 5,
+   "improvement": 2
+  },
+  {
+   "action": "build",
+   "city": 9,
+   "improvement": 2
+  },
+  {
+   "action": "build",
+   "city": 17,
+   "improvement": 2
+  },
+  {
+   "action": "build",
+   "city": 24,
+   "unit_type": 7
+  },
+  {
+   "action": "build",
+   "city": 62,
+   "unit_type": 7
+  },
+  {
+   "action": "build",
+   "city": 40,
+   "unit_type": 7
+  },
+  {
+   "action": "move",
+   "unit": 338,
+   "to": [
+    11,
+    17
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 242,
+   "to": [
+    11,
+    19
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    6,
+    8
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "build",
+   "city": 5,
+   "unit_type": 7
+  },
+  {
+   "action": "build",
+   "city": 9,
+   "unit_type": 7
+  },
+  {
+   "action": "build",
+   "city": 17,
+   "unit_type": 7
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    5,
+    7
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 338,
+   "to": [
+    10,
+    16
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 242,
+   "to": [
+    11,
+    17
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "found_city",
+   "unit": 338
+  },
+  {
+   "action": "home_city",
+   "unit": 242
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    5,
+    5
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    5,
+    7
+   ]
+  },
+  {
+   "action": "build",
+   "city": 33,
+   "improvement": 6
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 33
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 307,
+   "to": [
+    8,
+    30
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 250,
+   "to": [
+    9,
+    27
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    5,
+    9
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 250,
+   "to": [
+    10,
+    26
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 1
+  },
+  {
+   "answer": 0
+  },
+  {
+   "answer": 0
+  },
+  {
+   "answer": 1
+  },
+  {
+   "answer": 0
+  },
+  {
+   "answer": 1
+  },
+  {
+   "answer": 83
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "buy",
+   "city": 43
+  },
+  {
+   "action": "buy",
+   "city": 33
+  },
+  {
+   "action": "buy",
+   "city": 23
+  },
+  {
+   "action": "build",
+   "city": 42,
+   "improvement": 2
+  },
+  {
+   "action": "build",
+   "city": 30,
+   "improvement": 6
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    11,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    11,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 193,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    14,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    13,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    16,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    7,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    8,
+    36
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    17,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    18,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    19,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    14,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    15,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    16,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 307,
+   "to": [
+    9,
+    31
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 181,
+   "to": [
+    6,
+    28
+   ]
+  },
+  {
+   "action": "build",
+   "city": 42,
+   "unit_type": 7
+  },
+  {
+   "action": "buy",
+   "city": 30
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    20,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    21,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    23,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    17,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    18,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    17,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    18,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    12,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    13,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 307,
+   "to": [
+    8,
+    32
+   ]
+  },
+  {
+   "action": "build",
+   "city": 19,
+   "improvement": 6
+  },
+  {
+   "action": "buy",
+   "city": 19
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    22,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    21,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    19,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    20,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    15,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    16,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 181,
+   "to": [
+    7,
+    29
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    19,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 307,
+   "to": [
+    6,
+    32
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 307,
+   "to": [
+    6,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    7,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    8,
+    36
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    7,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 307,
+   "to": [
+    7,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    8,
+    36
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 115
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 193,
+   "to": [
+    19,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    17,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    18,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    11,
+    37
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "fortify",
+   "unit": 115
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    21,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    22,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    18,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    20,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    21,
+    43
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "answer": 15
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    14,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    20,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    21,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 115
+  },
+  {
+   "action": "fortify",
+   "unit": 193
+  },
+  {
+   "action": "build",
+   "city": 5,
+   "unit_type": 18
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    16,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    21,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    20,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    19,
+    43
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 115
+  },
+  {
+   "action": "fortify",
+   "unit": 193
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    13,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    15,
+    37
+   ]
+  },
+  {
+   "action": "build",
+   "city": 23,
+   "improvement": 15
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    17,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    17,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    18,
+    48
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 115
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    18,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 307,
+   "to": [
+    18,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 193,
+   "to": [
+    18,
+    48
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 193
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    18,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    16,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    17,
+    39
+   ]
+  },
+  {
+   "action": "build",
+   "city": 42,
+   "unit_type": 18
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    19,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 307,
+   "to": [
+    19,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 193,
+   "to": [
+    19,
+    49
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 193
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    17,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    21,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    19,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    20,
+    40
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    20,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 307,
+   "to": [
+    20,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 193,
+   "to": [
+    20,
+    50
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 115
+  },
+  {
+   "action": "fortify",
+   "unit": 193
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    21,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    22,
+    42
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "found_city",
+   "unit": 307
+  },
+  {
+   "action": "home_city",
+   "unit": 115
+  },
+  {
+   "action": "home_city",
+   "unit": 193
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    23,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    24,
+    44
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "build",
+   "city": 87,
+   "improvement": 8
+  },
+  {
+   "action": "buy",
+   "city": 87
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    21,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    25,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    26,
+    46
+   ]
+  },
+  {
+   "answer": 51
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 355,
+   "to": [
+    8,
+    30
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 154,
+   "to": [
+    7,
+    33
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 163,
+   "to": [
+    7,
+    33
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    7,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    27,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    28,
+    48
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 154,
+   "to": [
+    6,
+    32
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 154,
+   "to": [
+    6,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 163,
+   "to": [
+    6,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 355,
+   "to": [
+    8,
+    32
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    29,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    18,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    17,
+    45
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 154,
+   "to": [
+    7,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    8,
+    36
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    7,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    21,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    29,
+    51
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 163,
+   "to": [
+    7,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    8,
+    36
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    28,
+    52
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    27,
+    53
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    26,
+    54
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "fortify",
+   "unit": 355
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    10,
+    36
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    11,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    24,
+    54
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    23,
+    53
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    21,
+    53
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    21,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    13,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    14,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    14,
+    42
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    20,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    15,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    16,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    16,
+    44
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 228
+  },
+  {
+   "action": "fortify",
+   "unit": 278
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    21,
+    47
+   ]
+  },
+  {
+   "answer": 17
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "build",
+   "city": 87,
+   "improvement": 2
+  },
+  {
+   "action": "buy",
+   "city": 87
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    17,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    18,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    17,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    18,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    21,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    20,
+    52
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 278
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "build",
+   "city": 87,
+   "unit_type": 18
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    19,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    20,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    17,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    16,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 154,
+   "to": [
+    16,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    21,
+    53
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    23,
+    53
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 355,
+   "to": [
+    7,
+    33
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 355,
+   "to": [
+    6,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    17,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    18,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    24,
+    54
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    25,
+    53
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    21,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    17,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    27,
+    53
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    28,
+    52
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 181,
+   "to": [
+    7,
+    31
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 154,
+   "to": [
+    17,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    18,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    21,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    27,
+    53
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    25,
+    53
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 154,
+   "to": [
+    19,
+    47
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 0
+  },
+  {
+   "answer": 20
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "rates",
+   "tax": 5,
+   "science": 5
+  },
+  {
+   "action": "build",
+   "city": 87,
+   "unit_type": 56
+  },
+  {
+   "action": "build",
+   "city": 79,
+   "unit_type": 56
+  },
+  {
+   "action": "build",
+   "city": 5,
+   "unit_type": 56
+  },
+  {
+   "action": "build",
+   "city": 9,
+   "unit_type": 56
+  },
+  {
+   "action": "build",
+   "city": 42,
+   "unit_type": 56
+  },
+  {
+   "action": "build",
+   "city": 43,
+   "unit_type": 56
+  },
+  {
+   "action": "build",
+   "city": 19,
+   "unit_type": 56
+  },
+  {
+   "action": "move",
+   "unit": 154,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    21,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    23,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    23,
+    53
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 1
+  },
+  {
+   "answer": 0
+  },
+  {
+   "answer": 0
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    24,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    21,
+    53
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    20,
+    52
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    20,
+    50
+   ]
+  },
+  {
+   "action": "buy",
+   "city": 79
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    21,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 193,
+   "to": [
+    21,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    18,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    18,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    18,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    18,
+    46
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    9,
+    23
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    10,
+    24
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    11,
+    25
+   ]
+  },
+  {
+   "action": "disband",
+   "unit": 283
+  },
+  {
+   "action": "disband",
+   "unit": 318
+  },
+  {
+   "action": "disband",
+   "unit": 325
+  },
+  {
+   "action": "disband",
+   "unit": 164
+  },
+  {
+   "action": "disband",
+   "unit": 172
+  },
+  {
+   "action": "disband",
+   "unit": 202
+  },
+  {
+   "action": "disband",
+   "unit": 235
+  },
+  {
+   "action": "disband",
+   "unit": 281
+  },
+  {
+   "action": "disband",
+   "unit": 295
+  },
+  {
+   "action": "disband",
+   "unit": 248
+  },
+  {
+   "action": "build",
+   "city": 56,
+   "unit_type": 56
+  },
+  {
+   "action": "build",
+   "city": 32,
+   "unit_type": 56
+  },
+  {
+   "action": "build",
+   "city": 47,
+   "unit_type": 56
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    12,
+    26
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    11,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 163,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 154,
+   "to": [
+    25,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    25,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    27,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    17,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    17,
+    43
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    9,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    9,
+    29
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    8,
+    30
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    13,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    15,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    15,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 154,
+   "to": [
+    24,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    17,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    17,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    13,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    28,
+    48
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    8,
+    32
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    8,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    9,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    12,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    11,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    17,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    18,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 154,
+   "to": [
+    23,
+    51
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    10,
+    36
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    12,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    11,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    12,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 219,
+   "to": [
+    13,
+    39
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    15,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    13,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    17,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    15,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 154,
+   "to": [
+    22,
+    52
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    20,
+    50
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 115
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    12,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    11,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    11,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    13,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    21,
+    51
+   ]
+  },
+  {
+   "action": "buy",
+   "city": 87
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    12,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 154,
+   "to": [
+    21,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    20,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 193,
+   "to": [
+    20,
+    50
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    13,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    14,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    21,
+    49
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 154
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    15,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    16,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    17,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    27,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    25,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 193,
+   "to": [
+    21,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    9,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 347,
+   "to": [
+    8,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 347,
+   "to": [
+    9,
+    35
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    18,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 347,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    20,
+    50
+   ]
+  },
+  {
+   "answer": 19
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    19,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    21,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 154,
+   "to": [
+    21,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    21,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    18,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    14,
+    42
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    20,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    21,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    15,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    17,
+    45
+   ]
+  },
+  {
+   "action": "build",
+   "city": 23,
+   "unit_type": 46
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    20,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 193,
+   "to": [
+    20,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    18,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 347,
+   "to": [
+    19,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    17,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    16,
+    42
+   ]
+  },
+  {
+   "action": "build",
+   "city": 87,
+   "unit_type": 46
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "buy",
+   "city": 87
+  },
+  {
+   "action": "move",
+   "unit": 347,
+   "to": [
+    20,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 347,
+   "to": [
+    21,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    20,
+    50
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 115
+  },
+  {
+   "action": "move",
+   "unit": 154,
+   "to": [
+    20,
+    50
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 154
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    20,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 193,
+   "to": [
+    21,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    15,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    14,
+    40
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 267,
+   "to": [
+    21,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    21,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    21,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 163,
+   "to": [
+    19,
+    47
+   ]
+  },
+  {
+   "action": "build",
+   "city": 87,
+   "unit_type": 56
+  },
+  {
+   "action": "build",
+   "city": 19,
+   "unit_type": 46
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    18,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    17,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    16,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    17,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    23,
+    47
+   ]
+  },
+  {
+   "action": "sell",
+   "city": 42,
+   "improvement": 30
+  },
+  {
+   "answer": 1
+  },
+  {
+   "answer": 0
+  },
+  {
+   "answer": 0
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "buy",
+   "city": 42
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    12,
+    22
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    13,
+    23
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    12,
+    24
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 267,
+   "to": [
+    22,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    20,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    20,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 347,
+   "to": [
+    20,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 193,
+   "to": [
+    20,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    13,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    12,
+    38
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    12,
+    24
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    11,
+    25
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    12,
+    26
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    6,
+    26
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    7,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    8,
+    28
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    11,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    17,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    16,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    21,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 267,
+   "to": [
+    21,
+    49
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    11,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    9,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    9,
+    29
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    9,
+    29
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    8,
+    30
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    8,
+    32
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    15,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    14,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 163,
+   "to": [
+    20,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 163,
+   "to": [
+    21,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    21,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    21,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 347,
+   "to": [
+    21,
+    49
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    8,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    9,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    9,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    8,
+    30
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    8,
+    32
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    13,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    12,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 193,
+   "to": [
+    21,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 154,
+   "to": [
+    21,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    21,
+    49
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    8,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    9,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    11,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 399,
+   "to": [
+    11,
+    25
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 399,
+   "to": [
+    12,
+    26
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 394,
+   "to": [
+    9,
+    23
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 394,
+   "to": [
+    10,
+    24
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 394,
+   "to": [
+    11,
+    25
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "buy",
+   "city": 19
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    11,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    14,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 394,
+   "to": [
+    12,
+    26
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 394,
+   "to": [
+    11,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 399,
+   "to": [
+    11,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 399,
+   "to": [
+    9,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 399,
+   "to": [
+    9,
+    29
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    15,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    13,
+    43
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    15,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    17,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    14,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 394,
+   "to": [
+    9,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 394,
+   "to": [
+    9,
+    29
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 399,
+   "to": [
+    8,
+    30
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 399,
+   "to": [
+    8,
+    32
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 399,
+   "to": [
+    8,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 402,
+   "to": [
+    10,
+    36
+   ]
+  },
+  {
+   "answer": 58
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    18,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    19,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    15,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    17,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 402,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 394,
+   "to": [
+    8,
+    30
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 394,
+   "to": [
+    8,
+    32
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 399,
+   "to": [
+    8,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 399,
+   "to": [
+    9,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    21,
+    51
+   ]
+  },
+  {
+   "action": "build",
+   "city": 19,
+   "unit_type": 56
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    20,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    21,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    18,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    19,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 287,
+   "to": [
+    18,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 394,
+   "to": [
+    8,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 394,
+   "to": [
+    9,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    18,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    20,
+    50
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    20,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    21,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 115,
+   "to": [
+    20,
+    50
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 115
+  },
+  {
+   "action": "move",
+   "unit": 154,
+   "to": [
+    20,
+    50
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 154
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    20,
+    52
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    21,
+    53
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    23,
+    53
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 335,
+   "to": [
+    17,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "mission",
+   "unit": 267,
+   "city": 7,
+   "mission": 3,
+   "sure": true
+  },
+  {
+   "action": "move",
+   "unit": 193,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 347,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 163,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "build",
+   "city": 7,
+   "improvement": 8
+  },
+  {
+   "action": "disband",
+   "unit": 347
+  },
+  {
+   "action": "buy",
+   "city": 7
+  },
+  {
+   "action": "home_city",
+   "unit": 163
+  },
+  {
+   "action": "fortify",
+   "unit": 163
+  },
+  {
+   "action": "fortify",
+   "unit": 333
+  },
+  {
+   "action": "fortify",
+   "unit": 303
+  },
+  {
+   "action": "fortify",
+   "unit": 285
+  },
+  {
+   "answer": 1
+  },
+  {
+   "answer": 0
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "build",
+   "city": 7,
+   "improvement": 2
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    21,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    21,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    21,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 222,
+   "to": [
+    14,
+    42
+   ]
+  },
+  {
+   "action": "build",
+   "city": 19,
+   "unit_type": 34
+  },
+  {
+   "action": "buy",
+   "city": 19
+  },
+  {
+   "action": "build",
+   "city": 23,
+   "unit_type": 34
+  },
+  {
+   "action": "buy",
+   "city": 9
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "work",
+   "city": 7,
+   "square": 20
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    22,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    20,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    20,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    19,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    23,
+    49
+   ]
+  },
+  {
+   "action": "sentry",
+   "unit": 333
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    23,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    25,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    27,
+    47
+   ]
+  },
+  {
+   "action": "sentry",
+   "unit": 399
+  },
+  {
+   "action": "move",
+   "unit": 257,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 257,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 257,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 267,
+   "to": [
+    8,
+    30
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 267,
+   "to": [
+    7,
+    31
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 267,
+   "to": [
+    6,
+    32
+   ]
+  },
+  {
+   "action": "sentry",
+   "unit": 267
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    7,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    8,
+    36
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    24,
+    54
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    26,
+    54
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    28,
+    54
+   ]
+  },
+  {
+   "action": "buy",
+   "city": 7
+  },
+  {
+   "action": "buy",
+   "city": 87
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    20,
+    48
+   ]
+  },
+  {
+   "answer": 1
+  },
+  {
+   "answer": 0
+  },
+  {
+   "answer": 0
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    23,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    25,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    28,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    29,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    30,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 257,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 267,
+   "to": [
+    6,
+    34
+   ]
+  },
+  {
+   "action": "buy",
+   "city": 5
+  },
+  {
+   "action": "build",
+   "city": 7,
+   "unit_type": 56
+  },
+  {
+   "action": "build",
+   "city": 19,
+   "unit_type": 34
+  },
+  {
+   "action": "build",
+   "city": 23,
+   "unit_type": 34
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    25,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    26,
+    52
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    26,
+    52
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 328,
+   "to": [
+    22,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 328,
+   "to": [
+    22,
+    52
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 328,
+   "to": [
+    23,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 328,
+   "to": [
+    25,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    23,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    24,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    31,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    32,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    33,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    27,
+    53
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 257,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 328,
+   "to": [
+    26,
+    52
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    22,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    22,
+    52
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    24,
+    52
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    26,
+    52
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    23,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    23,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 257,
+   "to": [
+    14,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 257,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    7,
+    33
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    6,
+    34
+   ]
+  },
+  {
+   "action": "build",
+   "city": 12,
+   "unit_type": 34
+  },
+  {
+   "action": "buy",
+   "city": 12
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "sentry",
+   "unit": 328
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    27,
+    53
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    29,
+    53
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    31,
+    53
+   ]
+  },
+  {
+   "action": "sentry",
+   "unit": 303
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    27,
+    53
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    29,
+    53
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    31,
+    53
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    26,
+    52
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 285
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    35,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    37,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    39,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 257,
+   "to": [
+    16,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 257,
+   "to": [
+    17,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 257,
+   "to": [
+    18,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    14,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    16,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    24,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    26,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    28,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    23,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    24,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    25,
+    43
+   ]
+  },
+  {
+   "action": "build",
+   "city": 12,
+   "improvement": 2
+  },
+  {
+   "action": "build",
+   "city": 7,
+   "unit_type": 7
+  },
+  {
+   "answer": 1
+  },
+  {
+   "answer": 0
+  },
+  {
+   "answer": 0
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    40,
+    52
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    41,
+    53
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    42,
+    54
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    33,
+    53
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    35,
+    53
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    37,
+    53
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    33,
+    53
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    35,
+    53
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    37,
+    53
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    17,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    18,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    29,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    30,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    31,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    26,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    27,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 267,
+   "to": [
+    6,
+    36
+   ]
+  },
+  {
+   "action": "build",
+   "city": 23,
+   "unit_type": 34
+  },
+  {
+   "action": "buy",
+   "city": 23
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    43,
+    55
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    45,
+    55
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    46,
+    56
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    38,
+    54
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    39,
+    55
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    41,
+    55
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    38,
+    54
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    39,
+    55
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    41,
+    55
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    21,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    32,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    33,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    28,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 267,
+   "to": [
+    6,
+    34
+   ]
+  },
+  {
+   "action": "build",
+   "city": 7,
+   "unit_type": 7
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    47,
+    57
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    49,
+    57
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    50,
+    58
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    43,
+    55
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    45,
+    55
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    46,
+    56
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    43,
+    55
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    45,
+    55
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    46,
+    56
+   ]
+  },
+  {
+   "action": "sentry",
+   "unit": 267
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    7,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    8,
+    36
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    34,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    35,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 156,
+   "to": [
+    36,
+    40
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    51,
+    59
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    52,
+    60
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    53,
+    61
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    47,
+    57
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    49,
+    57
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    50,
+    58
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    47,
+    57
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    49,
+    57
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    50,
+    58
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "build",
+   "city": 7,
+   "improvement": 6
+  },
+  {
+   "action": "buy",
+   "city": 7
+  },
+  {
+   "action": "build",
+   "city": 19,
+   "unit_type": 34
+  },
+  {
+   "answer": 80
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    54,
+    62
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    55,
+    63
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    56,
+    64
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    51,
+    59
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    52,
+    60
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    53,
+    61
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    51,
+    59
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    52,
+    60
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    53,
+    61
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    14,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    29,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 174,
+   "to": [
+    31,
+    41
+   ]
+  },
+  {
+   "action": "build",
+   "city": 12,
+   "improvement": 8
+  },
+  {
+   "action": "build",
+   "city": 7,
+   "unit_type": 6
+  },
+  {
+   "action": "move",
+   "unit": 394,
+   "to": [
+    8,
+    34
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    57,
+    65
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    58,
+    66
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    57,
+    67
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    54,
+    62
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    55,
+    63
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    56,
+    64
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    54,
+    62
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    55,
+    63
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    56,
+    64
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    16,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    17,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    18,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    21,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    18,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 394,
+   "to": [
+    6,
+    34
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    56,
+    68
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    55,
+    69
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    54,
+    70
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    57,
+    65
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    58,
+    66
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    57,
+    67
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    57,
+    65
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    58,
+    66
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    57,
+    67
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    21,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    17,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    16,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    24,
+    52
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    22,
+    52
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    53,
+    71
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    56,
+    68
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    55,
+    69
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    54,
+    70
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    56,
+    68
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    55,
+    69
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    54,
+    70
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    14,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "sentry",
+   "unit": 267
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    23,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    25,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    27,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    22,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    20,
+    50
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 285
+  },
+  {
+   "action": "move",
+   "unit": 417,
+   "to": [
+    23,
+    49
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 417
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    53,
+    73
+   ]
+  },
+  {
+   "answer": 1
+  },
+  {
+   "answer": 0
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    54,
+    74
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    55,
+    75
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    55,
+    75
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    55,
+    75
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    55,
+    75
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    53,
+    71
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    54,
+    72
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    53,
+    73
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 328,
+   "to": [
+    53,
+    73
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 328,
+   "to": [
+    54,
+    74
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 328,
+   "to": [
+    55,
+    75
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 328
+  },
+  {
+   "action": "fortify",
+   "unit": 333
+  },
+  {
+   "action": "fortify",
+   "unit": 303
+  },
+  {
+   "action": "build",
+   "city": 63,
+   "improvement": 2
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "build",
+   "city": 63,
+   "improvement": 8
+  },
+  {
+   "action": "buy",
+   "city": 63
+  },
+  {
+   "action": "fortify",
+   "unit": 285
+  },
+  {
+   "action": "move",
+   "unit": 417,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 417
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    54,
+    74
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    55,
+    75
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 303
+  },
+  {
+   "action": "work",
+   "city": 63,
+   "square": 17
+  },
+  {
+   "action": "work",
+   "city": 63,
+   "square": 19
+  },
+  {
+   "action": "work",
+   "city": 12,
+   "square": 20
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    28,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    29,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    30,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "answer": 1
+  },
+  {
+   "answer": 0
+  },
+  {
+   "answer": 0
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "build",
+   "city": 63,
+   "improvement": 2
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    22,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    22,
+    52
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    24,
+    52
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    26,
+    52
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    6,
+    36
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    7,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    31,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    32,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    33,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    54,
+    70
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    55,
+    69
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    56,
+    68
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    52,
+    72
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    54,
+    68
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 303
+  },
+  {
+   "action": "fortify",
+   "unit": 328
+  },
+  {
+   "action": "fortify",
+   "unit": 333
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    55,
+    77
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    35,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    37,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    39,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    14,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    24,
+    52
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    22,
+    52
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    22,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    20,
+    50
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 285
+  },
+  {
+   "action": "move",
+   "unit": 417,
+   "to": [
+    23,
+    49
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 417
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    54,
+    78
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    55,
+    79
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    40,
+    52
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    41,
+    53
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 412,
+   "to": [
+    42,
+    54
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    16,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    17,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    18,
+    46
+   ]
+  },
+  {
+   "action": "sentry",
+   "unit": 394
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    7,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    8,
+    36
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "build",
+   "city": 63,
+   "unit_type": 6
+  },
+  {
+   "action": "work",
+   "city": 63,
+   "square": 13
+  },
+  {
+   "action": "work",
+   "city": 63,
+   "square": 15
+  },
+  {
+   "action": "work",
+   "city": 12,
+   "square": 1
+  },
+  {
+   "action": "work",
+   "city": 12,
+   "square": 2
+  },
+  {
+   "answer": 1
+  },
+  {
+   "answer": 0
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    55,
+    81
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    55,
+    81
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 328,
+   "to": [
+    56,
+    76
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 328,
+   "to": [
+    57,
+    77
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 328,
+   "to": [
+    56,
+    78
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 328,
+   "to": [
+    56,
+    80
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 328,
+   "to": [
+    55,
+    81
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    55,
+    77
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    55,
+    79
+   ]
+  },
+  {
+   "answer": 1
+  },
+  {
+   "answer": 0
+  },
+  {
+   "answer": 0
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    55,
+    81
+   ]
+  },
+  {
+   "action": "buy",
+   "city": 63
+  },
+  {
+   "action": "build",
+   "city": 18,
+   "improvement": 8
+  },
+  {
+   "action": "work",
+   "city": 18,
+   "square": 4
+  },
+  {
+   "action": "work",
+   "city": 18,
+   "square": 7
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    20,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    21,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 285
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    55,
+    81
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 328,
+   "to": [
+    55,
+    81
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 333
+  },
+  {
+   "action": "fortify",
+   "unit": 328
+  },
+  {
+   "action": "buy",
+   "city": 18
+  },
+  {
+   "action": "move",
+   "unit": 417,
+   "to": [
+    24,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    24,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    25,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    25,
+    51
+   ]
+  },
+  {
+   "action": "sentry",
+   "unit": 273
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    23,
+    47
+   ]
+  },
+  {
+   "action": "build",
+   "city": 63,
+   "unit_type": 24
+  },
+  {
+   "action": "build",
+   "city": 30,
+   "unit_type": 24
+  },
+  {
+   "action": "build",
+   "city": 5,
+   "unit_type": 56
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    25,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    26,
+    46
+   ]
+  },
+  {
+   "action": "build",
+   "city": 87,
+   "unit_type": 56
+  },
+  {
+   "action": "rates",
+   "tax": 4,
+   "science": 4
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "work",
+   "city": 18,
+   "square": 0
+  },
+  {
+   "action": "work",
+   "city": 18,
+   "square": 1
+  },
+  {
+   "action": "work",
+   "city": 18,
+   "square": 6
+  },
+  {
+   "action": "work",
+   "city": 12,
+   "square": 0
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    22,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    24,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    25,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 417,
+   "to": [
+    25,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    24,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    25,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    27,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    28,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    27,
+    49
+   ]
+  },
+  {
+   "action": "build",
+   "city": 18,
+   "improvement": 2
+  },
+  {
+   "action": "rates",
+   "tax": 5,
+   "science": 5
+  },
+  {
+   "answer": 81
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 417,
+   "to": [
+    26,
+    52
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 417
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    25,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    26,
+    52
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 362
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    26,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    54,
+    70
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    56,
+    70
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    55,
+    71
+   ]
+  },
+  {
+   "action": "build",
+   "city": 63,
+   "improvement": 2
+  },
+  {
+   "action": "build",
+   "city": 12,
+   "improvement": 4
+  },
+  {
+   "action": "sell",
+   "city": 18,
+   "improvement": 3
+  },
+  {
+   "action": "buy",
+   "city": 63
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    24,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    25,
+    51
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 328
+  },
+  {
+   "answer": 1
+  },
+  {
+   "answer": 0
+  },
+  {
+   "answer": 0
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "buy",
+   "city": 18
+  },
+  {
+   "action": "buy",
+   "city": 12
+  },
+  {
+   "action": "build",
+   "city": 63,
+   "unit_type": 24
+  },
+  {
+   "action": "work",
+   "city": 63,
+   "square": 20
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    25,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    24,
+    50
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 362
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    24,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    22,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    23,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    25,
+    51
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 285
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    14,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    9,
+    23
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 168
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "build",
+   "city": 18,
+   "unit_type": 24
+  },
+  {
+   "action": "work",
+   "city": 63,
+   "square": 1
+  },
+  {
+   "action": "work",
+   "city": 63,
+   "square": 4
+  },
+  {
+   "action": "build",
+   "city": 12,
+   "improvement": 8
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    26,
+    52
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 285
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    23,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 362
+  },
+  {
+   "action": "goto",
+   "unit": 212,
+   "to": [
+    8,
+    32
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 168
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    16,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    18,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "work",
+   "city": 63,
+   "square": 7
+  },
+  {
+   "action": "work",
+   "city": 63,
+   "square": 10
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    21,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    22,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 212
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    10,
+    24
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    10,
+    26
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    9,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    9,
+    29
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 168
+  },
+  {
+   "action": "move",
+   "unit": 253,
+   "to": [
+    4,
+    32
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 214,
+   "to": [
+    4,
+    32
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 197,
+   "to": [
+    4,
+    32
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 212,
+   "to": [
+    8,
+    32
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 212
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    8,
+    30
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    6,
+    30
+   ],
+   "sure": true
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    8,
+    32
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 168
+  },
+  {
+   "action": "move",
+   "unit": 273,
+   "to": [
+    25,
+    51
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 273
+  },
+  {
+   "action": "move",
+   "unit": 258,
+   "to": [
+    22,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 258,
+   "to": [
+    24,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 258,
+   "to": [
+    25,
+    51
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 258
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    55,
+    71
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 391,
+   "to": [
+    56,
+    72
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 297,
+   "to": [
+    56,
+    72
+   ]
+  },
+  {
+   "action": "build",
+   "city": 5,
+   "unit_type": 56
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 258,
+   "to": [
+    26,
+    52
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 258
+  },
+  {
+   "action": "move",
+   "unit": 273,
+   "to": [
+    26,
+    52
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 273
+  },
+  {
+   "action": "goto",
+   "unit": 238,
+   "to": [
+    8,
+    32
+   ]
+  },
+  {
+   "action": "build",
+   "city": 56,
+   "improvement": 8
+  },
+  {
+   "action": "build",
+   "city": 32,
+   "improvement": 8
+  },
+  {
+   "action": "build",
+   "city": 87,
+   "unit_type": 24
+  },
+  {
+   "action": "build",
+   "city": 7,
+   "unit_type": 24
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    24,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    25,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    25,
+    51
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 362
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 1
+  },
+  {
+   "answer": 0
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "buy",
+   "city": 18
+  },
+  {
+   "action": "move",
+   "unit": 328,
+   "to": [
+    56,
+    80
+   ],
+   "sure": true
+  },
+  {
+   "action": "fortify",
+   "unit": 328
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    54,
+    82
+   ],
+   "sure": true
+  },
+  {
+   "action": "fortify",
+   "unit": 333
+  },
+  {
+   "action": "fortify",
+   "unit": 303
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    24,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 362,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 362
+  },
+  {
+   "action": "goto",
+   "unit": 439,
+   "to": [
+    11,
+    21
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    7,
+    31
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    6,
+    30
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    5,
+    29
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 168
+  },
+  {
+   "answer": 1
+  },
+  {
+   "answer": 0
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 328,
+   "to": [
+    55,
+    83
+   ],
+   "sure": true
+  },
+  {
+   "action": "move",
+   "unit": 328,
+   "to": [
+    55,
+    83
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 328
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    55,
+    79
+   ],
+   "sure": true
+  },
+  {
+   "action": "fortify",
+   "unit": 333
+  },
+  {
+   "action": "fortify",
+   "unit": 423
+  },
+  {
+   "action": "move",
+   "unit": 439,
+   "to": [
+    12,
+    22
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    5,
+    29
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    4,
+    28
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 439,
+   "to": [
+    14,
+    22
+   ],
+   "sure": true
+  },
+  {
+   "action": "move",
+   "unit": 439,
+   "to": [
+    11,
+    21
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 439
+  },
+  {
+   "action": "fortify",
+   "unit": 168
+  },
+  {
+   "action": "fortify",
+   "unit": 303
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "fortify",
+   "unit": 168
+  },
+  {
+   "action": "move",
+   "unit": 212,
+   "to": [
+    9,
+    31
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 212
+  },
+  {
+   "action": "fortify",
+   "unit": 439
+  },
+  {
+   "action": "fortify",
+   "unit": 303
+  },
+  {
+   "action": "fortify",
+   "unit": 333
+  },
+  {
+   "action": "fortify",
+   "unit": 423
+  },
+  {
+   "action": "move",
+   "unit": 394,
+   "to": [
+    23,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 394,
+   "to": [
+    25,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 394,
+   "to": [
+    25,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 394,
+   "to": [
+    26,
+    52
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 394
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    3,
+    29
+   ],
+   "sure": true
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    3,
+    29
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 168
+  },
+  {
+   "action": "move",
+   "unit": 439,
+   "to": [
+    12,
+    22
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 439,
+   "to": [
+    14,
+    22
+   ],
+   "sure": true
+  },
+  {
+   "action": "move",
+   "unit": 439,
+   "to": [
+    11,
+    21
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 439
+  },
+  {
+   "action": "move",
+   "unit": 212,
+   "to": [
+    8,
+    32
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 212
+  },
+  {
+   "action": "fortify",
+   "unit": 303
+  },
+  {
+   "action": "fortify",
+   "unit": 333
+  },
+  {
+   "action": "fortify",
+   "unit": 423
+  },
+  {
+   "action": "fortify",
+   "unit": 167
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "build",
+   "city": 12,
+   "improvement": 8
+  },
+  {
+   "action": "build",
+   "city": 63,
+   "unit_type": 24
+  },
+  {
+   "action": "fortify",
+   "unit": 303
+  },
+  {
+   "action": "fortify",
+   "unit": 333
+  },
+  {
+   "action": "fortify",
+   "unit": 423
+  },
+  {
+   "action": "fortify",
+   "unit": 285
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    4,
+    30
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    5,
+    31
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    6,
+    32
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 168
+  },
+  {
+   "answer": 61
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "answer": 1
+  },
+  {
+   "answer": 0
+  },
+  {
+   "action": "talk",
+   "civ": 5
+  },
+  {
+   "answer": 1
+  },
+  {
+   "answer": 2
+  },
+  {
+   "answer": 0
+  },
+  {
+   "action": "talk",
+   "civ": 4
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    55,
+    83
+   ],
+   "sure": true
+  },
+  {
+   "action": "fortify",
+   "unit": 303
+  },
+  {
+   "action": "fortify",
+   "unit": 333
+  },
+  {
+   "action": "move",
+   "unit": 448,
+   "to": [
+    57,
+    75
+   ],
+   "sure": true
+  },
+  {
+   "action": "fortify",
+   "unit": 448
+  },
+  {
+   "action": "sell",
+   "city": 63,
+   "improvement": 3
+  },
+  {
+   "action": "build",
+   "city": 18,
+   "unit_type": 24
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    25,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    23,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    22,
+    52
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 394,
+   "to": [
+    27,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    23,
+    47
+   ]
+  },
+  {
+   "action": "build",
+   "city": 5,
+   "unit_type": 56
+  },
+  {
+   "action": "buy",
+   "city": 5
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "build",
+   "city": 63,
+   "unit_type": 56
+  },
+  {
+   "action": "build",
+   "city": 18,
+   "unit_type": 24
+  },
+  {
+   "action": "buy",
+   "city": 18
+  },
+  {
+   "action": "move",
+   "unit": 167,
+   "to": [
+    9,
+    31
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 167,
+   "to": [
+    9,
+    29
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 167
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    7,
+    31
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    8,
+    32
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 168
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    23,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    24,
+    50
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    23,
+    49
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 285
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    24,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    26,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 394,
+   "to": [
+    26,
+    52
+   ]
+  },
+  {
+   "action": "sentry",
+   "unit": 394
+  },
+  {
+   "action": "fortify",
+   "unit": 303
+  },
+  {
+   "action": "fortify",
+   "unit": 333
+  },
+  {
+   "action": "fortify",
+   "unit": 448
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    23,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 285,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 285
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    27,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    28,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    27,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    28,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    29,
+    49
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 424,
+   "to": [
+    22,
+    50
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 424
+  },
+  {
+   "action": "build",
+   "city": 12,
+   "improvement": 8
+  },
+  {
+   "action": "buy",
+   "city": 9
+  },
+  {
+   "action": "move",
+   "unit": 237,
+   "to": [
+    4,
+    26
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 237
+  },
+  {
+   "action": "work",
+   "city": 18,
+   "square": 0
+  },
+  {
+   "action": "work",
+   "city": 18,
+   "square": 1
+  },
+  {
+   "answer": 1
+  },
+  {
+   "answer": 0
+  },
+  {
+   "answer": 0
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "work",
+   "city": 18,
+   "square": 2
+  },
+  {
+   "action": "work",
+   "city": 18,
+   "square": 7
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    28,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    28,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    30,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    31,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 291,
+   "to": [
+    9,
+    31
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 291
+  },
+  {
+   "action": "move",
+   "unit": 267,
+   "to": [
+    6,
+    26
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 267,
+   "to": [
+    7,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 267,
+   "to": [
+    8,
+    28
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 267
+  },
+  {
+   "action": "move",
+   "unit": 424,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 424
+  },
+  {
+   "action": "build",
+   "city": 9,
+   "unit_type": 24
+  },
+  {
+   "action": "build",
+   "city": 42,
+   "unit_type": 24
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "work",
+   "city": 18,
+   "square": 2
+  },
+  {
+   "action": "work",
+   "city": 18,
+   "square": 8
+  },
+  {
+   "action": "work",
+   "city": 18,
+   "square": 6
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    27,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    26,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    24,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    32,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    33,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    34,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 291,
+   "to": [
+    8,
+    30
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 291,
+   "to": [
+    7,
+    31
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 291,
+   "to": [
+    6,
+    32
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 291
+  },
+  {
+   "action": "move",
+   "unit": 207,
+   "to": [
+    7,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 207,
+   "to": [
+    8,
+    36
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 207,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    35,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    36,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 408,
+   "to": [
+    37,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    23,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "sentry",
+   "unit": 447
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    23,
+    47
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 291,
+   "to": [
+    6,
+    34
+   ]
+  },
+  {
+   "action": "sentry",
+   "unit": 291
+  },
+  {
+   "action": "move",
+   "unit": 435,
+   "to": [
+    7,
+    35
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 435,
+   "to": [
+    8,
+    36
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 435,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 207,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 207,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 207,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 238,
+   "to": [
+    8,
+    34
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 167,
+   "to": [
+    9,
+    31
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 167,
+   "to": [
+    8,
+    32
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 167
+  },
+  {
+   "action": "build",
+   "city": 18,
+   "unit_type": 24
+  },
+  {
+   "action": "work",
+   "city": 18,
+   "square": 2
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 238,
+   "to": [
+    9,
+    35
+   ]
+  },
+  {
+   "action": "sentry",
+   "unit": 238
+  },
+  {
+   "action": "move",
+   "unit": 418,
+   "to": [
+    10,
+    36
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 435,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 435,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 435,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 207,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 207,
+   "to": [
+    14,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 207,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    24,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    26,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    28,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 212,
+   "to": [
+    9,
+    31
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 212,
+   "to": [
+    9,
+    29
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 212
+  },
+  {
+   "action": "move",
+   "unit": 267,
+   "to": [
+    9,
+    29
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 267
+  },
+  {
+   "action": "move",
+   "unit": 227,
+   "to": [
+    33,
+    15
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 226,
+   "to": [
+    35,
+    15
+   ]
+  },
+  {
+   "action": "work",
+   "city": 18,
+   "square": 20
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "work",
+   "city": 18,
+   "square": 0
+  },
+  {
+   "action": "work",
+   "city": 18,
+   "square": 1
+  },
+  {
+   "action": "work",
+   "city": 18,
+   "square": 11
+  },
+  {
+   "action": "buy",
+   "city": 7
+  },
+  {
+   "action": "buy",
+   "city": 12
+  },
+  {
+   "action": "move",
+   "unit": 259,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 259,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 259,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 418,
+   "to": [
+    9,
+    37
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 418,
+   "to": [
+    10,
+    38
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 418,
+   "to": [
+    11,
+    39
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 435,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 435,
+   "to": [
+    14,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 435,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 207,
+   "to": [
+    16,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 207,
+   "to": [
+    18,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 207,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    30,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    31,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 256,
+   "to": [
+    32,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 226,
+   "to": [
+    37,
+    15
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 227,
+   "to": [
+    35,
+    15
+   ]
+  },
+  {
+   "answer": 1
+  },
+  {
+   "answer": 0
+  },
+  {
+   "answer": 0
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 259,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 259,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 259,
+   "to": [
+    14,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 418,
+   "to": [
+    12,
+    40
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 418,
+   "to": [
+    13,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 418,
+   "to": [
+    14,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 435,
+   "to": [
+    16,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 435,
+   "to": [
+    18,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 435,
+   "to": [
+    19,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 207,
+   "to": [
+    21,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 207,
+   "to": [
+    22,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 207,
+   "to": [
+    22,
+    48
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 226,
+   "to": [
+    39,
+    15
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 227,
+   "to": [
+    37,
+    15
+   ]
+  },
+  {
+   "action": "build",
+   "city": 12,
+   "improvement": 2
+  },
+  {
+   "action": "build",
+   "city": 7,
+   "unit_type": 24
+  },
+  {
+   "action": "work",
+   "city": 17,
+   "square": 20
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 259,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 259,
+   "to": [
+    16,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 259,
+   "to": [
+    18,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 418,
+   "to": [
+    15,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 418,
+   "to": [
+    16,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 418,
+   "to": [
+    18,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 207,
+   "to": [
+    22,
+    46
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 207,
+   "to": [
+    23,
+    45
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 207,
+   "to": [
+    24,
+    44
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 226,
+   "to": [
+    41,
+    15
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 227,
+   "to": [
+    39,
+    15
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 439
+  },
+  {
+   "action": "move",
+   "unit": 389,
+   "to": [
+    9,
+    23
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 389,
+   "to": [
+    10,
+    24
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 389,
+   "to": [
+    11,
+    25
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 389
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 207,
+   "to": [
+    25,
+    43
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 207,
+   "to": [
+    26,
+    42
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 207,
+   "to": [
+    27,
+    41
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 226,
+   "to": [
+    43,
+    15
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 227,
+   "to": [
+    41,
+    15
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 389,
+   "to": [
+    12,
+    26
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 389
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    7,
+    31
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    6,
+    30
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    5,
+    29
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 168
+  },
+  {
+   "action": "move",
+   "unit": 258,
+   "to": [
+    25,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 258,
+   "to": [
+    23,
+    51
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 258,
+   "to": [
+    22,
+    52
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 258
+  },
+  {
+   "action": "buy",
+   "city": 56
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 418,
+   "to": [
+    9,
+    29
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 418
+  },
+  {
+   "answer": 1
+  },
+  {
+   "answer": 0
+  },
+  {
+   "answer": 1
+  },
+  {
+   "action": "move",
+   "unit": 226,
+   "to": [
+    45,
+    15
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 227,
+   "to": [
+    43,
+    15
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 128,
+   "to": [
+    42,
+    4
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 128
+  },
+  {
+   "action": "fortify",
+   "unit": 258
+  },
+  {
+   "action": "move",
+   "unit": 389,
+   "to": [
+    13,
+    25
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 389,
+   "to": [
+    14,
+    24
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 389
+  },
+  {
+   "answer": 75
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 418,
+   "to": [
+    9,
+    27
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 418,
+   "to": [
+    10,
+    26
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 418,
+   "to": [
+    12,
+    26
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 418
+  },
+  {
+   "action": "move",
+   "unit": 389,
+   "to": [
+    13,
+    23
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 389,
+   "to": [
+    12,
+    22
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 389,
+   "to": [
+    11,
+    21
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 389
+  },
+  {
+   "action": "move",
+   "unit": 227,
+   "to": [
+    45,
+    15
+   ]
+  },
+  {
+   "action": "build",
+   "city": 18,
+   "unit_type": 24
+  },
+  {
+   "action": "buy",
+   "city": 18
+  },
+  {
+   "action": "buy",
+   "city": 87
+  },
+  {
+   "action": "build",
+   "city": 12,
+   "unit_type": 34
+  },
+  {
+   "action": "build",
+   "city": 9,
+   "unit_type": 24
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    5,
+    29
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    4,
+    28
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 168
+  },
+  {
+   "action": "move",
+   "unit": 250,
+   "to": [
+    11,
+    25
+   ]
+  },
+  {
+   "action": "road",
+   "unit": 250
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    53,
+    71
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    54,
+    70
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 268,
+   "to": [
+    55,
+    69
+   ]
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 418,
+   "to": [
+    13,
+    25
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 418,
+   "to": [
+    14,
+    24
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 418,
+   "to": [
+    13,
+    23
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 418
+  },
+  {
+   "action": "fortify",
+   "unit": 227
+  },
+  {
+   "action": "fortify",
+   "unit": 303
+  },
+  {
+   "action": "fortify",
+   "unit": 333
+  },
+  {
+   "action": "move",
+   "unit": 350,
+   "to": [
+    54,
+    82
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 407,
+   "to": [
+    54,
+    82
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 429,
+   "to": [
+    54,
+    82
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 333
+  },
+  {
+   "action": "fortify",
+   "unit": 303
+  },
+  {
+   "action": "fortify",
+   "unit": 418
+  },
+  {
+   "action": "move",
+   "unit": 389,
+   "to": [
+    11,
+    21
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 389
+  },
+  {
+   "action": "move",
+   "unit": 226,
+   "to": [
+    44,
+    16
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 226
+  },
+  {
+   "action": "fortify",
+   "unit": 227
+  },
+  {
+   "action": "move",
+   "unit": 416,
+   "to": [
+    23,
+    49
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 416
+  },
+  {
+   "action": "move",
+   "unit": 424,
+   "to": [
+    22,
+    50
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 424
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 350,
+   "to": [
+    55,
+    83
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 407,
+   "to": [
+    55,
+    83
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 429,
+   "to": [
+    55,
+    83
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    54,
+    82
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    55,
+    83
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 333
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    54,
+    82
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    55,
+    83
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 303
+  },
+  {
+   "action": "move",
+   "unit": 418,
+   "to": [
+    14,
+    22
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 418
+  },
+  {
+   "action": "move",
+   "unit": 226,
+   "to": [
+    45,
+    17
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 226
+  },
+  {
+   "action": "move",
+   "unit": 227,
+   "to": [
+    44,
+    16
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 227
+  },
+  {
+   "action": "end_turn"
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    55,
+    85
+   ],
+   "sure": true
+  },
+  {
+   "action": "move",
+   "unit": 333,
+   "to": [
+    55,
+    85
+   ],
+   "sure": true
+  },
+  {
+   "action": "move",
+   "unit": 350,
+   "to": [
+    55,
+    85
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 407,
+   "to": [
+    55,
+    85
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 429,
+   "to": [
+    55,
+    85
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 303,
+   "to": [
+    55,
+    85
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 303
+  },
+  {
+   "action": "fortify",
+   "unit": 333
+  },
+  {
+   "action": "move",
+   "unit": 418,
+   "to": [
+    13,
+    21
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 418,
+   "to": [
+    12,
+    22
+   ]
+  },
+  {
+   "action": "move",
+   "unit": 418,
+   "to": [
+    11,
+    21
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 418
+  },
+  {
+   "action": "move",
+   "unit": 168,
+   "to": [
+    3,
+    29
+   ]
+  },
+  {
+   "action": "fortify",
+   "unit": 168
+  },
+  {
+   "action": "build",
+   "city": 18,
+   "unit_type": 24
+  },
+  {
+   "action": "end_turn"
+  }
+ ]
+}

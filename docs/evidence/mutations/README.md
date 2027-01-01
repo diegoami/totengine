@@ -569,6 +569,7 @@ when a later fix added breakages.
 | `together.json` | `crates/totui/src/client/together.rs` | `together` (`-p totui --lib`) | 24 |
 | `edition.json` | `crates/totui/src/resources/edition.rs` | `edition` (`-p totui --lib`) | 13 |
 | `overview.json` | `crates/totui/src/client/overview.rs` | `overview` (`-p totui --lib`) | 25 |
+| `standard-seat.json` | `crates/engine/src/native_ai/lent.rs` | `standard` | 13 |
 | `further-maps.json` | `crates/engine/src/further_maps.rs` | `native_further_maps` | 25 |
 | `kinds.json` | `crates/engine/src/kinds.rs` | `kinds::` (needs the installation) | 7 |
 | `standard-events.json` | `crates/engine/src/player.rs` | `a_standard_game` (needs the installation) | 3 |

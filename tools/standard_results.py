@@ -2,7 +2,7 @@
 """How the standard AI fares in every scenario: plays them and makes docs/play/standard.json and docs/play/standard.md of it.
 
 standard_results.py play HOME GAMES [--seat computer|person] [--level 2] [--seeds 1-4] [--jobs 4] [--only WORD] [--not WORD]
-standard_results.py table GAMES
+standard_results.py table HOME GAMES
 
 HOME is an installation of Test of Time with the scenarios in it (docs/scenarios.md). GAMES is a folder outside the repository: a file of lines a
 scenario, a game a line, so that a run goes on where it was stopped. The first seed of all scenarios is played before the second of any. A scenario whose first
@@ -37,7 +37,7 @@ def scenarios(home):
     """Files of the installation, each once: one that lies in two places with the same texts beside it is the same scenario."""
     seen, out = set(), []
     found = [p for p in Path(home).rglob("*") if p.suffix.lower() == ".scn"]
-    for path in sorted(found, key=lambda p: (len(p.parts), str(p))):
+    for path in sorted(found, key=lambda p: (len(p.parts), len(str(p)), str(p))):
         beside = [path, *sorted(p for p in path.parent.iterdir() if p.suffix.lower() == ".txt" and p.stem.lower() in ("rules", "events"))]
         mark = hashlib.sha256(b"".join(p.read_bytes() for p in beside)).hexdigest()
         if mark not in seen:
@@ -68,6 +68,8 @@ def one(home, scenario, seat, level, seed):
         if done.returncode == 0 and lines:
             return {**json.loads(lines[-1]), "scenario": scenario}
         # The last line says it; a crash has more.
+        if done.returncode < 0:  # somebody has stopped it: that says nothing of the scenario
+            return None
         fault = (done.stderr.strip().splitlines() or [f"ended with {done.returncode}"])
         panic = next((line for line in fault if "panicked" in line), None)
         fault = f"{panic}: {fault[fault.index(panic) + 1]}" if panic and fault[-1] != panic else fault[-1]
@@ -87,7 +89,10 @@ def play(a):
         there = load(path)
         if any(g["seed"] == seed or g.get("fault") for g in there) or len(there) >= 2 and there[0]["seconds"] > LONG:
             return
-        g = {**one(a.home, scenario, a.seat, a.level, seed), "build": commit}
+        g = one(a.home, scenario, a.seat, a.level, seed)
+        if g is None:
+            return
+        g["build"] = commit
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "a") as f:
             f.write(json.dumps(g) + "\n")
@@ -96,6 +101,126 @@ def play(a):
 
     with ThreadPoolExecutor(a.jobs) as pool:
         list(pool.map(game, [(s, seed) for seed in seeds_of(a.seeds) for s in todo]))
+
+
+# What a person is told of a game that could not be played, by a word of what the engine says.
+FAULTS = [("cannot be read in this version", "Its scripts are written for a Lua that ToTEngine does not have."),
+          ("another map", "Somebody lives on its other maps, and the standard AI plays only the first."),
+          ("several maps", "Somebody lives on its other maps, and the standard AI plays only the first."),
+          ("no civilization has", "Nobody has a unit or a city in it."),
+          ("panicked", "ToTEngine breaks off in it: a fault of ours."),
+          ("no answer", "A game takes longer than an hour.")]
+
+
+def round1(x):
+    x = round(x, 1)
+    return int(x) if x == int(x) else x
+
+
+def side(civ, games):
+    """One side over the games of a scenario. A people that is gone has lost, whoever's points decide."""
+    mine = [next(s for s in g["sides"] if s["civ"] == civ) for g in games]
+    verdicts = [4 if not s["alive"] else s["verdict"] for s in mine]
+    counted = [v for v in verdicts if v is not None]
+    points = [s["points"] for s in mine if s["points"] is not None]
+    worth = lambda s: (s["alive"], s["score"], s["cities"][1])
+    places = [1 + sum(worth(o) > worth(s) for o in g["sides"]) for g, s in zip(games, mine)]
+    out = {"civ": civ, "won": sum(v < 2 for v in counted) if points else 0, "drawn": sum(v == 2 for v in counted) if points else 0, "of": len(games)}
+    if points:
+        out |= {"points": [round1(mean(points)), min(points), max(points)], "best": max(points)}
+    return out | {"cities": [mine[0]["cities"][0], round1(mean(s["cities"][1] for s in mine))], "place": round1(mean(places)),
+                  "gone": sum(not s["alive"] for s in mine)}
+
+
+def entry(path, seat, level):
+    """The games of a file as an entry of the table, without the scenario's name; None: nothing is played yet."""
+    games = load(path)
+    good = [g for g in games if not g.get("fault") and (g["ended"] != "stopped" or g["rounds"] >= 600)]
+    if not games:
+        return None
+    out = {"scenario": games[0]["scenario"].replace("Scenario/MGE/", "Scenario/").replace("/BESTNET2/", "/").replace("/BESTONET/", "/")
+           .replace("Scenario/League/", "Scenario/").replace("Scenario/Older/", "Scenario/")}
+    mark = next((g["mark"] for g in games if g.get("mark")), None)
+    if mark:
+        out["mark"] = mark
+    if not good:
+        said = next((g["fault"] for g in games if g.get("fault")), "no answer")
+        known = next((text for word, text in FAULTS if word in said), "The standard AI cannot play it here.")
+        return out | {"difficulty": level, "barbarians": games[0].get("barbarians", 0), "seat": seat, "fault": known, "sides": []}
+    g = good[0]
+    for key in ("needed", "decides"):
+        if g[key] is not None:
+            out[key] = g[key]
+    civs = [g["person"]] if seat == "person" else [s["civ"] for s in g["sides"]]
+    seeds = sorted(g["seed"] for g in good)
+    out |= {"difficulty": level, "barbarians": g["barbarians"], "seat": seat, "build": good[-1]["build"], "day": time.strftime("%d %B %Y").lstrip("0"),
+            "seeds": f"{seeds[0]} to {seeds[-1]}" if len(seeds) > 1 else str(seeds[0]), "turns": round(mean(g["rounds"] for g in good))}
+    if seat == "person":
+        out["of_sides"] = len(g["sides"])
+    return out | {"sides": [side(c, good) for c in civs]}
+
+
+def names_of(home, scenario):
+    program = os.environ.get("RESULTS", str(ROOT / "target/release/examples/results"))
+    done = subprocess.run([program, str(Path(home) / scenario), "original-units-1", "1", "names"], capture_output=True, text=True, env={**os.environ, "CIVTOT_HOME": str(home)})
+    return dict(map(tuple, json.loads(done.stdout)["names"])) if done.returncode == 0 else {}
+
+
+def table(a):
+    old = json.loads(TABLE.read_text())
+    new, titles = [], {}
+    for folder in sorted(Path(a.games).iterdir()):
+        seat, level = folder.name.split("-")
+        for path in sorted(folder.glob("*.jsonl")):
+            e = entry(path, seat, int(level))
+            if e:
+                new.append(e)
+                titles[id(e)] = names_of(a.home, load(path)[0]["scenario"])
+    same = lambda e: (e.get("mark") or e["scenario"], e["difficulty"], e.get("seat", "computer"))
+    fresh = {same(e) for e in new}
+    # Rows of other levels and older counts stay; the newest stand last.
+    old["scenarios"] = [e for e in old["scenarios"] if same(e) not in fresh] + new
+    TABLE.write_text(json.dumps(old, indent=1, ensure_ascii=False) + "\n")
+    PAGE.write_text(page(new, titles))
+    print(f"{len(new)} entries, {sum('fault' in e for e in new)} of them faults")
+
+
+def said(s, e):
+    """How a side came out, in a few words."""
+    if "points" in s:
+        low, high = s["points"][1:]
+        return f"{low} to {high}" if low != high else str(low)
+    return f"place {s['place']}, {s['cities'][1]} cities"
+
+
+def page(entries, titles):
+    sheets = {}
+    for e in entries:
+        sheets.setdefault(e["scenario"], {"name": e["scenario"]})[e["seat"]] = e
+    out = ["# How the standard AI fares in every scenario", "", "*Made by `tools/standard_results.py`; do not edit by hand.*", "",
+           "The standard AI is the original's (`original-units-1`). **Computer's seat**: it plays every side. **Person's seat**: it leads the side that the author means to be played, by a person's rules, against itself; "
+           "that is the harder seat ([why](levels.md)). Each at the level and the barbarians that stand there, four games if nothing else is said. The figures with all sides: [standard.json](standard.json).", "",
+           "| Scenario | Level | Needed | Computer's seat: the best sides | Person's seat |", "| --- | --- | ---: | --- | --- |"]
+    for sheet in sorted(sheets.values(), key=lambda s: s["name"].lower()):
+        e = sheet.get("computer") or sheet["person"]
+        names = titles.get(id(e)) or {}
+        call = lambda c: names.get(c, f"side {c}")
+        def cell(entry, most):
+            if not entry:
+                return "not played"
+            if "fault" in entry:
+                return entry["fault"]
+            # Of the others one reads only how many points they hold: they win when the deciding side loses.
+            decides = entry.get("decides")
+            best = sorted(entry["sides"], key=lambda s: (s["civ"] != decides, 0 if decides else -s["won"], -s["drawn"], -(s["points"][0] if "points" in s else 0), s["place"]))[:most]
+            words = [f"{call(s['civ'])} {said(s, entry)}" + ("" if decides and s["civ"] != decides and entry["seat"] == "computer" or "points" not in s else
+                        f", won {s['won']} of {s['of']}" if s["won"] else f", drew {s['drawn']} of {s['of']}" if s["drawn"] else f", lost all {s['of']}")
+                     + (f", wiped out in {s['gone']}" if s["gone"] else "") for s in best]
+            few = entry["sides"][0]["of"]
+            return "; ".join(words) + (f" ({few} game{'s' * (few > 1)})" if few != 4 else "")
+        decides = f" ({call(e['decides'])} decide)" if e.get("decides") else ""
+        out.append(f"| {Path(sheet['name']).parent.name}, `{Path(sheet['name']).name}` | {LEVELS[e['difficulty']]} | {e.get('needed', '–')}{decides} | {cell(sheet.get('computer'), 3)} | {cell(sheet.get('person'), 1)} |")
+    return "\n".join(out) + "\n"
 
 
 def main():
@@ -110,8 +235,11 @@ def main():
     q.add_argument("--jobs", type=int, default=4)
     q.add_argument("--only")
     q.add_argument("--not", dest="without", action="append", default=[])
+    q = does.add_parser("table")
+    q.add_argument("home")
+    q.add_argument("games")
     a = p.parse_args()
-    play(a)
+    play(a) if a.does == "play" else table(a)
 
 
 if __name__ == "__main__":

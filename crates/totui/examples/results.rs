@@ -5,6 +5,8 @@
 //!
 //! With `seat=person` the AI leads one side by a person's rules ([`engine::human::Standard`]), the one that its author means if none is named.
 //!
+//! With the word `names` it prints the sides' names and plays nothing.
+//!
 //! On all maps of the file where the game can play them so, as the clients do. Civs are numbers, and no name of the installation is in the
 //! output. Without a limit of turns a game goes on to the end of the calendar, or is stopped after RESULTS_TURNS rounds (600) or
 //! RESULTS_SECONDS (3600).
@@ -152,6 +154,14 @@ fn main() -> Result<(), String> {
     };
     let (lineup, seed) = (LineUp::parse(lineup)?, seed.parse().map_err(|_| "SEED")?);
     let word = |name: &str| levels.iter().find_map(|w| w.strip_prefix(name));
+    if word("names").is_some() {
+        let (mut scenario, _) = from_words(path, None)?;
+        scenario.play_all_maps()?;
+        let civs = scenario.preflight()?.civs;
+        let names: Vec<Value> = civs.iter().map(|c| json!([c.civ, c.name.trim()])).collect();
+        println!("{}", json!({ "names": names }));
+        return Ok(());
+    }
     let number = |name: &str| {
         let n = word(name).map(|n| n.parse::<u8>().map_err(|_| format!("{name}{n}")));
         n.transpose()

@@ -137,6 +137,10 @@ FAULTS = [("cannot be read in this version", "Its scripts are written for a Lua 
           ("no answer", "A game takes longer than an hour.")]
 
 
+# What is known of a scenario whose games nobody has waited for.
+SLOW = {"Warring States.scn": "A turn takes 2 to 4 seconds: its author's script goes over the whole world."}
+
+
 def round1(x):
     x = round(x, 1)
     return int(x) if x == int(x) else x
@@ -227,6 +231,25 @@ def together(entries):
     return {**good[0], "sides": list(sides.values())}
 
 
+def merged(old, new, same):
+    """The older rows and then the new. Of two counts of one side at one level and seat the one with more games stays, the new one if they have
+    as many."""
+    fresh = {}
+    for e in new:
+        fresh.setdefault(same(e), {}).update({s["civ"]: s["of"] for s in e["sides"]})
+    kept, held = [], set()
+    for e in old:
+        if same(e) not in fresh:
+            kept.append(e)
+            continue
+        more = [s for s in e["sides"] if s["of"] > fresh[same(e)].get(s["civ"], 0)]
+        if more:
+            kept.append({**e, "sides": more})
+            held |= {(same(e), s["civ"]) for s in more}
+    out = [{**e, "sides": [s for s in e["sides"] if (same(e), s["civ"]) not in held]} for e in new]
+    return kept + [e for e in out if e["sides"] or "fault" in e]
+
+
 def table(a):
     old = json.loads(TABLE.read_text())
     new, about = [], {}
@@ -248,10 +271,12 @@ def table(a):
             if seat == "person" and "why" in about[e["scenario"]]:
                 e["meant_by"] = about[e["scenario"]]["why"]
             new.append(e)
+    for file in scenarios(a.home):
+        if Path(file).name in SLOW and file not in about:
+            about[file] = {"title": titles.get(file) or Path(file).stem, **ask(a.home, file, "names")}
+            new.append({"scenario": file, "difficulty": 2, "barbarians": 0, "seat": "computer", "fault": SLOW[Path(file).name], "sides": []})
     same = lambda e: (e["scenario"], e["difficulty"], e.get("seat", "computer"))
-    fresh = {same(e) for e in new}
-    # Rows of other levels and older counts stay; the newest stand last.
-    old["scenarios"] = [e for e in old["scenarios"] if same(e) not in fresh] + new
+    old["scenarios"] = merged(old["scenarios"], new, same)
     TABLE.write_text(written(old))
     PAGE.write_text(page(new, about))
     print(f"{len(new)} entries, {sum('fault' in e for e in new)} of them faults")

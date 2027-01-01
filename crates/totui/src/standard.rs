@@ -30,6 +30,9 @@ pub struct Side {
     /// Its mean place by score among the sides that began.
     #[serde(default)]
     pub place: Option<f64>,
+    /// What the same side won, and of how many games, where its seat only ended its turns.
+    #[serde(default)]
+    pub idle: Option<[u32; 2]>,
     /// In so many of the games it was wiped out.
     #[serde(default)]
     pub gone: u32,
@@ -226,6 +229,10 @@ impl Found {
         self.counted.needed.filter(|n| its && *n > 0)
     }
 
+    fn as_often_idle(&self) -> bool {
+        crate::programs::as_often_idle(self.side.won, self.side.of, self.side.idle)
+    }
+
     /// It was wiped out in every game.
     fn gone(&self) -> bool {
         self.side.of > 0 && self.side.gone >= self.side.of
@@ -271,7 +278,14 @@ impl Found {
         }
         let s = &self.side;
         let verdict = match (s.won, s.drawn, self.lost()) {
-            (1.., ..) => return format!("wins {} of {}", s.won, s.of),
+            (1.., ..) => {
+                let idle = if self.as_often_idle() {
+                    ", also without an order"
+                } else {
+                    ""
+                };
+                return format!("wins {} of {}{idle}", s.won, s.of);
+            }
             (_, 1.., 0) => "draw".to_string(),
             (_, 1.., lost) => {
                 let parts = [
@@ -336,6 +350,10 @@ impl Found {
                 let points = self.points().map_or_else(String::new, |p| format!(", {p}"));
                 format!("{} in {games}{points}", parts.join(", "))
             }
+        };
+        let did = match self.as_often_idle() {
+            true => format!("{did}; it wins as often without an order"),
+            false => did,
         };
         match self.counted.seat {
             Chair::Person => format!("In your seat on {level}: {did}"),
@@ -524,6 +542,19 @@ mod tests {
             other.card(None, named)[0],
             "Standard AI: ends 1st of 2 · 1 city"
         );
+        // Of several sides in the person's seat each is found by itself, and who wins as often without an order says so.
+        given(&[
+            r#""needed":9,"difficulty":2,"seat":"person","of_sides":7,"sides":[{"civ":1,"won":4,"of":8,"idle":[3,8]},{"civ":4,"won":8,"of":8,"idle":[5,8]}]"#,
+        ]);
+        let of = |civ| side_of(OWN, civ, None, None).unwrap();
+        assert_eq!(
+            of(1).card(None, named)[1],
+            "Standard AI: wins 4 of 8, also without an order"
+        );
+        assert!(of(1)
+            .beside()
+            .ends_with("4 defeats in 8 games; it wins as often without an order"));
+        assert_eq!(of(4).card(None, named)[1], "Standard AI: wins 8 of 8");
         let all: Vec<String> = [1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal).into();
         assert_eq!(all.join(" "), "1st 2nd 3rd 4th 11th 12th 13th 21st 22nd");
     }

@@ -349,6 +349,16 @@ class Fixes(unittest.TestCase):
         b.look()
         self.assertIsNone(k.before(b, {"action": "move", "unit": 2, "to": [5, 5]}))
 
+    def test_who_stands_before_a_town_is_struck_from_within(self):
+        b, k = Board(), Kit([{"sortie": {"build": False, "odds": 0.1}}])
+        b.unit(1, FOOT, 4, 4), b.unit(2, TOWER, 4, 4)
+        b.foe(5, FOOT, 5, 5)
+        b.look()
+        self.assertIs(k.before(b, {"action": "disband", "unit": 2}), False)
+        self.assertIs(k.before(b, {"action": "move", "unit": 2, "to": [3, 5]}), False)
+        k.apply(b)
+        self.assertIn((2, [5, 5]), [(o["unit"], o["to"]) for o in b.given("move")])
+
     def test_no_army_sleeps_near_a_town_of_a_civ_that_would_send_it_home(self):
         from fixes.common import board, watched
         b, k, fix = self.muster()

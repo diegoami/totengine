@@ -32,7 +32,12 @@ weigh on a person at every level, most of all in a scenario that begins with gre
 The Fall of Rome, the standard AI for all, seeds 1 to 8, the barbarians as the author has them. "In the seat": it leads the side by a person's rules
 ([how](protocol.md#the-standard-ai-in-your-seat-and-a-file-of-tweaks)), without a tweak. Means at the end.
 
-@@LEVELS@@
+| Level | West Romans: in the seat | the computer's | Byzantines: in the seat | the computer's |
+| --- | ---: | ---: | ---: | ---: |
+| Prince | 9.4 | 19.2 | 12.6 | 26.9 |
+| King | 8.1 | 20.4 | 6.1 | 28.2 |
+| Emperor | 8.9 | 31.0 | 6.4 | 35.2 |
+| Deity | 9.4 | 25.5 | 3.0 | 37.8 |
 
 **The gap does not close at King or Prince.** Where it comes from was tried out on The Fall of Rome at King, 8 games each, with builds made for nothing else:
 

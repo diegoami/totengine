@@ -25,3 +25,7 @@ Seed 1, followed order by order. The trace ended on the same board as the baseli
 - At turn 40 all 52 land fighters ended where they started. The largest stacks were four each at New York, Albany and Philadelphia. Field Artillery accounted for 49 units, with attack 2 and defense 4.
 - The treasury opened turns 10, 20 and 40 with 354, 352 and 449 gold. It spent 195 on 12 rush purchases over the game. This seat started Kentucky at ceasefire and was at war by turn 10.
 - Norfolk was worth a point and showed one defender on turn 10. Warships attacked repeatedly but could not occupy it. The first experiment redirects Field Artillery orders to Union Infantry (attack 5, defense 3), including queues already building the guns.
+
+| Practice change | Wins | Final points by seed | What happened |
+| --- | ---: | --- | --- |
+| [Union Infantry in place of Field Artillery](federals-infantry.jsonl) | 0/8 | 34, 30, 19, 20, 25, 28, 28, 26 | The AI sent more units into combat. Losses in attacks with estimated odds below 10% rose from 20.25 to 51.38 per game. |

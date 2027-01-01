@@ -259,6 +259,18 @@ class Fixes(unittest.TestCase):
         k.apply(b)
         self.assertEqual((fix.wars, k.memory.armies), ([], {}))
 
+    def test_a_town_on_an_unknown_square_stops_no_fix(self):
+        """As Artaxata in the Roman Civil Wars: its name is known and not the ground it stands on."""
+        for name in names():
+            b = Board()
+            b.state["seen_cities"] = [dict(index=7, owner=2, name="Far", x=14, y=4, size=3, walled=False)]
+            del b.squares[14, 4]
+            for i in range(4):
+                b.unit(i, TOWER, 8, 4), b.unit(10 + i, FOOT, 4, 4)
+            b.unit(20, ENVOY, 8, 4)
+            b.state["turn"] = 48 if name == "last_days" else 10
+            Kit([name]).apply(b)
+
     def test_they_storm_by_rail_from_afar(self):
         b = Board()
         b.state["seen_cities"] = [dict(index=7, owner=2, name="Far", x=14, y=4, size=3, walled=False)]

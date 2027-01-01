@@ -1,5 +1,5 @@
 {
- "about": "How the original's AI fares in the scenarios when it plays every side: for each side its games, how many of them it won and drew, and its most points. The clients read it (crates/totui/src/standard.rs). Only counted games stand here; seeds, build and day go to the page about them. difficulty: 0 Chieftain to 5 Deity; barbarians: 0 Villages Only to 3 Raging Hordes; needed: the points of a marginal victory; mark: as in players.json.",
+ "about": "How the original's AI fares in the scenarios when it plays every side: for each side its games, how many of them it won and drew, and its most points. The clients read it (crates/totui/src/standard.rs). Only counted games stand here; seeds, build and day go to the page about them. difficulty: 0 Chieftain to 5 Deity; barbarians: 0 Villages Only to 3 Raging Hordes; needed: the points of a marginal victory; mark: as in players.json; seat: computer, or person for the same AI in a person's seat, without a computer's advantages (docs/play/unsolved.md); where nothing is said, computer. Of several entries the later one counts.",
  "build": "7deb6871",
  "day": "1 January 2027",
  "against": "original-units-1",
@@ -496,6 +496,126 @@
      "of": 12,
      "best": 14
     }
+   ]
+  },
+  {
+   "scenario": "Scenario/CIVILWAR/civilwar.SCN",
+   "mark": "558584e9fd48fc20",
+   "needed": 46,
+   "difficulty": 2,
+   "barbarians": 1,
+   "seat": "person",
+   "seeds": "1 to 8",
+   "sides": [
+    {"civ": 5, "won": 0, "drawn": 0, "of": 8, "points": [null, 26, 31]}
+   ]
+  },
+  {
+   "scenario": "Scenario/CRUSADES/crusades.scn",
+   "mark": "60d5c01a423d1b93",
+   "needed": 37,
+   "difficulty": 2,
+   "barbarians": 2,
+   "seat": "person",
+   "seeds": "1 to 8",
+   "sides": [
+    {"civ": 1, "won": 8, "drawn": 0, "of": 8}
+   ]
+  },
+  {
+   "scenario": "Scenario/INDEPEND/independ.scn",
+   "mark": "ab4ec86bfa7be68c",
+   "needed": 24,
+   "difficulty": 2,
+   "barbarians": 1,
+   "seat": "person",
+   "seeds": "1 to 8",
+   "sides": [
+    {"civ": 6, "won": 0, "drawn": 2, "of": 8, "points": [null, 10, 20]}
+   ]
+  },
+  {
+   "scenario": "Scenario/JIHAD/jihad.SCN",
+   "mark": "ab6c6a7ad17f2f39",
+   "needed": 21,
+   "difficulty": 2,
+   "barbarians": 3,
+   "seat": "person",
+   "seeds": "1 to 8",
+   "sides": [
+    {"civ": 1, "won": 0, "drawn": 0, "of": 8}
+   ]
+  },
+  {
+   "scenario": "Scenario/NAPOLEON/napoleon.SCN",
+   "mark": "7c4c5257b23d8ab1",
+   "needed": 27,
+   "difficulty": 2,
+   "barbarians": 2,
+   "seat": "person",
+   "seeds": "1 to 8",
+   "sides": [
+    {"civ": 3, "won": 0, "drawn": 0, "of": 8, "points": [null, 10, 12]}
+   ]
+  },
+  {
+   "scenario": "Scenario/Roman Civil Wars/RomCivWars.SCN",
+   "mark": "91edb4daf7461e2b",
+   "needed": 24,
+   "difficulty": 2,
+   "barbarians": 0,
+   "seat": "person",
+   "seeds": "1 to 8",
+   "sides": [
+    {"civ": 1, "won": 0, "drawn": 8, "of": 8, "points": [null, 13, 15]}
+   ]
+  },
+  {
+   "scenario": "Scenario/ToT_AE-1200BC/ae-1200b.scn",
+   "mark": "88f535439da1cde8",
+   "needed": 30,
+   "difficulty": 2,
+   "barbarians": 3,
+   "seat": "person",
+   "seeds": "1 to 8",
+   "sides": [
+    {"civ": 5, "won": 0, "drawn": 0, "of": 8, "points": [null, 4, 14]}
+   ]
+  },
+  {
+   "scenario": "Scenario/ToT_Constantine/Const.scn",
+   "mark": "6e71212135e4b2b8",
+   "needed": 12,
+   "difficulty": 2,
+   "barbarians": 3,
+   "seat": "person",
+   "seeds": "1 to 8",
+   "sides": [
+    {"civ": 1, "won": 0, "drawn": 0, "of": 8}
+   ]
+  },
+  {
+   "scenario": "Scenario/WWII/WWII.SCN",
+   "mark": "f0b9c9512a950b56",
+   "needed": 32,
+   "difficulty": 2,
+   "barbarians": 2,
+   "seat": "person",
+   "seeds": "1 to 8",
+   "sides": [
+    {"civ": 3, "won": 0, "drawn": 7, "of": 8, "points": [null, 15, 20]}
+   ]
+  },
+  {
+   "scenario": "Scenario/ALEXANDR/Alexandr.scn",
+   "mark": "db84f93cf8473cae",
+   "needed": 21,
+   "difficulty": 2,
+   "barbarians": 2,
+   "seat": "person",
+   "seeds": "1 to 8",
+   "sides": [
+    {"civ": 1, "won": 0, "drawn": 0, "of": 8, "points": [null, 7, 7]}
    ]
   }
  ]

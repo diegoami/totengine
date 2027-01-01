@@ -815,12 +815,13 @@ fn the_cards_say_what_the_standard_ai_wins() {
     );
     crate::standard::made_up(&table);
     // In a narrow window the name of the best side has no room.
-    assert!(shows(&c, "Standard AI · wins 11 of 12") && !shows(&c, " as "));
+    assert!(shows(&c, "Standard AI: wins 11 of 12") && !shows(&c, " as "));
     c.stage_w = 1365.;
     for line in [
-        "Standard AI · wins 11 of 12 as Testers",
-        "Standard AI · draws 3 of 12 as Testers",
-        "No AI wins this yet",
+        "Standard AI as Testers: wins 11 of 12",
+        // A longer result leaves out whose it is.
+        "Best 24 of 32 points · 3 draws, 9 defeats",
+        "Standard AI: best 24 of 32 points · defeat",
     ] {
         assert!(shows(&c, line), "{line}: {:?}", texts_of(&c));
     }
@@ -838,10 +839,14 @@ fn the_cards_say_what_the_standard_ai_wins() {
         s.civs = vec![1, 2];
     }
     c.catalogue.replace(Some(std::rc::Rc::new(all)));
+    // So it is where only the deciding side has an entry; one of its own is as it stands.
+    let its = r#",{"civ":2,"won":0,"drawn":0,"of":12,"best":3}"#;
+    assert!(table.contains(its));
+    crate::standard::made_up(&table.replace(its, ""));
     for line in [
-        "Standard AI · wins 12 of 12 as Others",
-        "Standard AI · wins 9 of 12 as Others",
-        "Standard AI · draws 1 of 12 as Others",
+        "Standard AI as Others: wins 12 of 12",
+        "Standard AI as Others: wins 9 of 12",
+        "Standard AI as Others: 1 draw, 11 defeats",
     ] {
         assert!(shows(&c, line), "{line}: {:?}", texts_of(&c));
     }
@@ -1106,7 +1111,10 @@ fn a_scenario_begins_against_the_originals_ai_unless_chosen_otherwise() {
     rome(&mut c);
     assert!(shows_label(&c, "Watch the original's AI play every side"));
     c.action(Action::ScenarioCiv(3)).unwrap();
-    assert!(shows(&c, "The standard AI (the"));
+    assert!(
+        shows_label(&c, "Play with the standard AI")
+            && shows_label(&c, "Watch the original's AI play every side")
+    );
 }
 
 /// Where the original's AI cannot play, the page says so by itself, and only while it is wanted.

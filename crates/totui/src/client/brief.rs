@@ -1081,14 +1081,16 @@ impl Client {
                     return;
                 };
                 let table = crate::standard::table();
-                let build = match table.seeds.is_empty() {
-                    true => format!("build {}", table.build),
-                    false => format!("seeds {}, build {}", table.seeds, table.build),
+                let seeds = counted.seeds.as_ref().unwrap_or(&table.seeds);
+                let made = counted.build.as_ref().unwrap_or(&table.build);
+                let build = match seeds.is_empty() {
+                    true => format!("build {made}"),
+                    false => format!("seeds {seeds}, build {made}"),
                 };
                 let about = format!(
                     "The original's AI played every side, on {}. {}, {build}.",
                     crate::programs::levels(counted.difficulty, counted.barbarians),
-                    table.day,
+                    counted.day.as_ref().unwrap_or(&table.day),
                 );
                 let about = format!("{about} {}", counted.footing());
                 let mut y = TOP + 4.;
@@ -1104,7 +1106,12 @@ impl Client {
                         draws.push(text(left + x, y, cell, style::TYPE_BODY, color));
                     }
                 };
-                let heads = ["Side", "Games", "Won", "Drawn", "Lost", "Best"];
+                // Where no points decide nobody wins: then the places by score and the cities are the result.
+                let heads =
+                    match needed.is_some() || counted.sides.iter().all(|s| s.place.is_none()) {
+                        true => ["Side", "Games", "Won", "Drawn", "Lost", "Best"],
+                        false => ["Side", "Games", "Place", "Cities", "", ""],
+                    };
                 row(y, heads.map(String::from), style::text_dim(), draws);
                 for c in &p.civs {
                     let Some(s) = counted.ended(c.civ, choice.decides) else {
@@ -1113,10 +1120,20 @@ impl Client {
                     y += 26.;
                     let name = saves::fit(c.name.trim(), style::TYPE_BODY, 200.);
                     let lost = s.of.saturating_sub(s.won + s.drawn);
-                    let best = s.best.map_or_else(|| "–".into(), |b| b.to_string());
+                    let best = s.most().map_or_else(|| "–".into(), |b| b.to_string());
                     let numbers = [s.of, s.won, s.drawn, lost].map(|n| n.to_string());
                     let [of, won, drawn, lost] = numbers;
-                    row(y, [name, of, won, drawn, lost, best], style::text(), draws);
+                    let cells = match heads[2] {
+                        "Won" => [name, of, won, drawn, lost, best],
+                        _ => {
+                            let place = s.place.map_or_else(|| "–".into(), |p| format!("{p:.1}"));
+                            let cities = s
+                                .cities
+                                .map_or_else(|| "–".into(), |c| format!("{:.0}", c[1]));
+                            [name, of, place, cities, String::new(), String::new()]
+                        }
+                    };
+                    row(y, cells, style::text(), draws);
                 }
                 y += 36.;
                 if let Some(needed) = needed {

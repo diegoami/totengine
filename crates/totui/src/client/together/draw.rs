@@ -141,7 +141,12 @@ impl Client {
     pub(in crate::client) fn asks_now(&self) -> Option<Ask> {
         let t = self.together.as_ref()?;
         if let Some(p) = t.waiting.as_ref().filter(|_| !t.auto) {
-            return Some(Ask::Order(self.deed_of(p), t.stopped.clone()));
+            let mut deed = self.deed_of(p);
+            if p.words.standard {
+                let words = "The standard AI orders it.";
+                deed.lines.push((words.into(), style::text_dim()));
+            }
+            return Some(Ask::Order(deed, t.stopped.clone()));
         }
         let say = |what: &str, line: &str| Some(Ask::Words(what.into(), line.into()));
         if let Some(d) = &t.drafting {

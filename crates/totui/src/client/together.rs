@@ -90,6 +90,8 @@ pub(super) struct Together {
     /// The game's own AI, for a program that is led by it; and as it was when the day of that turn began, for a day that begins again.
     adviser: Adviser,
     dawn: (Option<i16>, Adviser),
+    /// The turn in which it was last said that the standard AI orders what has no reason.
+    led: Option<i16>,
     mode: Mode,
     due: Due,
     told: Vec<Value>,
@@ -318,6 +320,7 @@ impl Client {
             voice,
             adviser: Adviser::default(),
             dawn: Default::default(),
+            led: None,
             mode: Mode::Asks,
             due: Due::Turn,
             told: Vec::new(),
@@ -1066,7 +1069,7 @@ impl Client {
     fn program_says(&mut self, mut said: Value) -> bool {
         // For the person alone: neither the game nor the record hears of it.
         let why = said.as_object_mut().and_then(|o| o.remove("why"));
-        let why = words::reason(why.as_ref());
+        let mut why = words::reason(why.as_ref());
         let (Some(l), Some(t)) = (&self.loaded, &mut self.together) else {
             return false;
         };
@@ -1080,6 +1083,7 @@ impl Client {
         if t.drafting.is_some() {
             return self.draft_goes_on(&said, why);
         }
+        let standard = words::standard_alone(&mut why);
         if let Some(asked) = t.asked.take() {
             if !action.is_empty() {
                 t.asked = Some(asked);
@@ -1088,7 +1092,7 @@ impl Client {
                 return true;
             }
             let mut words = self.answer_words(&asked, &said);
-            words.why = why;
+            (words.why, words.standard) = (why, standard);
             return self.propose(said, Some(asked), words);
         }
         match action.as_str() {
@@ -1142,7 +1146,7 @@ impl Client {
             return true;
         }
         let mut words = self.order_words(&said);
-        words.why = why;
+        (words.why, words.standard) = (why, standard);
         self.propose(said, None, words)
     }
 
@@ -1153,14 +1157,27 @@ impl Client {
         if let Some(t) = &mut self.together {
             t.untold = false;
         }
-        let Some(deed) = deed else { return false };
+        let Some(mut deed) = deed else { return false };
         if deed.worth == teller::Worth::Nothing {
             self.rests(deed);
         } else {
+            self.says_who_leads(&mut deed);
             self.tell(deed);
         }
         self.follow_the_program();
         true
+    }
+
+    /// That the standard AI orders what has no reason stands at one move of each turn, and not in a heap, whose words change.
+    fn says_who_leads(&mut self, deed: &mut teller::Deed) {
+        let turn = self.turn_now();
+        let Some(t) = &mut self.together else { return };
+        let its = t.waiting.as_ref().is_some_and(|p| p.words.standard);
+        if its && deed.heap.is_none() && t.led != Some(turn) {
+            t.led = Some(turn);
+            let words = "The standard AI orders this, and all that has no reason.";
+            deed.lines.push((words.into(), style::text_dim()));
+        }
     }
 
     fn turn_now(&self) -> i16 {
@@ -1257,7 +1274,7 @@ impl Client {
         let quick = self.plan().is_some_and(|p| p.doing && p.quick && !p.halted);
         let deed =
             (self.together.as_ref()).and_then(|t| t.waiting.as_ref().map(|p| self.deed_of(p)));
-        if let Some(deed) = deed.filter(|_| !quick) {
+        if let Some(mut deed) = deed.filter(|_| !quick) {
             let rests = deed.worth == teller::Worth::Nothing;
             let waits = plays && (!self.at_once() || self.teller.paused);
             if self.heaps(&deed) {
@@ -1275,6 +1292,7 @@ impl Client {
                 self.follow_the_program();
                 let heap = deed.heap.is_some();
                 if !self.goes_further(&deed) {
+                    self.says_who_leads(&mut deed);
                     self.tell(deed);
                 }
                 if waits && !heap {

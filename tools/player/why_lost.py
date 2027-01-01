@@ -114,7 +114,7 @@ class Game:
         """The soldiers of each turn that have stood at one place for long, and how many there are in all."""
         since, out = {}, []
         for b in self.boards:
-            now = {u[0]: (u[3], u[4]) for u in b["units"] if u[1] == self.civ and self.soldier(u[2])}
+            now = {(u[5], u[0]): (u[3], u[4]) for u in b["units"] if u[1] == self.civ and self.soldier(u[2])}
             since = {i: (at, since[i][1] + 1 if i in since and since[i][0] == at else 0) for i, at in now.items()}
             out.append((Counter(at for at, n in since.values() if n >= IDLE), len(now)))
         return out
@@ -157,19 +157,19 @@ class Game:
             fought = {(f[4], f[5]) for f in now["fights"]}
             fell = Counter(f[1] for f in now["fights"] if f[0] == self.civ and not f[6])
             away = {(g[2], g[3], g[1]) for g in now["gone"] if g[0] == self.civ and g[4] is None}
-            here = {u[0] for u in now["units"]}
+            here = {(u[5], u[0]) for u in now["units"]}
             poor = {c[0] for b in (before, now) for c in b["cities"] if c[1] == self.civ and len(c) > 8 and c[8] < 0}
             held = {c[0] for c in now["cities"] if c[1] == self.civ}
             owned = {c[0] for c in before["cities"] if c[1] == self.civ}
             for u in before["units"]:
-                if u[1] != self.civ or u[0] in here or not self.soldier(u[2]) or (u[3], u[4]) in fought:
+                if u[1] != self.civ or (u[5], u[0]) in here or not self.soldier(u[2]) or (u[3], u[4]) in fought:
                     continue
-                if u[5] in owned and u[5] not in held:
+                if u[6] in owned and u[6] not in held:
                     with_home += 1
                 elif fell[u[2]]:
                     fell[u[2]] -= 1
                 elif (u[3], u[4], u[2]) in away:
-                    short, other = short + (u[5] in poor), other + (u[5] not in poor)
+                    short, other = short + (u[6] in poor), other + (u[6] not in poor)
         return with_home, short, other
 
     def war(self):

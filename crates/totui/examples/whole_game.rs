@@ -48,9 +48,9 @@ fn board(w: &WorldState, rules: &tot_kit::Rules) -> Value {
             ])
         })
         .collect();
-    let units = w.units.iter().filter(|u| u.id != 0);
+    let units = w.units.iter().enumerate().filter(|(_, u)| u.id != 0);
     let units: Vec<Value> = units
-        .map(|u| json!([u.id, u.owner, u.type_id, u.x, u.y, u.home]))
+        .map(|(slot, u)| json!([u.id, u.owner, u.type_id, u.x, u.y, slot, u.home]))
         .collect();
     json!({"turn": w.turn, "points": points, "gold": w.treasury, "cities": cities, "units": units})
 }

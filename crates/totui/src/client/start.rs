@@ -350,6 +350,13 @@ impl Client {
         if let Some(found) = all.iter().find(|path| plain(path) == short) {
             return Ok(found.clone());
         }
+        // One of the further starts of a scenario, which are listed nowhere: a recorded game names the one it began from.
+        if short.ends_with(".alt") {
+            let starts = crate::resources::list_starts(home);
+            if let Some(found) = starts.into_iter().find(|path| plain(path) == short) {
+                return Ok(found);
+            }
+        }
         const SHOWN: usize = 30;
         let fit = fitting(&given, &all);
         let mut lines: Vec<String> = (fit.iter().take(SHOWN))

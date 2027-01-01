@@ -222,4 +222,39 @@ pub(super) mod tests {
         assert_eq!(s.inputs(), from + given.len());
         assert_eq!(s.given(s.inputs() + 5).count(), 0);
     }
+
+    /// A glance has all of a view but what the cities make, and takes nothing from a whole view that is there already.
+    #[test]
+    fn a_glance_leaves_out_what_the_cities_make() {
+        let mut s = game();
+        let founder = s.view().units[0];
+        give(&mut s, Command::BeginFound { unit: founder }).unwrap();
+        let Some(Decision::Founding { id, .. }) = s.view().decision else {
+            panic!("a name is asked for");
+        };
+        let name = crate::player::CityName::new("Town").unwrap();
+        give(&mut s, Command::NameCity { decision: id, name }).unwrap();
+        let glance = s.glance();
+        let whole = s.look();
+        assert_eq!(whole.city_info.len(), 1);
+        assert!(glance.city_info.is_empty() && glance.production_choices.is_empty());
+        let mut same = HumanView::clone(&glance);
+        same.city_production = whole.city_production.clone();
+        same.city_info = whole.city_info.clone();
+        same.city_citizens = whole.city_citizens.clone();
+        same.city_support = whole.city_support.clone();
+        same.city_routes = whole.city_routes.clone();
+        same.production_choices = whole.production_choices.clone();
+        same.goal_choices = whole.goal_choices.clone();
+        same.observation.city_economy = whole.observation.city_economy.clone();
+        for (city, full) in (same.observation.cities.iter_mut()).zip(&whole.observation.cities) {
+            city.output = full.output;
+        }
+        assert_eq!(same, *whole);
+        assert!(std::sync::Arc::ptr_eq(&s.glance(), &whole));
+        assert_eq!(s.view(), *whole);
+        let revision = whole.revision;
+        give(&mut s, Command::EndTurn).unwrap();
+        assert!(s.glance().revision > revision);
+    }
 }

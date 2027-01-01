@@ -5,12 +5,15 @@
 - `tools/player/why_lost.py` makes a page of facts from games that the standard AI plays by itself: points by turn, which objectives were lost to whom and how
   they were held, which were never attacked, idle soldiers, unused gold, and whose objectives decide ([why-lost.md](docs/play/why-lost.md)).
 - The standard AI (`original-units-1`) can lead a **person's** seat: the seat answers `{"action": "standard"}` with the order it would give next, and a short Python file says where it is to do otherwise.
-  Ten ready-made tweaks, a worked example, a guide for somebody new ([protocol.md](docs/play/protocol.md)). Its orders are ordinary ones and stand in the record.
+  Eleven ready-made tweaks, a worked example, a guide for somebody new ([protocol.md](docs/play/protocol.md)). Its orders are ordinary ones and stand in the record.
 - What a computer's side is given at each level and a person's is not, from the rules, with measured games ([levels.md](docs/play/levels.md)).
+
+- A program's step in a seat costs a third to a half less time: the seat no longer works out all cities after each of thousands of steps
+  (`HumanSession::glance`), and the movement ways of the rules are read once and not at every step, which makes every game faster (arena: The Fall of Rome a sixth). The same games and, byte for byte, the same words.
 
 ## For docs/evidence/mutations/README.md
 
-- `standard-seat.json`: `crates/engine/src/native_ai/lent.rs`, filter `standard`, `-p engine --lib`, @@MUT@@
+- `standard-seat.json`: `crates/engine/src/native_ai/lent.rs`, filter `standard`, `-p engine --lib`, 13 rows, all killed
 
 ## For the Makefile
 
@@ -18,7 +21,7 @@
 
 ## Pinned files changed
 
-- `crates/engine/src/human.rs`: two lines, the new module. No other pinned file. Computer sides play as before: the new field `told` of the AI's state is empty for them.
+- `crates/engine/src/human.rs`: the new module, and the view that leaves out the cities. `crates/engine/src/player.rs`: an observation without what the cities make. `crates/tot-kit/src/rules.rs`: two derived things are kept with the rules. Computer sides play as before: the new field `told` of the AI's state is empty for them.
 
 ## For the client, later
 

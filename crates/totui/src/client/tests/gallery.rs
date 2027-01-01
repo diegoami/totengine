@@ -110,6 +110,26 @@ fn cards(c: &Client) -> Vec<String> {
     all.filter(card).map(|b| b.label).collect()
 }
 
+/// All cards by their places in the catalogue, in the order in which one comes to them by scrolling down.
+fn whole_list(c: &mut Client) -> Vec<usize> {
+    let mut out = Vec::new();
+    c.scroll_cards(0);
+    loop {
+        for b in c.buttons() {
+            match b.action {
+                Action::Gallery(Go::Card(n)) if b.y > 380. && !out.contains(&n) => out.push(n),
+                _ => {}
+            }
+        }
+        let row = c.card_row;
+        c.scroll_cards(row + 1);
+        if c.card_row == row {
+            c.scroll_cards(0);
+            return out;
+        }
+    }
+}
+
 fn focused(c: &Client) -> String {
     labels(c).swap_remove(c.focus_button)
 }
@@ -620,7 +640,10 @@ fn every_installed_scenario_has_a_card_a_page_and_a_place_as_the_last_game() {
     let mut c = seeded_client(home.clone(), saves.clone());
     laid_out(&mut c, "the installation");
     let all = c.catalogue();
-    assert_eq!(cards(&c).len(), all.scenarios.len().min(10));
+    // However many there are, each has its card.
+    let mut listed = whole_list(&mut c);
+    listed.sort_unstable();
+    assert!(listed.into_iter().eq(0..all.scenarios.len()));
     for (n, s) in all.scenarios.iter().enumerate() {
         c.go(Go::Card(n)).unwrap();
         let Some(Modal::ScenarioStart(choice)) = &c.modal else {
@@ -666,7 +689,7 @@ fn every_installed_scenario_has_a_card_a_page_and_a_place_as_the_last_game() {
         } else {
             all.scenarios.iter().filter(with).count()
         };
-        assert_eq!(cards(&c)[at], s.title);
+        assert_eq!(whole_list(&mut c)[at], n, "{}", s.title);
     }
 }
 
@@ -689,12 +712,22 @@ fn the_cards_with_a_partner_are_a_group() {
         let words = texts_of(c).into_iter();
         words.filter(|w| w.starts_with("♦ ")).collect::<Vec<_>>()
     };
-    let won = |title: &String| {
-        let m = &partner(title).unwrap().measured[0];
-        format!("♦ AI partner · won {} of {}", m.won, m.of)
-    };
-    let expected: Vec<String> = shown[..first].iter().map(won).collect();
-    assert_eq!(badges(&c), expected);
+    // With the level, on a narrow card too.
+    for (stage, begins) in [(1024., "♦ Won"), (1366., "♦ Partner won")] {
+        c.stage_w = stage;
+        let won = |title: &String| {
+            let m = &partner(title).unwrap().measured[0];
+            let level = crate::programs::level(m.difficulty);
+            format!("{begins} {} of {} on {level}", m.won, m.of)
+        };
+        let expected: Vec<String> = cards(&c)
+            .iter()
+            .filter(|t| partner(t).is_some())
+            .map(won)
+            .collect();
+        assert_eq!(badges(&c), expected, "{stage}");
+    }
+    c.stage_w = 1024.;
     assert!(shows(&c, "Play with an AI partner") && shows(&c, "Other scenarios"));
     // Of the others alone there is one group, as before.
     typed(&mut c, &shown[first].to_lowercase());
@@ -1171,4 +1204,70 @@ fn the_words_are_a_players() {
     key(&mut c, "Enter");
     key(&mut c, "Ctrl+l");
     plain(&c, false);
+}
+
+/// A scenario that somebody keeps in a folder and a file of other names, with another level written into it, has its partner and
+/// the standard AI's figures on card and page, and the partner sits beside the person, after loading too.
+#[test]
+fn a_scenario_is_known_in_a_folder_of_any_name() {
+    let Some(real) = home().map(PathBuf::from) else {
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let folder = scratch.path().join("home/Scenario/My Rome");
+    for (from, to) in [
+        (real.join("Original"), scratch.path().join("home/Original")),
+        (real.join("FallRome"), folder.clone()),
+    ] {
+        fs::create_dir_all(&to).unwrap();
+        for e in fs::read_dir(from)
+            .unwrap()
+            .flatten()
+            .filter(|e| e.path().is_file())
+        {
+            fs::copy(e.path(), to.join(e.file_name())).unwrap();
+        }
+    }
+    let mut file = fs::read(folder.join("ROMFALL.scn")).unwrap();
+    (file[684], file[685]) = (2, 1);
+    fs::remove_file(folder.join("ROMFALL.scn")).unwrap();
+    fs::write(folder.join("mine.scn"), file).unwrap();
+    let path = "Scenario/My Rome/mine.scn";
+    let counted: serde_json::Value =
+        serde_json::from_str(include_str!("../../../../../docs/play/standard.json")).unwrap();
+    crate::standard::made_up(&counted.to_string());
+
+    let client = || {
+        seeded_client(
+            scratch.path().join("home").display().to_string(),
+            scratch.path().join("saves"),
+        )
+    };
+    let mut c = client();
+    let all = c.catalogue();
+    let card = &all.scenarios[all.of(path).expect("a card")];
+    let rome = crate::programs::beside(ROME, 1).unwrap();
+    assert_eq!(crate::client::gallery::partner_of(card), Some(rome));
+    assert!(crate::standard::of(card.starts[0].which()).is_some());
+    assert!(
+        crate::standard::of(path).is_none(),
+        "its path alone says nothing"
+    );
+
+    c.pick_scenario(path).unwrap();
+    let Some(Modal::ScenarioStart(choice)) = &c.modal else {
+        panic!("no page: {}", c.status);
+    };
+    assert_eq!(choice.partner(), Some(rome));
+    assert!(crate::standard::of(choice.which()).is_some());
+    assert!(labels(&c).iter().any(|l| l == "The standard AI's games"));
+    let choice = choice.clone();
+    c.start_scenario_with(&choice, Some(5)).unwrap();
+    assert_eq!(c.program_here(), Some(rome));
+    let text = c.checkpoint().unwrap();
+    let origin = HumanSession::checkpoint_scenario(&text).unwrap();
+    assert_eq!(origin.path, path);
+    let mut again = client();
+    again.restore_scenario(&origin, &text).unwrap();
+    assert_eq!(again.program_here(), Some(rome));
 }

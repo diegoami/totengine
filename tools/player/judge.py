@@ -3,6 +3,7 @@
 judge.py MODULE SEEDS [OUT.jsonl] [--orders DIR] [--difficulty 0..5] [--barbarians 0..3] [--idle] [--log] [--use FIXES]     SEEDS as 1-8,20
 --idle only ends its turns: what the seat is worth without a player. --use puts common fixes into the program (`fixes/`), a list as in a tweak file: --use '["rehome"]'.
 """
+import argparse
 import importlib
 import json
 import os
@@ -58,31 +59,28 @@ def game(job):
 
 
 def main():
-    words = [a for a in sys.argv[1:] if not a.startswith("--")]
-    orders, levels = None, {}
-    if "--orders" in sys.argv:
-        orders = sys.argv[sys.argv.index("--orders") + 1]
-        words.remove(orders)
-        os.makedirs(orders, exist_ok=True)
-    for name in ("difficulty", "barbarians"):
-        if f"--{name}" in sys.argv:
-            level = sys.argv[sys.argv.index(f"--{name}") + 1]
-            words.remove(level)
-            levels[name] = int(level)
-    use = None
-    if "--use" in sys.argv:
-        text = sys.argv[sys.argv.index("--use") + 1]
-        words.remove(text)
-        use = json.loads(text)
-    idle, log = "--idle" in sys.argv, "--log" in sys.argv
-    jobs = [(words[0], s, orders, levels, idle, log, use) for s in seeds(words[1])]
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("module")
+    parser.add_argument("seeds", type=seeds)
+    parser.add_argument("output", nargs="?")
+    parser.add_argument("--orders")
+    parser.add_argument("--difficulty", type=int)
+    parser.add_argument("--barbarians", type=int)
+    parser.add_argument("--idle", action="store_true")
+    parser.add_argument("--log", action="store_true")
+    parser.add_argument("--use", type=json.loads)
+    args = parser.parse_intermixed_args()
+    levels = {name: getattr(args, name) for name in ("difficulty", "barbarians") if getattr(args, name) is not None}
+    if args.orders:
+        os.makedirs(args.orders, exist_ok=True)
+    jobs = [(args.module, s, args.orders, levels, args.idle, args.log, args.use) for s in args.seeds]
     results = []
     with ProcessPoolExecutor(int(os.environ.get("JOBS", os.cpu_count() or 1))) as pool:
         for out, lines in pool.map(game, jobs):
             results.append(out)
             print("\n".join(lines + [json.dumps(out)]), flush=True)
-    if len(words) > 2:
-        with open(words[2], "w") as f:
+    if args.output:
+        with open(args.output, "w") as f:
             f.writelines(json.dumps(r) + "\n" for r in results)
     count = {}
     for r in results:

@@ -4,6 +4,7 @@
 //! atomic round; later cities bank science while the completed target is empty.
 //! Views and polling never execute orders or consume either game RNG.
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use tot_kit::Rules;
 
@@ -648,12 +649,20 @@ pub struct CivNames {
     pub female: bool,
 }
 
+/// A view that was built for one revision, whole or without what the cities make ([`HumanSession::glance`]).
+#[derive(Clone)]
+struct Kept {
+    revision: u64,
+    whole: bool,
+    view: Arc<HumanView>,
+}
+
 /// Owns the game and opponent policies. Adapters cannot bypass recording or
 /// supply their own Player for the human. Retry receipts live for this session;
 /// changed payloads with a reused request ID are rejected, never reexecuted.
 #[derive(Clone)]
 pub struct HumanSession {
-    view_cache: std::cell::RefCell<Option<(u64, HumanView)>>,
+    view_cache: std::cell::RefCell<Option<Kept>>,
     known_tiles: Vec<Option<crate::player::TileView>>,
     known_cities: BTreeMap<usize, (u32, crate::player::CityView)>,
     /// What each city was worth as an objective when it was last seen, by slot with the city's id. No checkpoint has it: it
@@ -2813,16 +2822,32 @@ impl HumanSession {
     }
 
     pub fn view(&self) -> HumanView {
-        if let Some((_, view)) = self
-            .view_cache
-            .borrow()
-            .as_ref()
-            .filter(|(revision, _)| *revision == self.revision)
-        {
-            return view.clone();
+        HumanView::clone(&self.look())
+    }
+
+    /// [`Self::view`], shared and not copied.
+    pub fn look(&self) -> Arc<HumanView> {
+        self.kept_view(true)
+    }
+
+    /// The same for who needs nothing of what the own cities make: their output and economy, `production_choices`, `city_production`, `city_info`,
+    /// `city_citizens`, `city_support`, `city_routes` and `goal_choices` may be missing. Those take most of the time of a view, and a program
+    /// asks after each of thousands of steps.
+    pub fn glance(&self) -> Arc<HumanView> {
+        self.kept_view(false)
+    }
+
+    fn kept_view(&self, whole: bool) -> Arc<HumanView> {
+        let good = |kept: &&Kept| kept.revision == self.revision && (kept.whole || !whole);
+        if let Some(kept) = self.view_cache.borrow().as_ref().filter(good) {
+            return kept.view.clone();
         }
-        let view = self.build_view();
-        *self.view_cache.borrow_mut() = Some((self.revision, view.clone()));
+        let view = Arc::new(self.build_view(whole));
+        *self.view_cache.borrow_mut() = Some(Kept {
+            revision: self.revision,
+            whole,
+            view: view.clone(),
+        });
         view
     }
 
@@ -3259,11 +3284,12 @@ impl HumanSession {
             .rates_quote(&self.game.rules, self.human, science, tax)
     }
 
-    fn build_view(&self) -> HumanView {
+    fn build_view(&self, whole: bool) -> HumanView {
         let (world, rules, last) = (&self.game.world, &self.game.rules, self.last_human.clone());
         let mut observation = match self.watch {
             Some(_) => world.observe_watched(rules, self.human, last),
-            None => world.observe(rules, self.human, last),
+            None if whole => world.observe(rules, self.human, last),
+            None => world.observe_places(rules, self.human, last),
         };
         observation.seen = self.known_tiles.clone();
         for (i, known) in self.known_tiles.iter().enumerate() {
@@ -3306,7 +3332,10 @@ impl HumanSession {
                 .map(|(slot, _)| slot)
                 .collect(),
             goal: self.goal,
-            goal_choices: self.game.world.goal_choices(&self.game.rules, self.human),
+            goal_choices: match whole {
+                true => self.game.world.goal_choices(&self.game.rules, self.human),
+                false => Vec::new(),
+            },
             anarchy_choice_turn: self
                 .game
                 .world
@@ -3327,7 +3356,7 @@ impl HumanSession {
             city_production: observation
                 .cities
                 .iter()
-                .filter(|c| c.owner == self.human)
+                .filter(|c| whole && c.owner == self.human)
                 .filter_map(|c| {
                     self.game
                         .world
@@ -3337,7 +3366,7 @@ impl HumanSession {
             city_info: observation
                 .cities
                 .iter()
-                .filter(|c| c.owner == self.human)
+                .filter(|c| whole && c.owner == self.human)
                 .filter_map(|c| {
                     self.game
                         .world
@@ -3347,7 +3376,7 @@ impl HumanSession {
             city_citizens: observation
                 .cities
                 .iter()
-                .filter(|c| c.owner == self.human)
+                .filter(|c| whole && c.owner == self.human)
                 .filter_map(|c| {
                     self.game
                         .world
@@ -3399,7 +3428,7 @@ impl HumanSession {
             city_support: observation
                 .cities
                 .iter()
-                .filter(|c| c.owner == self.human)
+                .filter(|c| whole && c.owner == self.human)
                 .map(|c| {
                     (
                         c.index,
@@ -3410,7 +3439,7 @@ impl HumanSession {
             city_routes: observation
                 .cities
                 .iter()
-                .filter(|c| c.owner == self.human)
+                .filter(|c| whole && c.owner == self.human)
                 .map(|c| (c.index, self.city_routes(c.index)))
                 .filter(|(_, routes)| !routes.is_empty())
                 .collect(),
@@ -3467,7 +3496,7 @@ impl HumanSession {
             production_choices: observation
                 .cities
                 .iter()
-                .filter(|c| c.owner == self.human)
+                .filter(|c| whole && c.owner == self.human)
                 .map(|c| {
                     let items =
                         (-67..=79)

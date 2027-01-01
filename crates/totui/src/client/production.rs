@@ -18,6 +18,7 @@ pub(super) const ACROSS: (f64, f64) = (126., 772.);
 pub(super) const NAME: f64 = 54.;
 const FIGURES: f64 = WIDE - 218.;
 const COST: f64 = WIDE - 100.;
+const BUILT: &str = "being built";
 pub(super) const PAGE: usize = 19;
 /// Below the rows of a full page with its three headings: the keys that leaf, and what the choice does.
 const KEYS_Y: f64 = 620.;
@@ -31,6 +32,12 @@ fn kind(item: i8) -> usize {
         None if item > -40 => 1,
         None => 2,
     }
+}
+
+/// Where "being built" ends in a row with these figures: left of them, however long they are.
+fn built_end(figures: &str) -> f64 {
+    let small = style::TYPE_SMALL;
+    FIGURES - (ledger::width(figures, small) + 10.).max(132.)
 }
 
 /// The place in the list.
@@ -121,6 +128,14 @@ impl Client {
         (rows, headings)
     }
 
+    /// Attack, defence and movement of a unit; of anything else nothing.
+    fn figures_of(&self, item: i8) -> String {
+        let unit = engine::scripts::unit_in_item(item).zip(self.loaded.as_ref());
+        unit.map_or_else(String::new, |(unit, l)| {
+            figures::unit_figures(l.session.rules_in_force(), unit)
+        })
+    }
+
     fn production_page(&self) -> Vec<i8> {
         let choices = self.current_choices().into_iter();
         let page = choices.skip(self.page * PAGE).take(PAGE);
@@ -139,6 +154,10 @@ impl Client {
             label,
             action,
         };
+        let now = match self.modal {
+            Some(Modal::Production { city }) => self.built_now(city),
+            _ => None,
+        };
         let row = |(item, y): (&i8, f64)| {
             let id = i32::from(*item);
             let mark = if self.choice == Some(id) {
@@ -147,7 +166,12 @@ impl Client {
                 "○"
             };
             let name = format!("{mark} {}", self.item_name(*item));
-            let name = ledger::cut(&name, style::TYPE_BODY, FIGURES - 190. - NAME);
+            let mut room = FIGURES - 190. - NAME;
+            if now == Some(*item) {
+                let built = ledger::width(BUILT, style::TYPE_SMALL) + 6.;
+                room = room.min(built_end(&self.figures_of(*item)) - built - NAME);
+            }
+            let name = ledger::cut(&name, style::TYPE_BODY, room);
             button(LEFT, y, WIDE, ROW - 1., name, Action::Choose(id))
         };
         let mut out: Vec<Button> = items.iter().zip(rows).map(row).collect();
@@ -200,11 +224,11 @@ impl Client {
                 let x = LEFT + end - ledger::width(words, small);
                 draws.push(text(x.round(), y + 6., words, small, color));
             };
+            let figures = self.figures_of(item);
             if item == own.item {
-                right("being built", FIGURES - 132., style::gold());
+                right(BUILT, built_end(&figures), style::gold());
             }
-            if let Some(unit) = engine::scripts::unit_in_item(item) {
-                let figures = figures::unit_figures(l.session.rules_in_force(), unit);
+            if !figures.is_empty() {
                 right(&figures, FIGURES, style::text());
             }
             let cost = l.session.preview_production(city, item);

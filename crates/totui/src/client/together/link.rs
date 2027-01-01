@@ -14,9 +14,12 @@ import importlib.abc, importlib.util, json, sys
 first = json.loads(sys.stdin.readline())
 class Given(importlib.abc.MetaPathFinder, importlib.abc.Loader):
     def find_spec(self, name, path, target=None):
-        return importlib.util.spec_from_loader(name, self) if name in first['modules'] else None
+        if name not in first['modules']:
+            return None
+        whole = any(other.startswith(name + '.') for other in first['modules'])
+        return importlib.util.spec_from_loader(name, self, is_package=whole)
     def exec_module(self, module):
-        module.__file__ = 'totengine/tools/player/' + module.__name__ + '.py'
+        module.__file__ = 'totengine/tools/player/' + module.__name__.replace('.', '/') + '.py'
         exec(compile(first['modules'][module.__name__], module.__file__, 'exec'), module.__dict__)
 sys.meta_path.insert(0, Given())
 import beside

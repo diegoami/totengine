@@ -662,4 +662,77 @@ mod tests {
         assert_eq!(waiting.count(), own(&w).len() - 1);
         assert_eq!(shadow.units[first].moves_left, 0);
     }
+
+    /// Towns in danger first, then where least is missing; a mark of a lost defender is looked up anew each day.
+    #[test]
+    fn standard_purchases_and_the_lost_defender() {
+        let rules = rules();
+        let mut w = campaign(3, 40).game.world;
+        let town = own_cities(&w, 1).map(|(slot, _)| slot).next().unwrap();
+        let more = [w.cities[town].clone(), w.cities[town].clone()];
+        let at = w.cities.len();
+        w.cities.extend(more);
+        for (slot, stock) in [(town, 5), (at, 9), (at + 1, 1)] {
+            let city = &mut w.cities[slot];
+            (city.building, city.shield_box) = (2, stock);
+        }
+        let mut mind = Mind::new(1);
+        mind.paid = vec![(town, false), (at, false), (at + 1, true)];
+        let wishes = mind.purchases(&w, &rules);
+        let order: Vec<(usize, bool)> = wishes
+            .iter()
+            .map(|wish| match wish {
+                Wish::Buy { city, urgent } => (*city, *urgent),
+                other => panic!("{other:?}"),
+            })
+            .collect();
+        assert_eq!(order, [(at + 1, true), (at, false), (town, false)]);
+
+        let mut w = campaign(3, 40).game.world;
+        // How often the chooser is asked, and whether the town's purchase is urgent.
+        let day = |mind: &mut Mind, w: &WorldState| {
+            let mut shadow = mind.shadow(w, false);
+            shadow.begin_native_units(&rules, 1);
+            let asked = |w: &WorldState| w.native_ai.as_ref().unwrap().tally.production_choices;
+            let before = asked(&shadow);
+            mind.cities(&mut shadow, w, &rules);
+            let urgent = mind.paid.contains(&(town, true));
+            (asked(&shadow) - before, urgent)
+        };
+        let (x, y) = (w.cities[town].x, w.cities[town].y);
+        let guard = w.tile_stack(x, y)[0];
+        w.treasury[1] = 5000;
+        let city = &mut w.cities[town];
+        (city.building, city.shield_box) = (2, 5);
+        city.flags |= DEFENDER_LOST;
+        let mut mind = Mind::new(1);
+        mind.night(&w);
+        assert_eq!(day(&mut mind, &w), (0, false), "an old mark");
+        mind.night(&w);
+        w.units[guard].id = 0;
+        let (asked, urgent) = day(&mut mind, &w);
+        assert!(asked > 0 && urgent, "asked {asked} times");
+    }
+
+    /// What a run has come to is read off the shadow: work, a stand, a sleep; and nothing where the unit does so already.
+    #[test]
+    fn a_standard_wish_is_read_off_the_shadow() {
+        use crate::terrain_work::ROAD;
+        let w = campaign(1, 2).game.world;
+        let unit = w.units.iter().position(|u| u.id != 0 && u.owner > 0);
+        let unit = unit.unwrap();
+        let wish = |was: u8, now: u8, told: &[Told]| {
+            let (mut real, mut shadow) = (w.clone(), w.clone());
+            real.units[unit].orders = was;
+            (shadow.units[unit].orders, shadow.units[unit].moves_left) = (now, 0);
+            read(&real, &shadow, unit, told)
+        };
+        let job = Told::Job(ROAD);
+        assert_eq!(wish(NONE, ROAD, &[job]), [Wish::Job { unit, job: ROAD }]);
+        assert_eq!(wish(ROAD, ROAD, &[job]), []);
+        assert_eq!(wish(NONE, FORTIFYING, &[]), [Wish::Fortify { unit }]);
+        assert_eq!(wish(FORTIFIED, FORTIFYING, &[]), []);
+        assert_eq!(wish(NONE, SENTRY, &[]), [Wish::Sentry { unit }]);
+        assert_eq!(wish(NONE, NONE, &[]), []);
+    }
 }

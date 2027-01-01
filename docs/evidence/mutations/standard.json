@@ -1,9 +1,37 @@
 [
- ["the worst side is the best", "(s.worth(), std::cmp::Reverse(s.civ))", "std::cmp::Reverse((s.worth(), s.civ))"],
- ["a draw is no better than nothing", "(0, 0) if plain || decides.is_none() =>", "(0, _) if plain || decides.is_none() =>"],
- ["another scenario's count", "crate::programs::tail(&c.scenario) == here && ", ""],
- ["cheaper building on Deity alone", "            4.. => format!(", "            5.. => format!("],
- ["the deciding side's victories are the other's", "won: other.of.saturating_sub(other.won + other.drawn),", "won: other.won,"],
- ["points of a side that is not judged by them", "            best: None,\n        })", "            best: other.best,\n        })"],
- ["the card speaks of the deciding side", "self.ended(person.unwrap_or(deciding), decides)", "self.ended(deciding, decides)"]
+ [
+  "the worst side is the best",
+  "(s.worth(), std::cmp::Reverse(s.civ))",
+  "std::cmp::Reverse((s.worth(), s.civ))"
+ ],
+ [
+  "a draw is no better than nothing",
+  "(0, 0) if plain || decides.is_none() =>",
+  "(0, _) if plain || decides.is_none() =>"
+ ],
+ [
+  "another scenario's count",
+  "rows.into_iter().find(|c| !c.sides.is_empty())",
+  "table().scenarios.iter().find(|c| !c.sides.is_empty() && rows.len() < 99)"
+ ],
+ [
+  "cheaper building on Deity alone",
+  "            4.. => format!(",
+  "            5.. => format!("
+ ],
+ [
+  "the deciding side's victories are the other's",
+  "won: other.of.saturating_sub(other.won + other.drawn),",
+  "won: other.won,"
+ ],
+ [
+  "points of a side that is not judged by them",
+  "            best: None,\n        })",
+  "            best: other.best,\n        })"
+ ],
+ [
+  "the card speaks of the deciding side",
+  "self.ended(person.unwrap_or(deciding), decides)",
+  "self.ended(deciding, decides)"
+ ]
 ]

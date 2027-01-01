@@ -155,6 +155,8 @@ pub struct Resources {
     parts: Option<(usize, u64)>,
     /// What the scripts say, for the mark of the edition.
     scripts_mark: Option<u64>,
+    /// What the scenario is, whatever its folder is called ([`edition::known_by`]).
+    pub known_by: Option<u64>,
     /// What the maps are called, in a game on several ([`Resources::on_all_maps`]).
     pub map_names: Vec<String>,
     /// The pictures of the scenario's folder that its scripts name, by their path as [`engine::scripts::plain`] has it. They
@@ -447,6 +449,26 @@ pub fn list_scenarios(home: &Path) -> Vec<String> {
     list_files(home, &[".scn", ".sav"], 400)
 }
 
+/// The further files that a scenario can begin from ([`sets::starts`]), by the same rules: a recorded game names the one
+/// it began from.
+pub fn list_starts(home: &Path) -> Vec<String> {
+    list_files(home, &[".alt"], 2000)
+}
+
+/// The scenario file that a recorded game began from, where its folder is called otherwise here: the one of the same name
+/// with the recorded edition's own mark, else any with that mark.
+pub fn recorded_start(home: &Path, wanted: &str, edition: &edition::Edition) -> Option<String> {
+    let mark = edition.scenario()?;
+    let name = |path: &str| {
+        let file = path.rsplit(['/', '\\']).next().unwrap_or(path);
+        file.to_ascii_lowercase()
+    };
+    let mut files = list_files(home, &[".scn", ".sav", ".alt"], 2000);
+    files.sort_by_key(|p| name(p) != name(wanted));
+    let same = |p: &String| read(&home.join(p)).is_ok_and(|b| fingerprint(&b) == mark);
+    files.into_iter().find(same)
+}
+
 /// The files with one of these endings, `most` of them, by the same rules.
 fn list_files(home: &Path, endings: &[&str], most: usize) -> Vec<String> {
     let Ok(root) = home.canonicalize() else {
@@ -707,6 +729,7 @@ impl Resources {
             scripts: None,
             parts: None,
             scripts_mark: None,
+            known_by: None,
             isotrident: None,
             pedia,
             labels,
@@ -811,6 +834,7 @@ impl Resources {
             scripts: None,
             parts: None,
             scripts_mark: None,
+            known_by: None,
             profile: if rules_path.is_some() {
                 "ToT rules + Isotrident"
             } else {
@@ -917,6 +941,7 @@ impl Resources {
         let bytes = tot_kit::old_save::modern_save(&bytes)
             .map_err(|e| format!("This file cannot be converted: {e}"))?
             .into_owned();
+        resources.known_by = edition::known_by(&bytes);
         let old = tot_kit::old_save::old_number(&bytes).is_some();
         let mut standard = None;
         if old {

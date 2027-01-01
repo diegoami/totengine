@@ -1,0 +1,22 @@
+[
+ [
+  "a mark is not looked at",
+  "(_, Some(mark)) => self.mark == Some(mark),",
+  "(path, Some(_)) => tail(path) == here,"
+ ],
+ [
+  "a changed file has no row",
+  "true => table.iter().filter(|r| tail(said(r).0) == here).collect(),",
+  "true => found,"
+ ],
+ [
+  "of two rows for one file it is the first",
+  "found.sort_by_key(|r| tail(said(r).0) != here);",
+  ""
+ ],
+ [
+  "a row without a mark is every scenario's",
+  "(path, None) => tail(path) == here,",
+  "(_, None) => true,"
+ ]
+]

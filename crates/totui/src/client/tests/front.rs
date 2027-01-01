@@ -64,7 +64,7 @@ fn the_side_with_a_partner_opens_and_enter_plays_with_it() {
         assert_eq!(focused(&c), "Play together [Enter]");
         assert_eq!(choice(&c).first_way(), Way::Together);
         assert!(has(&c, &format!("{side} ♦")) && has(&c, "Play alone") && has(&c, "Watch"));
-        let m = &partner.measured[0];
+        let m = partner.won().unwrap();
         assert!(says(&c, &format!("{} of {}", m.won, m.of)));
         assert!(says(&c, "test games won on"));
         // How it was measured stands with the partner, and not here.
@@ -208,22 +208,14 @@ fn every_way_begins_by_its_own_button() {
 /// Only who has won is offered as a partner. The others keep their page, with their record.
 #[test]
 fn a_program_that_never_won_has_no_card() {
-    let partners: Vec<&str> = (all().iter())
-        .filter(|p| p.is_partner())
-        .map(|p| p.id.as_str())
-        .collect();
-    assert_eq!(
-        partners,
-        [
-            "rome",
-            "falklands",
-            "hannibal-road",
-            "civil-war-south",
-            "rise-of-rome-ptolemies"
-        ]
-    );
     // It is the newest measurement that counts, and being able to sit there is not enough.
     let mut p: Program = all().iter().find(|p| p.id == "rome").unwrap().clone();
+    assert!(p.is_partner());
+    let won = p.measured[0].won;
+    p.measured[0].idle = Some([won, p.measured[0].of]);
+    assert!(!p.is_partner(), "nothing is won by its orders");
+    p.measured[0].idle = Some([1, p.measured[0].of]);
+    assert!(p.is_partner());
     p.measured[0].won = 0;
     assert!(p.plays_with_me() && !p.is_partner());
     p.measured.clear();
@@ -241,11 +233,6 @@ fn a_program_that_never_won_has_no_card() {
             "A program for the Macedonians has no measured victory.",
             "It has never won: 7 to 10",
         ),
-        (
-            "Scenario/INDEPEND/independ.scn",
-            "A program for the British has no measured victory.",
-            "that is no judgement",
-        ),
     ] {
         let mut c = named_as(&f, path);
         assert_eq!(focused(&c), "Play alone [Enter]", "{path}");
@@ -257,6 +244,31 @@ fn a_program_that_never_won_has_no_card() {
         button(&mut c, "About the program that knows it");
         assert!(texts_of(&c).join(" ").contains(more), "{path}");
         assert!(!has(&c, "Play with it") && has(&c, "Read its plan"));
+    }
+
+    let revolution = "Scenario/INDEPEND/independ.scn";
+    let has_partner =
+        |civ| crate::programs::beside(revolution, civ).is_some_and(Program::is_partner);
+    assert!(has_partner(3));
+    assert!(!has_partner(5) && !has_partner(6));
+    // The Iroquois win as often when they only end their turns.
+    assert!(!has_partner(7));
+
+    if let Some(mut c) = box_of(&f.saves(), revolution) {
+        button(&mut c, "French ♦");
+        assert_eq!(choice(&c).partner().map(|p| p.civ), Some(3));
+        assert_eq!(focused(&c), "Play together [Enter]");
+        for seat in ["British", "Americans"] {
+            assert!(has(&c, seat));
+            button(&mut c, seat);
+            assert!(choice(&c).partner().is_none());
+            assert_eq!(focused(&c), "Play alone [Enter]");
+            let page = told(&c);
+            assert!(
+                page.contains(&format!("No partner for the {seat} yet")),
+                "{page}"
+            );
+        }
     }
 }
 
@@ -350,6 +362,81 @@ fn the_figure_of_the_persons_seat_comes_first() {
     );
     assert!(!page.contains("As a computer's side"), "{page}");
     assert_front(&c, "the person's seat");
+}
+
+/// A program for several sides has a row for each, and the page takes the figures of the side chosen: a victory is a partner, more
+/// points than the standard AI a card of its own without gold, and no more than that is nothing.
+#[test]
+fn a_program_has_the_figures_of_each_side() {
+    use crate::programs::{made_up, Points};
+    let f = Fixture::new();
+    let path = "Scenario/Own/Own.scn";
+    let rome = all().iter().find(|p| p.id == "rome").unwrap().clone();
+    let row = |civ: u8, side: &str, won, points| {
+        let mut p = rome.clone();
+        (p.id, p.scenario, p.mark) = (format!("own-{civ}"), path.into(), None);
+        (p.civ, p.side) = (civ, side.into());
+        p.measured.truncate(1);
+        let m = &mut p.measured[0];
+        (m.won, m.of, m.difficulty, m.points) = (won, 24, 2, points);
+        p
+    };
+    let points = |mean, standard| {
+        Some(Points {
+            mean,
+            standard,
+            needed: 30,
+        })
+    };
+    made_up(vec![
+        row(1, "Testers", 0, points(19.04, 12.)),
+        row(2, "Others", 12, points(25., 12.)),
+    ]);
+    let mut c = named_as(&f, path);
+    let side = |c: &Client| choice(c).preflight.civs[choice(c).civ].civ;
+    assert_eq!(side(&c), 2, "the page opens with the partner's");
+    assert!(told(&c).contains("12 of 24") && has(&c, "Play together [Enter]"));
+    c.action(Action::ScenarioCiv(0)).unwrap();
+    assert_eq!(side(&c), 1);
+    let said = "It has not won in 24 test games on Prince; 19 points on average, the standard AI 12, 30 are needed.";
+    assert!(told(&c).contains(said), "{}", told(&c));
+    assert!(!told(&c).contains("12 of 24") && focused(&c) == "Play alone [Enter]");
+    assert!(has(&c, "Play together") && !has(&c, "Play with the standard AI"));
+    assert_eq!(choice(&c).difficulty.level(), Some(2), "its level");
+    assert_front(&c, "a program that has not won");
+    made_up(vec![row(1, "Testers", 0, points(12., 12.))]);
+    let mut c = named_as(&f, path);
+    c.action(Action::ScenarioCiv(0)).unwrap();
+    assert!(!told(&c).contains("on average") && !has(&c, "Play together"));
+    // Gold begins at half of all tests under the same conditions. Below that a victory is said, with what the standard AI won,
+    // and whether an order is needed for it.
+    let mut few = row(2, "Others", 11, points(19., 12.));
+    (few.measured[0].standard_won, few.measured[0].idle) = (Some(0), Some([9, 24]));
+    made_up(vec![few.clone()]);
+    let mut c = named_as(&f, path);
+    c.action(Action::ScenarioCiv(1)).unwrap();
+    let said = "It won 11 of 24 test games on Prince, the standard AI 0; 19 points on average, 30 are needed. It wins as often without an order.";
+    assert!(told(&c).contains(said), "{}", told(&c));
+    assert!(has(&c, "Play together") && !has(&c, "Play together [Enter]"));
+    assert_front(&c, "a program that wins seldom");
+    few.measured.push(few.measured[0].clone());
+    few.measured[1].won = 13;
+    assert!(
+        !few.is_partner() && few.better().is_some(),
+        "24 of 48, and 18 of 48 without an order"
+    );
+    for m in &mut few.measured {
+        m.idle = Some([8, 24]);
+    }
+    assert!(few.is_partner() && few.better().is_none(), "24 of 48");
+    few.measured[0].idle = Some([9, 24]);
+    // The standard AI itself may have a row.
+    few.measured.truncate(1);
+    few.module = "standard".into();
+    made_up(vec![few]);
+    let mut c = named_as(&f, path);
+    c.action(Action::ScenarioCiv(1)).unwrap();
+    assert!(has(&c, "Play with the standard AI") && told(&c).contains("It won 11 of 24"));
 }
 
 /// The card of the side chosen, and the page about the count.

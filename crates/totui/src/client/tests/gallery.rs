@@ -1,6 +1,6 @@
 //! The start screen, saving and loading: every state of them in its room, and what they do.
 use super::*;
-use crate::client::gallery::{Go, Sort, Stage};
+use crate::client::gallery::{partner_of, Go, Sort, Stage};
 
 const ROME: &str = "FallRome/ROMFALL.scn";
 const WIDTHS: [u32; 3] = [1024, 1365, 1792];
@@ -661,7 +661,7 @@ fn every_installed_scenario_has_a_card_a_page_and_a_place_as_the_last_game() {
         let dates = s.dates.as_ref().map(|(_, span)| span.clone());
         assert_eq!(choice.date, dates, "{}", s.title);
         assert!(shows(&c, &s.title) || s.title.len() > 40, "{}", s.title);
-        let partner = crate::programs::partner(s.path()).is_some();
+        let partner = partner_of(s).is_some();
         let first = match partner {
             true => "Play together [Enter]",
             false => "Play alone [Enter]",
@@ -682,8 +682,7 @@ fn every_installed_scenario_has_a_card_a_page_and_a_place_as_the_last_game() {
         laid_out(&mut c, &format!("{} as the last game", s.title));
         assert!(shows(&c, "12 of 30 objectives held"));
         // Played last, its card comes first in its group; those with a partner stand before the others.
-        let with =
-            |s: &&crate::resources::gallery::Scenario| crate::programs::partner(s.path()).is_some();
+        let with = |s: &&crate::resources::gallery::Scenario| partner_of(s).is_some();
         let at = if partner {
             0
         } else {
@@ -702,7 +701,7 @@ fn the_cards_with_a_partner_are_a_group() {
     let all = c.catalogue();
     let partner = |title: &String| {
         let s = all.scenarios.iter().find(|s| s.title == *title).unwrap();
-        crate::programs::partner(s.path())
+        partner_of(s)
     };
     let shown = cards(&c);
     let first = shown.iter().take_while(|t| partner(t).is_some()).count();
@@ -716,7 +715,7 @@ fn the_cards_with_a_partner_are_a_group() {
     for (stage, begins) in [(1024., "♦ Won"), (1366., "♦ Partner won")] {
         c.stage_w = stage;
         let won = |title: &String| {
-            let m = &partner(title).unwrap().measured[0];
+            let m = partner(title).unwrap().won().unwrap();
             let level = crate::programs::level(m.difficulty);
             format!("{begins} {} of {} on {level}", m.won, m.of)
         };
@@ -860,7 +859,7 @@ fn the_cards_say_what_the_standard_ai_wins() {
     let all = c.catalogue();
     let partner = |t: &String| {
         let s = all.scenarios.iter().find(|s| s.title == *t).unwrap();
-        crate::programs::partner(s.path()).is_some()
+        partner_of(s).is_some()
     };
     let shown: Vec<bool> = cards(&c).iter().map(partner).collect();
     assert!(shown[0] && shown.is_sorted_by_key(|with| !with));

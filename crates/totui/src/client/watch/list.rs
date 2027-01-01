@@ -289,17 +289,17 @@ pub(in crate::client) fn coloured(words: &str, names: &[(String, u8)]) -> Vec<Pa
 pub(in crate::client) type Texts = (String, Vec<String>, usize);
 
 /// An entry's words as lines, and whether some are left out. `more` says so where a click opens all of them.
-fn entry_lines(parts: &[Part], room: f64, more: bool) -> (Vec<Vec<Part>>, bool) {
+fn entry_lines(parts: &[Part], room: f64, most: usize, more: bool) -> (Vec<Vec<Part>>, bool) {
     let here = |p: &Part| Part {
         color: style::of_dark(&p.color),
         ..p.clone()
     };
     let parts: Vec<_> = parts.iter().map(here).collect();
     let mut lines = style::wrap_parts(&parts, SIZE, room);
-    if lines.len() <= MOST_LINES {
+    if lines.len() <= most {
         return (lines, false);
     }
-    lines.truncate(MOST_LINES);
+    lines.truncate(most);
     let Some(last) = lines.last_mut() else {
         return (lines, true);
     };
@@ -390,24 +390,32 @@ impl Client {
         let shown = list.entries.iter().rev().enumerate().skip(list.back);
         for (n, entry) in shown {
             let more = entry.item.whole.is_some() && !self.watching();
-            let (lines, mut cut) =
-                entry_lines(&entry.item.parts, wide - self.list_indent() - 8., more);
-            cut |= !entry.item.each.is_empty();
-            let h = LINE * lines.len() as f64 + GAP;
+            let wide = wide - self.list_indent() - 8.;
+            let (mut lines, mut cut) = entry_lines(&entry.item.parts, wide, MOST_LINES, more);
+            let mut h = LINE * lines.len() as f64 + GAP;
             let earlier = list.entries.len().checked_sub(n + 2);
             let first = earlier.is_none_or(|i| list.entries[i].turn != entry.turn);
             // A turn's first entry is not without its heading.
-            let head = if first { HEADING } else { 0. };
-            if y - h - head < top {
+            let mut head = if first { HEADING } else { 0. };
+            // The newest is there in any case: first its heading goes, then its last lines, and a click opens it.
+            if rows.is_empty() && y - h - head < top {
+                if y - head - LINE - GAP < top {
+                    head = 0.;
+                }
+                let room = ((y - head - GAP - top) / LINE).max(1.) as usize;
+                let own = !self.watching();
+                (lines, cut) = entry_lines(&entry.item.parts, wide, room.min(MOST_LINES), own);
+                h = LINE * lines.len() as f64 + GAP;
+            } else if y - h - head < top {
                 // Where the room ends inside a turn, its heading stands at the top all the same.
                 if let Some(Row { turn, .. }) = rows.last().filter(|r: &&Row| r.entry.is_some()) {
                     let turn = *turn;
-                    while y - HEADING < top {
+                    while y - HEADING < top && rows.len() > 1 {
                         let Some(row) = rows.pop() else { break };
                         y = row.y + row.h;
                     }
                     let still = |r: &Row| r.entry.is_some() && r.turn == turn;
-                    if rows.last().is_some_and(still) {
+                    if y - HEADING >= top && rows.last().is_some_and(still) {
                         rows.push(Row {
                             y: y - HEADING,
                             h: HEADING,
@@ -420,6 +428,7 @@ impl Client {
                 }
                 return rows;
             }
+            cut |= !entry.item.each.is_empty();
             y -= h;
             rows.push(Row {
                 y,
@@ -429,7 +438,7 @@ impl Client {
                 cut,
                 turn: &entry.turn,
             });
-            if first {
+            if head > 0. {
                 y -= HEADING;
                 rows.push(Row {
                     y,
@@ -509,7 +518,7 @@ impl Client {
     pub(in crate::client) fn cut_opening(&self) -> Option<(String, Vec<String>)> {
         let room = self.list_rect()?.2 - self.list_indent() - 8.;
         let texts = || (self.chronicle.entries.iter()).filter(|e| e.item.author_s());
-        let cut = |e: &Entry| entry_lines(&e.item.parts, room, true).1;
+        let cut = |e: &Entry| entry_lines(&e.item.parts, room, MOST_LINES, true).1;
         let first = texts().find(|e| cut(e))?;
         let whole = texts().filter_map(|e| e.item.whole.clone());
         Some((first.turn.clone(), whole.collect()))
@@ -550,7 +559,13 @@ impl Client {
         }
         let hit = self.list_rows().into_iter().find_map(|r| {
             let (n, entry) = r.entry.filter(|_| (r.y..r.y + r.h).contains(&y))?;
-            let whole = r.cut.then(|| self.chronicle.texts_with(n)).flatten();
+            // One that has lost its lines for want of room has no other text than its own.
+            let own = || {
+                let words = entry.item.parts.iter().map(|p| p.text.as_str()).collect();
+                (!self.watching()).then(|| (entry.turn.clone(), vec![words], 0))
+            };
+            let whole = r.cut.then(|| self.chronicle.texts_with(n).or_else(own));
+            let whole = whole.flatten();
             Some((n, entry.item.at, whole))
         });
         let Some((n, at, whole)) = hit else {

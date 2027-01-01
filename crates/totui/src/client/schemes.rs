@@ -234,16 +234,26 @@ pub fn on_map() -> &'static Scheme {
 /// A colour of the dark scheme in the one that is on. What the client keeps in colours, the lines of the list of events,
 /// it keeps in the dark one's.
 pub fn of_dark(color: &str) -> String {
+    role_of_dark(color).unwrap_or(color).into()
+}
+
+/// The same for a colour that is kept as it stands in a scheme: the lines of the card of a move.
+pub fn ink_of_dark(color: &'static str) -> &'static str {
+    role_of_dark(color).unwrap_or(color)
+}
+
+fn role_of_dark(color: &str) -> Option<&'static str> {
     let (dark, now) = (&SCHEMES[0], now());
     let civ = dark.civs.iter().position(|c| *c == color);
     let roles = [
         (dark.text, now.text),
         (dark.text_dim, now.text_dim),
         (dark.gold, now.gold),
+        (dark.text_bright, now.text_bright),
+        (dark.warn, now.warn),
     ];
     let role = || roles.iter().find(|r| r.0 == color).map(|r| r.1);
-    let here = civ.map(|c| now.civs[c]).or_else(role);
-    here.map_or_else(|| color.into(), Into::into)
+    civ.map(|c| now.civs[c]).or_else(role)
 }
 
 /// What is painted on the map or on a picture of the game, the same in every scheme.

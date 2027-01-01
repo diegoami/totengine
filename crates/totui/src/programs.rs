@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 const TABLE: &str = include_str!("../../../docs/play/players.json");
 
 /// The Python files of the programs that a client can run beside itself.
-pub(crate) const SOURCES: [(&str, &str); 24] = [
+pub(crate) const SOURCES: [(&str, &str); 26] = [
     ("seat", include_str!("../../../tools/player/seat.py")),
     ("skills", include_str!("../../../tools/player/skills.py")),
     (
@@ -76,15 +76,31 @@ pub(crate) const SOURCES: [(&str, &str); 24] = [
         "tweaks.rise_of_rome",
         include_str!("../../../tools/player/tweaks/rise_of_rome.py"),
     ),
+    (
+        "fixes.finish_wonders",
+        include_str!("../../../tools/player/fixes/finish_wonders.py"),
+    ),
+    (
+        "tweaks.rise_of_rome_wonders",
+        include_str!("../../../tools/player/tweaks/rise_of_rome_wonders.py"),
+    ),
     // A folder of tweaks, without a text of its own.
     ("tweaks", ""),
 ];
 
 /// The plans, to be read before a game.
-const PLANS: [(&str, &str); 10] = [
+const PLANS: [(&str, &str); 12] = [
+    (
+        "docs/play/standard-beside.md",
+        include_str!("../../../docs/play/standard-beside.md"),
+    ),
     (
         "docs/play/rise-of-rome/strategy.md",
         include_str!("../../../docs/play/rise-of-rome/strategy.md"),
+    ),
+    (
+        "docs/play/rise-of-rome/carthage-seleucids.md",
+        include_str!("../../../docs/play/rise-of-rome/carthage-seleucids.md"),
     ),
     (
         "docs/play/civil-war-south/strategy.md",
@@ -138,8 +154,19 @@ pub enum Use {
     Read,
 }
 
+/// The points at the end, in the mean of the games of a measurement: its own, and the standard AI's in the same seat on the same
+/// seeds.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Points {
+    pub mean: f64,
+    pub standard: f64,
+    /// For a marginal victory.
+    pub needed: u32,
+}
+
 /// Games that were played to measure it. Never shown without its conditions.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Measured {
     pub won: u32,
@@ -153,11 +180,109 @@ pub struct Measured {
     pub against: String,
     pub difficulty: u8,
     pub barbarians: u8,
+    #[serde(default)]
+    pub points: Option<Points>,
+    /// What the standard AI won in the same seat on the same seeds.
+    #[serde(default)]
+    pub standard_won: Option<u32>,
+    /// What the side won, and of how many games, where its seat only ended its turns.
+    #[serde(default)]
+    pub idle: Option<[u32; 2]>,
+    /// The program or the game's rules were others then: not to be added to the newer ones.
+    #[serde(default)]
+    pub apart: bool,
     /// What must be known besides to read the figure rightly.
     #[serde(default)]
     pub note: String,
     /// The page with all of it.
     pub page: String,
+}
+
+/// A side wins about as often when nobody gives an order: at least three quarters of the share. Then the victory is the other
+/// side's failure.
+pub(crate) fn as_often_idle(won: u32, of: u32, idle: Option<[u32; 2]>) -> bool {
+    idle.is_some_and(|[w, n]| won > 0 && n > 0 && w * of * 4 >= won * n * 3)
+}
+
+impl Measured {
+    pub fn as_often_idle(&self) -> bool {
+        as_often_idle(self.won, self.of, self.idle)
+    }
+}
+
+/// What a program has reached that is no partner: all its tests under the conditions of the newest.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Better {
+    pub all: Measured,
+    points: Option<Points>,
+}
+
+fn round(n: f64) -> String {
+    match (n * 10.).round() / 10. {
+        n if n.fract() == 0. => format!("{n:.0}"),
+        n => format!("{n:.1}"),
+    }
+}
+
+impl Better {
+    /// Both figures, each beside the standard AI's where that is known.
+    pub fn said(&self) -> String {
+        let (m, level) = (&self.all, level(self.all.difficulty));
+        let mut out = match m.won {
+            0 => format!("It has not won in {} test games on {level}", m.of),
+            won => format!("It won {won} of {} test games on {level}", m.of),
+        };
+        if let Some(won) = m.standard_won {
+            out += &format!(", the standard AI {won}");
+        }
+        if let Some(p) = self.points {
+            let other = match m.won {
+                0 => format!(", the standard AI {}", round(p.standard)),
+                _ => String::new(),
+            };
+            out += &format!(
+                "; {} points on average{other}, {} are needed",
+                round(p.mean),
+                p.needed
+            );
+        }
+        out.push('.');
+        if m.as_often_idle() {
+            out += " It wins as often without an order.";
+        }
+        out
+    }
+
+    /// The line of a card, the longest first.
+    pub fn card(&self) -> Vec<String> {
+        let m = &self.all;
+        match (m.won, self.points) {
+            (0, Some(p)) => {
+                let points = format!("Partner: {} of {} points", p.mean.round(), p.needed);
+                vec![
+                    format!("{points} · standard AI {}", p.standard.round()),
+                    points,
+                ]
+            }
+            _ => vec![
+                format!(
+                    "Partner won {} of {} on {}",
+                    m.won,
+                    m.of,
+                    level(m.difficulty)
+                ),
+                format!("Won {} of {}", m.won, m.of),
+            ],
+        }
+    }
+
+    /// The share of games won, and of the points needed, in thousandths.
+    pub fn share(&self) -> (u32, u32) {
+        let points = self
+            .points
+            .map_or(0., |p| p.mean * 1000. / f64::from(p.needed.max(1)));
+        (self.all.won * 1000 / self.all.of.max(1), points as u32)
+    }
 }
 
 /// The same program with its attacks that are almost sure to fail, and without them, on the same fresh seeds.
@@ -171,7 +296,7 @@ pub struct Sacrifices {
     pub page: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Program {
     pub id: String,
@@ -207,12 +332,24 @@ impl Program {
 
     /// The game's own AI as it is, which can sit in any seat.
     pub fn is_standard(&self) -> bool {
-        self.id == STANDARD
+        self.module == "standard"
     }
 
-    /// It can, and it has won in its newest measurement: only such a one is offered first.
+    /// It can, and it has won at least half of its tests under these conditions, as every judgement demands, and more than who
+    /// only ends the turns: only such a one is offered first.
     pub fn is_partner(&self) -> bool {
-        self.plays_with_me() && self.measured.first().is_some_and(|m| m.won > 0)
+        let good = |m: &Measured| m.won > 0 && m.won * 2 >= m.of && !m.as_often_idle();
+        self.plays_with_me() && self.won().is_some_and(|m| good(&m))
+    }
+
+    /// It can sit beside a person and is no partner, but has won at least once or reached more points than the standard AI.
+    pub fn better(&self) -> Option<Better> {
+        let all = self
+            .won()
+            .filter(|_| self.plays_with_me() && !self.is_partner())?;
+        let points = all.points;
+        let more = points.is_some_and(|p| p.mean > p.standard);
+        (all.won > 0 || more).then_some(Better { all, points })
     }
 
     /// It has won more games with its hopeless attacks than without them.
@@ -253,6 +390,27 @@ impl Program {
             }
         }
         out + &rest
+    }
+
+    /// What it has won in all tests under the conditions of the newest: the newest alone would flatter one program and be bad
+    /// luck for another.
+    pub fn won(&self) -> Option<Measured> {
+        let newest = self.measured.first()?;
+        let same = |m: &&Measured| {
+            let conditions = |m: &Measured| (m.difficulty, m.barbarians, m.against.clone());
+            !m.apart && conditions(m) == conditions(newest)
+        };
+        let mut all = newest.clone();
+        for m in self.measured.iter().skip(1).filter(same) {
+            all.won += m.won;
+            all.of += m.of;
+            all.standard_won = all.standard_won.zip(m.standard_won).map(|(a, b)| a + b);
+            all.idle = match (all.idle, m.idle) {
+                (Some([a, b]), Some([c, d])) => Some([a + c, b + d]),
+                (one, other) => one.or(other),
+            };
+        }
+        Some(all)
     }
 
     /// The measurements before the newest, each with its conditions.
@@ -304,6 +462,17 @@ impl Program {
             opponents(&m.against),
             m.day
         )];
+        if let Some([won, of]) = self.won().and_then(|all| all.idle) {
+            lines.push(format!(
+                "Without an order, only ending its turns, the side won {won} of {of}."
+            ));
+        }
+        if let Some(all) = self.won().filter(|all| all.of > m.of) {
+            lines.push(format!(
+                "In all tests under these conditions it won {} of {}.",
+                all.won, all.of
+            ));
+        }
         lines.push(format!(
             "Measured on {older} of ToTEngine ({}){}. With you beside it nobody has measured it.",
             m.build,
@@ -347,8 +516,23 @@ struct Table {
     programs: Vec<Program>,
 }
 
+#[cfg(test)]
+thread_local! {
+    /// A test brings its own programs, for kinds of which none is there yet.
+    static MADE_UP: std::cell::Cell<Option<&'static [Program]>> = const { std::cell::Cell::new(None) };
+}
+
+#[cfg(test)]
+pub(crate) fn made_up(rows: Vec<Program>) {
+    MADE_UP.set(Some(rows.leak()));
+}
+
 /// All rows. A table that cannot be read has none; a test keeps it readable.
 pub fn all() -> &'static [Program] {
+    #[cfg(test)]
+    if let Some(rows) = MADE_UP.get() {
+        return rows;
+    }
     static ROWS: OnceLock<Vec<Program>> = OnceLock::new();
     ROWS.get_or_init(|| {
         let table = serde_json::from_str::<Table>(TABLE);
@@ -496,6 +680,9 @@ mod tests {
             for m in &p.measured {
                 assert!(there(&m.page), "{}: {}", p.id, m.page);
                 assert!(m.won <= m.of && m.of > 0, "{}", p.id);
+                assert!(m.points.is_none_or(|p| p.needed > 0 && p.mean >= 0.));
+                assert!(m.standard_won.is_none_or(|n| n <= m.of));
+                assert!(m.idle.is_none_or(|[won, of]| of > 0 && won <= of));
             }
             if p.plays_with_me() {
                 assert!(SOURCES.iter().any(|s| s.0 == p.module), "{}", p.id);
@@ -596,6 +783,49 @@ mod tests {
         }
         let without: Vec<_> = without.into_iter().collect();
         assert!(without.is_empty(), "no \"mark\":\n{}", without.join("\n"));
+    }
+
+    /// Only tests of the same program under the same conditions are added.
+    #[test]
+    fn what_was_measured_twice_is_added() {
+        let mut p = beside("FallRome/ROMFALL.scn", 1)
+            .expect("Rome's program")
+            .clone();
+        let m = |won, of, difficulty, apart| Measured {
+            won,
+            of,
+            difficulty,
+            apart,
+            ..p.measured[0].clone()
+        };
+        let tests = vec![
+            m(20, 24, 2, false),
+            m(14, 24, 2, false),
+            m(9, 24, 2, true),
+            m(1, 24, 5, false),
+        ];
+        p.measured = tests;
+        let won = |p: &Program| p.won().map(|m| (m.won, m.of));
+        assert_eq!(won(&p), Some((34, 48)));
+        let said = p.record(None).join(" ");
+        assert!(
+            said.contains("won 20 of 24 games") && said.contains("it won 34 of 48."),
+            "{said}"
+        );
+        p.measured.truncate(1);
+        assert!(!p.record(None).join(" ").contains("In all tests"));
+        p.measured.clear();
+        assert_eq!(won(&p), None);
+        let of = |id: &str| won(all().iter().find(|p| p.id == id).unwrap()).unwrap();
+        assert_eq!(
+            (of("rome").1, of("hannibal-road").1),
+            (24, 12),
+            "the older ones were other programs or rules"
+        );
+        assert_eq!(
+            (of("civil-war-south").1, of("rise-of-rome-ptolemies").1),
+            (48, 48)
+        );
     }
 
     #[test]

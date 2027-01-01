@@ -7,6 +7,16 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **Two more partners in The Rise of Rome**: the Seleucids, 17 of 24 test games won on Prince, and the Carthaginians, 12 of 24; the standard AI alone and a seat
+  without any order win none of the same. With the Ptolemies three sides of that scenario have a partner.
+- New common fixes in the library: `muster` gathers the attackers of a side before they march, `stay_in` keeps an army alive in the first turns.
+- **A partner for the French of The American Revolution**, 14 of 24 test games won on Prince; who only ends the turns wins 8 of the same. It is the standard AI
+  itself. The Iroquois win 21 of 24 with it and 23 without an order: that is said, and is no partner. Gold is for a side whose orders win something.
+- **Every scenario has a result of the standard AI** on its card: 68 scenario files of Test of Time, Multiplayer Gold and the Scenario League, every side,
+  on Prince (`docs/play/standard.md`, with the list of those nearest to a win).
+- A partner's tests under the same conditions are shown with their sum. The clients can hold a partner for each side of a scenario, and a quiet card for one
+  that is better than the standard AI without winning half of its games.
+- Prompts for playing sessions in `docs/play/prompts/`.
 - **The standard AI beside you, in every game**: "Play with the standard AI beside you" on a scenario's page where no partner is known, "Begin with the
   standard AI beside you" on the page of a new game, and the switch "AI plays for me" and the plan of the day in every game of your own. In standard games it
   sees only what you see.
@@ -81,6 +91,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- What a battle leaves in the list, and warnings, follow the colour scheme.
+- The buttons of the recorder and the answers of the panel stand still while the AI plays: they moved with every attack. The newest message is always there.
+- The partner's reasons and "Movement left" can be read in the light colour schemes.
+- The desktop window draws only when something changes: about a tenth of a processor core while nothing happens, half a core before.
+- A game no longer stops taking orders after 100,000 of them, which a long game led by an AI could reach.
 - A recorded game of a scenario with several starts can be shown again, also from a folder with another name. Long figures of units no longer lie on other
   words in the list of what a city can build.
 - The partner no longer fails when a scenario asks for the first research before the first day.

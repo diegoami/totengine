@@ -23,3 +23,5 @@ A missed milestone pauses that game for diagnosis and a continuation from a chec
 | 4 | Turn 33, 12 IVs | 9 | 0 of 8 | 7 | Turn 40 |
 
 The first muster put 12 healthy chariots in Pelusium in every game. All four first columns were destroyed by turn 60. The losses followed stops on exposed land near enemy stacks. The coastal continuation uses one change to keep columns under cover between attacks, break off stalled attacks, and fortify when they stop. Turn 55 still had an active second column on seed 3. The other three games needed the turn-40 save to preserve either a column or time to assemble the next one.
+
+The coastal repair still missed turn 60 in all four games. In seed 3 it kept five IVs in the second column through turn 60, and Egypt held Gaza, Askelon and Ashdod by turn 80. The four turn-80 scores were **3, 9, 11 and 2**. Seed 2 had 21 healthy IVs sitting in Pelusium after losing both columns. The turn-75 continuations use one change to put reserve IVs back into a depleted column. If both Gaza and Pelusium have fallen, the remnant can also collect at an owned Egyptian depot.

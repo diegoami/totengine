@@ -160,6 +160,9 @@ scenario's rules; sides by name or number. Of two tweaks that speak about the sa
 | `Rates(tax, science)` | fixed shares, in tenths |
 | `Only(tweak, first, last)` | another tweak for these turns alone |
 
+**Common fixes** from the library `tools/player/fixes` come after them: `PLAYER = led(TWEAKS, use=["rehome", {"hold_conquered": {"guards": 3}}])`. They look at each order of the AI
+that the tweaks had no opinion about, and have the last word of the turn.
+
 ### One of your own
 
 ```python

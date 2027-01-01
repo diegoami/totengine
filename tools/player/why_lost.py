@@ -42,6 +42,8 @@ def play(scenario, lineup, seed, keep=None):
     if not os.path.exists(scenario):
         scenario = os.path.join(os.environ.get("CIVTOT_HOME", ""), scenario)
     program = os.environ.get("WHOLE_GAME", f"{ROOT}/target/release/examples/whole_game")
+    if not os.path.exists(program):
+        raise SystemExit(f"{program} is missing. Build it: cargo build --release -p totui --example whole_game. If it lies elsewhere, name it in WHOLE_GAME.")
     done = subprocess.run([program, scenario, lineup, str(seed)], capture_output=True, text=True)
     if done.returncode:
         raise SystemExit(f"seed {seed}: {done.stderr.strip()[-600:]}")

@@ -20,7 +20,7 @@ import sys
 
 from skills import LAND, OCEAN, Player
 
-__all__ = ["Led", "led", "Tweak", "Garrison", "Stay", "Targets", "Send", "Keep", "NoSale", "Peace", "Build", "Rates", "Only", "LAND", "OCEAN"]
+__all__ = ["Led", "led", "Tweak", "Garrison", "Stay", "Targets", "Send", "Keep", "NoSale", "Peace", "Build", "Rates", "Only", "Use", "LAND", "OCEAN"]
 MOST = 4000  # advice in one turn, beyond what any side could need
 
 
@@ -44,10 +44,12 @@ class Tweak:
 
 
 class Led(Player):
-    TWEAKS, SEES = (), None
+    TWEAKS, SEES, USE = (), None, ()
 
     def __init__(self, *a, **k):
         self.mine, self.asked = set(), False
+        if self.USE:  # each game its own, for they remember things
+            self.TWEAKS = (*self.TWEAKS, Use(self.USE))
         super().__init__(*a, **k)
 
     def on_question(self, q):
@@ -148,11 +150,27 @@ class Led(Player):
         return next((k for k in self.kinds.values() if k["name"] == name), None)
 
 
-def led(tweaks=(), sees=None):
-    """A player class with these tweaks. `sees="seat"`: the AI is to know no more than the seat does; not in a game with scripts."""
+def led(tweaks=(), sees=None, use=()):
+    """A player class with these tweaks, and after them the common fixes named in `use` (tools/player/fixes). `sees="seat"`: the AI is to know no more than the seat does; not in a game with scripts."""
     class WithTweaks(Led):
-        TWEAKS, SEES = tuple(tweaks), sees
+        TWEAKS, SEES, USE = tuple(tweaks), sees, tuple(use)
     return WithTweaks
+
+
+class Use(Tweak):
+    """Common fixes of the library `fixes`: `before` looks at each order of the AI, `apply` has the last word of the turn."""
+
+    reason = "a common fix"
+
+    def __init__(self, names):
+        from fixes import Kit
+        self.kit = Kit(list(names))
+
+    def judge(self, p, order, part):
+        return self.kit.before(p, order)
+
+    def evening(self, p):
+        self.kit.apply(p)
 
 
 class Garrison(Tweak):

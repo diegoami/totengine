@@ -3,7 +3,10 @@
 The standard AI with tweaks, without any game: an engine of paper has the board and the AI's advice.
 """
 import json
+import sys
+import types
 import unittest
+import unittest.mock
 
 import standard
 from beside import beside
@@ -178,6 +181,25 @@ class WithTweaks(unittest.TestCase):
     def test_rates_and_turns(self):
         e, _ = self.play([Only(Rates(7, 3), 2, 2)], [], turns=3)
         self.assertEqual([m for m in e.orders() if m["action"] == "rates"], [{"action": "rates", "tax": 7, "science": 3}])
+
+    def test_common_fixes_are_asked_and_have_the_last_word(self):
+        class Kit:
+            def __init__(self, names):
+                self.names = names
+
+            def before(self, seat, order):
+                return False if order["action"] == "sell" else None
+
+            def apply(self, seat):
+                seat.act("fortify", unit=1)
+        library = types.ModuleType("fixes")
+        library.Kit = Kit
+        with unittest.mock.patch.dict(sys.modules, fixes=library):
+            e = Engine([{"action": "sell", "city": 0, "improvement": 8}, {"action": "buy", "city": 0}], [(1, 0, HOME)])
+            p = led(use=["rehome"])("a.scn", 1, 1, program=e)
+            p.turn()
+        self.assertEqual([o["action"] for o in e.orders()], ["buy", "fortify"])
+        self.assertEqual(p.TWEAKS[-1].kit.names, ["rehome"])
 
     def test_it_can_sit_beside_a_person(self):
         e = Engine([{"action": "sell", "city": 0, "improvement": 8}, move(1, (4, 2))], [(1, 0, HOME)])

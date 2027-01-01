@@ -11,6 +11,8 @@ pub(super) const BAND: (f64, f64) = (80., 260.);
 /// The least width of the side bar, and of the map beside it.
 pub(super) const SIDE_LEAST: f64 = 180.;
 pub(super) const MAP_LEAST: f64 = 420.;
+/// The least width of the top bar beside the small map.
+const BAND_LEAST: f64 = 720.;
 /// The line below the map, where the map is alone.
 const EDGE: f64 = 738.;
 
@@ -58,7 +60,12 @@ impl Client {
         }
         // In a watched game the list of the civs has a width of its own.
         let least = if self.watching() { usual } else { SIDE_LEAST };
-        let most = self.stage_w - MAP_LEAST - 60.;
+        // Where the small map stands in it, the top bar beside it needs room for its panels too.
+        let beside = match !self.watching() && self.stage_w >= chrome::WIDE_MIN {
+            true => BAND_LEAST,
+            false => MAP_LEAST + 44.,
+        };
+        let most = self.stage_w - beside - 16.;
         own.clamp(least, most.max(least))
     }
 

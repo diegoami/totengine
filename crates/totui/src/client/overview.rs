@@ -26,7 +26,7 @@ pub(super) const TOP: f64 = chrome::MENU_H + 4.;
 /// Around the map in its panel.
 const PAD: f64 = 4.;
 /// Height of the row of switches.
-const ROW: f64 = 26.;
+pub(super) const ROW: f64 = 26.;
 /// Between the map and what stands below it: the line that is dragged.
 pub(super) const GAP: f64 = 8.;
 /// The lower end of the column.
@@ -41,11 +41,11 @@ pub(super) const SCALES: [f64; 6] = [1., 1.5, 2., 3., 4., 6.];
 /// The panel's ground, and that of squares nobody has seen.
 const PANEL: &str = "#12150f";
 const LINE: &str = "#4c4a3a";
-const UNKNOWN: Rgb = [0x18, 0x18, 0x18];
+pub(super) const UNKNOWN: Rgb = [0x18, 0x18, 0x18];
 /// Around a city, and around one that the scenario counts.
-const EDGE: &str = "#0b0d0a";
-const GOAL: &str = "#ffe9a0";
-const WAR: &str = "#ffffff";
+pub(super) const EDGE: &str = "#0b0d0a";
+pub(super) const GOAL: &str = "#ffe9a0";
+pub(super) const WAR: &str = "#ffffff";
 
 /// What can be shown or hidden.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,7 +71,7 @@ pub(super) enum Key {
     Fold,
 }
 
-const MARKS: [Mark; 7] = [
+pub(super) const MARKS: [Mark; 7] = [
     Mark::Towns,
     Mark::Troops,
     Mark::Fleets,
@@ -191,10 +191,24 @@ impl Chart {
 
     /// The square under a place of the stage.
     pub(super) fn square(&self, o: &engine::player::Observation, x: f64, y: f64) -> (u16, u16) {
-        let (u, v) = self.under(x, y);
-        let row = (v.floor() as i32).clamp(0, i32::from(o.h) - 1);
+        // By the pixels that the squares have: where a unit is no whole number of them, those are rounded.
+        let along = |at: f64, first: f64, units: i32| {
+            let pixel = at * self.sharp - first + 1e-6;
+            let unit = (pixel / self.scale).floor();
+            let begins = |unit: f64| (unit * self.scale).round();
+            let unit = if pixel < begins(unit) {
+                unit - 1.
+            } else if pixel >= begins(unit + 1.) {
+                unit + 1.
+            } else {
+                unit
+            };
+            (unit as i32).clamp(0, units - 1)
+        };
+        let u = self.from.0 + along(x, self.at.0, self.units.0);
+        let row = self.from.1 + along(y, self.at.1, self.units.1);
         let odd = row & 1;
-        let col = (u.floor() as i32 - odd).div_euclid(2) * 2 + odd;
+        let col = (u - odd).div_euclid(2) * 2 + odd;
         let col = if self.wraps {
             col.rem_euclid(i32::from(o.w2))
         } else {
@@ -204,7 +218,7 @@ impl Chart {
     }
 
     /// A square's device pixels, as left, top, right and bottom; `None` where it is not shown.
-    fn pixels(&self, x: u16, y: u16) -> Option<[f64; 4]> {
+    pub(super) fn pixels(&self, x: u16, y: u16) -> Option<[f64; 4]> {
         let mut u = i32::from(x) - self.from.0;
         if self.wraps {
             u = u.rem_euclid(self.wide);
@@ -390,12 +404,12 @@ impl Client {
         }
         let around = 2. * PAD + ROW;
         let column = FOOT - TOP;
-        let natural = self.view().map_or(LEAST, |v| {
-            let o = &v.observation;
-            let wide = f64::from(o.w2) + f64::from(u8::from(!o.wraps));
+        let shape = self.loaded.as_ref().map(|l| l.session.map_shape());
+        let natural = shape.map_or(LEAST, |(w2, h, wraps)| {
+            let wide = f64::from(w2) + f64::from(u8::from(!wraps));
             let sharp = self.stage_pixels;
             let room = ((w - 2. * PAD) * sharp).floor();
-            (even(room / wide) * f64::from(o.h) + 1.).ceil() / sharp + 1.
+            (even(room / wide) * f64::from(h) + 1.).ceil() / sharp + 1.
         });
         let most = natural.min(column * MOST - around).max(LEAST);
         let own = f64::from(self.enhancements.overview_high);
@@ -714,7 +728,7 @@ impl Client {
     }
 
     /// Ground, marks and the outline of what the main map shows.
-    fn chart_marks(&self, draws: &mut Vec<Draw>, v: &HumanView, chart: &Chart) {
+    pub(super) fn chart_marks(&self, draws: &mut Vec<Draw>, v: &HumanView, chart: &Chart) {
         draws.extend(chart.ground(&self.ground_picture(v)));
         let o = &v.observation;
         let s = chart.scale;
@@ -742,7 +756,10 @@ impl Client {
                 draws.push(chart.dot(chart.around(*at), EDGE, false));
             }
         }
-        for (_, at) in towns.iter().filter(|(c, _)| goals.contains(&c.index)) {
+        let counts = towns
+            .iter()
+            .filter(|(c, _)| s >= 1.5 && goals.contains(&c.index));
+        for (_, at) in counts {
             let [l, t, r, _] = chart.around(*at);
             draws.push(chart.dot([l, t, r, t + 1.], GOAL, false));
         }
@@ -762,9 +779,11 @@ impl Client {
 
     fn unit_marks(&self, draws: &mut Vec<Draw>, v: &HumanView, chart: &Chart) {
         let o = &v.observation;
+        // The little one of a watched game has no switches and no room: it shows the cities, as the original's does.
+        let room = !self.watching() || self.large();
         let (land, fleets) = (
-            self.overview_shows(Mark::Troops),
-            self.overview_shows(Mark::Fleets),
+            room && self.overview_shows(Mark::Troops),
+            room && self.overview_shows(Mark::Fleets),
         );
         if land || fleets {
             let towns: BTreeSet<_> = (o.cities.iter())
@@ -778,7 +797,7 @@ impl Client {
                 if towns.contains(&(u.x, u.y)) || !(if domain == 0 { land } else { fleets }) {
                     continue;
                 }
-                let war = u.owner != o.civ && Self::at_war_with(v, u.owner);
+                let war = !self.watching() && u.owner != o.civ && Self::at_war_with(v, u.owner);
                 let one = (war, domain, u.owner);
                 let old = marks.entry((u.x, u.y)).or_insert(one);
                 *old = (*old).max(one);

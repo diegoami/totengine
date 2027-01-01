@@ -59,14 +59,18 @@ function resize() {
   stageW = paintedFrame?.width || 1024;
   scale = Math.min(innerWidth / stageW, innerHeight / 768);
   for (const el of [stage, canvas]) el.style.width = stageW + "px";
-  stage.style.transform = `translate(${(innerWidth - stageW * scale) / 2}px,${(innerHeight - 768 * scale) / 2}px) scale(${scale})`;
+  const dpr = window.devicePixelRatio || 1;
+  // On whole device pixels, or the browser blurs everything a little.
+  const edge = (room) => Math.round(room / 2 * dpr) / dpr;
+  stage.style.transform = `translate(${edge(innerWidth - stageW * scale)}px,${edge(innerHeight - 768 * scale)}px) scale(${scale})`;
   // Native-resolution backing store (#281): the element stays stageW x 768 CSS px
   // and the stage transform scales it, so on-screen device pixels are
   // stageW*scale*dpr wide — exactly the backing store below. Text renders
   // vector-crisp through the draw transform; sprites stay nearest-neighbour.
-  const dpr = window.devicePixelRatio || 1;
   canvas.width = Math.round(stageW * scale * dpr);
   canvas.height = Math.round(768 * scale * dpr);
+  canvas.style.width = canvas.width / scale / dpr + "px";
+  canvas.style.height = canvas.height / scale / dpr + "px";
   drawCanvas();
 }
 addEventListener("resize", () => {

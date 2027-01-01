@@ -94,7 +94,7 @@ fn compared(now: i32, plain: i32) -> &'static str {
 
 /// Side of the unit's picture in a panel of this size.
 fn portrait(w: f64, h: f64) -> f64 {
-    (h - 22.).min((w * 0.27).floor()).min(120.)
+    (h - 22.).min((w * 0.24).floor()).min(120.)
 }
 
 /// "+50 % terrain", never broken in two.
@@ -175,7 +175,14 @@ impl Client {
         // Up to the small map: in the column beside the bar, or at the bar's right end.
         let end = self.band_end().min(self.overview_rect().0) - gap;
         let room = end - left - 3. * gap;
-        let wide = [0.225, 0.38, 0.2].map(|part: f64| (room * part).floor());
+        // Beside the small map there is less room, and the lines of the realm and the key of the turn need theirs.
+        let parts: [f64; 3] = match self.band_end() < self.stage_w {
+            // In a low bar the key stands beside the units and takes of their room.
+            true if h - 10. < KEY_BELOW => [0.25, 0.33, 0.175],
+            true => [0.255, 0.375, 0.185],
+            false => [0.225, 0.38, 0.2],
+        };
+        let wide = parts.map(|part| (room * part).floor());
         let (y, h) = (TOP, h - 10.);
         let realm = (left, y, wide[0], h);
         let unit = (realm.0 + realm.2 + gap, y, wide[1], h);

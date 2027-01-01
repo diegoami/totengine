@@ -338,6 +338,14 @@ def sides_said(entry, call, most):
     return "; ".join(words) + (f" ({few} game{'s' * (few > 1)})" if few != 4 else "")
 
 
+def without_order(s):
+    """What the same side wins when nobody gives an order; from 5 of 8 the win is not the AI's."""
+    if "idle" not in s:
+        return ""
+    won, of = s["idle"]
+    return f" ({'wins by itself: ' if won * 8 >= 5 * of else 'doing nothing '}{won} of {of})"
+
+
 def page(entries, about):
     sheets = {}
     for e in entries:
@@ -355,7 +363,7 @@ def page(entries, about):
     out = ["# How the standard AI fares in every scenario", "", "*Made by `tools/standard_results.py`; do not edit by hand.*", "",
            "The standard AI is the original's (`original-units-1`). **Computer's seat**: it plays every side. **Person's seat**: it leads the side that the author means to be played, by a person's rules, against itself; "
            "that is the harder seat ([why](levels.md)). Each at the level that stands there and the author's barbarians, four games if nothing else is said. The figures of all sides: [standard.json](standard.json).", "",
-           "Where one side's points decide for everybody, the others win when it loses, so only their points are given. In \"Who wins there\" the other sides have been led too; \"doing nothing\" is a seat that only ends its turns: where that wins as often, the AI has added nothing. \"Place\" is by score, where no points decide.", "", "@@NEAREST@@", "## All scenarios", "",
+           "Where one side's points decide for everybody, the others win when it loses, so only their points are given. In \"Who wins there\" the other sides have been led too; \"doing nothing\" is a seat that only ends its turns: from 5 of 8 on the side \"wins by itself\": the other side fails, whoever sits here, and it is no proof of the AI. \"Place\" is by score, where no points decide.", "", "@@NEAREST@@", "## All scenarios", "",
            "| Scenario | File | Level | Needed | Computer's seat: the best sides | The author's side | Person's seat, that side | Who wins there |", "| --- | --- | --- | ---: | --- | --- | --- | --- |"]
     near = []
     partners = {(p["scenario"].split("/")[-1].lower(), p["civ"]) for p in json.loads((ROOT / "docs/play/players.json").read_text())["programs"] if "plays_with_me" in p["uses"]}
@@ -366,7 +374,7 @@ def page(entries, about):
         side = about[path].get("meant")
         meant = f"{call(side)}: {WHY[about[path]['why']]}" if side else "–"
         own = person and {**person, "sides": [s for s in person["sides"] if s["civ"] == side] or person["sides"][:1]}
-        winners = [f"{call(s['civ'])} {s['won']} of {s['of']}" + (f" (doing nothing {s['idle'][0]} of {s['idle'][1]})" if "idle" in s else "")
+        winners = [f"{call(s['civ'])} {s['won']} of {s['of']}" + without_order(s)
                    for s in (person or {}).get("sides", ()) if s["won"]]
         out.append(f"| {title(path)} | `{path.removeprefix('Scenario/')}` | {LEVELS[e['difficulty']]} | {e.get('needed', '–')}{decides} | {sides_said(sheet.get('computer'), call, 3)} | {meant} | {sides_said(own, call, 1)} | {"; ".join(winners) or "–"} |")
         if not person or not person["sides"] or "needed" not in person or (path.split("/")[-1].lower(), side) in partners:

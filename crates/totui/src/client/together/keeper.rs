@@ -309,6 +309,13 @@ impl Client {
             ),
             None => "The whole game is in it, to its end.".into(),
         }];
+        if let Some((program, person)) = self.keeper.as_ref().map(|k| k.record.shares()) {
+            if program > 0 {
+                lines.push(format!(
+                    "The program gave {program} orders, and you gave {person} of your own."
+                ));
+            }
+        }
         lines.push(String::new());
         // Whole, however long it is.
         let letters: Vec<char> = path.chars().collect();

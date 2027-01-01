@@ -399,6 +399,8 @@ fn a_whole_game_of_proposals_is_the_programs_own() {
     let told = boxes.iter().find(|b| b.0 == "The record of this game");
     let told = told.unwrap_or_else(|| panic!("{boxes:?}"));
     assert!(told.1.contains(path.to_str().unwrap()), "{told:?}");
+    let shares = format!("gave {} orders", mine.len());
+    assert!(told.1.contains(&shares), "{told:?}");
 }
 
 /// No, by hand, back again, a save in the middle and a new beginning from it; and the record of it all is played again.

@@ -36,7 +36,7 @@
     "crates/totui/src/resources/original/inspection/evidence.rs": "a384fa0fa928efd0dbaccb16d90756373957b0bbb5556e24893af0b6365b6fd0",
     "crates/totui/src/resources/original/inspection/staged_round.rs": "f212d124feeaaa196b76c1c899146b2c90402f0213ec6352daa2dccfe993e3e7",
     "crates/engine/src/human/diplomacy.rs": "a5d31c6300d0aae5e4dc5630b92a38104166c8b7760ae2fd3d1d77afdc940ca0",
-    "crates/totui/src/client/routes.rs": "9bcecb118fb5cd180ef9bc3bec25114301c237c04377b79c8d1f98f8801bdeeb",
+    "crates/totui/src/client/routes.rs": "09b84fd3bb5197d02cf6cf278a001c62d215f4a0b69bb03b16bb0eb5c5a4de45",
     "crates/totui/src/client/chrome.rs": "ec040597927bd14dbc1363ade2acf06df19327011990b537aee1210729925340",
     "crates/totui/src/client/desktop.rs": "f183be43628a1c48aef736dd541c3af8fae24aabcf5dcab76a7293c95831b6aa",
     "crates/totui/src/client/play.js": "e2b5ebf2e75a69c4f27490bdfaf9692313d9e28671f74888e57352d4c2cb4352",

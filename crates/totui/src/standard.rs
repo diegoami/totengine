@@ -547,6 +547,18 @@ mod tests {
             "In your seat on Prince: 2 draws, 6 defeats in 8 games"
         );
         assert_eq!(found.share(), (0, 250, 0));
+        // An entry of its own is as it stands, though another side decides; and where points decide no place is said.
+        given(&[
+            r#""needed":12,"decides":5,"difficulty":2,"sides":[{"civ":1,"won":3,"of":4,"place":6},{"civ":5,"won":0,"of":4,"points":[2,1,3],"place":2}]"#,
+        ]);
+        let of = |civ| {
+            side_of(OWN, civ, Some(5), None)
+                .unwrap()
+                .card(Some(5), named)[1]
+                .clone()
+        };
+        assert_eq!(of(1), "Standard AI: wins 3 of 4");
+        assert_eq!(of(5), "Standard AI: 1 to 3 of 12 points · defeat");
     }
 
     #[test]

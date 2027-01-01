@@ -1,0 +1,5 @@
+[
+ ["the end of an animation is not drawn", "let due = stirs || self.stirred || self.now != now;", "let due = stirs || self.now != now;"],
+ ["only events bring a picture", "let due = stirs || self.stirred || self.now != now;", "let due = stirs || self.stirred || self.now.is_none();"],
+ ["all is drawn all the time", "let due = stirs || self.stirred || self.now != now;", "let due = true;"]
+]

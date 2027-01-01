@@ -39,6 +39,10 @@ right "instead of putting the messages in the map", slowly enough to read, with 
   and the cities where no points decide. The sorting is by won, drawn, and the share of the points needed.
 - How the seat's sight compares: `how_it_fares_with_the_seats_sight`, ignored, a minute. Seeds 1 to 8, 150 turns, a mean of 6.5 cities against 7.1, 19 citizens against 23, 13.3 advances against 14.4. Eight worlds, no proof.
 
+- **The desktop window draws only what has changed** (`desktop.rs`, `Shown`): after an event, when the game is another, while something moves or a button is held, when a tip comes or goes, and with each half second, in which the unit
+  in hand blinks. Idle at 1366 x 768 under Xvfb, drawn in software: start page with 50 cards 47 % of a core before and 5 % after, a scenario's page 55 and 7, the plan of the day 52 and 6, the map with a unit in hand 52 and 5. Six
+  seconds each, one run.
+
 ## Checks
 
 - `client::together::tests::led`, `a_question_can_be_given_back`, `the_page_opens_at_the_partners_level`, and `test_beside.py`. The American Civil War is no part of the usual installation: its whole games

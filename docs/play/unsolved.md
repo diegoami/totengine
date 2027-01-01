@@ -4,7 +4,6 @@ What the standard AI (the original's, `original-units-1`) reaches when it leads 
 
 | # | Scenario | Side | Result of 8 games | Points | A win needs |
 | ---: | --- | --- | --- | --- | --- |
-| 1 | The American Civil War | Confederates | 3 won, 5 draws | the Federals hold 31 to 43 | the Federals at 40 or fewer |
 | 2 | The Rise of Rome | Ptolemaic Greeks | 8 draws | 4 in every game | 9 |
 | 3 | Roman Civil Wars | Roman Senate | 8 draws | 13 to 15 | 24 |
 | 4 | World War II, Europe | Axis | 7 draws, 1 defeat | 15 to 20 | 32 |
@@ -15,6 +14,10 @@ What the standard AI (the original's, `original-units-1`) reaches when it leads 
 | 9 | The American Civil War | Federals | 8 defeats | 26 to 31 | 46 |
 | 10 | Bronze Age, Ancient Empires 1200 BC | Egyptians | 7 defeats, wiped out once | 4 to 14 | 30 |
 | 11 | Jihad, the Rise of Islam | Arabs | wiped out in 7 of 8 | | the Byzantines at 18 or fewer |
+
+**Solved on 1 January 2027: The American Civil War as the Confederates**, 24 of 24 fresh games on Prince with the standard AI and three common fixes (guard_objectives, spend_gold, calm_cities); the standard AI alone won 7 of the same.
+
+The same three fixes elsewhere, Prince, seeds 1 to 8: The American Revolution 5 draws and 3 defeats (12 to 19 points), World War II 8 draws (17 to 22), The Rise of Rome 8 draws (4 to 6), Napoleon 11 to 13 points, Constantine's Romans, Alexander, the Egyptians and the West Romans no better. They keep what one has; what is missing there is an AI that takes objectives.
 
 The Crusades are no open case: the English Normans win 8 of 8 decisively, for the Seljuk Turks, whose objectives decide, fall by themselves. Partner programs of ours win The Fall of Rome (West Romans), the Falklands War (British) and Hannibal (Carthaginians). Not measured here: Ancient Empires 3500 BC (won once by hand, with Babylon), Caesar's Gallic Wars, Napoléon I, the World War One scenarios.
 

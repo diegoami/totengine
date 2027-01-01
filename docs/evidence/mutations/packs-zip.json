@@ -1,8 +1,8 @@
 [
  [
   "a way up",
-  "&& p != \"..\"",
-  "&& p != \"...\""
+  "&& !p.ends_with(['.', ' '])",
+  "&& !p.ends_with([' '])"
  ],
  [
   "an empty part",

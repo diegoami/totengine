@@ -46,6 +46,7 @@ fn four(b: &[u8], at: usize) -> Option<u32> {
     Some(u32::from_le_bytes(b.get(at..at + 4)?.try_into().ok()?))
 }
 
+/// A name ends with neither a dot nor a blank, which Windows drops: so `.` and `..` are none.
 /// A name with `/` between its folders; `None` if it leads anywhere else than into the new folder.
 fn safe(name: &str) -> Option<String> {
     let name = name.replace('\\', "/");
@@ -56,13 +57,7 @@ fn safe(name: &str) -> Option<String> {
             || (stem.len() == 4 && (stem.starts_with("com") || stem.starts_with("lpt")))
                 && stem.ends_with(|c: char| c.is_ascii_digit());
         let other = p.contains(|c: char| c.is_control() || ":*?\"<>|".contains(c));
-        !p.is_empty()
-            && p != "."
-            && p != ".."
-            && p.len() <= 150
-            && !device
-            && !other
-            && !p.ends_with(['.', ' '])
+        !p.is_empty() && p.len() <= 150 && !device && !other && !p.ends_with(['.', ' '])
     };
     let deep = inside.split('/').count() <= 12;
     (deep && inside.split('/').all(part)).then(|| name.clone())

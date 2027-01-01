@@ -228,6 +228,7 @@ fn a_broken_modpack_says_why_and_begins_nothing() {
         .fault
         .is_some());
     for (title, why) in [
+        ("Large", "Its Rules.txt cannot be read: line 2, "),
         ("Few", "Its rules cannot be played: its table @"),
         ("Picture", "Its units.bmp cannot be read: "),
         ("Small", "Its pictures do not fit this game: "),

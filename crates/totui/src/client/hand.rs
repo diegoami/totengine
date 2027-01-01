@@ -29,6 +29,8 @@ pub enum Grip {
     /// The border of the top bar, and that of the side bar.
     Band,
     Side,
+    /// A slider or a scroll bar of ours, by its place among [`Hand::slides`].
+    Slide(usize),
     /// The left edge of the plan of the day.
     List,
     /// The line below the small map in the side bar.
@@ -65,6 +67,8 @@ pub struct Hand {
     pub list_edge: Option<Area>,
     /// The line to drag below the small map.
     pub divide: Option<Area>,
+    /// The sliders and scroll bars of ours, each dragged along its track.
+    pub slides: Vec<super::teller::Slide>,
     /// Changes with everything that is done, but not with these inputs.
     pub scene: u64,
 }
@@ -75,6 +79,9 @@ fn within(&(x, y, w, h): &Area, px: f64, py: f64) -> bool {
 
 impl Hand {
     pub fn at(&self, x: f64, y: f64) -> Option<Grip> {
+        if let Some(n) = self.slides.iter().position(|s| within(&s.place, x, y)) {
+            return Some(Grip::Slide(n));
+        }
         if self.over.iter().any(|a| within(a, x, y)) {
             return None;
         }
@@ -172,7 +179,7 @@ impl Drag {
             grip,
             off,
             // A scroll bar goes to where it is pressed at once.
-            going: matches!(grip, Grip::Across | Grip::Down),
+            going: matches!(grip, Grip::Across | Grip::Down | Grip::Slide(_)),
         })
     }
 
@@ -204,6 +211,12 @@ impl Drag {
                 let side = self.grip == Grip::Side;
                 let to = Some(if side { x } else { y } - self.off);
                 return Some(Input::Border { side, to, done });
+            }
+            Grip::Slide(n) => {
+                let slide = hand.slides.get(n)?;
+                let part = slide.part(x, y);
+                let track = slide.track;
+                return Some(Input::Slide { track, part });
             }
             Grip::List => {
                 let to = Some(x - self.off);
@@ -246,6 +259,7 @@ impl Client {
             Input::Border { to, .. } | Input::ListEdge { to, .. } | Input::Divide { to, .. } => {
                 [to.unwrap_or(0.), 0.]
             }
+            Input::Slide { part, .. } => [part, 0.],
             _ => {
                 // Any other hand on the game: an adapter that went away left the map held.
                 if matches!(input, Input::Click { .. } | Input::Key { .. }) {
@@ -307,6 +321,7 @@ impl Client {
                     self.hand_moved_the_camera();
                 }
             }
+            (Input::Slide { track, part }, Some(_)) => self.slide_to(*track, *part),
             (Input::ListEdge { to, done }, Some(hand)) => {
                 self.end_the_play();
                 if hand.list_edge.is_some() {
@@ -491,6 +506,7 @@ impl Client {
             moved: self.holding.moved,
             bars: self.scroll_bars(o),
             borders: self.borders(),
+            slides: self.sliders(),
             list_edge: self.list_edge(),
             divide: self.divide(),
             wheel: self.modal.is_none() || !self.wheel_pages(),

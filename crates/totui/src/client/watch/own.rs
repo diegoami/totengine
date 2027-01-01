@@ -69,7 +69,36 @@ impl Client {
 
     fn put(&mut self, v: &HumanView, item: Item) {
         let turn = dated(self.date_label(&v.observation), v.observation.turn);
+        let turn = match v.phase {
+            Phase::Opponents => "The others move".to_string(),
+            _ => turn,
+        };
         self.chronicle.push(&turn, item);
+    }
+
+    /// A move that the panel shows, ours or theirs. What came of a fight has an entry of its own.
+    pub(in crate::client) fn list_the_deed(&mut self, d: &teller::Deed) {
+        let Some(v) = self.whole_view().filter(|_| self.own_list()) else {
+            return;
+        };
+        let ours = d.civ == v.observation.civ;
+        if d.worth == teller::Worth::Nothing || !ours && !d.came.is_empty() {
+            return;
+        }
+        let mut parts = vec![of(d.civ, d.what.clone())];
+        let more = match (d.way.is_empty(), d.lines.first()) {
+            (false, _) => Some(d.way.clone()),
+            (true, first) => first.map(|l| l.0.clone()),
+        };
+        if let Some(more) = more {
+            parts.push(Part::new(format!(": {more}"), style::TEXT_DIM));
+        }
+        let sign = if d.odds.is_some() {
+            Sign::Fight
+        } else {
+            Sign::March
+        };
+        self.put(&v, Item::new(sign, Some(d.civ), d.to.or(d.from), parts));
     }
 
     /// Words of the game's as an entry; all of them open by a click where the list has not the room.
@@ -110,7 +139,10 @@ impl Client {
     /// Takes up what was seen and heard of the others since the last look, when they have done with moving or wait for
     /// an answer.
     pub(in crate::client) fn list_the_others_moves(&mut self, v: &HumanView) {
-        if !self.own_list() || (v.phase == Phase::Opponents && v.decision.is_none()) {
+        // Where their moves are shown they are told one by one, in their order.
+        let live = self.pace() != teller::Pace::AT_ONCE;
+        let others = v.phase == Phase::Opponents && v.decision.is_none();
+        if !self.own_list() || others && !live {
             return;
         }
         let new =

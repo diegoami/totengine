@@ -165,6 +165,9 @@ pub(super) struct GameOptions {
     pub(super) wait_at_end: bool,
     #[serde(default = "on")]
     pub(super) great_news: bool,
+    /// Such a box closes by itself.
+    #[serde(default)]
+    pub(super) great_moment: bool,
     #[serde(default = "on")]
     pub(super) warnings: bool,
     #[serde(default)]
@@ -198,7 +201,27 @@ fn usual_volume() -> u8 {
     7
 }
 
+/// What becomes of the boxes with a picture for great news.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum GreatNews {
+    Wait,
+    Moment,
+    Not,
+}
+
 impl GameOptions {
+    pub(super) fn great(&self) -> GreatNews {
+        match (self.great_news, self.great_moment) {
+            (false, _) => GreatNews::Not,
+            (true, true) => GreatNews::Moment,
+            (true, false) => GreatNews::Wait,
+        }
+    }
+
+    pub(super) fn set_great(&mut self, how: GreatNews) {
+        (self.great_news, self.great_moment) = (how != GreatNews::Not, how == GreatNews::Moment);
+    }
+
     fn path(saves: &Path) -> Option<PathBuf> {
         saves.parent().map(|p| p.join("game-options.json"))
     }
@@ -230,6 +253,7 @@ impl GameOptions {
                 tutorial: false,
                 pedia_for_advances: false,
                 great_news: true,
+                great_moment: false,
                 warnings: true,
             })
     }

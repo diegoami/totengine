@@ -1,13 +1,10 @@
 //! "Let the AI play": the program goes on by itself, for this turn, until something important, or until the person stops it.
 //! Here is how that begins, what ends it, how fast it is shown, and the box in which the person chooses.
-use super::super::watch::Speed;
 use super::*;
 use serde::{Deserialize, Serialize};
 
 /// For so long the map stays where the person has moved it while the program plays.
 const LOOKS: Duration = Duration::from_secs(8);
-/// So long each order stands at the slow speed.
-const SLOW: Duration = Duration::from_millis(900);
 
 /// How far it goes without asking.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -33,24 +30,6 @@ impl Span {
         }
     }
 
-    /// Below its button in the box.
-    pub(super) fn about(self) -> &'static str {
-        match self {
-            Self::Turn => "It does all of this turn and stops before the turn ends.",
-            Self::Important => "Turn after turn. \"What stops it\" says what is important.",
-            Self::Always => "Turn after turn to the end of the scenario. It asks nothing.",
-        }
-    }
-
-    /// While it goes on.
-    pub(super) fn going(self) -> &'static str {
-        match self {
-            Self::Turn => "It stops before this turn ends.",
-            Self::Important => "It goes on until something important.",
-            Self::Always => "It goes on until you stop it.",
-        }
-    }
-
     /// As the record has it.
     fn word(self) -> &'static str {
         match self {
@@ -62,26 +41,13 @@ impl Span {
 }
 
 impl Client {
-    /// How fast it is to be shown, while the program plays by itself.
-    pub(in crate::client) fn pace(&self) -> Option<Speed> {
-        self.program_plays_on().then_some(self.stops.speed)
-    }
-
-    /// Steps are short: as the person has it in the options, or as they let the program play.
-    pub(in crate::client) fn slides_fast(&self) -> bool {
-        self.options.fast_slide || matches!(self.pace(), Some(Speed::Fast | Speed::Fastest))
-    }
-
-    /// Nothing of it is shown step by step.
-    pub(in crate::client) fn shows_no_steps(&self) -> bool {
-        self.pace() == Some(Speed::Fastest)
-    }
-
-    /// At the slow speed the next order waits a moment.
-    pub(super) fn rests_between(&self) -> Option<Duration> {
-        let t = self.together.as_ref()?;
-        let since = t.given.filter(|_| self.pace() == Some(Speed::Slow))?;
-        SLOW.checked_sub(since.elapsed()).filter(|d| !d.is_zero())
+    /// So long a box that only tells something stands open while the program plays.
+    pub(super) fn reading_time(&self) -> Duration {
+        match self.at_once() {
+            true if self.teller.hurry => Duration::from_secs(5),
+            true => Duration::ZERO,
+            false => teller::reading(self.pace()),
+        }
     }
 
     /// The person moves the map by hand and is to see what they look for.
@@ -94,39 +60,6 @@ impl Client {
         if let Some(t) = &mut self.together {
             t.looked = Some(Instant::now());
         }
-    }
-
-    /// "turn 5 of 111".
-    pub(super) fn turn_words(&self) -> String {
-        let turn = self.turn_now();
-        let last = self.last_turn().filter(|last| *last >= turn);
-        let last = last.map_or_else(String::new, |last| format!(" of {last}"));
-        format!("turn {turn}{last}")
-    }
-
-    /// The box in which the person says how far it is to go; what was chosen last is in the frame.
-    pub(super) fn ask_how_far(&mut self) -> Result<(), String> {
-        if self.loaded.is_none() {
-            return Err("Start a game first".into());
-        }
-        self.open(Modal::Together(Sheet::Play));
-        let at = Span::ALL.iter().position(|s| *s == self.stops.span);
-        self.focus_button = at.unwrap_or(0);
-        Ok(())
-    }
-
-    /// What Enter does in that box.
-    pub(in crate::client) fn play_as_last(&mut self) -> Result<(), String> {
-        self.together_does(Do::Play(self.stops.span))
-    }
-
-    /// The digits in that box.
-    pub(super) fn how_far_key(&self, key: &str) -> Option<Span> {
-        if !matches!(self.modal, Some(Modal::Together(Sheet::Play))) {
-            return None;
-        }
-        let n: usize = key.parse().ok()?;
-        Span::ALL.get(n.checked_sub(1)?).copied()
     }
 
     /// The program goes on by itself from here, whatever stands there now: the list, a proposal, or the person's own play.
@@ -160,8 +93,7 @@ impl Client {
         if talks {
             t.talks = Some(turn);
         }
-        (t.span, t.looked, t.boxed, t.given) = (span, None, None, None);
-        t.doing = Vec::new();
+        (t.span, t.looked, t.boxed) = (span, None, None);
         let (mode, drafts) = (t.mode, t.drafting.is_some());
         if self.plan_waits() {
             // What is ticked there, and the person's own hand, hold for the day.
@@ -175,6 +107,7 @@ impl Client {
         if let Some(t) = &mut self.together {
             (t.mode, t.stopped) = (Mode::PlaysOn, None);
         }
+        self.teller.go_on();
         self.status = "The program plays. Any key or a click on the map stops it.".into();
         // What stands there now is taken with it.
         self.take_it()
@@ -198,10 +131,13 @@ impl Client {
         let boxed = self.modal.is_some() || self.city_open || self.menu.is_some();
         match input {
             Input::Click { x, y } | Input::DoubleClick { x, y, .. } => {
-                let hit = self.card_keys_now().into_iter();
-                let hit = hit.filter(|b| b.contains(*x, *y)).map(|b| b.action).next();
-                if let Some(Action::Together(what)) = hit {
-                    if what == Do::IPlay && boxed {
+                // The panel: its switch stops it over an open box too.
+                if self.on_the_panel(*x, *y) {
+                    let switch = self.panel_parts().and_then(|p| p.switch);
+                    let on = switch.is_some_and(|(sx, sy, w, h)| {
+                        (sx..sx + w / 2.).contains(x) && (sy..sy + h).contains(y)
+                    });
+                    if boxed && on && self.box_that_tells() {
                         self.i_play();
                         return true;
                     }
@@ -217,7 +153,7 @@ impl Client {
             }
             Input::Key { key } => {
                 let key = key.strip_prefix("Digit").unwrap_or(key);
-                if matches!(key, "1" | "2" | "3" | "4" | "y" | "Escape") {
+                if matches!(key, "y" | "Escape" | "Shift+j") || Self::is_recorder_key(key) {
                     return false;
                 }
             }
@@ -239,26 +175,12 @@ impl Client {
             t.mode = Mode::Asks;
             t.stopped = Some(why.into());
             t.going = None;
+            // What was only to be looked at is a question now.
+            t.auto = false;
             if let Some(plan) = t.plan.as_mut().filter(|p| p.doing) {
                 plan.halted = true;
             }
         }
-    }
-
-    /// The keys that work while it plays.
-    pub(super) fn playing_key(&mut self, key: &str) -> Option<Result<(), String>> {
-        if !self.program_plays_on() {
-            return None;
-        }
-        let what = match key {
-            "Escape" => Do::IPlay,
-            _ => Do::Pace(
-                Speed::ALL
-                    .get(key.parse::<usize>().ok()?.checked_sub(1)?)?
-                    .0,
-            ),
-        };
-        Some(self.together_does(what))
     }
 
     /// What of an order stops a program that plays on.
@@ -300,6 +222,13 @@ impl Client {
         })
         .map(|c| c.index)
         .collect()
+    }
+
+    /// The city of ours that a place is near to.
+    pub(in crate::client) fn city_near(&self, v: &HumanView, at: (u16, u16)) -> Option<String> {
+        let o = &v.observation;
+        let mut own = o.cities.iter().filter(|c| c.owner == o.civ);
+        own.find(|c| self.near(c, at)).map(|c| c.name.clone())
     }
 
     /// Within two steps of a city of ours.

@@ -110,12 +110,6 @@ impl Sort {
 }
 
 impl Words {
-    /// What is done, and by whom, while the program plays on.
-    pub(super) fn in_short(&self) -> Vec<String> {
-        let first = self.lines.iter().take(2).cloned();
-        std::iter::once(self.what.clone()).chain(first).collect()
-    }
-
     /// Whether nothing about it is more than the sale, the purchase or the question that it is.
     pub(super) fn may_pass(&self) -> bool {
         use Matter::{Purchase, Question, Realm, Sale};
@@ -167,7 +161,7 @@ pub(super) fn guards(rules: &tot_kit::Rules, u: &engine::player::UnitView) -> bo
 
 impl Client {
     /// "Roma", "2 steps from Roma", or the square's ground and place.
-    pub(super) fn place_words(&self, v: &HumanView, at: (u16, u16)) -> String {
+    pub(in crate::client) fn place_words(&self, v: &HumanView, at: (u16, u16)) -> String {
         let o = &v.observation;
         if let Some(c) = o.cities.iter().find(|c| (c.x, c.y) == at) {
             return c.name.clone();
@@ -188,6 +182,22 @@ impl Client {
             Some((n, city)) => format!("{ground}, {n} squares from {city}"),
             None => format!("{ground} at ({}, {})", at.0, at.1),
         }
+    }
+
+    /// "Roma", "beside Roma", "near Roma": for the panel, where a move is told in one line.
+    pub(in crate::client) fn place_in_short(&self, v: &HumanView, at: (u16, u16)) -> String {
+        let whole = self.place_words(v, at);
+        let o = &v.observation;
+        if o.cities.iter().any(|c| (c.x, c.y) == at) {
+            return whole;
+        }
+        if let Some((_, city)) = whole.rsplit_once(" beside ") {
+            return format!("beside {city}");
+        }
+        if let Some((_, city)) = whole.rsplit_once(" squares from ") {
+            return format!("near {city}");
+        }
+        whole
     }
 
     /// Foreign units or a foreign city on a square, as far as is seen.

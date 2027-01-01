@@ -24,6 +24,7 @@ mod play;
 mod tests;
 mod words;
 
+pub(super) use draw::Ask;
 pub(super) use keeper::{Keeper, Stops};
 use plan::{Drafting, Plan, Verdict, View};
 pub(super) use play::Span;
@@ -92,6 +93,8 @@ pub(super) struct Together {
     /// The question that the program has been given and has yet to answer.
     asked: Option<Asked>,
     waiting: Option<Proposal>,
+    /// What waits is not asked: it is shown for the time of the pace and then done.
+    auto: bool,
     /// How long it has had the word and said nothing, counted by ticks: while a box stands open nobody listens.
     silent: Duration,
     ticked: Instant,
@@ -111,15 +114,12 @@ pub(super) struct Together {
     span: Span,
     /// Since when a box stands open that only tells something: while it plays on such a box closes by itself.
     boxed: Option<Instant>,
-    /// When the person has moved the map last, and when the program's last order was given.
+    /// When the person has moved the map last.
     looked: Option<Instant>,
-    given: Option<Instant>,
     /// The turn whose talks the person has left to it.
     talks: Option<i16>,
     /// The cities that have been in danger, by slot, and on which turn last.
     danger: BTreeMap<usize, i16>,
-    /// What it has just done, in words.
-    doing: Vec<String>,
     /// Why it has stopped playing on.
     stopped: Option<String>,
     /// Its day on a copy, as long as that goes on, and the list that came of it.
@@ -142,15 +142,16 @@ pub(super) enum Do {
     No,
     ByHand,
     GoOn,
-    /// Asks how far the program is to play by itself.
-    LetPlay,
-    /// So far, from now on.
-    Play(Span),
-    Pace(super::watch::Speed),
-    /// Stops it as it plays.
-    IPlay,
+    /// The switch: the program plays by itself, or the person does.
+    Autoplay,
+    /// The box about it, and its rows.
+    Configure,
+    Far(Span),
+    Usual,
+    Great(super::options::GreatNews),
+    /// The box behind "More".
+    More,
     Remark,
-    Stops,
     Stop(Matter),
     WholeWay,
     /// Whether each turn begins with the plan of the day.
@@ -176,9 +177,8 @@ pub(super) enum Do {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Sheet {
     Remark,
-    Stops,
-    /// How far the program is to play by itself.
-    Play,
+    Configure,
+    More,
 }
 
 impl Client {
@@ -209,7 +209,7 @@ impl Client {
         }
         let human = self.view().is_some_and(|v| v.phase != Phase::Opponents);
         human
-            && t.waiting.is_none()
+            && (t.waiting.is_none() || t.auto)
             && t.mode != Mode::ByHand
             && !self.plan_waits()
             && self.modal.is_none()
@@ -239,7 +239,7 @@ impl Client {
     /// While the program plays on such a box goes after a time to read it.
     fn turn_the_page(&mut self) -> bool {
         let tells = self.box_that_tells();
-        let read = self.stops.speed.box_time().unwrap_or_default();
+        let read = self.reading_time();
         let plays = |t: &&mut Box<Together>| t.mode == Mode::PlaysOn;
         let Some(t) = self.together.as_mut().filter(plays) else {
             return false;
@@ -273,8 +273,8 @@ impl Client {
         let waits = self.program_ticks()
             && !self.program_drafts()
             && self.together.as_deref().is_some_and(thinks);
-        if let Some(rest) = self.rests_between() {
-            rest.as_millis() as u32
+        if self.together.as_ref().is_some_and(|t| t.auto) {
+            self.teller_wait()
         } else if waits {
             30
         } else {
@@ -329,10 +329,9 @@ impl Client {
             span: self.stops.span,
             boxed: None,
             looked: None,
-            given: None,
+            auto: false,
             talks: None,
             danger: BTreeMap::new(),
-            doing: Vec::new(),
             drafting: None,
             plan: None,
             listed: None,
@@ -375,6 +374,7 @@ impl Client {
                 Some(_) => self.together_does(Do::ByHand),
             },
             Do::Off => {
+                self.modal = None;
                 self.refuse("by hand");
                 self.program_off("You play alone.".into());
                 Ok(())
@@ -399,18 +399,29 @@ impl Client {
                 self.go_on(Mode::Asks);
                 Ok(())
             }
-            Do::LetPlay => self.ask_how_far(),
-            Do::Play(span) => self.let_it_play(span),
-            Do::Pace(speed) => {
-                self.stops.speed = speed;
-                self.keep_stops();
-                Ok(())
-            }
-            Do::IPlay => {
+            Do::Autoplay if self.program_plays_on() => {
                 self.i_play();
                 Ok(())
             }
-            Do::Remark | Do::Stops => {
+            Do::Autoplay => self.let_it_play(self.stops.span),
+            Do::Far(span) => {
+                self.stops.span = span;
+                if let Some(t) = &mut self.together {
+                    t.span = span;
+                }
+                self.keep_stops();
+                Ok(())
+            }
+            Do::Usual => {
+                self.stops.usual();
+                self.keep_stops();
+                Ok(())
+            }
+            Do::Great(how) => {
+                self.options.set_great(how);
+                self.options.save(&self.saves)
+            }
+            Do::Remark | Do::Configure | Do::More => {
                 if self.loaded.is_none() {
                     return Err("Start a game first".into());
                 }
@@ -419,7 +430,8 @@ impl Client {
                 }
                 self.open(Modal::Together(match what {
                     Do::Remark => Sheet::Remark,
-                    _ => Sheet::Stops,
+                    Do::More => Sheet::More,
+                    _ => Sheet::Configure,
                 }));
                 Ok(())
             }
@@ -444,6 +456,7 @@ impl Client {
                 Ok(())
             }
             Do::LeaveCity => {
+                self.modal = None;
                 self.leave_the_city();
                 Ok(())
             }
@@ -493,14 +506,14 @@ impl Client {
 
     /// The keys of this part on the map; `None` leaves the key to the others.
     pub(super) fn together_key(&mut self, key: &str) -> Option<Result<(), String>> {
-        if let Some(span) = self.how_far_key(key) {
-            return Some(self.together_does(Do::Play(span)));
-        }
         if !self.map_surface() || self.watching() {
             return None;
         }
-        if let Some(done) = self.playing_key(key) {
-            return Some(done);
+        if self.recorder_key(key) {
+            return Some(Ok(()));
+        }
+        if key == "Escape" && self.program_plays_on() {
+            return Some(self.together_does(Do::Autoplay));
         }
         let here = self.together.is_some() || self.program_here().is_some();
         // Letters of a search come before all that letters mean otherwise.
@@ -509,7 +522,7 @@ impl Client {
         }
         match key {
             "j" if here => return Some(self.together_does(Do::Switch)),
-            "Shift+j" if here => return Some(self.together_does(Do::LetPlay)),
+            "Shift+j" if here => return Some(self.together_does(Do::Autoplay)),
             "Shift+l" if here => return Some(self.together_does(Do::Plan)),
             "y" if self.keeper.is_some() => return Some(self.together_does(Do::Remark)),
             _ => {}
@@ -537,7 +550,7 @@ impl Client {
             }
         }
         let t = self.together.as_ref()?;
-        let waits = t.waiting.is_some();
+        let waits = t.waiting.is_some() && !t.auto;
         match key {
             // Enter never ends a turn as long as a program sits here, whoever plays.
             "Enter" => {
@@ -615,7 +628,7 @@ impl Client {
         let Some(p) = t.waiting.take() else {
             return Ok(());
         };
-        t.stopped = None;
+        (t.stopped, t.auto) = (None, false);
         t.silent = Duration::ZERO;
         let given = match &p.asked {
             None => self.give(&p),
@@ -716,7 +729,7 @@ impl Client {
         let t = self.together.as_mut()?;
         t.going = None;
         t.ended.append(&mut t.today);
-        t.stopped = None;
+        (t.stopped, t.auto) = (None, false);
         let p = t.waiting.take()?;
         if let Some(k) = &mut self.keeper {
             k.record.refused(&p.about, p.number, &p.order, how);
@@ -810,7 +823,7 @@ impl Client {
         t.mode = mode;
         t.due = Due::Turn;
         t.asked = None;
-        t.waiting = None;
+        (t.waiting, t.auto) = (None, false);
         t.going = None;
         t.stopped = None;
         t.silent = Duration::ZERO;
@@ -875,10 +888,10 @@ impl Client {
             return;
         }
         let begun = Instant::now();
-        let unseen = self.shows_no_steps();
+        let unseen = self.pace() == teller::Pace::AT_ONCE && self.something_plays();
         let quick = unseen || (self.plan()).is_some_and(|p| p.doing && p.quick && !p.halted);
         while self.program_ticks() && (quick || !self.shows_a_move()) {
-            if self.rests_between().is_some() {
+            if !self.may_go_on() {
                 return;
             }
             // One step at a time, so that each can be seen.
@@ -913,6 +926,13 @@ impl Client {
 
     /// One thing between the program and the game. Whether there may be more at once.
     fn program_goes(&mut self) -> bool {
+        if self.together.as_ref().is_some_and(|t| t.auto) {
+            // It has been looked at.
+            if let Err(why) = self.take_it() {
+                self.status = why;
+            }
+            return true;
+        }
         let (Some(l), Some(t)) = (&mut self.loaded, &mut self.together) else {
             return false;
         };
@@ -1177,9 +1197,6 @@ impl Client {
                 ));
             }
         }
-        if on && !waits {
-            (t.doing, t.given) = (words.in_short(), Some(Instant::now()));
-        }
         t.waiting = Some(Proposal {
             number,
             order,
@@ -1193,6 +1210,25 @@ impl Client {
             return false;
         }
         self.follow_the_program();
+        // What plays by itself is told before it is done. A single yes that goes on to the rest of a way is not.
+        let plays = self.something_plays();
+        let quick = self.plan().is_some_and(|p| p.doing && p.quick && !p.halted);
+        let deed =
+            (self.together.as_ref()).and_then(|t| t.waiting.as_ref().map(|p| self.deed_of(p)));
+        if let Some(deed) = deed.filter(|_| !quick) {
+            let rests = deed.worth == teller::Worth::Nothing;
+            if rests {
+                self.rests(deed);
+            } else {
+                self.tell(deed);
+            }
+            if plays && !rests && (!self.at_once() || self.teller.paused) {
+                if let Some(t) = &mut self.together {
+                    t.auto = true;
+                }
+                return false;
+            }
+        }
         if let Err(why) = self.take_it() {
             self.status = why;
         }
@@ -1220,7 +1256,7 @@ impl Client {
 
     /// While it plays on the map follows what can be seen moving.
     fn follow_the_program(&mut self) {
-        if self.looks_around() || self.shows_no_steps() {
+        if self.looks_around() || self.pace() == teller::Pace::AT_ONCE || self.looks_back() {
             return;
         }
         let Some(p) = self.together.as_ref().and_then(|t| t.waiting.as_ref()) else {
@@ -1233,7 +1269,7 @@ impl Client {
         }
     }
 
-    fn bring_into_sight(&mut self, at: (u16, u16)) {
+    pub(super) fn bring_into_sight(&mut self, at: (u16, u16)) {
         let (map, _) = engine::several_maps::split(at);
         let (x, y) = self.middle(at);
         let (mx, my, mw, mh) = self.map_rect();
@@ -1241,7 +1277,7 @@ impl Client {
         let well = (mx + edge..mx + mw - edge).contains(&x)
             && (my + edge..my + mh - edge).contains(&y)
             && map == self.map_shown
-            && !self.on_the_card(x, y);
+            && !self.on_the_panel(x, y);
         if !well {
             let (x, y) = self.show_map_of(at);
             self.center_on(x, y);

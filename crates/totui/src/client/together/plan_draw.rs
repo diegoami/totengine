@@ -78,7 +78,7 @@ impl Client {
     }
 
     /// The keys of its title bar, or of the strip.
-    pub(super) fn plan_buttons(&self) -> Vec<Button> {
+    pub(in crate::client) fn plan_buttons(&self) -> Vec<Button> {
         let Some((x, y, w, _)) = self.plan_rect() else {
             return Vec::new();
         };
@@ -523,6 +523,11 @@ impl Client {
         };
         let foot = vec![Part::new(ledger::cut(&sum, small, room), style::TEXT_DIM)];
         line(draws, x + PAD, y + h - FOOT + 6., room, small, foot);
+    }
+
+    /// Beside the list, or its strip.
+    pub(super) fn plan_arrows_shown(&self) -> bool {
+        self.plan_view().is_some_and(|v| v != View::Away)
     }
 
     /// All that goes somewhere and is ticked, and thick what is looked at.

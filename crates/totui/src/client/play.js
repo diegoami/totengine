@@ -511,7 +511,7 @@ canvas.addEventListener("mousedown", (e) => {
   // With the left button a drag from the selected unit is the original's Go To.
   if (dragPress) Object.assign(dragPress, { x, y, unit: grip === "unit" });
   // Neither the map nor the unit: what is sent is where the pointer is, not how far it went.
-  const part = ["overview", "across", "down", "band", "side", "list", "divide"].includes(grip) ? grip : null;
+  const part = ["overview", "across", "down", "band", "side", "list", "divide"].includes(grip) || grip?.track ? grip : null;
   if (part && part !== "overview" && e.button) return void (press = null);
   press = grip && (e.button || grip !== "unit")
     ? { button: e.button, x, y, disc: part, going: false, seen, text: shownText(), look: lookSerial } : null;
@@ -527,6 +527,12 @@ canvas.addEventListener("mousedown", (e) => {
       look = { x: 0, y: 0, held: false, disc: part, at: borderAt(part, null, true) };
       tellLook();
     }
+    return;
+  }
+  // A slider of ours, or the bar of a list: to where it is pressed, and along.
+  if (part.track) {
+    noClick = true;
+    takeHold(x, y);
     return;
   }
   // A scroll bar goes to where it is pressed at once; its thumb stays where it is held.
@@ -551,6 +557,8 @@ function borderAt(part, to, done) {
 // What a button takes hold of there, as `Hand::at` says it.
 function grips(hand, x, y) {
   const within = ([ax, ay, w, h]) => x >= ax && x < ax + w && y >= ay && y < ay + h;
+  const slide = hand?.slides?.find((s) => within(s.place));
+  if (slide) return slide;
   if (!hand || hand.over.some(within)) return null;
   if (hand.overview && within(hand.overview)) return "overview";
   if (hand.divide && within(hand.divide)) return "divide";
@@ -595,7 +603,10 @@ function followHand(x, y) {
   if (!look) return;
   ++lookSerial;
   const { disc, off } = press;
-  if (disc === "overview") look.at = { type: "overview", x, y };
+  if (disc?.track) {
+    const [sx, sy, w, h] = disc.place, part = w > h ? (x - sx) / w : (y - sy) / h;
+    look.at = { type: "slide", track: disc.track, part: Math.min(1, Math.max(0, part)) };
+  } else if (disc === "overview") look.at = { type: "overview", x, y };
   else if (disc === "across" || disc === "down") look.at = { type: "scroll", down: disc === "down", to: (disc === "down" ? y : x) - off };
   else if (disc) look.at = borderAt(disc, (disc === "side" || disc === "list" ? x : y) - off, false);
   else {
@@ -653,7 +664,7 @@ addEventListener("blur", letGo);
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 canvas.addEventListener("auxclick", (e) => e.preventDefault());
 let lookTimer = null, lookSent = 0;
-const LOOKS = ["pan", "zoom", "overview", "scroll", "border", "list_edge", "divide"];
+const LOOKS = ["pan", "zoom", "overview", "scroll", "border", "list_edge", "divide", "slide"];
 // Sends what the hand has done since the last time, one input at a time; called again after every answer.
 function tellLook() {
   if ((!look && !zooming) || busy || staleHost || !frame) return;
@@ -1007,7 +1018,7 @@ function sendTyped() {
 // What a player does to the screen that is seen.
 const ACTS = ["key", "click", "right_click", "middle_click", "drag", "double_click"];
 // Inputs that do not depend on what is on screen.
-const UNSEEN_OK = ["focus", "display", "tick", "pixels", "music_over", "pan", "zoom", "overview", "scroll", "border", "list_edge", "divide"];
+const UNSEEN_OK = ["focus", "display", "tick", "pixels", "music_over", "pan", "zoom", "overview", "scroll", "border", "list_edge", "divide", "slide"];
 async function send(input, requestId = id(), focusRequest = null, typed = false) {
   // Nothing this page sends is accepted any more (#291).
   if (!frame || staleHost) return;

@@ -2,7 +2,7 @@
 //! the end; and what the person has chosen to stop a program that plays on, kept beside them too.
 use super::super::*;
 use super::{Matter, Span};
-use crate::client::watch::Speed;
+use crate::client::teller::Pace;
 use crate::seat::record::{Game, Record};
 use crate::seat::Settings;
 use serde::{Deserialize, Serialize};
@@ -67,7 +67,7 @@ pub(in crate::client) struct Stops {
     #[serde(default)]
     pub(super) span: Span,
     #[serde(default)]
-    pub(super) speed: Speed,
+    pub(in crate::client) pace: Pace,
 }
 
 fn yes() -> bool {
@@ -85,7 +85,7 @@ impl Default for Stops {
             list_first: true,
             never_sell: false,
             span: Span::default(),
-            speed: Speed::default(),
+            pace: Pace::default(),
         }
     }
 }
@@ -99,6 +99,11 @@ impl Stops {
         if !self.passes.remove(&matter) {
             self.passes.insert(matter);
         }
+    }
+
+    /// What is important as at first.
+    pub(super) fn usual(&mut self) {
+        self.passes = Self::default().passes;
     }
 
     fn path(saves: &Path) -> Option<PathBuf> {
@@ -136,7 +141,7 @@ fn folder(saves: &Path) -> PathBuf {
 }
 
 impl Client {
-    pub(super) fn keep_stops(&mut self) {
+    pub(in crate::client) fn keep_stops(&mut self) {
         if let Err(why) = self.stops.save(&self.saves) {
             self.status = format!("This choice is not kept: {why}.");
         }

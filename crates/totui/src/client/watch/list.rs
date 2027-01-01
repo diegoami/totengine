@@ -187,6 +187,12 @@ impl Chronicle {
         self.back = self.back.saturating_add_signed(by).min(most);
     }
 
+    /// To this part of it, from 0, the newest, to 1, the oldest.
+    pub(in crate::client) fn scroll_to(&mut self, part: f64) {
+        let most = self.entries.len().saturating_sub(1);
+        self.back = (part.clamp(0., 1.) * most as f64).round() as usize;
+    }
+
     pub(in crate::client) fn forget_the_place(&mut self) {
         self.looked = None;
     }
@@ -332,8 +338,9 @@ impl Client {
         }
         let (x, w) = self.side()?;
         if !self.watching() {
-            let top = self.column_rest()?.1 + self.card_height() + 6.;
-            return Some((x, top, w, 768. - 8. - 38. - top));
+            // The bar that goes through it is at its right.
+            let (x, y, w, h) = self.panel_parts()?.list?;
+            return Some((x, y + 4., w - 14., h - 6.));
         }
         let (_, my, _, mh) = self.map_rect();
         let top = self.beside_the_map_top();
@@ -355,11 +362,12 @@ impl Client {
         let list = &self.chronicle;
         let mut rows = Vec::new();
         // Under it stands how much is newer.
-        let mut y = top + high - if list.back > 0 { LINE + 4. } else { 2. };
+        let counts = list.back > 0 && self.watching();
+        let mut y = top + high - if counts { LINE + 4. } else { 2. };
         let shown = list.entries.iter().rev().enumerate().skip(list.back);
         for (n, entry) in shown {
             let more = entry.item.whole.is_some() && !self.watching();
-            let (lines, cut) = entry_lines(&entry.item.parts, wide - INDENT - 10., more);
+            let (lines, cut) = entry_lines(&entry.item.parts, wide - self.list_indent() - 8., more);
             let h = LINE * lines.len() as f64 + GAP;
             let earlier = list.entries.len().checked_sub(n + 2);
             let first = earlier.is_none_or(|i| list.entries[i].turn != entry.turn);
@@ -439,19 +447,26 @@ impl Client {
                 let h = row.h - GAP + 4.;
                 draws.push(rect(x + 3., row.y - 1., wide - 6., h, style::BUTTON));
             }
-            sign_draw(draws, x + 7., row.y, &entry.item);
+            if self.watching() {
+                sign_draw(draws, x + 7., row.y, &entry.item);
+            } else {
+                // Whose it is, and no more.
+                let ground = entry.item.civ.map_or("#6b6f62", color);
+                draws.push(rect(x + 8., row.y + 1., 3., row.h - GAP, ground));
+            }
+            let indent = self.list_indent();
             for (i, line) in row.lines.iter().enumerate() {
                 draws.push(Draw::Words {
-                    x: x + INDENT,
+                    x: x + indent,
                     y: row.y + LINE * i as f64,
-                    w: wide - INDENT - 8.,
+                    w: wide - indent - 4.,
                     size: SIZE,
-                    edge: true,
+                    edge: self.watching(),
                     parts: line.clone(),
                 });
             }
         }
-        if list.back > 0 {
+        if list.back > 0 && self.watching() {
             let words = format!("▼ {} newer", list.back);
             let y = top + high - LINE - 2.;
             draws.push(rect(x + 3., y, wide - 6., LINE, style::BUTTON));
@@ -461,12 +476,35 @@ impl Client {
 
     /// The texts of a scenario's opening, if one of them is cut.
     pub(in crate::client) fn cut_opening(&self) -> Option<(String, Vec<String>)> {
-        let room = self.list_rect()?.2 - INDENT - 10.;
+        let room = self.list_rect()?.2 - self.list_indent() - 8.;
         let texts = || (self.chronicle.entries.iter()).filter(|e| e.item.author_s());
         let cut = |e: &Entry| entry_lines(&e.item.parts, room, true).1;
         let first = texts().find(|e| cut(e))?;
         let whole = texts().filter_map(|e| e.item.whole.clone());
         Some((first.turn.clone(), whole.collect()))
+    }
+
+    fn list_indent(&self) -> f64 {
+        if self.watching() {
+            INDENT
+        } else {
+            18.
+        }
+    }
+
+    /// How many entries are in sight, how many are newer, and how many there are.
+    pub(in crate::client) fn list_share(&self) -> Option<(usize, usize, usize)> {
+        self.list_rect()?;
+        let shown = self
+            .list_rows()
+            .iter()
+            .filter(|r| r.entry.is_some())
+            .count();
+        Some((
+            shown.max(1),
+            self.chronicle.back,
+            self.chronicle.entries.len(),
+        ))
     }
 
     fn on_list(&self, x: f64, y: f64) -> bool {
@@ -486,7 +524,8 @@ impl Client {
         });
         let Some((n, at, whole)) = hit else {
             // The line that counts what is newer.
-            if self.chronicle.back > 0 && self.list_rect().is_some_and(|r| y >= r.1 + r.3 - LINE) {
+            let counts = self.chronicle.back > 0 && self.watching();
+            if counts && self.list_rect().is_some_and(|r| y >= r.1 + r.3 - LINE) {
                 self.scroll_list(isize::MIN);
                 return true;
             }

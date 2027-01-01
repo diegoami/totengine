@@ -515,8 +515,14 @@ impl Client {
         }
     }
 
+    /// "3 of 82" of the plan that is being done.
+    pub(in crate::client) fn plan_so_far(&self) -> Option<String> {
+        let (done, all) = self.plan().filter(|_| self.plan_goes_on())?.done();
+        Some(format!("the plan: {done} of {all}"))
+    }
+
     /// It is being done, step by step.
-    pub(super) fn plan_goes_on(&self) -> bool {
+    pub(in crate::client) fn plan_goes_on(&self) -> bool {
         self.plan()
             .is_some_and(|p| p.doing && !p.quick && !p.halted)
     }

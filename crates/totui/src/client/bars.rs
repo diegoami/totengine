@@ -320,7 +320,8 @@ impl Client {
         let y = EDGE + 8.;
         let words = ledger::cut(&self.edge_words(v), size, half);
         draws.push(text(12., y, &words, size, style::TEXT_BRIGHT));
-        let told = ledger::cut(&self.feedback(), size, half);
+        let told = self.deed_in_a_line().unwrap_or_else(|| self.feedback());
+        let told = ledger::cut(&told, size, half);
         draws.push(text(24. + half, y, &told, size, style::GOLD));
     }
 }

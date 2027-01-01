@@ -35,18 +35,16 @@ pub(super) const LIST_NARROW: f64 = list::NARROW;
 /// Real time one tick may work before the screen gets a turn.
 const WORK: Duration = Duration::from_millis(150);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Speed {
     Slow,
-    #[default]
     Normal,
     Fast,
     Fastest,
 }
 
 impl Speed {
-    pub(super) const ALL: [(Self, &'static str); 4] = [
+    const ALL: [(Self, &'static str); 4] = [
         (Self::Slow, "Slow"),
         (Self::Normal, "Normal"),
         (Self::Fast, "Fast"),
@@ -54,7 +52,7 @@ impl Speed {
     ];
 
     /// How long a message box stays; `None` keeps it in the log only.
-    pub(super) fn box_time(self) -> Option<Duration> {
+    fn box_time(self) -> Option<Duration> {
         match self {
             Self::Slow => Some(Duration::from_secs(8)),
             Self::Normal => Some(Duration::from_secs(5)),

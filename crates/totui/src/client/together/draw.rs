@@ -1,378 +1,170 @@
-//! The proposal on the screen: a card over the messages at the map's right, an arrow on the map, and the two boxes for a
-//! remark and for what stops a program that plays on.
-use super::super::watch::Speed;
+//! What the program asks and proposes, for the panel at the right of the map ([`super::super::teller`]), an arrow on the map,
+//! and the boxes for a remark and for how autoplay goes.
+use super::super::shapes::Shape;
 use super::*;
+use crate::client::options::GreatNews;
 
-const PAD: f64 = 10.;
-const LINE: f64 = 17.;
-const KEY_H: f64 = 28.;
-const KEY_GAP: f64 = 5.;
-/// Room for the head, the lines, the chance and up to four rows of keys, whatever is proposed: nothing jumps about.
-const HIGH: f64 = 322.;
-/// Where nobody sits here yet, or the card has only keys.
-const LOW: f64 = 92.;
-/// The key that lets the program play, and the one that stops it.
-const LARGE: f64 = 38.;
-const MOST_LINES: usize = 6;
-/// The card over the map, where there is no column beside it.
-const FLOATING: f64 = 286.;
 const ARROW: &str = "#ffd84a";
 const ARROW_EDGE: &str = "#241a05";
 
-/// The box of the matters: left, top, width, height before a wide stage's centring.
-const STOPS: (f64, f64, f64, f64) = (252., 78., 520., 612.);
-/// The box in which the person says how far the program is to play.
-const PLAY: (f64, f64, f64, f64) = (272., 190., 480., 330.);
+/// The box "Configure autoplay": left, top, width, height before a wide stage's centring; and the small one behind "More".
+const BOX: Area = (192., 60., 640., 664.);
+const MORE: Area = (332., 250., 360., 236.);
+type Area = (f64, f64, f64, f64);
+
+/// What the panel says while nothing is being played: the program asks, or waits.
+pub(in crate::client) enum Ask {
+    /// An order that waits for a word, and why it is asked.
+    Order(teller::Deed, Option<String>),
+    /// What stands on the screen otherwise, and what the person can do.
+    Words(String, String),
+}
 
 impl Client {
-    /// The card stands on the map screen: a program sits here, or could.
-    fn card_shown(&self) -> bool {
-        self.map_surface()
-            && !self.watching()
-            && (self.together.is_some() || self.program_here().is_some() && !self.alone())
-    }
-
-    /// How much of the column beside the map it takes.
-    pub(in crate::client) fn card_height(&self) -> f64 {
-        // It keeps its place while a box stands open over the map.
-        let there = self.loaded.is_some() && !self.watching() && !self.city_open && !self.filming();
-        match &self.together {
-            Some(_) if there => HIGH,
-            None if there && self.program_here().is_some() && !self.alone() => LOW,
-            _ => 0.,
+    /// How far the program plays by itself, in the words beside the switch.
+    pub(in crate::client) fn how_far_words(&self) -> &'static str {
+        let span = match &self.together {
+            Some(t) if t.mode == Mode::PlaysOn => t.span,
+            _ => self.stops.span,
+        };
+        match span {
+            Span::Turn => "this turn",
+            Span::Important => "until something important",
+            Span::Always => "until I stop it",
         }
     }
 
-    pub(super) fn card_rect(&self) -> (f64, f64, f64, f64) {
-        let high = self.card_height();
-        match self.column_rest() {
-            Some((x, top, w, _)) => (x, top, w, high),
-            None => {
-                let (mx, my, mw, _) = self.map_rect();
-                (mx + mw - FLOATING - 8., my + 8., FLOATING, high)
+    /// An order in the one form that the panel has for everybody's moves.
+    pub(super) fn deed_of(&self, p: &Proposal) -> teller::Deed {
+        let (w, v) = (&p.words, self.whole_view());
+        let o = v.as_ref().map(|v| &v.observation);
+        let unit = (o.zip(w.unit)).and_then(|(o, e)| o.units.iter().find(|u| u.index == e.slot));
+        let name = unit.map(|u| self.item_name(u.type_id as i8));
+        let place = |at: (u16, u16)| {
+            v.as_ref()
+                .map_or_else(String::new, |v| self.place_in_short(v, at))
+        };
+        let action = p.order["action"].as_str().unwrap_or("");
+        let fights = w.matters.contains(&Matter::Attack);
+        let goes = matches!(action, "move" | "goto");
+        let what = match &name {
+            Some(name) if fights => format!("{name} attacks"),
+            Some(name) if goes => format!("{name} moves"),
+            Some(name) => format!("{name}: {}", w.what),
+            None => w.what.clone(),
+        };
+        let way = match (w.from, w.to) {
+            (_, Some(to)) if fights => {
+                // "attacks Anglo-Saxon: Archer": whom, and where.
+                let foe = w.lines.iter().find_map(|l| l.strip_prefix("attacks "));
+                let foe = foe.map_or_else(String::new, |f| f.replace(": ", " ") + ", ");
+                format!("{foe}{}", place(to))
             }
-        }
-    }
-
-    /// The place is the card's: a click there is none on the map.
-    pub(in crate::client) fn on_the_card(&self, x: f64, y: f64) -> bool {
-        let (cx, cy, w, h) = self.card_rect();
-        self.card_shown() && (cx..cx + w).contains(&x) && (cy..cy + h).contains(&y)
-    }
-
-    fn card_keys(&self) -> Vec<Vec<(String, &'static str, Do)>> {
-        let key = |label: &str, key: &'static str, what| (label.to_string(), key, what);
-        let play = || vec![key("Let the AI play", "Shift+J", Do::LetPlay)];
-        let talk = || {
-            vec![
-                key("Remark", "Y", Do::Remark),
-                key("What stops it", "", Do::Stops),
-            ]
-        };
-        if self.plan_waits() && !self.plan_in_full() {
-            return vec![
-                play(),
-                vec![key("Plan of the day", "Shift+L", Do::Plan)],
-                vec![
-                    key("One by one", "", Do::OneByOne),
-                    key("I play", "J", Do::ByHand),
-                ],
-                talk(),
-            ];
-        }
-        if self.plan_open() {
-            let mut rows = vec![play()];
-            rows.extend(match self.city_looked_at() {
-                Some((_, false)) => vec![vec![key("Leave this city to me", "", Do::LeaveCity)]],
-                Some((_, true)) => vec![vec![key("Give this city back", "", Do::LeaveCity)]],
-                None => Vec::new(),
-            });
-            rows.extend([
-                vec![key("Do what is ticked", "Enter", Do::Ticked)],
-                vec![
-                    key("One by one", "", Do::OneByOne),
-                    key("I play", "J", Do::ByHand),
-                ],
-                talk(),
-            ]);
-            return rows;
-        }
-        let Some(t) = &self.together else {
-            let name = self.program_here().map_or("", |p| p.name.as_str());
-            return vec![play(), vec![(format!("Play with {name}"), "J", Do::Switch)]];
-        };
-        if t.mode == Mode::PlaysOn {
-            let paces = Speed::ALL.iter().zip(["1", "2", "3", "4"]);
-            let paces = paces.map(|((speed, name), digit)| key(name, digit, Do::Pace(*speed)));
-            return vec![
-                paces.collect(),
-                vec![key("Stop, I play", "Esc", Do::IPlay)],
-                talk(),
-            ];
-        }
-        let no = if self.maps() > 1 { "Shift+N" } else { "N" };
-        let mut rows = vec![play()];
-        match (&t.waiting, t.mode) {
-            (Some(p), _) if p.ends_the_turn() => rows.push(vec![
-                key("End turn", "Ctrl+N", Do::Yes),
-                key("Not yet", no, Do::No),
-            ]),
-            (Some(_), _) => rows.push(vec![key("Do it", "Enter", Do::Yes), key("No", no, Do::No)]),
-            (None, Mode::ByHand) => {
-                rows.push(vec![
-                    key("Go on", "J", Do::GoOn),
-                    key("Play alone", "", Do::Off),
-                ]);
+            (Some(from), Some(to)) if goes && from != to => {
+                format!("{} → {}", place(from), place(to))
             }
-            (None, _) => {}
-        }
-        let mut last = match t.mode {
-            Mode::ByHand => Vec::new(),
-            _ => vec![key("I play", "Esc", Do::ByHand)],
+            _ => String::new(),
         };
-        if let Some(sort) = t.waiting.as_ref().and_then(Proposal::sort) {
-            let label = format!("Yes to all {} today", sort.name());
-            rows.push(vec![(label, "Shift+Y", Do::YesToAll)]);
-        } else if t.waiting.is_none() && self.plan_goes_on() {
-            rows.push(vec![key("The rest at once", "Enter", Do::AtOnce)]);
-        } else if t.drafting.is_none()
-            && t.waiting.as_ref().is_none_or(|p| p.asked.is_none())
-            && self.view().is_some_and(|v| v.phase == Phase::Human)
-        {
-            last.push(key("Plan of the day", "Shift+L", Do::Plan));
+        // Who and where stand in the picture and the line above already.
+        let mut lines: Vec<String> = w
+            .lines
+            .iter()
+            .skip(usize::from(name.is_some()))
+            .cloned()
+            .collect();
+        if goes && !fights {
+            lines.retain(|l| !l.starts_with("goes to "));
         }
-        rows.push(last);
-        rows.push(talk());
-        rows.retain(|row| !row.is_empty());
-        rows
+        lines.retain(|l| !l.starts_with("attacks "));
+        let mut lines: Vec<(String, &'static str)> =
+            lines.into_iter().map(|l| (l, style::TEXT)).collect();
+        if let (Some(u), Some(v), true) = (unit, &v, goes && !fights) {
+            let left = tips::moves_text(u.moves_left, v.observation.movement_parts);
+            lines.push((format!("Movement left: {left}."), style::TEXT_DIM));
+        }
+        if !w.why.is_empty() {
+            lines.push((w.why.clone(), style::TEXT_DIM));
+        }
+        let rests = matches!(action, "fortify" | "sentry" | "wake" | "skip" | "unload");
+        teller::Deed {
+            civ: o.map_or(0, |o| o.civ),
+            kind: unit.map(|u| u.type_id),
+            what,
+            way,
+            lines,
+            odds: w.chance.clone(),
+            came: Vec::new(),
+            from: w.from,
+            to: w.to,
+            turn: self.turn_now(),
+            worth: match name {
+                _ if rests => teller::Worth::Nothing,
+                Some(_) => teller::Worth::Full,
+                None => teller::Worth::Less,
+            },
+        }
     }
 
-    /// The keys of the card, and those of the list's title bar.
-    pub(in crate::client) fn card_buttons(&self) -> Vec<Button> {
-        if !self.card_shown() {
-            return Vec::new();
+    /// What the panel says instead of the last move.
+    pub(in crate::client) fn asks_now(&self) -> Option<Ask> {
+        let t = self.together.as_ref()?;
+        if let Some(p) = t.waiting.as_ref().filter(|_| !t.auto) {
+            return Some(Ask::Order(self.deed_of(p), t.stopped.clone()));
         }
-        let mut out = self.card_keys_now();
-        out.extend(self.plan_buttons());
-        out
-    }
-
-    /// Over a box that only tells something the key that stops the program stays, where the box leaves it free.
-    pub(in crate::client) fn stop_over_a_box(&self) -> Option<Button> {
-        if !self.program_plays_on() || !self.box_that_tells() {
-            return None;
+        let say = |what: &str, line: &str| Some(Ask::Words(what.into(), line.into()));
+        if let Some(d) = &t.drafting {
+            let line = format!("{} orders so far. Nothing is done yet.", d.so_far());
+            return say("It makes its plan …", &line);
         }
-        let stops = |b: &Button| matches!(b.action, Action::Together(Do::IPlay));
-        let key = self.card_keys_now().into_iter().find(stops)?;
-        let free = self.box_rect().is_some_and(|(x, _, w, _)| x + w <= key.x);
-        free.then_some(key)
-    }
-
-    /// Draws the key that lets the program play, or stops it: larger and brighter than the others. Whether it is one.
-    pub(in crate::client) fn large_key_draw(
-        &self,
-        draws: &mut Vec<Draw>,
-        b: &Button,
-        focused: bool,
-    ) -> bool {
-        let chosen = match &b.action {
-            Action::Together(Do::LetPlay | Do::IPlay) => true,
-            Action::Together(Do::Play(span)) => *span == self.stops.span,
-            Action::Together(Do::Pace(speed)) if *speed == self.stops.speed => {
-                let (x, y, w, h) = (b.x, b.y, b.w, b.h);
-                style::button(draws, x, y, w, h, style::PRIMARY, focused);
-                let size = style::button_label_size(&b.label, b.w);
-                let y = y + (h - f64::from(size) * 1.25) / 2.;
-                draws.push(text(x + 7., y, &b.label, size, style::ON_PRIMARY));
-                return true;
-            }
-            _ => return false,
-        };
-        let (fill, ink) = match (chosen, focused) {
-            (true, true) => (style::PRIMARY_FOCUS, style::ON_PRIMARY),
-            (true, false) => (style::PRIMARY, style::ON_PRIMARY),
-            (false, true) => (style::SELECT, style::TEXT_FIELD),
-            (false, false) => (style::BUTTON, style::TEXT_FIELD),
-        };
-        style::button(draws, b.x, b.y, b.w, b.h, fill, focused);
-        let fits = style::letters_width(&b.label, style::TYPE_TITLE) * 1.05 <= b.w - 16.;
-        let size = if fits {
-            style::TYPE_TITLE
-        } else {
-            style::TYPE_BODY
-        };
-        let y = b.y + (b.h - f64::from(size) * 1.25) / 2.;
-        draws.push(text(b.x + 9., y, &b.label, size, ink));
-        true
-    }
-
-    /// Where its keys are, also while a box stands open over the map.
-    pub(super) fn card_keys_now(&self) -> Vec<Button> {
-        if self.card_height() == 0. {
-            return Vec::new();
-        }
-        let (x, y, w, h) = self.card_rect();
-        let rows = self.card_keys();
-        let mut out = Vec::new();
-        let large = |row: &[(String, &str, Do)]| {
-            let large = (row.iter()).any(|k| matches!(k.2, Do::LetPlay | Do::IPlay));
-            if large {
-                LARGE
-            } else {
-                KEY_H
-            }
-        };
-        let all: f64 = rows.iter().map(|row| large(row) + KEY_GAP).sum();
-        let mut top = y + h - PAD - all + KEY_GAP;
-        for row in rows {
-            let high = large(&row);
-            let wide =
-                (w - 2. * PAD - KEY_GAP * (row.len().max(1) - 1) as f64) / row.len().max(1) as f64;
-            for (n, (words, key, what)) in row.into_iter().enumerate() {
-                let with = format!("{words} [{key}]");
-                let fits = |label: &str| {
-                    let size = style::button_label_size(label, wide);
-                    style::letters_width(label, size) * 1.05 <= wide - 12.
-                };
-                let label = if !key.is_empty() && fits(&with) {
-                    with
-                } else {
-                    words
-                };
-                out.push(Button {
-                    x: x + PAD + n as f64 * (wide + KEY_GAP),
-                    y: top,
-                    w: wide,
-                    h: high,
-                    label,
-                    action: Action::Together(what),
-                });
-            }
-            top += high + KEY_GAP;
-        }
-        out
-    }
-
-    pub(in crate::client) fn program_draw(&self, draws: &mut Vec<Draw>) {
-        // It stands there behind an open box too; only its keys are away then.
-        if self.card_height() == 0. || self.menu.is_some() && self.side().is_none() {
-            return;
-        }
-        let (x, y, w, h) = self.card_rect();
-        style::panel_frame(draws, x, y, w, h, true);
-        let Some(t) = &self.together else { return };
-        let room = w - 2. * PAD;
-        let left = x + PAD;
-        let mut line = |y: f64, words: &str, size: u32, color: &str, bold: bool| {
-            let part = Part {
-                bold,
-                ..Part::new(words, color)
+        if self.plan_waits() {
+            let why = t.stopped.clone().map_or_else(String::new, |w| w + " ");
+            let line = match self.plan_in_full() {
+                true => "Nothing is done yet. A click on a row shows it, another takes the unit in hand.",
+                false => "You look at the map. Nothing of the plan is done; what you order goes before it.",
             };
-            draws.push(Draw::Words {
-                x: left,
-                y,
-                w: room,
-                size,
-                edge: false,
-                parts: vec![part],
-            });
+            return say("The plan of the day", &(why + line));
+        }
+        if t.mode == Mode::Asks && !self.plan_goes_on() && !self.something_plays() {
+            return say("It thinks …", "");
+        }
+        None
+    }
+
+    /// The small keys below what is asked, the first one for what comes next.
+    pub(in crate::client) fn asks_keys(&self) -> Vec<(String, Do)> {
+        let Some(t) = self.together.as_ref().filter(|_| !self.looks_back()) else {
+            return Vec::new();
         };
-        let small = style::TYPE_SMALL;
-        line(
-            y + 7.,
-            &capital(&t.program.name),
-            small,
-            style::TEXT_DIM,
-            false,
-        );
-        let mut at = y + 26.;
-        let waiting = t.waiting.as_ref();
-        let others = self.view().is_some_and(|v| v.phase == Phase::Opponents);
-        let doing = t.plan.as_ref().map_or_else(String::new, |p| {
-            let (done, all) = p.done();
-            format!("It does the plan: {done} of {all}")
-        });
-        let plays = format!("It plays: {}", self.turn_words());
-        let waits = self.plan_waits();
-        let head = match (waiting, t.mode) {
-            (None, Mode::PlaysOn) if !others => plays.as_str(),
-            (None, _) if others => "The others move …",
-            (None, _) if t.drafting.is_some() => "It makes its plan …",
-            (None, _) if self.plan_open() => "The plan of the day",
-            (None, _) if waits => "You look at the map",
-            (Some(p), _) => p.words.what.as_str(),
-            (None, Mode::Asks) if t.plan.as_ref().is_some_and(|p| !p.halted) => doing.as_str(),
-            (None, Mode::ByHand) => "You play",
-            (None, Mode::PlaysOn) => "It plays on …",
-            (None, Mode::Asks) => "It thinks …",
-        };
-        line(at, head, style::TYPE_TITLE, style::TEXT_BRIGHT, true);
-        at += 26.;
-        let mut lines: Vec<(String, &str)> = Vec::new();
-        if let Some(why) = &t.stopped {
-            lines.push((why.clone(), style::WARN));
-        }
-        match waiting {
-            Some(p) => {
-                lines.extend(p.words.lines.iter().map(|l| (l.clone(), style::TEXT)));
-                if !p.words.why.is_empty() {
-                    lines.push((p.words.why.clone(), style::TEXT_DIM));
-                }
+        let key = |words: &str, what| (words.to_string(), what);
+        if let Some(p) = t.waiting.as_ref().filter(|_| !t.auto) {
+            if p.ends_the_turn() {
+                return vec![key("End turn", Do::Yes), key("Not yet", Do::No)];
             }
-            None if t.drafting.is_some() => {
-                let so_far = t.drafting.as_ref().map_or(0, |d| d.so_far());
-                lines.push((format!("{so_far} orders so far. Nothing is done yet."), style::TEXT));
+            let mut keys = vec![key("Yes", Do::Yes), key("No", Do::No)];
+            if let Some(sort) = p.sort() {
+                keys.push((format!("Yes to all {}", sort.name()), Do::YesToAll));
             }
-            None if waits && !self.plan_open() => lines.push((
-                "Nothing of the plan is done, and the program waits. What you order yourself goes before it."
-                    .into(),
-                style::TEXT,
-            )),
-            None if self.plan_open() => lines.push((
-                "Nothing is done yet. A click shows a row on the map, another takes the unit in hand."
-                    .into(),
-                style::TEXT,
-            )),
-            None if t.mode == Mode::ByHand => lines.push((
-                "Give your orders as usual. The program waits; it looks at the board again when you give the word back."
-                    .into(),
-                style::TEXT,
-            )),
-            None if t.mode == Mode::PlaysOn => {
-                lines.push((t.span.going().into(), style::TEXT));
-                if others {
-                    lines.push((capital(&self.turn_words()), style::TEXT));
-                } else {
-                    lines.extend(t.doing.iter().map(|l| (l.clone(), style::TEXT_DIM)));
-                }
+            keys.push(key("I play", Do::ByHand));
+            return keys;
+        }
+        if self.plan_waits() {
+            let mut keys = vec![
+                key("Do what is ticked", Do::Ticked),
+                key("One by one", Do::OneByOne),
+            ];
+            if !self.plan_in_full() {
+                keys[0] = key("Show the plan", Do::Plan);
             }
-            None => {}
+            keys.push(key("I play", Do::ByHand));
+            return keys;
         }
-        let mut free = MOST_LINES;
-        let chance = waiting.and_then(|p| p.words.chance.as_ref());
-        if chance.is_some() {
-            free -= 1;
+        if t.mode == Mode::ByHand && self.view().is_some_and(|v| v.phase == Phase::Human) {
+            return vec![key("Let it propose", Do::GoOn)];
         }
-        if waiting.is_some() {
-            // Five lines over four rows of keys: why it asks, who in two, whom, and the chance.
-            free -= 1;
+        if self.plan_goes_on() && t.mode == Mode::Asks {
+            return vec![key("The rest at once", Do::AtOnce)];
         }
-        for (words, color) in lines {
-            let whole = [Part::new(words, color)];
-            for parts in style::wrap_parts(&whole, small, room * 0.97) {
-                if free == 0 {
-                    break;
-                }
-                free -= 1;
-                let words: String = parts.into_iter().map(|p| p.text).collect();
-                line(at, words.trim_end(), small, color, false);
-                at += LINE;
-            }
-        }
-        if let Some(f) = chance {
-            let (words, color) = odds::in_a_line(f);
-            line(at + 1., &words, small, color, true);
-        }
+        Vec::new()
     }
 
     /// The way of the unit in question, over the map's units and under its frame.
@@ -380,17 +172,21 @@ impl Client {
         if self.staging().is_some() {
             return;
         }
-        if self.plan_open() {
+        if self.looks_back() {
+            return self.deed_draw(draws);
+        }
+        if self.plan_waits() && self.plan_arrows_shown() {
             return self.plan_arrows(draws);
         }
-        let p = self.together.as_ref().and_then(|t| t.waiting.as_ref());
-        if let Some(p) = p {
-            self.way_draw(draws, p.words.from, p.words.to, 1.);
+        let p = (self.together.as_ref()).and_then(|t| t.waiting.as_ref().filter(|_| !t.auto));
+        match p {
+            Some(p) => self.way_draw(draws, p.words.from, p.words.to, 1.),
+            None => self.deed_draw(draws),
         }
     }
 
     /// An arrow, or a frame around a square where nothing goes; `thick` 1 is the ordinary one.
-    pub(super) fn way_draw(
+    pub(in crate::client) fn way_draw(
         &self,
         draws: &mut Vec<Draw>,
         from: Option<(u16, u16)>,
@@ -451,31 +247,105 @@ impl Client {
 
     // The boxes.
 
-    fn stops_rows(&self) -> Vec<(String, Do)> {
-        let mark = |on: bool| if on { "●" } else { "○" };
-        let mut rows: Vec<(String, Do)> = Matter::ALL
-            .iter()
-            .map(|&m| {
-                let label = format!("{} {}", mark(self.stops.stops(m)), m.name());
-                (label, Do::Stop(m))
-            })
-            .collect();
-        let whole = mark(self.stops.whole_way);
-        rows.push((
-            format!("{whole} A yes to a unit's step is one to its whole way today"),
-            Do::WholeWay,
-        ));
-        let list = mark(self.stops.list_first);
-        rows.push((
-            format!("{list} Each turn begins with the plan of the day"),
-            Do::ListFirst,
-        ));
-        let never = mark(self.stops.never_sell);
-        rows.push((
-            format!("{never} The program never sells a building"),
-            Do::NeverSell,
-        ));
-        rows
+    /// Rows of the box: each with its place, its words, its mark, what it does, and whether it is of use now.
+    fn configure_rows(&self) -> Vec<(Area, String, Shape, Do, bool)> {
+        let (x, y, w, _) = BOX;
+        let radio = |on| if on { Shape::Chosen } else { Shape::Choice };
+        let tick = |on| if on { Shape::Ticked } else { Shape::Unticked };
+        let half = (w - 40.) / 2.;
+        let mut out = Vec::new();
+        for (i, span) in Span::ALL.into_iter().enumerate() {
+            let place = (
+                x + 20. + i as f64 * 200.,
+                y + 74.,
+                if i == 1 { 220. } else { 170. },
+                24.,
+            );
+            let place = if i == 2 {
+                (x + 20. + 430., place.1, 170., 24.)
+            } else {
+                place
+            };
+            let mark = radio(self.stops.span == span);
+            out.push((place, span.name().into(), mark, Do::Far(span), true));
+        }
+        let useful = self.stops.span == Span::Important;
+        for (i, m) in Matter::ALL.into_iter().enumerate() {
+            let (column, row) = (i / 8, i % 8);
+            let place = (
+                x + 20. + column as f64 * half,
+                y + 140. + row as f64 * 24.,
+                half - 8.,
+                23.,
+            );
+            let mark = tick(self.stops.stops(m));
+            out.push((place, capital(m.name()), mark, Do::Stop(m), useful));
+        }
+        let wide = w - 40.;
+        for (i, (words, on, what)) in [
+            (
+                "Each turn begins with the plan of the day",
+                self.stops.list_first,
+                Do::ListFirst,
+            ),
+            (
+                "The program never sells a building",
+                self.stops.never_sell,
+                Do::NeverSell,
+            ),
+            (
+                "A yes to a unit's step is one to its whole way today",
+                self.stops.whole_way,
+                Do::WholeWay,
+            ),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            out.push((
+                (x + 20., y + 378. + i as f64 * 24., wide, 23.),
+                words.into(),
+                tick(on),
+                what,
+                true,
+            ));
+        }
+        for (i, (words, how)) in [
+            ("Show and wait", GreatNews::Wait),
+            ("Show for a moment", GreatNews::Moment),
+            ("Do not show", GreatNews::Not),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let place = (x + 20. + i as f64 * 200., y + 488., 190., 24.);
+            out.push((
+                place,
+                words.into(),
+                radio(self.options.great() == how),
+                Do::Great(how),
+                true,
+            ));
+        }
+        out
+    }
+
+    pub(in crate::client) fn box_pace_track(&self) -> Option<Area> {
+        let open = matches!(self.modal, Some(Modal::Together(Sheet::Configure)));
+        open.then_some((BOX.0 + self.dx() + 30., BOX.1 + 560., 300., 16.))
+    }
+
+    fn more_rows(&self) -> Vec<(&'static str, Do)> {
+        let mut out = vec![("Configure autoplay", Do::Configure)];
+        match self.city_looked_at() {
+            Some((_, false)) => out.push(("Leave this city to me", Do::LeaveCity)),
+            Some((_, true)) => out.push(("Give this city back", Do::LeaveCity)),
+            None => {}
+        }
+        if self.together.is_some() {
+            out.push(("Play without the program", Do::Off));
+        }
+        out
     }
 
     /// The buttons of an open box of this part.
@@ -483,7 +353,7 @@ impl Client {
         let Some(Modal::Together(sheet)) = &self.modal else {
             return None;
         };
-        let button = |x, y, w, h, label: &str, action| Button {
+        let button = |(x, y, w, h): Area, label: &str, action| Button {
             x,
             y,
             w,
@@ -491,53 +361,44 @@ impl Client {
             label: label.into(),
             action,
         };
-        let (x, y, w, h) = STOPS;
         Some(match sheet {
             Sheet::Remark => vec![
-                button(212., 292., 200., 36., "Keep it [Enter]", Action::Accept),
-                button(422., 292., 140., 36., "Cancel [Esc]", Action::Cancel),
+                button((212., 292., 200., 36.), "Keep it [Enter]", Action::Accept),
+                button((422., 292., 140., 36.), "Cancel [Esc]", Action::Cancel),
             ],
-            Sheet::Play => {
-                let (x, y, w, h) = PLAY;
-                let mut out: Vec<Button> = Span::ALL
-                    .into_iter()
-                    .enumerate()
-                    .map(|(i, span)| {
-                        let label = format!("{}   [{}]", span.name(), i + 1);
-                        let y = y + 52. + i as f64 * 72.;
-                        let action = Action::Together(Do::Play(span));
-                        button(x + 20., y, w - 40., 40., &label, action)
-                    })
+            Sheet::Configure => {
+                let (x, y, w, h) = BOX;
+                let rows = self.configure_rows().into_iter();
+                let mut out: Vec<Button> = rows
+                    .map(|(place, words, _, what, _)| button(place, &words, Action::Together(what)))
                     .collect();
-                let back = (x + 20., y + h - 48.);
+                let usual = Action::Together(Do::Usual);
                 out.push(button(
-                    back.0,
-                    back.1,
-                    140.,
-                    34.,
-                    "Back [Esc]",
+                    (x + w - 150., y + 112., 130., 22.),
+                    "The usual ones",
+                    usual,
+                ));
+                out.push(button(
+                    (x + w - 130., y + h - 44., 110., 30.),
+                    "Done [Esc]",
                     Action::Cancel,
                 ));
                 out
             }
-            Sheet::Stops => {
-                let rows = self.stops_rows();
-                let last = rows.len() - 3;
+            Sheet::More => {
+                let (x, y, w, h) = MORE;
+                let rows = self.more_rows().into_iter().enumerate();
                 let mut out: Vec<Button> = rows
-                    .into_iter()
-                    .enumerate()
-                    .map(|(i, (label, what))| {
-                        let apart = if i >= last { 12. } else { 0. };
-                        let y = y + 74. + i as f64 * 27. + apart;
-                        button(x + 20., y, w - 40., 25., &label, Action::Together(what))
+                    .map(|(i, (words, what))| {
+                        let place = (x + 16., y + 46. + i as f64 * 34., w - 32., 28.);
+                        button(place, words, Action::Together(what))
                     })
                     .collect();
+                let messages = (x + 16., y + h - 42., 190., 28.);
+                out.push(button(messages, &self.messages_words(), Action::Messages));
                 out.push(button(
-                    x + 20.,
-                    y + h - 48.,
-                    200.,
-                    34.,
-                    "Done [Esc]",
+                    (x + w - 126., y + h - 42., 110., 28.),
+                    "Close [Esc]",
                     Action::Cancel,
                 ));
                 out
@@ -545,11 +406,35 @@ impl Client {
         })
     }
 
+    /// The flat look of these boxes: their keys are drawn here.
+    pub(in crate::client) fn draws_its_keys(&self) -> bool {
+        matches!(
+            self.modal,
+            Some(Modal::Together(Sheet::Configure | Sheet::More))
+        )
+    }
+
     pub(in crate::client) fn sheet_draw(&self, draws: &mut Vec<Draw>) -> bool {
         let Some(Modal::Together(sheet)) = &self.modal else {
             return false;
         };
         let (bright, small) = (style::TEXT_BRIGHT, style::TYPE_SMALL);
+        let flat = |draws: &mut Vec<Draw>, (x, y, w, h): Area| {
+            draws.push(rect(x - 1., y - 1., w + 2., h + 2., "#6b6f62"));
+            draws.push(rect(x, y, w, h, "#1b1d19"));
+        };
+        let focus = self
+            .buttons()
+            .get(self.focus_button)
+            .map(|b| (b.x - self.dx(), b.y));
+        let key = |draws: &mut Vec<Draw>, b: &Button| {
+            let lit = focus == Some((b.x, b.y));
+            let ground = if lit { "#454a3e" } else { "#2f332b" };
+            draws.push(rect(b.x, b.y, b.w, b.h, ground));
+            let wide = ledger::width(&b.label, small);
+            let x = b.x + (b.w - wide) / 2.;
+            draws.push(text(x, b.y + b.h / 2. - 8., &b.label, small, style::TEXT));
+        };
         match sheet {
             Sheet::Remark => {
                 style::modal(draws, 180., 150., 664., 196., true);
@@ -558,36 +443,59 @@ impl Client {
                 let about = ledger::cut(&about, small, 600.);
                 draws.push(text(212., 200., &about, small, style::TEXT));
             }
-            Sheet::Play => {
-                let (x, y, w, h) = PLAY;
-                style::modal(draws, x, y, w, h, true);
-                let title = "Let the AI play";
-                draws.push(text(x + 20., y + 14., title, style::TYPE_TITLE, bright));
-                for (i, span) in Span::ALL.into_iter().enumerate() {
-                    let y = y + 52. + i as f64 * 72. + 44.;
-                    draws.push(text(x + 30., y, span.about(), small, style::TEXT));
+            Sheet::More => {
+                flat(draws, MORE);
+                draws.push(text(
+                    MORE.0 + 16.,
+                    MORE.1 + 12.,
+                    "More",
+                    style::TYPE_TITLE,
+                    bright,
+                ));
+                for b in self.sheet_buttons().into_iter().flatten() {
+                    key(draws, &b);
                 }
-                let words = "Any key, or a click on the map, stops it.";
-                draws.push(text(x + 180., y + h - 40., words, small, style::TEXT_DIM));
             }
-            Sheet::Stops => {
-                let (x, y, w, h) = STOPS;
-                style::modal(draws, x, y, w, h, true);
-                let title = "What is important";
-                draws.push(text(x + 20., y + 14., title, style::TYPE_TITLE, bright));
-                let words =
-                    "Of \"Let the AI play\": \"Until something important\" ends at what is ticked.";
-                draws.push(text(x + 20., y + 46., words, small, style::TEXT));
-                // Measured: docs/play/rome/judged.md.
-                for (n, words) in [
-                    "A No alone weakens the program: the unit then stands idle.",
-                    "Better give it an order of your own.",
-                ]
-                .iter()
-                .enumerate()
-                {
-                    let y = y + h - 48. + n as f64 * LINE;
-                    draws.push(text(x + 232., y, words, style::TYPE_FINE, style::TEXT_DIM));
+            Sheet::Configure => {
+                let (x, y, w, _) = BOX;
+                flat(draws, BOX);
+                let title = "Configure autoplay";
+                draws.push(text(x + 20., y + 12., title, style::TYPE_TITLE, bright));
+                for (at, words) in [
+                    (48., "How far it plays"),
+                    (112., "Stop and ask me when …"),
+                    (350., "How it plays"),
+                    (462., "Pictures for great news: cities, wonders, peoples"),
+                    (530., "How long each move stands"),
+                ] {
+                    draws.push(rect(x + 20., y + at - 5., w - 40., 1., "#383b33"));
+                    draws.push(text(x + 20., y + at, words, 15, style::GOLD));
+                }
+                let lit = focus.unwrap_or_default();
+                for ((rx, ry, rw, rh), words, mark, _, useful) in self.configure_rows() {
+                    if lit == (rx, ry) {
+                        draws.push(rect(rx - 2., ry, rw, rh, "#2f332b"));
+                    }
+                    let ink = if useful { style::TEXT } else { "#77796b" };
+                    let shade = if useful { "#d9c98f" } else { "#77796b" };
+                    let mut mark_at = Vec::new();
+                    self.shape(&mut mark_at, mark, (rx + 2., ry + 4., 15., 15.), shade);
+                    draws.append(&mut mark_at);
+                    let words = ledger::cut(&words, small, rw - 24.);
+                    draws.push(text(rx + 24., ry + 4., &words, small, ink));
+                }
+                if self.stops.span != Span::Important {
+                    let words = "Only for \"Until something important\".";
+                    draws.push(text(x + 220., y + 115., words, small, "#77796b"));
+                }
+                // Before the centring, as all of it here.
+                if let Some((px, py, pw, ph)) = self.box_pace_track() {
+                    self.pace_draw(draws, (px - self.dx(), py, pw, ph), small);
+                }
+                let words = "For our moves and those of the others alike.";
+                draws.push(text(x + 360., y + 560., words, small, style::TEXT_DIM));
+                for b in self.sheet_buttons().into_iter().flatten().rev().take(2) {
+                    key(draws, &b);
                 }
             }
         }

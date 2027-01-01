@@ -1,4 +1,4 @@
-"""Concentrate an opening Scapa Flow landing on Oslo."""
+"""Send the Scapa Flow landing party to Amsterdam after it secures Oslo."""
 
 from skills import AMPHIBIOUS, LAND, OCEAN, SEA
 from standard import Garrison, Tweak, led
@@ -8,13 +8,17 @@ SCENARIO, CIV = "Scenario/WWII/WWII.SCN", 6
 
 
 class OsloLanding(Tweak):
-    reason = "A Marine landing and its naval support are concentrated on Oslo"
+    reason = "The fleet takes one northern objective before going on to the next"
 
     def morning(self, p):
-        port, target = p.place("Scapa Flow"), p.place("Oslo")
-        city = target and p.foreign_city_at(target)
-        if not port or not city or city["owner"] != 3 or p.state["turn"] > 16:
+        port = p.place("Scapa Flow")
+        if not port or p.state["turn"] > 22:
             return
+        cities = (p.foreign_city_at(p.place(name)) for name in ("Oslo", "Amsterdam"))
+        city = next((c for c in cities if c and c["owner"] == 3), None)
+        if city is None:
+            return
+        target = p.at(city)
 
         ship_id = p.known.get("Oslo transport")
         if ship_id is None:
@@ -114,4 +118,4 @@ class OsloLanding(Tweak):
                 return
 
 
-PLAYER = led([OsloLanding(), Garrison(2, ["Oslo"])])
+PLAYER = led([OsloLanding(), Garrison(2, ["Oslo", "Amsterdam"])])

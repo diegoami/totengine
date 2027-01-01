@@ -15,6 +15,39 @@ The 15 sides of the first count were played by the Rust tool (`examples/results`
 tool gives the game's default and the program its own (`skills.Player.on_question`). On seed 62001, looked at for each side before this was written, 13 of 15 games ended alike and two did not. So **the program itself plays the same 24 seeds**,
 and its count is the one that a partner is shown with. The criterion is the same, 12 of 24; a side has to pass in both counts. Beside it stands what a seat that only ends its turns wins on the same 24 seeds.
 
+## The second count was stopped; the third, written before its first game
+
+After 88 of its 360 games the second count was stopped: in a person's seat the AI never changed its government. The original weighs that every eighth turn, and the adviser waited until it had been wanted three turns in a row
+(`crates/engine/src/human/standard.rs`). With the mended adviser (the word `governs` of the seat's `standard`) it is another player, so:
+
+1. **Who is another player?** The program plays one game of each of the 15 sides with `governs` and without, on seed 62001. A side whose two games are the same order for order, to the end, never changes its government there. It keeps the second
+   count, which is then played to its end on seeds 62001 to 62024. Should a later game of those seeds differ all the same, that is not looked for, but the program is entered without `governs`.
+2. **The others** are judged anew: the program with `governs`, 24 fresh seeds, 63001 to 63024, which nobody has played. The criterion is as before: 12 of 24, a victory by the scenario's verdict, a game that breaks off is lost. The first
+   count, without `governs`, stays below as what it is and carries no partner.
+3. **Beside it**, on the same 24 seeds, the seat that only ends its turns. A side that wins 15 of 24 or more that way (the same share as 5 of 8) wins by itself and is no partner, also where it was let in by its eight games.
+
+## The first count: the Rust tool, without a change of government
+
+Seeds 62001 to 62024, Prince, the author's barbarians, build 06f60f79. Beside it a seat that only ends its turns, on seeds 1 to 8.
+
+| Scenario | Side | Won | Without an order |
+| --- | --- | ---: | ---: |
+| The Great War | Russians | 24 of 24 | 1 of 8 |
+| The Great War | French | 21 of 24 | 3 of 8 |
+| The Great War | British | 20 of 24 | 4 of 8 |
+| Hidden | G-Philes | 24 of 24 | 2 of 8 |
+| Hidden | United Nations | 22 of 24 | 4 of 8 |
+| Hidden | Paranoids | 19 of 24 | 0 of 8 |
+| Zeus | The Believers | 22 of 24 | 0 of 8 |
+| Zeus | Cowards | 21 of 24 | 2 of 8 |
+| WW79 | West European | 20 of 24 | 1 of 8 |
+| The Fall of Rome, the Byzantines' version | Huns | 23 of 24 | 2 of 8 |
+| The Fall of Rome, the Francs' version | West Romans | 22 of 24 | 4 of 8 |
+| The Fall of Rome, the Vandals' version | Anglo-Saxons | 19 of 24 | 4 of 8 |
+| The Fall of Rome, the Vandals' version | Byzantines | 19 of 24 | 4 of 8 |
+| The Mongol Horde | Turks | 15 of 24 | 3 of 8 |
+| East Wind | Americans | 15 of 24 | 0 of 8 |
+
 ## The result
 
-*Not played yet.*
+*The third count is not played yet.*

@@ -311,6 +311,12 @@
      "page": "docs/play/civil-war-south/judged.md"
     }
    ],
+   "sacrifices": {
+    "won_with": 24,
+    "won_without": 20,
+    "of": 24,
+    "page": "docs/play/civil-war-south/judged.md"
+   },
    "note": "It is the game's own AI with three habits added, and like that AI it knows the whole board when it chooses its marches.",
    "plan": "docs/play/civil-war-south/strategy.md"
   },

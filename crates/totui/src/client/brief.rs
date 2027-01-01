@@ -1059,6 +1059,7 @@ impl Client {
                     crate::programs::levels(counted.difficulty, counted.barbarians),
                     table.day,
                 );
+                let about = format!("{about} {}", counted.footing());
                 let mut y = TOP + 4.;
                 for line in plain_wrap(&about, style::TYPE_SMALL, ROOM) {
                     small(y, &line, style::text(), draws);
@@ -1075,7 +1076,7 @@ impl Client {
                 let heads = ["Side", "Games", "Won", "Drawn", "Lost", "Best"];
                 row(y, heads.map(String::from), style::text_dim(), draws);
                 for c in &p.civs {
-                    let Some(s) = counted.side(c.civ) else {
+                    let Some(s) = counted.ended(c.civ, choice.decides) else {
                         continue;
                     };
                     y += 26.;
@@ -1093,12 +1094,15 @@ impl Client {
                         .and_then(|d| p.civs.iter().find(|c| c.civ == d))
                     {
                         Some(c) => format!(
-                            "The points of the {} decide for all; {needed} are a marginal victory.",
+                            "The points of the {} decide for all: {needed} are a marginal victory, and a defeat of theirs is a victory of the others.",
                             c.name.trim()
                         ),
                         None => format!("{needed} points are a marginal victory."),
                     };
-                    small(y, &line, style::text(), draws);
+                    for line in plain_wrap(&line, style::TYPE_SMALL, ROOM) {
+                        small(y, &line, style::text(), draws);
+                        y += SMALL;
+                    }
                 }
             }
             Page::Different(_) => {

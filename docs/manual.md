@@ -96,7 +96,9 @@ Two programs are shipped:
   Two with the same name say in which folder they lie. Three or more that also begin in the same year share a card, as
   "8 versions": **Version** on the page chooses among them, and the one you played last opens first.
 - **Where no partner knows a scenario**, a quiet line says how the standard AI fares in it, the original's, when it plays
-  every side: how many games it wins or draws, or that no AI wins it yet. Where each side is judged by itself it is the best side's.
+  every side: how many games it wins or draws, or that no AI wins it yet. It speaks of the side you are meant to play; where
+  each side is judged by itself, of the best one. In some scenarios another side's objectives decide for all: its defeat is your victory,
+  and the page says whose they are.
   Scenarios that nobody has counted have no such line.
 - **Sort** at the right over the cards: **last played** is the order above, **by date** the time in which a
   scenario plays, with the oldest first, a second click the other way round, **by name**, and **what the AI
@@ -1033,7 +1035,7 @@ Then choose how you want to play. Each button begins at once:
   plays every side; beside a partner **Watch the original's AI play every side** below does that.
 
 **Your side** has all civilizations, and ♦ marks the one that a partner knows; the page opens with it. Elsewhere it
-chooses a side that the author means a person to play. The line below says which those are, and you may take any other. Where it was counted it says too how often the standard AI wins with that side; **The standard AI's games** at the foot has the whole count. With a side that no partner knows, one
+chooses a side that the author means a person to play. The line below says which those are, and you may take any other. Where it was counted it says too how often the standard AI wins with that side as a computer's side. That is not your footing: a computer's side pays no upkeep, and on Emperor and Deity its building is cheaper. **The standard AI's games** at the foot has the whole count. With a side that no partner knows, one
 button brings you back to the one it does.
 
 **Settings** begin as the author made them, and a click, or Tab and Enter, takes the next value; what you have changed is gold, and the author's stands in the line above.

@@ -296,13 +296,13 @@ fn the_page_says_what_the_standard_ai_does_with_a_side() {
     let mut c = named_as(&f, path);
     let side = |c: &Client| choice(c).preflight.civs[choice(c).civ].civ;
     assert_eq!(side(&c), 2);
-    let never = "The standard AI never wins with it: best 24 of 32 points";
+    let never = "As a computer's side the standard AI never wins with it: best 24 of 32 points";
     assert!(told(&c).contains(never), "{}", told(&c));
     assert!(told(&c).contains("The standard AI (the original's) plays every side"));
     assert!(!told(&c).contains("(counted"));
     assert_front(&c, "the standard AI");
     c.action(Action::ScenarioCiv(0)).unwrap();
-    let wins = "The standard AI wins 11 of 12 games with this side";
+    let wins = "As a computer's side the standard AI wins 11 of 12 games with it";
     assert!(told(&c).contains(wins));
     button(&mut c, "Difficulty: ");
     let on = choice(&c).difficulty.named(hard).to_string();
@@ -317,6 +317,7 @@ fn the_page_says_what_the_standard_ai_does_with_a_side() {
         "Testers",
         "11",
         "32 points are a marginal victory",
+        "A computer's side",
     ] {
         assert!(page.contains(there), "{there}: {page}");
     }
@@ -333,8 +334,12 @@ fn the_page_says_what_the_standard_ai_does_with_a_side() {
         r#"{{"build":"b","day":"d","against":"original-units-1","scenarios":[{{"scenario":"{ROME}","needed":55,
         "difficulty":5,"barbarians":3,"sides":[{{"civ":1,"won":1,"of":12}},{{"civ":7,"won":0,"of":12,"best":9}}]}}]}}"#
     ));
-    assert!(!told(&c).contains("with this side"));
+    assert!(!told(&c).contains("As a computer's side"));
+    assert!(!told(&c).contains("decide for all"));
     button(&mut c, "Huns");
-    assert!(told(&c).contains("The standard AI never wins with it"));
+    // Eleven defeats of the West Romans, whose objectives decide.
+    assert!(told(&c).contains("As a computer's side the standard AI wins 11 of 12 games with it"));
+    let who = "The objectives of the West Romans decide for all: their defeat is your victory.";
+    assert!(told(&c).contains(who), "{}", told(&c));
     assert_front(&c, "Rome with the count");
 }

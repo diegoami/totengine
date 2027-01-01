@@ -132,21 +132,21 @@ fn what_wins(s: &Scenario) -> (bool, Option<(u32, u32)>) {
     let measured = partner_of(s).and_then(|p| p.measured.first());
     match measured {
         Some(m) => (true, Some((m.won * 1000 / m.of.max(1), 0))),
-        None => (false, counted(s).and_then(|c| c.share(s.decides))),
+        None => (false, counted(s).and_then(|c| c.share(s.decides, s.meant))),
     }
 }
 
-/// The quiet line on a card without a partner. Without the room the best side's name is left out, not cut.
+/// The quiet line on a card without a partner. Without the room the name of its side is left out, not cut.
 fn standard_line(s: &Scenario, room: f64) -> Option<String> {
     let counted = counted(s)?;
     let named = |civ| {
         let at = s.civs.iter().position(|&c| c == civ)?;
         s.sides.get(at).map(|n| n.trim().to_string())
     };
-    let whole = counted.card(s.decides, named)?;
-    let line = match fit(&whole, style::TYPE_SMALL, room) == whole {
+    let whole = counted.card(s.decides, s.meant, named)?;
+    let line = match fit(&whole, style::TYPE_FINE, room) == whole {
         true => whole,
-        false => counted.card(s.decides, |_| None)?,
+        false => counted.card(s.decides, s.meant, |_| None)?,
     };
     // A program of ours may have won it without being a partner.
     let programs = s

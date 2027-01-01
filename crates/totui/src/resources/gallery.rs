@@ -33,6 +33,8 @@ pub struct Scenario {
     /// Their numbers, in the same order, and that of the side whose objectives decide for all.
     pub civs: Vec<u8>,
     pub decides: Option<u8>,
+    /// The side that a person is meant to play, by its author's words or the file.
+    pub meant: Option<u8>,
     /// Its own file first.
     pub starts: Vec<Start>,
     /// The name of its picture; without one `None`.
@@ -83,7 +85,7 @@ impl Scenario {
     }
 }
 
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Catalogue {
     /// The folder has the game in it.
     pub installed: bool,
@@ -129,6 +131,7 @@ struct Found {
     sides: Vec<String>,
     civs: Vec<u8>,
     decides: Option<u8>,
+    meant: Option<u8>,
     side: String,
 }
 
@@ -157,6 +160,7 @@ fn look(home: &Path, path: String, labels: Option<&tot_kit::Labels>) -> Found {
         sides: Vec::new(),
         civs: Vec::new(),
         decides: None,
+        meant: None,
         side: String::new(),
         path,
     };
@@ -197,6 +201,13 @@ fn look(home: &Path, path: String, labels: Option<&tot_kit::Labels>) -> Found {
     (found.civs, found.sides) = alive.filter_map(|c| Some((c, side(c)?))).unzip();
     let decides = sav.objectives.and_then(|o| o.protagonist());
     found.decides = decides.and_then(|c| u8::try_from(c).ok());
+    let names: Vec<&str> = found.sides.iter().map(String::as_str).collect();
+    let meant = super::meant::meant(&found.path, &names);
+    // As the page chooses it: the file's, unless the author means others.
+    let filed = (found.civs.iter()).position(|&c| world.human_mask & 1 << c != 0);
+    let filed = filed.unwrap_or(0);
+    let first = meant.first().copied().filter(|_| !meant.contains(&filed));
+    found.meant = found.civs.get(first.unwrap_or(filed)).copied();
     found.side = side(sav.player_civ).unwrap_or_default();
     found.name = sav.scenario_name.clone();
     let own = found
@@ -391,6 +402,7 @@ pub fn catalogue(home: &Path) -> Catalogue {
                 sides: own.sides.clone(),
                 civs: own.civs.clone(),
                 decides: own.decides,
+                meant: own.meant,
                 folder: None,
                 title,
                 starts: group

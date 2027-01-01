@@ -351,6 +351,17 @@ fn moving_the_map_does_not_stop_it() {
         inputs,
         "the click has only stopped it"
     );
+    // A yes now is one to this order, and not to all that was ticked before it was let play.
+    assert!(c.plan().is_some_and(|p| p.doing && p.halted));
+    for _ in 0..3 {
+        until_it_asks(&mut c);
+        let before = session(&c).inputs();
+        assert!(!c.proposes_the_end(), "there is more to ask");
+        yes(&mut c);
+        until_it_asks(&mut c);
+        let given = session(&c).inputs() - before;
+        assert!(given <= 2, "{given} orders for one yes");
+    }
     // And a key has only stopped it too: this one would begin a plan.
     until_it_asks(&mut c);
     let_play(&mut c, Span::Always);

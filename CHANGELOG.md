@@ -41,6 +41,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   has won, play alone, or watch. Each button begins at once. Your side and the settings stand below with the author's values.
 - **The start screen has a scroll bar** and sorts the scenarios by when they were played last, by the time in which they play, or by name. Those with
   an AI partner come first and say how often it has won. Dates before Christ say so, and several versions of one scenario share a card.
+- **What the standard AI achieves** stands on each counted scenario's card and page: how many of 12 games it won or drew with the side the scenario is
+  made for, and with the others too. The start screen can sort by it.
 
 ### Fixed
 

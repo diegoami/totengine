@@ -117,16 +117,19 @@ Two programs are shipped:
 
 ### A new game
 
-- **New game…** asks the original's questions one box after another: world size,
-  difficulty, number of civilizations, barbarian activity, and your gender,
-  tribe, leader name and city style. **Back** returns to the box before. The
-  tribe decides your colour and place in the turn order.
-- **Customize World…**, in the first box and under Options, asks the same and also land mass, land form, climate,
-  temperature and age. The world generator is ToTEngine's own, so what these
+- **New Game** opens a page with everything that is chosen for the game, each setting
+  with its value, and **Begin**. Enter begins at once. Click a setting, or go to it with the arrows
+  and press Enter, and the original's box asks for it; **OK** brings you back to the page with the
+  new value, **Esc** leaves it as it was. What is not as usual is golden.
+- **World size**, **Land** (how much, how it lies, how old it is), **Climate** (with the
+  temperature), **Difficulty**, **Opponents** (how many, and which AI plays them),
+  **Barbarians**, **You are** (man or woman, tribe, leader's name, city style; the tribe decides your
+  colour and place in the turn order), **Rules** and **Begins in**. **Customize the world** asks for land
+  and climate one after the other. The world generator is ToTEngine's own, so what these
   settings do is our design, not the original's.
-- The boxes start on the original's own defaults, with barbarians ("Restless
-  Tribes") and named tribes, and remember your last choices. **Quick Start** and
-  **Start game** ask nothing: barbarian activity is "Villages Only", and
+- The page opens with your last choices, the first time with the original's own defaults
+  and barbarians ("Restless Tribes"). **All as usual** brings those back. **Quick Start** and
+  **Start game** under Options ask nothing: barbarian activity is "Villages Only", and
   civilizations are called `Civilization N`.
 - As in the original, a civilization that starts in a worse place than the best
   one knows some advances from the first turn, and in a much worse place it has a
@@ -134,26 +137,25 @@ Two programs are shipped:
 - As in the original, the size of the world sets the pace: on a small one years
   pass and advances cost otherwise than on a large one, and caravans and the
   score go by it too.
-- **Custom** in the first box asks for a size of your own, as in the original: two
+- **Custom** in the box of the world's size asks for a size of your own, as in the original: two
   numbers such as `60x90`, each from 20 to 250, with 1,000 to 10,000 squares in
   all.
-- Under the barbarian activity stand the original's six custom features.
-  Click one to turn it on. They are off for every new game, whatever you chose
-  the last time.
+- The original's six custom features are off for every new game, whatever you chose the last
+  time. Four of them stand under **Rules**; click one to turn it on.
   - **Simplified Combat**: one round decides a battle, and the winner is unhurt.
     Barracks also train ships and aircraft.
   - **Flat World**: the world has an east and a west edge that do not meet.
-  - **Select Computer Opponents**: after the boxes of your own tribe you are asked
+  - **Bloodlust (No spaceships allowed)**: the game has no space race.
+  - **Don't Restart Eliminated Players**: no new tribe takes the place of a
+    destroyed one. A conquest before turn 250 then scores as one in turn 250.
+  - **Select Computer Opponents**, under **Opponents**: you are then asked
     for each opponent: one of the three tribes of its colour, or **Random**. Not
     offered where the rules have no full table of leaders.
-  - **Accelerated Startup**: the next box asks for the year. In the later two the
+  - **Accelerated Startup**, under **Begins in**: in the later two years the
     game begins on turn 21 or 41, and every civilization has made something of
     the years: four advances or seven, a city of size 3 or 5 with a Temple,
     units, worked ground and some gold. On turn 41 there is a second city too,
     or, where there is no room for one, a larger first.
-  - **Bloodlust (No spaceships allowed)**: the game has no space race.
-  - **Don't Restart Eliminated Players**: no new tribe takes the place of a
-    destroyed one. A conquest before turn 250 then scores as one in turn 250.
 - As in the original, your cities work as your turn begins, before you give orders.
   In a scenario they have done so once when you first see the map. What you buy
   or finish in the last turn before a scenario's deadline is not built any more;
@@ -165,9 +167,7 @@ Two programs are shipped:
   "Varied", and one time in three the land form that goes with your land mass
   (Small: Archipelago; Large: Continents). With a Normal land mass it always
   gives "Varied".
-- **New game…** keeps the world settings you last chose in **Customize World…**.
-- Not offered: the Extended, Fantasy and Science Fiction games, custom rules,
-  and ready-made maps.
+- Not offered: custom rules and ready-made maps.
 - **Custom** in the box of the tribes gives your people a name of their own: what
   they are called ("Romans"), what is theirs ("Roman") and, behind **Titles**, how
   their leader is addressed under each government. Up to 23 characters each; an
@@ -189,15 +189,74 @@ Two programs are shipped:
 Both clients scale the 1024×768 picture to any window size. Full screen
 is **Alt+Enter** or **View > Full screen**.
 
+
+### The other kinds of game
+
+Where the installation has their folders, the page of a new game shows a card for each of the original's four games. They have
+their own advances, units, peoples, pictures and events, and more than one world. Each further world is as large as the first.
+
+| | Worlds | You win |
+| --- | --- | --- |
+| **Original** | the Earth | with the first spaceship at Alpha Centauri, or when no other civilization is left; late in the game also by chance, with the fifth future advance (*) |
+| **Extended Original** | Earth, Centaurus | with Transcendence, the last advance. A spaceship that arrives does not end the game: it lands Colonists and Marines on Centaurus |
+| **Science Fiction** | Funestis, its Orbit, Naumachia, Nona | with the first ship home, or with the EarthGate |
+| **Fantasy** | Surface, Undersea World, Underworld, Cloud World | with a siege engine against the fortress of Loki; rarely, late in the game, by the rainbow bridge |
+
+(*) As in the original, which has it in the file `Original/Events.txt`: while a civilization knows five future advances, each turn has one chance in
+three that it wins, whoever it is. Games saved by a version before this do without.
+
+- In the Extended game the Gazpichi, Brr'til and Treg live on Centaurus; whoever plays one of them begins there. All others, in
+  all kinds, begin on the first world. In the Fantasy game Goblins, Stygians, Merfolk and Buteos get a second settler on a world
+  of their own on turn 2. On a small world there may be no room for it at the places its author named.
+- How to look at another world and how units go there is told below, where Midgard's four worlds are.
+  In the Science Fiction game your settlers learn to build ways between the worlds with three advances; the game tells you.
+- The further worlds of the Science Fiction and the Fantasy game are made exactly as the original makes them. The first
+  world, and Centaurus, come from ToTEngine's own generator, as in the Original game.
+- **What your opponents do on the further worlds**, by 72 games that computers played against each other on small worlds:
+
+  | | ToTEngine's own AI | The original's AI |
+  | --- | --- | --- |
+  | **Extended Original** | stays where it began: on the Earth, and the alien people on Centaurus | the same |
+  | **Science Fiction** | stays on Funestis, for it builds no ways between the worlds | builds transporters, settles the Orbit from about turn 200 to 350 and Naumachia a hundred turns later, and fights there; seldom Nona |
+  | **Fantasy** | settles the Surface, the Underworld and the clouds, crosses between them and fights there; the sea floor in about half of the games, mostly by the Merfolk | lives, crosses and fights on all four worlds; the sea floor comes last |
+
+  One of these games was won, a Science Fiction game by a ship that came home in the year 2004. All others went on to their last
+  year. The other victories of the table above are yours to try: no computer player reached one.
+- Not there: the accelerated start of the Science Fiction and the Fantasy game, the videos, and the original's own pictures for
+  the end of the game. To watch a game of these kinds play itself is not offered yet.
+
+### Modpacks
+
+A modpack is a folder with rules, pictures, sounds or texts that somebody has made for a new game. The page of a new game
+shows those you have; **All of them, or add one** leads to a page with a card for each: who made it, what it changes, what of
+it is not used here, and its ReadMe.
+
+- **To add one**, put its folder or its ZIP file into the folder `Mods` that the page names; it lies beside your saved games, and
+  **Open the folder** shows it.
+  **Unpack it** makes a folder of a ZIP file. A `7z` or `rar` file you unpack yourself. Then press **Look again**. A folder `Mods`
+  in your Test of Time installation is looked at as well. ToTEngine never writes anything into the installation, and never
+  runs or keeps a program that comes with a modpack.
+- **To play with one**, click its card. Its rules decide which kind of game it is; one with pictures alone goes with all four.
+  A second click leaves it out again. What it does not bring is the game's own.
+- **Older rules**, made for Civilization II before Test of Time, are completed from your installation.
+- **Not used:** Lua scripts, films, saved games, moving pictures, and unit types beyond the original's 80 cannot be built.
+  A modpack that tells its story by scripts plays as its rules alone have it. Its card says that the story is missing.
+- If something in it cannot be read, the card says what, and in which line.
+- **The original's AI** cannot play by rules with other roads than the original's; then ToTEngine's own AI can.
+- A saved game keeps the name of its modpack and a mark of its rules, events and city names. Without them, or with others, the
+  game cannot go on, and says so. With other pictures, or without them, it can.
+- Some packs of pictures were made for one scenario. Their cards say so: a new game then has that scenario's units in its pictures.
+
 ### Playing against the original's AI
 
 **Opponents: the original's AI** lets the computer civilizations play by
 the original's own rules: where they settle, what they build and study, how their
 units move, and with whom they make war and peace. It negotiates and sends emissaries,
 and like the original it may see the whole map. ToTEngine's own, the built-in opponents,
-send nobody. **A scenario begins against the original's AI**
-([below](#experimental-scenario-play)). A new world starts with the built-in opponents;
-there you choose the other ones for one game at a time.
+send nobody. **A new game begins against the original's AI**, and so does a scenario
+([below](#experimental-scenario-play)). ToTEngine's own is the easier one: it learns less than half as many advances in a game. It is one
+click away under **Opponents**, and your choice is kept for the next new game; **All as usual** brings the original's back. By a
+[modpack](#modpacks)'s rules that the original's AI cannot play, ToTEngine's own takes its place, and the setting says so.
 
 - **You can send an emissary yourself**: press F3 and choose **Send Emissary** beside a
   civilization you have met. Ask for peace, an alliance, tribute or that its troops

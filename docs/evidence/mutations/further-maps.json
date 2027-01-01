@@ -1,0 +1,127 @@
+[
+ [
+  "a blob grows once more",
+  "for _ in 0..=left {",
+  "for _ in 0..=left + 1 {"
+ ],
+ [
+  "the blobs of a small world are as large as of a great one",
+  "((3 * size) >> 3, count - (count >> 2))",
+  "(size, count - (count >> 2))"
+ ],
+ [
+  "centres may stand close",
+  "(at.0 - c.0).abs() < apart && (at.1 - c.1).abs() < apart",
+  "false && (at.0 - c.0).abs() < apart && (at.1 - c.1).abs() < apart"
+ ],
+ [
+  "bridges by another chance",
+  "(self.rng.rand() & 3) as i32 + 2 <= chance",
+  "(self.rng.rand() & 3) as i32 + 1 <= chance"
+ ],
+ [
+  "the banks look at twenty true neighbours",
+  "let (nx, ny) = (self.wrap(x + DX_ON[k]), y + DY_ON[k]);",
+  "let (nx, ny) = (self.wrap(x + RADIUS_DX[k]), y + RADIUS_DY[k]);"
+ ],
+ [
+  "closed ground does not end a range",
+  "|| closed >> t & 1 != 0",
+  "|| closed >> t & 2 == 9"
+ ],
+ [
+  "a range that is too short stays",
+  "match least <= done {",
+  "match least <= done + 1 {"
+ ],
+ [
+  "a river is satisfied with less",
+  "5 - tries / 800 <= done",
+  "4 - tries / 800 <= done"
+ ],
+ [
+  "the look at the woods draws nothing",
+  "                        self.rng.rand();\n",
+  "                        let _ = middle;\n"
+ ],
+ [
+  "the sea far from land keeps its resources",
+  "                self.t[i] |= 0x40;\n            }\n        }\n    }\n\n    /// The band",
+  "                self.t[i] |= 0;\n            }\n        }\n    }\n\n    /// The band"
+ ],
+ [
+  "bands of latitude lie elsewhere",
+  "let middle = (self.s.height >> 1) + 8;",
+  "let middle = (self.s.height >> 1) + 7;"
+ ],
+ [
+  "the coast of the sea's floor is another map's",
+  "(0..8).any(|d| self.sea_on_first(self.wrap(x + DX8[d]), y + DY8[d]))",
+  "(0..8).any(|d| self.sea(self.wrap(x + DX8[d]), y + DY8[d]))"
+ ],
+ [
+  "no weeds",
+  "                self.t[i] = 8;\n",
+  "                self.t[i] |= 0;\n"
+ ],
+ [
+  "a hall at the sea is made all the same",
+  "                if d < 3 {",
+  "                if d < 0 {"
+ ],
+ [
+  "halls wander less",
+  "for _ in 0..size >> 4 {",
+  "for _ in 0..size >> 5 {"
+ ],
+ [
+  "a way up under the sea",
+  "if open && !self.sea_on_first(x, y) {",
+  "if open {"
+ ],
+ [
+  "the hidden hall lies elsewhere",
+  "(1, -1), (2, 0), (1, 1), (0, 0)];",
+  "(1, -1), (2, 0), (1, 1), (0, 2)];"
+ ],
+ [
+  "a walk goes on longer",
+  "ends |= steps > 10;",
+  "ends |= steps > 11;"
+ ],
+ [
+  "grounds of the sky by another lot",
+  "                0 => 4,\n                1 | 2 => 5,",
+  "                0 | 1 => 4,\n                2 => 5,"
+ ],
+ [
+  "narrow bridges are built over",
+  "banks > 1",
+  "banks > 2"
+ ],
+ [
+  "no ice at the poles",
+  "                0 => 6,\n                1 if age < 0",
+  "                0 => 7,\n                1 if age < 0"
+ ],
+ [
+  "the gas giant has one ground less",
+  "(self.rng.rand() % 3) as u8",
+  "(self.rng.rand() % 2) as u8"
+ ],
+ [
+  "small seas have numbers of their own",
+  "if size[id] <= 8 {",
+  "if size[id] <= 7 {"
+ ],
+ [
+  "small seas have numbers of their own when they are renumbered",
+  "sea && size[*l] <= 16",
+  "sea && size[*l] <= 15"
+ ],
+ [
+  "the rows that stay free are the other ones",
+  "true => (4, self.s.height - 1),",
+  "true => (3, self.s.height - 1),"
+ ]
+]

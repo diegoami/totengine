@@ -413,12 +413,23 @@ impl HumanSession {
         viewer: u8,
         lineup: impl Into<LineUp>,
     ) -> Result<Self, String> {
+        Self::watch_generated_with_events(config, rules, None, viewer, lineup)
+    }
+
+    /// The same with the `Events.txt` of its kind ([`crate::kinds`]).
+    pub fn watch_generated_with_events(
+        config: NewGameConfig,
+        rules: Rules,
+        events: Option<crate::events::EventEngine>,
+        viewer: u8,
+        lineup: impl Into<LineUp>,
+    ) -> Result<Self, String> {
         let lineup = lineup.into();
         let slots = config.slots(&rules)?;
         if !slots.contains(&viewer) {
             return Err("the civilization looked at is outside the generated setup".into());
         }
-        let game = Game::generated(config, rules)?;
+        let game = Game::generated_with_events(config, rules, events)?;
         let seed = u64::from(config.gameplay_seed);
         let origin = Origin::Generated(Box::new(config));
         Self::watch(game, origin, viewer, lineup, seed, slots, (false, 0))

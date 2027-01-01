@@ -423,6 +423,8 @@ Pull request 1029 merged: each turn played with a program begins with the plan o
 
 Pull request 1030 merged: the scenario's page tells which program knows it, to play with or to watch; every program gives reasons. Gate at 6803b0c7: Rust 2208 passed, 0 failed, 33 ignored; desktop 663 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Enter begins the game again after a side with a program is clicked.
 
+Pull request 1032 merged: a common game ends with the person's own result, the plan gives one reason for several rows, and a demand to withdraw shows its city. Gate at db811c67: Rust 2208 passed, 0 failed, 33 ignored; desktop 663 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. The top bar cuts no words with a wider font.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

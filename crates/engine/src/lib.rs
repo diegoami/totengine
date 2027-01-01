@@ -83,6 +83,7 @@ pub mod incident;
 pub mod incite;
 pub mod join_city;
 mod journey;
+pub mod kinds;
 pub mod lineup;
 pub mod losses;
 pub mod map_building;

@@ -11,6 +11,7 @@ use tot_kit::{CalendarSettings, ResearchSettings, ResearchState, Rules, SavedAiS
 
 use crate::combat::CrtRand;
 use crate::fertility::{map_fertility, terrain_worth, Terrain};
+use crate::kinds::{self, Kind};
 use crate::placement::{place_starts, StartMap};
 use crate::tribes::{self, Options};
 use crate::worldgen::{self, WorldConfig};
@@ -154,7 +155,10 @@ pub(crate) fn generate_for(
     if !(2..=7).contains(&config.civilizations) || config.difficulty > 5 {
         return Err(SETUP_RANGE.into());
     }
-    if !rules.terrain_semantic_ok() {
+    let kind = config.options.kind;
+    if kind != Kind::Original {
+        kind.check(rules)?;
+    } else if !rules.terrain_semantic_ok() {
         return Err("generated surface games require the standard 11 base terrain IDs".into());
     }
     // The permissive Rules reader retains trailing annotation rows (including
@@ -168,6 +172,11 @@ pub(crate) fn generate_for(
     config.options.validate()?;
     let slots = config.slots(rules)?;
     let mask = slots.iter().fold(0u8, |m, &c| m | 1 << c);
+    if kind != Kind::Original {
+        let mut rules = rules.clone();
+        crate::several_maps::add_ground(&mut rules);
+        return kinds::generate(config, &rules, human, &slots);
+    }
     let settler = (0..rules.unit_names().len().min(80))
         .find(|&t| {
             rules.unit_role(t) == Some(crate::founding::ROLE_SETTLE)
@@ -230,6 +239,7 @@ pub(crate) fn generate_for(
             .map(|i| [tiles[i], 0, 0, landmass[i], 0, 0xf0 | fertility[i]])
             .collect(),
         landmass_value: fertile_land.clone(),
+        closed: 0,
     };
     // A separate stream: generator draws cannot change placement or gameplay.
     let mut placement_rng = CrtRand::new(config.gameplay_seed);
@@ -289,7 +299,44 @@ pub(crate) fn generate_for(
         huts_enabled: true,
         other_seeds: Vec::new(),
     };
-    let mut world = WorldState {
+    let mut world = begun(config, rules, human, &slots, map, units);
+    tribes::apply(&mut world, rules, &config, &slots)?;
+    // After the last placement, from the same generator, as in the original (`0x48c663`).
+    world.balance_starts(rules, &mut placement_rng);
+    finish(&mut world, rules, &config, human, &mut placement_rng);
+    Ok(world)
+}
+
+/// What the original does after it has balanced the starts, and the figures that are counted.
+pub(crate) fn finish(
+    world: &mut WorldState,
+    rules: &Rules,
+    config: &NewGameConfig,
+    human: Option<u8>,
+    rng: &mut CrtRand,
+) {
+    if let Some(civ) = human.filter(|_| config.difficulty == 0) {
+        world.treasury[usize::from(civ)] = 50; // `0x48c72f`
+    }
+    if config.options.start > 0 {
+        world.start_later(rules, config.options.start, rng); // `0x417601`
+    }
+    world.refresh_city_statistics();
+    world.refresh_power();
+    world.refresh_landmass_flags(rules);
+}
+
+/// The world of a game that begins, before its civs have names.
+pub(crate) fn begun(
+    config: NewGameConfig,
+    rules: &Rules,
+    human: Option<u8>,
+    slots: &[u8],
+    map: MapState,
+    units: Vec<Unit>,
+) -> WorldState {
+    let mask = slots.iter().fold(0u8, |m, &c| m | 1 << c);
+    WorldState {
         game_over: None,
         production_context: None,
         turn: 1,
@@ -300,7 +347,7 @@ pub(crate) fn generate_for(
         game_flags: config.options.game_flags(),
         human_mask: human.map_or(0, |civ| 1 << civ),
         power_order: std::array::from_fn(|i| i as u8),
-        game_mode: 0,
+        game_mode: config.options.kind.family(),
         ai_state: SavedAiState {
             alive_mask: mask,
             ..SavedAiState::default()
@@ -385,20 +432,7 @@ pub(crate) fn generate_for(
         to_build: Default::default(),
         journeys: Default::default(),
         scripts: Default::default(),
-    };
-    tribes::apply(&mut world, rules, &config, &slots)?;
-    // After the last placement, from the same generator, as in the original (`0x48c663`).
-    world.balance_starts(rules, &mut placement_rng);
-    if let Some(civ) = human.filter(|_| config.difficulty == 0) {
-        world.treasury[usize::from(civ)] = 50; // `0x48c72f`
     }
-    if config.options.start > 0 {
-        world.start_later(rules, config.options.start, &mut placement_rng); // `0x417601`
-    }
-    world.refresh_city_statistics();
-    world.refresh_power();
-    world.refresh_landmass_flags(rules);
-    Ok(world)
 }
 
 #[cfg(test)]

@@ -11,6 +11,7 @@
 use tot_kit::Rules;
 
 use crate::combat::CrtRand;
+use crate::kinds::Kind;
 use crate::newgame::NewGameConfig;
 use crate::restart::{leader_rows, LeaderRow, LEADERS};
 use crate::worldgen::Shape;
@@ -116,6 +117,8 @@ pub enum Tribes {
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Options {
+    /// Which of the original's four games it is.
+    pub kind: Kind,
     /// The original's barbarian activity 0..=3.
     pub barbarians: u8,
     pub tribes: Tribes,
@@ -133,6 +136,12 @@ pub struct Options {
 impl Options {
     pub fn validate(&self) -> Result<(), String> {
         self.shape.validate()?;
+        if self.kind != Kind::Original && self.tribes == Tribes::None {
+            return Err("this kind of game needs its peoples: tribes=1 or tribe=".into());
+        }
+        if self.kind.family() != 0 && self.start != 0 {
+            return Err("the accelerated startup is for the two original games".into());
+        }
         if self.barbarians > 3 {
             return Err("barbarian activity is 0..3".into());
         }
@@ -171,6 +180,9 @@ impl Options {
     /// The descriptor words for the options that differ from neutral, in canonical order.
     pub(crate) fn words(&self) -> Vec<String> {
         let mut words = Vec::new();
+        if self.kind != Kind::Original {
+            words.push(format!("kind={}", self.kind.word()));
+        }
         if self.barbarians != 0 {
             words.push(format!("barbarians={}", self.barbarians));
         }
@@ -247,6 +259,11 @@ impl Options {
                 .map_err(|_| "invalid generated-game setup".to_string())
         };
         match key {
+            "kind" => {
+                let kinds = Kind::ALL.into_iter().skip(1);
+                let kind = kinds.into_iter().find(|k| k.word() == value);
+                self.kind = kind.ok_or("there is no such kind of game")?;
+            }
             "form" => self.shape.form = setting()?,
             "climate" => self.shape.climate = setting()?,
             "temperature" => self.shape.temperature = setting()?,

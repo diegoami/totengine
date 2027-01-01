@@ -212,7 +212,8 @@ impl HumanSession {
                 {
                     let policy = seats.alike().filter(|_| sheet.is_none());
                     let policy = policy.ok_or(NO_SUCH_OPPONENTS)?;
-                    Self::generated_with_policy(*config, rules, human, policy)?
+                    let events = scenario.and_then(|(_, events)| events);
+                    Self::generated_with_events(*config, rules, events, human, policy)?
                 }
             }
             Origin::Scenario(o) => {

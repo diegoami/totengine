@@ -48,6 +48,8 @@ pub struct StartMap {
     pub tiles: Vec<[u8; 6]>,
     /// Per landmass id: the i16 at +2 of its 40-B table entry.
     pub landmass_value: Vec<i16>,
+    /// The terrains that the rules close, bit for bit (`0x5706e4`); none in the Original game.
+    pub closed: u16,
 }
 
 /// The seed hash of `0x57093f` that selects goody-hut tiles (the land and
@@ -117,6 +119,7 @@ impl StartMap {
             huts: true,
             tiles,
             landmass_value,
+            closed: 0,
         })
     }
 
@@ -201,7 +204,7 @@ impl StartMap {
         if self.hut(x, y) && n <= 2000 {
             return false;
         }
-        !self.occupied(x, y)
+        !self.occupied(x, y) && self.closed >> (self.tile(x, y)[0] & 0x0F) & 1 == 0
     }
 
     /// One coordinate draw: `rand() % range`, or on a flat world with a
@@ -231,8 +234,20 @@ pub fn place_starts(
     civs_mask: u8,
     crt: &mut CrtRand,
 ) -> Vec<Start> {
+    let maps = std::slice::from_mut(map);
+    place_starts_on(maps, |_| 0, human_mask, civs_mask, crt)
+}
+
+/// The same where each civ begins on a map of its own (`0x489290`): only who stands there keeps it away.
+pub(crate) fn place_starts_on(
+    maps: &mut [StartMap],
+    home: impl Fn(u8) -> usize,
+    human_mask: u8,
+    civs_mask: u8,
+    crt: &mut CrtRand,
+) -> Vec<Start> {
     let _ = crt.rand() % 50; // 0x48c5ce
-    let mut units: Vec<(i32, i32)> = Vec::new();
+    let mut settled: Vec<Vec<(i32, i32)>> = vec![Vec::new(); maps.len()];
     let mut starts = Vec::new();
     for civ in 1..=7u8 {
         let human = human_mask >> civ & 1 != 0;
@@ -246,6 +261,8 @@ pub fn place_starts(
         if civs_mask >> civ & 1 == 0 {
             continue;
         }
+        let at = home(civ).min(maps.len() - 1);
+        let (map, units) = (&mut maps[at], &mut settled[at]);
         let mut n = 0u32;
         let (x, y) = loop {
             let mut x = map.coord(crt, map.w2, map.w2 > 80, n);
@@ -257,7 +274,7 @@ pub fn place_starts(
                 x += 1;
             }
             n += 1;
-            if map.accepts(x, y, n, human, &units) || n >= MAX_TRIES {
+            if map.accepts(x, y, n, human, units) || n >= MAX_TRIES {
                 break (x, y);
             }
         };
@@ -317,6 +334,7 @@ mod tests {
                             huts: true,
                             tiles: vec![],
                             landmass_value: vec![0],
+                            closed: 0,
                         },
                         human: 0,
                         mask: 0,
@@ -406,6 +424,7 @@ mod tests {
             huts: true,
             tiles: vec![],
             landmass_value: vec![],
+            closed: 0,
         };
         // doubled x: (x±2, y) and (x±1, y±1) are the neighbours
         assert_eq!(m.distance(10, 10, 12, 10), 1);

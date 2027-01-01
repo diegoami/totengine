@@ -2419,12 +2419,32 @@ impl Game {
     /// The generated log binds setup versions, canonical Rules and initial
     /// state. It is separate from the existing save-backed log format.
     pub fn generated(config: crate::newgame::NewGameConfig, rules: Rules) -> Result<Game, String> {
-        Self::generated_with_human(config, rules, None)
+        Self::generated_with_human(config, rules, None, None)
     }
 
+    /// The same with the `Events.txt` of its kind ([`crate::kinds`]). The Original game runs none: its file's only event
+    /// was never run here, and older games must replay.
+    pub fn generated_with_events(
+        config: crate::newgame::NewGameConfig,
+        rules: Rules,
+        events: Option<EventEngine>,
+    ) -> Result<Game, String> {
+        Self::generated_with_human(config, rules, events, None)
+    }
+
+    #[cfg(test)]
     pub(crate) fn generated_human(
         config: crate::newgame::NewGameConfig,
         rules: Rules,
+        human: u8,
+    ) -> Result<Game, String> {
+        Self::generated_human_with_events(config, rules, None, human)
+    }
+
+    pub(crate) fn generated_human_with_events(
+        config: crate::newgame::NewGameConfig,
+        rules: Rules,
+        events: Option<EventEngine>,
         human: u8,
     ) -> Result<Game, String> {
         if !config.slots(&rules)?.contains(&human)
@@ -2432,14 +2452,20 @@ impl Game {
         {
             return Err("human civilization is outside the generated setup".into());
         }
-        Self::generated_with_human(config, rules, Some(human))
+        Self::generated_with_human(config, rules, events, Some(human))
     }
 
     fn generated_with_human(
         config: crate::newgame::NewGameConfig,
-        rules: Rules,
+        mut rules: Rules,
+        events: Option<EventEngine>,
         human: Option<u8>,
     ) -> Result<Game, String> {
+        let several = config.options.kind != crate::kinds::Kind::Original;
+        let events = events.filter(|_| several);
+        if several {
+            crate::several_maps::add_ground(&mut rules);
+        }
         let mut world = crate::newgame::generate_for(config, &rules, human)?;
         world.start_turn(&rules);
         let over_the_edge = std::array::from_fn(|c| match c {
@@ -2466,10 +2492,10 @@ impl Game {
             recall: Default::default(),
             world,
             rules,
-            events: None,
+            opening: events.is_some(),
+            events,
             players: (0..8).map(|_| None).collect(),
             heirs: (0..8).map(|_| None).collect(),
-            opening: false,
             deadline: None,
             filed_groups: None,
             filed_transports: Vec::new(),
@@ -2505,7 +2531,7 @@ impl Game {
         human: u8,
         log: &str,
     ) -> Result<Game, String> {
-        let g = Self::generated_human(config, rules, human)?;
+        let g = Self::generated_human_with_events(config, rules, None, human)?;
         if !log.starts_with(&g.log) {
             return Err("human setup, Rules or initial state differ from order log".into());
         }

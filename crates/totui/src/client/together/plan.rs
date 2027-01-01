@@ -16,7 +16,9 @@ pub(in crate::client) enum Group {
     Moves,
     Cities,
     Realm,
-    /// They could move, and nobody has an order for them but to rest.
+    /// They could move, and the program has them rest.
+    Rests,
+    /// They could move, and the program has no word about them.
     Idle,
     Stays,
 }
@@ -33,11 +35,12 @@ pub(super) enum Line {
 }
 
 impl Group {
-    pub(super) const ALL: [Self; 6] = [
+    pub(super) const ALL: [Self; 7] = [
         Self::Attacks,
         Self::Moves,
         Self::Cities,
         Self::Realm,
+        Self::Rests,
         Self::Idle,
         Self::Stays,
     ];
@@ -48,15 +51,26 @@ impl Group {
             Self::Moves => "Moves",
             Self::Cities => "Cities",
             Self::Realm => "Research, rates, talks",
-            Self::Idle => "Could move, but stay",
+            Self::Rests => "Could move, but stay",
+            Self::Idle => "No use for them today",
             Self::Stays => "At their posts",
         }
     }
 
     /// Nothing is done with them: there is nothing to tick.
     pub(super) fn rests(self) -> bool {
-        matches!(self, Self::Idle | Self::Stays)
+        matches!(self, Self::Rests | Self::Idle | Self::Stays)
     }
+}
+
+/// How much of a list that waits is on the screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum View {
+    Full,
+    /// A narrow strip at the map's edge.
+    Strip,
+    /// The person looks at the map first; a button brings it back.
+    Away,
 }
 
 /// Whom a row is about: one thing is in the plan once.
@@ -91,6 +105,8 @@ pub(in crate::client) struct Row {
     pub(super) given: usize,
     /// Nobody can say how it goes on after that.
     pub(super) open: bool,
+    /// What kind of unit it is, for a heading: one, and several.
+    pub(super) arm: Option<(&'static str, &'static str)>,
 }
 
 /// What the plan says to an order of the real day.
@@ -108,6 +124,9 @@ pub(in crate::client) struct Plan {
     pub(super) turn: i16,
     /// It is being carried out; until then the list stands open.
     pub(super) doing: bool,
+    /// The program was stopped while it played: what is left of the plan is asked, but what was refused stays refused.
+    pub(super) halted: bool,
+    pub(super) view: View,
     /// Something has come that nobody expected: the next order is asked, and says so.
     pub(super) surprise: Option<String>,
     pub(super) first: usize,
@@ -213,6 +232,23 @@ impl Plan {
     pub(super) fn of(&self, group: Group) -> impl Iterator<Item = (usize, &Row)> {
         let rows = self.rows.iter().enumerate();
         rows.filter(move |(_, r)| r.group == group)
+    }
+
+    /// "11 warships, 3 land units", and how many kinds that are.
+    pub(super) fn arms(&self, group: Group) -> (String, usize) {
+        let mut kinds: Vec<((&str, &str), usize)> = Vec::new();
+        for arm in self.of(group).filter_map(|(_, r)| r.arm) {
+            match kinds.iter_mut().find(|k| k.0 == arm) {
+                Some(k) => k.1 += 1,
+                None => kinds.push((arm, 1)),
+            }
+        }
+        kinds.sort_by_key(|k| std::cmp::Reverse(k.1));
+        let words = kinds.iter().map(|&((one, many), n)| match n {
+            1 => format!("1 {one}"),
+            _ => format!("{n} {many}"),
+        });
+        (words.collect::<Vec<_>>().join(", "), kinds.len())
     }
 
     /// What the list shows: headings, and the rows of those that are not folded.
@@ -331,9 +367,44 @@ impl Client {
         self.together.as_ref()?.plan.as_ref()
     }
 
+    /// A list waits for the person, on the screen or not: nothing of it is done, and the program does nothing.
+    pub(in crate::client) fn plan_waits(&self) -> bool {
+        self.plan().is_some_and(|p| !p.doing)
+    }
+
     /// The list stands open and waits for the person.
     pub(in crate::client) fn plan_open(&self) -> bool {
-        self.plan().is_some_and(|p| !p.doing)
+        self.plan_waits() && self.plan().is_some_and(|p| p.view == View::Full)
+    }
+
+    /// Nothing hides it either.
+    pub(super) fn plan_in_full(&self) -> bool {
+        self.plan_open() && !self.alone()
+    }
+
+    /// The list goes out of sight, becomes a strip, or stands there again as it was. Nothing of it is done by that.
+    pub(super) fn show_the_plan(&mut self, view: View) {
+        if !self.plan_waits() {
+            return;
+        }
+        let before = self.anchor();
+        if view == View::Full {
+            self.map_alone = false;
+        }
+        if let Some(plan) = self.together.as_mut().and_then(|t| t.plan.as_mut()) {
+            plan.view = view;
+            plan.typing = false;
+        }
+        self.keep_the_middle(before);
+        if view == View::Full {
+            // A lower window may have moved its end.
+            self.plan_scroll(0);
+        }
+        self.status = match view {
+            View::Full => "The plan of the day. Nothing of it is done yet.",
+            _ => PLAN_WAITS,
+        }
+        .into();
     }
 
     /// What the person has said once and for all: a city that is theirs, and no sale of buildings. The answer, if the order is
@@ -444,9 +515,16 @@ impl Client {
         }
     }
 
+    /// "3 of 82" of the plan that is being done.
+    pub(in crate::client) fn plan_so_far(&self) -> Option<String> {
+        let (done, all) = self.plan().filter(|_| self.plan_goes_on())?.done();
+        Some(format!("the plan: {done} of {all}"))
+    }
+
     /// It is being done, step by step.
-    pub(super) fn plan_goes_on(&self) -> bool {
-        self.plan().is_some_and(|p| p.doing && !p.quick)
+    pub(in crate::client) fn plan_goes_on(&self) -> bool {
+        self.plan()
+            .is_some_and(|p| p.doing && !p.quick && !p.halted)
     }
 
     /// Has the program play its day on a copy from the board as it stands. Whether it can be done now.
@@ -543,10 +621,12 @@ impl Client {
             gold: (0, 0),
             turn: self.turn_now(),
             doing: false,
+            halted: false,
+            view: View::Full,
             surprise: None,
             first: 0,
             chosen: None,
-            folded: BTreeSet::from([Group::Stays]),
+            folded: BTreeSet::from([Group::Rests, Group::Idle, Group::Stays]),
             opened: BTreeSet::new(),
             quick: false,
             search: String::new(),
@@ -608,6 +688,7 @@ impl Client {
                         orders: Vec::new(),
                         given: 0,
                         open: last.open.is_some(),
+                        arm: None,
                     }
                 }
             };
@@ -635,6 +716,7 @@ impl Client {
                 orders: Vec::new(),
                 given: 0,
                 open: false,
+                arm: None,
             });
         }
         for &unit in v.units.iter().filter(|u| !moved.contains(&u.slot)) {
@@ -648,7 +730,7 @@ impl Client {
             }
         }
         let reason = |r: &Row| match r.group {
-            Group::Moves | Group::Idle => reasons.iter().position(|w| *w == r.why),
+            Group::Moves | Group::Rests | Group::Idle => reasons.iter().position(|w| *w == r.why),
             _ => None,
         };
         // Those at their posts by their places, the cities first.
@@ -683,13 +765,18 @@ impl Client {
             orders: Vec::new(),
             given: 0,
             open: given.last().is_some_and(|g| g.0.open.is_some()),
+            arm: u.map(|u| self.arm(usize::from(u.type_id))),
         };
         const RESTS: [&str; 5] = ["fortify", "sentry", "wake", "skip", "unload"];
         let act =
             |g: &&(&Drafted, &Words)| !RESTS.contains(&g.0.order["action"].as_str().unwrap_or(""));
         let Some((last, words)) = given.iter().rev().find(act).copied() else {
             let ready = self.ready_units(v).contains(&unit);
-            row.group = if ready { Group::Idle } else { Group::Stays };
+            row.group = match given.last() {
+                _ if !ready => Group::Stays,
+                Some(_) => Group::Rests,
+                None => Group::Idle,
+            };
             row.why = given.last().map_or_else(String::new, |g| g.0.why.clone());
             row.detail = match given.last() {
                 Some((_, words)) => words.what.to_lowercase(),
@@ -742,6 +829,19 @@ impl Client {
         }
         row.detail.push_str(&warnings);
         row
+    }
+
+    /// What a unit of this kind is called in a heading, one and several.
+    fn arm(&self, kind: usize) -> (&'static str, &'static str) {
+        let rules = self.loaded.as_ref().map(|l| l.session.rules_in_force());
+        let domain = rules.and_then(|r| r.unit_domain(kind));
+        let fights = rules.and_then(|r| r.unit_attack(kind)).unwrap_or(0) > 0;
+        match domain {
+            Some(2) if fights => ("warship", "warships"),
+            Some(2) => ("ship", "ships"),
+            Some(1) => ("aircraft", "aircraft"),
+            _ => ("land unit", "land units"),
+        }
     }
 
     /// Of a unit that the program has no word about.
@@ -830,6 +930,7 @@ impl Client {
             orders: Vec::new(),
             given: 0,
             open,
+            arm: None,
         })
     }
 

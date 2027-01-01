@@ -64,10 +64,14 @@ fn a_tired_unit_and_a_treaty_ask_as_the_original_does() {
     assert!(!seen.contains("Confirm"), "{seen}");
     // With what it would come to, and nothing runs out of the box.
     assert!(seen.contains("tired") && seen.contains("Defeat"), "{seen}");
+    // What lies in the box: the panel at the right of the map has words of its own.
     let (x, w) = (rect.0, rect.2);
     for d in c.frame().draws {
-        if let Draw::Words { x: at, w: wide, .. } = d {
-            if (x..x + w).contains(&at) {
+        if let Draw::Words {
+            x: at, y, w: wide, ..
+        } = d
+        {
+            if (x..x + w).contains(&at) && (rect.1..rect.1 + rect.3).contains(&y) {
                 assert!(at + wide <= x + w);
             }
         }

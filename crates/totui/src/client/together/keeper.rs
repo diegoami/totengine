@@ -1,7 +1,8 @@
 //! The record of every game of a scenario ([`crate::seat::record`]), written beside the saves as each turn begins and at
 //! the end; and what the person has chosen to stop a program that plays on, kept beside them too.
 use super::super::*;
-use super::Matter;
+use super::{Matter, Span};
+use crate::client::teller::Pace;
 use crate::seat::record::{Game, Record};
 use crate::seat::Settings;
 use serde::{Deserialize, Serialize};
@@ -50,8 +51,12 @@ impl Keeper {
 
 /// So often at most while a program plays on without asking.
 const OFTEN: Duration = Duration::from_secs(1);
-/// The number of the file's form. One of an older form is not read: the end of a turn did not stop the program then.
-const FORM: u8 = 2;
+/// The number of the file's form. Until the third everything stopped the program at first; what is chosen there beside the
+/// matters is taken up, and of older ones nothing.
+const FORM: u8 = 3;
+const FORM_BEFORE: u8 = 2;
+/// What is important from the start: the fate of the person's cities, and war and peace.
+const IMPORTANT: [Matter; 3] = [Matter::Treaty, Matter::Danger, Matter::CityLost];
 
 /// Which matters stop a program that plays on.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -68,6 +73,11 @@ pub(in crate::client) struct Stops {
     /// The program is not to sell buildings.
     #[serde(default)]
     pub(super) never_sell: bool,
+    /// How far the program was let play last, and how fast that is shown.
+    #[serde(default)]
+    pub(super) span: Span,
+    #[serde(default)]
+    pub(in crate::client) pace: Pace,
 }
 
 fn yes() -> bool {
@@ -78,10 +88,14 @@ impl Default for Stops {
     fn default() -> Self {
         Self {
             form: FORM,
-            passes: BTreeSet::new(),
+            passes: (Matter::ALL.into_iter())
+                .filter(|m| !IMPORTANT.contains(m))
+                .collect(),
             whole_way: true,
             list_first: true,
             never_sell: false,
+            span: Span::default(),
+            pace: Pace::default(),
         }
     }
 }
@@ -97,6 +111,11 @@ impl Stops {
         }
     }
 
+    /// What is important as at first.
+    pub(super) fn usual(&mut self) {
+        self.passes = Self::default().passes;
+    }
+
     fn path(saves: &Path) -> Option<PathBuf> {
         saves.parent().map(|p| p.join("together.json"))
     }
@@ -104,7 +123,11 @@ impl Stops {
     pub(in crate::client) fn load(saves: &Path) -> Self {
         let read = || {
             let text = std::fs::read_to_string(Self::path(saves)?).ok()?;
-            let stops: Self = serde_json::from_str(&text).ok()?;
+            let mut stops: Self = serde_json::from_str(&text).ok()?;
+            if stops.form == FORM_BEFORE {
+                let now = Self::default();
+                (stops.form, stops.passes) = (now.form, now.passes);
+            }
             (stops.form == FORM).then_some(stops)
         };
         read().unwrap_or_default()
@@ -128,7 +151,7 @@ fn folder(saves: &Path) -> PathBuf {
 }
 
 impl Client {
-    pub(super) fn keep_stops(&mut self) {
+    pub(in crate::client) fn keep_stops(&mut self) {
         if let Err(why) = self.stops.save(&self.saves) {
             self.status = format!("This choice is not kept: {why}.");
         }

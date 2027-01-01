@@ -136,7 +136,13 @@ play by the rules ([`native_ai::supported`]: a road three times as fast), `setup
 kept with the rest of the page (`opponents` in `setup.json`). Saves and records name their players and keep them. `totctl campaign` and the MCP server keep
 `builtin-1` as the default: recorded commands and manifests without `--policy` must give the same game.
 
-WAIT
+**The wait after End Turn** (`person_against_ai`, one world of 75x120, a person and six of them, on a machine that was busy with other work): 0.05 seconds on turn
+100, 0.06 on 200, 0.10 on 300, 0.25 on 400, 1.1 on 500, 1.6 on 520 and at most 3.1. It is played in steps of at most 0.3 seconds, so the window
+goes on answering.
+
+With four worlds of that size and seven computers (Science Fiction, `kind_games … large`): 0.3 seconds a round in the first half of the game, 0.7 in the
+third quarter, **5.7 in the last and at most 9.2**, for some 2,000 units. Where it goes, by sixty samples of the stack: a third in
+`WorldState::tile_stack`, which looks through all units for those of one square each time the unit AI asks; the rest is spread. Not changed here.
 
 > CHANGELOG, Changed: **The original's AI plays against you in a new game** unless you choose ToTEngine's own, as in a scenario.
 >
@@ -165,7 +171,18 @@ what it changes, what of it is not used, its ReadMe, some of its units. A click 
 **The owner's eleven**, unchanged; nothing of them is in the repository. Played by computers from turn 1 to the end, twice each, with the
 same log (`cargo run --release -p totui --example packs`).
 
-PACKS
+| Pack | What it is | Recognised | Played |
+| --- | --- | --- | --- |
+| EmpireEarthMod | a whole mod, maker named | rules, events, pictures, city names, Civilopedia, sounds; not used: 13 saves, 32 films, 4 programs | by ToTEngine's AI to the last year; its roads shut the original's AI out |
+| Triumph and Tragedy for ToTPP | a whole mod that tells its story by 133 Lua scripts | the same and music; not used: the scripts, 2 saves, 8 programs, 34 unit types beyond 80 | by ToTEngine's AI to the last year, **without its story**, which the card says; its roads shut the original's AI out |
+| ToT Original Graphics | pictures and two Rules | both kinds, Original and Extended; its `Install.bat` is not run | both kinds by both AIs to the last year |
+| Modern Nations (older edition) | rules, names, GIF pictures | completed from Test of Time's rules; from its ZIP file | by both AIs to the last year |
+| Nations at War (older edition) | the same, 8 maps, 2 scenarios | completed; the scenarios not used here | by ToTEngine's AI to the last year, by the original's to a conquest on turn 142 |
+| 100y, Hellas | pictures and rules for one scenario each | yes, and for which scenario | by ToTEngine's AI to the last year; their roads shut the original's AI out |
+| Casus Belli | the same | yes | no: its leaders have no settlers to begin with, which the card says |
+| Sengoku, ZWK, Imperium | pictures for one scenario each | yes | pictures alone, read for all four kinds |
+
+"Remove Static.spr", which one ReadMe asks for, needs nothing: ToTEngine draws from `Units.bmp` and never opens a `.spr` file.
 
 Six of the eleven are pictures for one scenario each, and say so in their ReadMe. They are offered with a new game, with a sentence that their
 units are that scenario's. To choose them for the scenario itself would be a setting of the scenario page: not built.

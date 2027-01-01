@@ -31,11 +31,15 @@ fn board(w: &WorldState) -> Value {
         .collect();
     let cities = w.cities.iter().enumerate().filter(|(_, c)| c.city_id != 0);
     let cities: Vec<Value> = cities
-        .map(|(slot, c)| json!([slot, c.owner & 15, c.x, c.y, c.size, c.building]))
+        .map(|(slot, c)| {
+            let riots = u8::from(c.flags & 1 != 0);
+            let food = c.food_box as i16;
+            json!([slot, c.owner & 15, c.x, c.y, c.size, c.building, riots, food])
+        })
         .collect();
     let units = w.units.iter().filter(|u| u.id != 0);
     let units: Vec<Value> = units
-        .map(|u| json!([u.id, u.owner, u.type_id, u.x, u.y]))
+        .map(|u| json!([u.id, u.owner, u.type_id, u.x, u.y, u.home]))
         .collect();
     json!({"turn": w.turn, "points": points, "gold": w.treasury, "cities": cities, "units": units})
 }
@@ -53,7 +57,8 @@ fn main() -> Result<(), String> {
     let kinds: Vec<Value> = (0..rules.unit_types())
         .map(|k| {
             json!({"name": names.get(k), "attack": rules.unit_attack(k), "defense": rules.unit_defense(k),
-                "domain": rules.unit_domain(k), "role": rules.unit_role(k)})
+                "domain": rules.unit_domain(k), "role": rules.unit_role(k),
+                "hp": rules.unit_hits(k), "firepower": rules.unit_firepower(k)})
         })
         .collect();
     let w = s.watched_board().ok_or("nobody watches")?;
@@ -85,6 +90,7 @@ fn main() -> Result<(), String> {
             "difficulty": s.difficulty(), "barbarian_level": s.barbarian_level(), "begins": board(w)})
     );
     let (mut rounds, mut taken, mut fights, mut pacts) = (0, Vec::new(), Vec::new(), Vec::new());
+    let mut gone = Vec::new();
     while rounds < LONGEST {
         let Some(step) = s.watch_step() else { break };
         for sight in step.sights {
@@ -102,6 +108,13 @@ fn main() -> Result<(), String> {
                 Sight::City { name, at, from, to } => {
                     taken.push(json!([name, at.0, at.1, from, to, step.civ]))
                 }
+                Sight::Gone {
+                    kind,
+                    owner,
+                    at,
+                    by,
+                    ..
+                } => gone.push(json!([owner, kind, at.0, at.1, by])),
                 Sight::Pact { by, with, now } => pacts.push(json!([by, with, bond(now)])),
                 _ => {}
             }
@@ -117,6 +130,7 @@ fn main() -> Result<(), String> {
         let mut line = board(w);
         line["taken"] = std::mem::take(&mut taken).into();
         line["fights"] = std::mem::take(&mut fights).into();
+        line["gone"] = std::mem::take(&mut gone).into();
         line["pacts"] = std::mem::take(&mut pacts).into();
         println!("{line}");
         if over.is_some() {

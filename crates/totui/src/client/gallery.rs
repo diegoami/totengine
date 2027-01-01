@@ -1379,6 +1379,7 @@ impl Client {
                 hw: b.w / 2.,
                 hh: b.h / 2.,
                 diamond: false,
+                brief: false,
                 route: None,
                 draws: vec![
                     rect(b.x, b.y, b.w, b.h, "#ffffff26"),

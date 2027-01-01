@@ -17,13 +17,54 @@ it is what Enter does.
 **About the partner and its plan** shows every program that knows the scenario: how often each has won, with seeds, build, day and conditions, and its **plan** to read.
 Only a program that can sit beside you and has won is offered as a partner. The others (two for Ancient Empires, Alexander, Independence, and the second one for Hannibal) have their page there.
 
+## The panel at the right
+
+The panel below the small map is the one place that says what happens. The map shows the same without a word. From above:
+
+1. **AI plays for me**: a switch (**Shift+J**). On, the program plays your side; off, you play and it waits. Below it stands how far it goes. The gear opens **Configure autoplay**.
+2. **What happens now**: whose move it is, which unit, from where to where, and the program's reason. An attack of ours has its chance and both strengths **before** the fight, and what came of it after. Of an
+   attack on us there is no chance to read: the game tells of it when it has been fought. When the program asks, its question and your answers stand here.
+3. **The recorder**: the move before, play or pause, the next move, and a slider for how long each move stands: very slow (3 seconds), slow (1.8), normal (1), fast (0.4), very fast and at once. It is **one pace for
+   our moves and for those of the others that you see**. What does not concern you (others far from your cities) goes by eight times as fast.
+4. **One list** of moves and messages in their order, ours and theirs, with a scroll bar. A click on a line shows its place. Orders of one kind in a row are one line ("Sells in 43 cities, +4,240 gold"), and a click
+   opens each of them; the steps of one unit are one line too.
+5. **Plan of the day**, **Remark** and **More** (all messages, leave this city to me, play without the program).
+
+| While something plays | |
+| --- | --- |
+| Space | Pause; standing still, the next move |
+| Enter | Play on |
+| Backspace | The move before. That only looks back, nothing is undone |
+| 1 to 6 | The pace |
+| Esc or Shift+J | I play |
+| any other key, or a click on the map | The program stops and asks before each order |
+
+**Looking around does not stop it**: the scroll bars, the small map and its switches, dragging the map and the wheel. For eight seconds after that the map does not follow the moves.
+
+## Configure autoplay
+
+- **How far it plays.** *This turn*: all of it but its end. *Until something important*: turn after turn, until one of the ticked things comes. *Until I stop it*: turn after turn to the end of the scenario, and nothing is asked.
+  What you chose last is kept.
+- **Stop and ask me when …** says what is important. At first three things: a city of yours is in danger (more enemies who can attack stand within two squares than it has guards), a city of yours is lost, and a treaty,
+  talks or war. A city is named again only after five turns of calm, and who lets the program go on at a talk leaves this turn's talks to it. In one measured game of The Fall of Rome, which is war from the first
+  turn, that made 19 stops in 25 turns.
+- **How it plays**: whether each turn begins with the plan of the day, whether the program may sell buildings, and whether a yes to a unit's step is one to its whole way.
+- **Pictures for great news** (a city lost or taken, a wonder, a civil war, a people destroyed): show and wait, show for a moment, or do not show. At first for a moment. The box itself has "Do not show these again". The
+  list tells the news in any case. While the program plays such a box never waits.
+
+Begun from the plan of the day, autoplay leaves alone what you have not ticked, and whom you have ordered yourself, for that turn.
+
+**How long a turn lasts** on the screen, in the first five turns of one game of The Fall of Rome: at slow TURNS_SLOW, at normal TURNS_NORMAL, at fast TURNS_FAST, at once no time but the machine's own.
+
 ## The plan of the day
 
 Each turn begins with a list of all that the program would do. Nothing of it is done yet.
 
 - **Attacks** with their chances, **moves**, what becomes of each **city** ("sells Library, buys Diplomat instead of WRE Roman Inf.") with the gold,
   research and rates. Where the program gives a reason it stands below.
-- **Could move, but stay** and **At their posts**: every other unit of yours, and what it does there. A click on a heading or a place opens it.
+- **Could move, but stay**, **No use for them today** and **At their posts**: every other unit of yours, one closed heading each with the number of units ("11 warships"). A click on a heading or a place opens it.
+- **The list can be made smaller or put away.** Drag its left edge; the width is kept, and a double click gives the usual one. **»** in its title makes it a narrow strip, **×** or **Esc** closes it. That
+  means "I look at the map first": nothing of the plan is done and the program waits. **Plan of the day** in the panel (Shift+L) brings it back as it was.
 - A **tick** at the left says yes. Take it away and that unit or city is left alone today. The tick of a heading is for all below it.
 - A **click** on a row shows it on the map; all ticked moves have an arrow there. **A second click** takes the unit in hand, or opens the city. What you order
   then goes before the plan, and the row says "You".
@@ -32,9 +73,9 @@ Each turn begins with a list of all that the program would do. Nothing of it is 
 - **Shift+F** looks for a name in the list: type a few letters, Enter keeps what is found, Esc brings the whole list back.
 - "Then as it finds it" stands where nobody can know more: the unit comes to land that is not in sight now, or dice are thrown. The program makes its plan on a copy of the
   game without anything that you do not see, so the list never gives a secret away.
-- **Leave this city to me** (click the city's row first) holds on all turns until you give it back. **The program never sells a building** is in *What stops it*. Both
+- **Leave this city to me** (click the city's row first) holds on all turns until you give it back. **The program never sells a building** is in *Configure autoplay*. Both
   end when the program is sent away or a game is loaded, but the choice about selling is kept.
-- **Esc** puts the list away: then the program asks before each order. **Shift+L** makes a new list at any time. Whether each turn begins with it is in *What stops it*.
+- **One by one** goes on without the list: the program asks before each order. **Shift+L** makes a new list at any time. Whether each turn begins with it is in *Configure autoplay*.
 
 ## One by one
 
@@ -47,14 +88,12 @@ Each order of the program stands in the panel at the right of the map, with an a
 | N | No. The program leaves this unit or city alone for the rest of the turn |
 | Esc | I play. The program waits |
 | J | Go on: the program has the word again. It looks at the board and begins its day anew |
-| Shift+J | Play on until something matters. Any key or click stops it |
+| Shift+J | The program plays by itself, or stops |
 | Shift+L | The plan of the day |
 | Y | A remark, for example "never leave Mediolanum empty". Turn, unit and place are kept with it, in the list those of the row you clicked |
 | Ctrl+N | End the turn. **Enter never does that** while a program sits beside you |
 
 - Your ordinary orders work at any time. Whoever gives one plays, until J.
-- **What stops it** in the panel chooses what "matters": an attack, a purchase, a sale, a loss, an enemy who comes into sight and
-  so on. At first everything stops it, the end of the turn too: no turn ends without you. The choice is kept for the next game.
 - **A No alone makes the program weaker.** The unit then stands idle for the turn. If you know something better, give the unit that
   order yourself, then J. In three test games in which one order in thirty was refused and nothing was given instead, the
   program won one; without refusals it won all six.
@@ -62,7 +101,7 @@ Each order of the program stands in the panel at the right of the map, with an a
   yourself. It is never offered for an attack, a war, disbanding, a unit that is used up or a city left without a guard.
 - A program walks step by step. So a yes to a unit's first step is also one to the rest of its way that turn, as long as nothing on
   it matters. That can be switched off in the same box.
-- During a game **J** brings the program, and **Play alone** in the panel sends it away. After loading a save it is away; J brings
+- During a game **J** brings the program, and **More > Play without the program** in the panel sends it away. After loading a save it is away; J brings
   it back. It then remembers nothing of the turns before.
 - If the program crashes, or says nothing for a minute, it is ended with a sentence, and you play on alone.
 - In a scenario on several maps N already means "to another map". There No is the button or Shift+N.
@@ -78,7 +117,7 @@ your saves: `~/.local/share/totengine/records/` on Linux and WSL, `%LOCALAPPDATA
 **To hand it over:** attach the file in a chat with Claude and say what you want, for example: "This is my game as West Rome. Make the
 program better with it." In WSL `cd ~/.local/share/totengine/records && explorer.exe .` opens the folder in Windows.
 
-What is in it: the scenario's name, side, seed, levels, every order and who gave it, the proposals you refused, what you left out of each plan, your remarks, and gold,
+What is in it: the scenario's name, side, seed, levels, every order and who gave it, the proposals you refused, what you left out of each plan, from where to where the program played by itself, your remarks, and gold,
 points and army for each turn. Units and cities are numbers and places. Nothing of the installation is in it, no picture and no text.
 
 **To watch it again:** `totplay --replay=FILE` or `totdesktop --replay=FILE`, with `--film` for the map alone. A record belongs to the build it was

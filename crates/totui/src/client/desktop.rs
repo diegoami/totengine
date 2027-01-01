@@ -1313,7 +1313,10 @@ pub fn run(mut client: Client) -> Result<(), String> {
                         drag = None;
                     }
                     // A press on a border is no click.
-                    if matches!(grip, Some(Grip::Band | Grip::Side | Grip::Divide)) {
+                    if matches!(
+                        grip,
+                        Some(Grip::Band | Grip::Side | Grip::List | Grip::Divide)
+                    ) {
                         press = None;
                     }
                     if clicks == 2 && !press_skips && grip == Some(Grip::Divide) {
@@ -1327,6 +1330,13 @@ pub fn run(mut client: Client) -> Result<(), String> {
                         drag = None;
                         looks.push(Input::Border {
                             side: grip == Some(Grip::Side),
+                            to: None,
+                            done: true,
+                        });
+                    }
+                    if clicks == 2 && !press_skips && grip == Some(Grip::List) {
+                        drag = None;
+                        looks.push(Input::ListEdge {
                             to: None,
                             done: true,
                         });
@@ -1561,7 +1571,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
         }
         let shape = match going.or(under) {
             Some(Grip::Band | Grip::Divide) => 2,
-            Some(Grip::Side) => 3,
+            Some(Grip::Side | Grip::List) => 3,
             Some(Grip::Map | Grip::Overview) if going.is_some() => 1,
             _ => 0,
         };
@@ -1661,7 +1671,10 @@ pub fn run(mut client: Client) -> Result<(), String> {
             if let Some(tip) =
                 super::tip_at(&frame.tips, f64::from(pointer.0), f64::from(pointer.1))
             {
-                draws.extend(super::tip_draws(&frame.route, tip));
+                let gone = super::TIP_DELAY_MS + super::TIP_STAYS_MS;
+                if !tip.brief || rested_since.elapsed().as_millis() < gone {
+                    draws.extend(super::tip_draws(&frame.route, tip));
+                }
             }
         }
         if pointer_inside && !in_a_scene && client.focused {

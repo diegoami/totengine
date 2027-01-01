@@ -753,6 +753,9 @@ impl Client {
 
     /// The pictures of this module, by their names.
     pub(super) fn overview_picture(&self, name: &str) -> Option<Cow<'static, Sprite>> {
+        if let Some(shape) = shapes::picture(name) {
+            return Some(Cow::Owned(shape));
+        }
         if name.starts_with(GROUND) {
             let kept = self.overview.kept.borrow();
             let one = kept.grounds.iter().find(|k| k.0 == name)?;
@@ -1213,6 +1216,7 @@ impl Client {
             hw: w / 2.,
             hh: h / 2.,
             diamond: false,
+            brief: false,
             draws: self.told_at(line, (x, y, w, h)),
             route: None,
         };
@@ -1277,7 +1281,7 @@ impl Client {
     }
 
     /// A line in its box, above or below a place, on the stage.
-    fn told_at(&self, line: &str, (x, y, w, h): Area) -> Vec<Draw> {
+    pub(super) fn told_at(&self, line: &str, (x, y, w, h): Area) -> Vec<Draw> {
         let size = style::TYPE_SMALL;
         let wide = ledger::width(line, size).ceil() + 14.;
         let left = (x + w / 2. - wide / 2.).min(self.stage_w - wide - 4.);

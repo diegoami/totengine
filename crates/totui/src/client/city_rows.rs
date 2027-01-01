@@ -383,6 +383,7 @@ impl Client {
             hw: w / 2.,
             hh: h / 2.,
             diamond: false,
+            brief: false,
             draws: tip_beside((x + dx, y, w, h), self.stage_w, &lines),
             route: None,
         };

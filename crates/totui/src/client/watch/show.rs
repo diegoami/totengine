@@ -908,6 +908,7 @@ impl Client {
                         parts.insert(0, of(civ, self.civ_words(civ).0));
                     }
                     beats.push(Beat::List(Item {
+                        each: Vec::new(),
                         sign: Sign::Sum,
                         civ,
                         at: None,
@@ -1292,6 +1293,7 @@ impl Client {
             let side = |civ: u8| Side::new(&self.civ_words(civ).0);
             let worth = worth(&e.kind, e.weight, self.concerns(e, follow));
             let entry = |sign, civ: Option<u8>, parts| Item {
+                each: Vec::new(),
                 sign,
                 civ,
                 at: Some(e.at),
@@ -1443,6 +1445,7 @@ impl Client {
                 out.battles.insert(*step, out.items.len());
             }
             let item = Item {
+                each: Vec::new(),
                 sign: Sign::Fight,
                 civ: None,
                 at: Some(at),

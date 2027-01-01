@@ -1099,6 +1099,7 @@ impl Client {
             hw: w / 2.,
             hh: h / 2.,
             diamond: false,
+            brief: false,
             draws: self.told_below(&lines, x),
             route: None,
         };

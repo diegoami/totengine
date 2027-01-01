@@ -156,7 +156,7 @@ class Purse(LandWar):
         if cost.get(self.at(u), 10 ** 6) < best:
             day = self.state["turn"]
             self.patience[u["index"], target] = (cost.get(self.at(u), 10 ** 6), day)
-        waited = max(1, self.state["turn"] - day)
+        waited = max(1, self.state["turn"] - day) * self.daring
 
         def worth(p):
             """Days still to go, and days worth waiting for a night without soldiers about."""
@@ -171,6 +171,8 @@ class Purse(LandWar):
         places = [p for p in reach if p in cost and not self.foes_at(p) and not self.foreign_city_at(p)]
         if places:
             self.go(u, min(places, key=worth))
+
+    daring = 1  # how much less than usual an envoy minds soldiers about his camp
 
     def on_road(self, p):
         q = self.squares.get(p)

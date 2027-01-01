@@ -196,3 +196,19 @@ Together with the 12 earlier pairs, which also ended lower on average, this make
   turn 50 fewer cities bring less gold and fewer envoys. Why cities fall more often is not known.
 
 Build `f1030756` with the correction switched off in one arm. Lines per game: `first-city-turn-27201.jsonl`.
+
+# The program for the new order of cities
+
+Written before the first of these games, 2027-01-01. Two things in `rome.py` are new: somebody goes into a city that stands empty with
+enemies beside it, and the last twenty turns are played anew ([the plan](strategy.md)). They were practised on 36 used seeds, 27101 to
+27112 and 27201 to 27224; those games are no proof.
+
+- **Games:** seeds 27301 to 27324, never used before, each played three times by the same build, `original-units-1` in the other seats,
+  ToTPP's rules as the scenario asks:
+  1. the new program, cities worked as each turn begins (the correction 2^40, on in new games);
+  2. the old program (`2203a013`), the same order;
+  3. the old program, the old order: the yardstick.
+- **The new program is better than the old** if it holds more objectives at the deadline in arm 1 than in arm 2, by the paired sign-flip test
+  on the 24 pairs (`character_judge.chance`, two-sided) under 0.05.
+- **It is as good as it was before the order changed** if arm 1 wins at least as many games as arm 3 and at least 21 of 24.
+- Crashes and hangs count as lost. Nothing is changed in the program between these games, and no game is left out.

@@ -29,9 +29,10 @@ const problems=[];
   throw Error('"'+label+'" never comes: '+await page.evaluate(()=>frame.status));
  };
  const at=async(x,y)=>{const r=await page.locator('#game').boundingBox(),w=await page.evaluate(()=>frame.width);return [r.x+x*r.width/w,r.y+y*r.height/768]};
+ // The last one: a title above may have the same words as the card below.
  const click=async label=>{
   await until(label);await page.waitForTimeout(250);
-  const t=await page.evaluate(l=>frame.draws.find(d=>d.kind==='text'&&d.text.includes(l)),label);
+  const t=await page.evaluate(l=>frame.draws.findLast(d=>d.kind==='text'&&d.text.includes(l)),label);
   if(!t)throw Error('no key "'+label+'"');
   await page.mouse.click(...await at(t.x+5,t.y+6));await page.waitForTimeout(250);
  };
@@ -45,6 +46,8 @@ const problems=[];
  const edge=()=>page.evaluate(()=>frame.hand?.list_edge);
  const gold=()=>page.evaluate(()=>frame.draws.find(d=>d.kind==='text'&&/ gold · /.test(d.text))?.text);
  await page.bringToFront();
+ // The page reports its width first, and the cards move with it.
+ await page.waitForFunction(()=>typeof frame!=='undefined'&&frame&&frame.width===wantedWidth()&&!busy);await page.waitForTimeout(500);
  await click('Fall of the Roman Empire');await click('Play together');
  await until('Do what is ticked');await page.waitForTimeout(500);
  const before=await gold(),e=await edge();

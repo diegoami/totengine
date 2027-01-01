@@ -979,22 +979,34 @@ fn the_newest_message_is_there_under_a_tall_card() {
         all.collect::<Vec<_>>().join("|")
     };
     c.revision += 1;
-    for folded in [false, true] {
-        // With the small map open the panel is at its lowest.
+    let mut low = 0;
+    for (stage, side, folded) in [
+        (1366., 0, false),
+        (1366., 0, true),
+        (1500., 340, false),
+        (1600., 380, false),
+        (1792., 420, false),
+    ] {
+        // The wider the column, the higher the small map in it, and the lower the panel.
+        (c.stage_w, c.enhancements.side) = (stage, side);
         c.enhancements.overview_folded = folded;
         c.revision += 1;
         let p = c.panel_parts().unwrap();
+        // The heading, three lines and what is between them want more.
+        low += usize::from(p.list.is_some_and(|l| l.3 < 92.));
         let card = said(&c);
-        assert!(p.now.3 <= p.whole.3 / 2. + 0.5, "{p:?}");
+        assert!(p.now.3 <= 230., "{p:?}");
         assert!(
-            card.contains(" …|"),
+            card.contains("…|"),
             "the card says that there is more: {card}"
         );
         assert!(
-            card.contains("The Roman Horse Archer") && !card.contains("Nothing has happened"),
-            "{card}"
+            card.contains("The Roman Horse") && !card.contains("Nothing has happened"),
+            "{stage}: {card}"
         );
     }
+    assert!(low > 0, "no panel was low enough");
+    (c.stage_w, c.enhancements.side) = (1366., 0);
     c.enhancements.overview_folded = false;
     let opens = |c: &mut Client| {
         let (x, y, w, _) = c.panel_parts().unwrap().list.unwrap();

@@ -264,6 +264,10 @@ impl Client {
                 Ok(Some(true))
             }
             Modal::Retire(_) | Modal::Ending(_) => self.ending_accept(modal),
+            Modal::OtherEdition { watch, .. } => {
+                self.watch_other_edition(watch);
+                Ok(Some(false))
+            }
             Modal::LongMove { unit, .. } => {
                 self.answer_long_move(*unit, true)?;
                 Ok(Some(false))
@@ -422,6 +426,11 @@ impl Client {
             }
             Some(Modal::Switch { .. }) => {
                 self.keep_production();
+                true
+            }
+            Some(Modal::OtherEdition { .. }) => {
+                self.modal = None;
+                self.status = "The recorded game is not shown.".into();
                 true
             }
             Some(Modal::Retire(_)) => {
@@ -824,6 +833,7 @@ impl Client {
         };
         match modal {
             Modal::Retire(_)
+            | Modal::OtherEdition { .. }
             | Modal::Switch { .. }
             | Modal::LongMove { .. }
             | Modal::Ransom { .. }
@@ -1023,7 +1033,7 @@ pub(super) const HELP: [&[(&str, &str)]; 2] = [
         ("Ctrl+Z", "Max zoom in"),
         ("Shift+X / Ctrl+X", "Medium / max zoom out"),
         ("Ctrl+G", "Show / hide the map grid"),
-        ("Shift+H", "The map alone, and back"),
+        ("Shift+H / W", "Map alone / world map"),
         ("t", "Show hidden terrain"),
         ("Shift+C", "Find City"),
         ("Ctrl+N", "End turn"),

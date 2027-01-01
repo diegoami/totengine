@@ -634,6 +634,9 @@ fn draw_lines(lines: &[Line], left: f64, y: f64, draws: &mut Vec<Draw>) {
 impl Client {
     /// A picture by its name, for the clients: of the game's sheets, or the title picture of the box that is open.
     pub(super) fn picture(&self, name: &str) -> Option<std::borrow::Cow<'_, atlas::Sprite>> {
+        if name.starts_with("overview-") {
+            return self.overview_picture(name);
+        }
         if !name.starts_with(TITLE) {
             return self.atlas()?.picture(name);
         }

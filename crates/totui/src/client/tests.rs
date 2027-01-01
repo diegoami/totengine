@@ -4,6 +4,7 @@ mod bars;
 mod battles;
 mod by_name;
 mod city_window;
+mod edition;
 mod emissary;
 mod facts;
 mod front;
@@ -19,6 +20,7 @@ mod objectives;
 mod odds;
 mod on_the_ground;
 mod options;
+mod overview;
 mod own_list;
 mod panels;
 mod pedia;
@@ -5691,10 +5693,10 @@ fn map_screen_menus_and_band_reach_every_command_and_never_touch_the_game() {
         .buttons()
         .iter()
         .any(|b| matches!(b.action, Action::End) && b.x >= c.panels().crowd.0));
-    // A click on the circular overview only scrolls.
+    // A click on the small map only scrolls.
     let pan = c.pan;
     let (ox, oy, _) = {
-        let (x, y, w, h) = c.panels().overview;
+        let (x, y, w, h) = c.small_chart(&c.view().unwrap()).unwrap().place();
         (x + w / 2., y + h / 2., 0.)
     };
     input(&mut c, Input::Click { x: ox, y: oy });

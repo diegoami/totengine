@@ -262,8 +262,8 @@ game on a usual map, a second or two on the largest one.
 
 The map screen follows the original's frame: a **menu bar** along the
 top, then a stone **top bar** with your realm, the unit in hand, the ground, the units of the square,
-the key that ends the turn and the **circular overview** of the known
-world, with the map below and the list of events at its right.
+and the key that ends the turn, with the map below. At the right stands a column with the **small map** of the
+known world at its top and the list of events below it.
 
 **The top bar** tells, from the left to the right:
 
@@ -282,6 +282,31 @@ world, with the map below and the list of events at its right.
 - **End turn**, always there. It says how many units still wait, and asks before it ends the turn while they do. When a
   choice waits for you, the same key leads to it.
 
+**The small map**, at the top of the column at the right, shows the whole world as far as your side knows it, and nothing
+else. A city is one square in its owner's colour, your capital a little larger; a city that the scenario counts has a bright
+line above it. Your unit in hand blinks. The white line is around what the large map shows, and a round world turns so that this
+is in the middle. Below it is a row of switches; rest the pointer on one for its name. What you choose is kept:
+
+| Sign | Shows or hides | At first |
+|---|---|---|
+| Two houses | the cities | shown |
+| A shield | land units, as small dots | hidden |
+| A ship | ships, as small triangles, and aircraft, as small crosses | shown |
+| A star | the cities that the scenario counts; only in scenarios that have them | shown |
+| A divided field | the land around each known city, in its owner's colour | hidden |
+| A road | roads and railroads | hidden |
+| A cut stone | resources | hidden |
+
+Of several units on a square one is shown. One at war with you has a white ring. At the row's right end, **minus** and
+**plus** (or the wheel over the map) make the world smaller and larger, the **two arrows** open the map large, and the last
+sign folds the map away. Drag the line below the map to give it more or less room. In a game on several maps the row also has
+the key for the next map. On a narrow window the small map stands at the right end of the top bar, with the two arrows alone.
+
+**The large map**: **Shift+W**, **World > World Map** or the two arrows. It lies over the map, with the same switches and with
+the cities' names where they have room, a star before those that the scenario counts. It begins with what you know of the
+world, as large as it fits; minus shows the whole world. Rest the pointer on a mark for its name and owner. The wheel enlarges the place under
+the pointer, the arrow keys move what is shown. A click shows that place and closes it; **Esc** or **Shift+W** only closes it.
+
 In **Viewing** (**V**) the bar tells of the marked square and the unit on top of it, a foreign one as well: its strengths, but
 never its order or home, and not whether it is fortified, which cannot be seen. What a line has no room for is told whole
 when the pointer rests on its panel. A click on the name of the unit or of the ground opens its page of the Civilopedia.
@@ -290,14 +315,14 @@ Every map command is in the menu bar with its key: **Game** (save, load,
 new game, Settings, Keys, Close client), **Kingdom** (rates, revolution,
 Cities), **View** (Moving/Viewing, center, zoom, full screen), **Orders**
 (found city, wait, skip, activate, end turn), **Advisors** (reports and
-science), **World** (world reports, Messages) and **Civilopedia**. An
+science), **World** (world reports, the large map, Messages) and **Civilopedia**. An
 entry that cannot run right now is greyed out and says why. **F10** opens
 the menu bar from the keyboard; the arrow keys move in it, and the underlined
 letter of an entry picks it. The words are Test of Time's own where it has the
 entry. The line at the right end says whose game it is, the date, the turn, and
 in a scenario with a last turn how many there are.
 
-![ToTEngine today — the map screen after founding a city: menu bar, the top band with the realm on the left, the unit, its ground and the key for the end of the turn in the middle, the circular overview on the right, and the map full width below](manual/screenshots/map.png)
+![ToTEngine today — the map screen after founding a city: menu bar, the top band with the realm on the left, the unit, its ground and the key for the end of the turn in the middle, an earlier round overview on the right, and the map full width below](manual/screenshots/map.png)
 
 **Sound.** Both clients play the sounds of your installation and of the
 scenario: steps, fights, cities, wonders and what a scenario's author has
@@ -899,7 +924,8 @@ game asks it again.
 | Shift and the wheel, or two fingers to the side | moves the map to the side | the same |
 | Alt and the wheel | moves the map up and down | the same |
 | Click or drag in the scroll bars at the map's edges | shows that part of the world | the same |
-| Click or drag on the round overview | takes the view there | the same |
+| Click or drag on the small map | takes the view there | the same |
+| Wheel over the small map | makes the world on it larger or smaller | the same |
 
 A drag is never a click: nothing steps, opens or is chosen by it. A round world goes
 round, a flat one stops at its edges. All of it works beside an open box too, but for
@@ -916,7 +942,7 @@ the wheel make it larger.
 
 Drag the border between the top bar and the map, or between the map and the side bar,
 to make a bar larger or smaller; a double click on the border gives it its usual size
-back. A larger top bar has a larger overview, more lines and room for more units of a square; a
+back. The line below the small map is one as well. A larger top bar has more lines and room for more units of a square; a
 low one keeps the most important of each panel, the unit's figures always. The sizes are kept
 beside the saves, for both clients. The city window lies over the usual bar.
 
@@ -1342,6 +1368,10 @@ to the plan has the mark ▲. At the end the result says how it did, and whether
 the board is the recorded one. A recording belongs to the build it was made
 with: another may play the game otherwise, and then says so. `docs/play` has the
 recorded games, each beside the plan it follows.
+
+A recorded game knows which edition of the scenario it was made with. If you have another one under the same
+name, both clients say which part differs, such as its rules or events, and ask whether to show the game all
+the same; it may then go another way. Older records do not name their edition.
 
 #### What you see
 

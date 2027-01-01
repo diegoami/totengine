@@ -10,9 +10,6 @@ use std::borrow::Cow;
 pub(super) struct Look {
     atlas: Atlas,
     rules: tot_kit::Rules,
-    /// A colour for each terrain on the overview, the mean of its picture: the first map's fixed ones go by the
-    /// ordinary terrains, and here number 10 need not be a sea.
-    colors: Vec<String>,
 }
 
 /// The looks of the second map and on; none in a game on one map.
@@ -24,27 +21,10 @@ pub(super) fn others(resources: &Resources) -> Result<Vec<Look>, String> {
 
 fn look_of(here: Resources) -> Result<Look, String> {
     let atlas = Atlas::load(&here)?;
-    let colors = (0..16)
-        .map(|t| {
-            atlas
-                .sprites
-                .get(&format!("terrain-{t}-0"))
-                .map_or("#000000".into(), mean)
-        })
-        .collect();
     Ok(Look {
         atlas,
         rules: here.rules,
-        colors,
     })
-}
-
-fn mean(sprite: &atlas::Sprite) -> String {
-    let seen: Vec<_> = (sprite.rgba.as_chunks::<4>().0.iter())
-        .filter(|p| p[3] > 0)
-        .collect();
-    let of = |i: usize| seen.iter().map(|p| usize::from(p[i])).sum::<usize>() / seen.len().max(1);
-    format!("#{:02x}{:02x}{:02x}", of(0), of(1), of(2))
 }
 
 impl Client {
@@ -215,14 +195,6 @@ impl Client {
     pub(super) fn rules_here(&self) -> Option<&tot_kit::Rules> {
         let first = || self.loaded.as_ref().map(|l| &l.resources.rules);
         self.look().map(|l| &l.rules).or_else(first)
-    }
-
-    /// A terrain's colour on the overview of another map than the first.
-    pub(super) fn ground_color(&self, terrain: u8) -> Option<&str> {
-        self.look()?
-            .colors
-            .get(usize::from(terrain))
-            .map(String::as_str)
     }
 
     /// What the person's side knows, of all maps; a place has its map in it ([`split`]).

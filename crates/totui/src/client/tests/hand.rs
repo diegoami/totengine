@@ -100,8 +100,9 @@ fn a_press_takes_hold_of_the_map_the_unit_or_the_overview() {
     let place = free(&c);
     assert_eq!(at(&c, place), Some(Grip::Map));
     assert!(left(&c, place) && other(&c, place));
-    let (cx, cy, r) = hand(&c).overview.unwrap();
-    assert_eq!(at(&c, (cx + r / 2., cy)), Some(Grip::Overview));
+    let (x, y, w, h) = hand(&c).overview.unwrap();
+    assert_eq!(at(&c, (x + 1., y + 1.)), Some(Grip::Overview));
+    assert_eq!(at(&c, (x + w / 2., y + h / 2.)), Some(Grip::Overview));
     for b in c.buttons() {
         assert_eq!(at(&c, (b.x + 2., b.y + 2.)), None, "{}", b.label);
     }
@@ -349,11 +350,12 @@ fn a_drag_on_the_overview_takes_the_view_along() {
     start(&mut c);
     roomy(&mut c);
     let was = state(&c);
-    let (cx, cy, r) = hand(&c).overview.unwrap();
+    let (x, y, w, h) = hand(&c).overview.unwrap();
+    let (cx, cy, r) = (x + w / 2., y + h / 2., h / 2.);
     let mut drag = Drag::begin(&hand(&c), true, cx, cy).unwrap();
     let mut rows = Vec::new();
     for step in 1..=8 {
-        // On beyond the disc's edge.
+        // On beyond the map's edge.
         let y = cy + r * f64::from(step) / 4.;
         let i = drag.to(&hand(&c), cx, y, true).unwrap();
         assert!(matches!(i, Input::Overview { .. }));

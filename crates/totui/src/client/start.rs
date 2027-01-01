@@ -5,7 +5,8 @@
 //!
 //! A word that does not fit is answered with what is wrong and what would fit, and nothing starts.
 
-use super::watch::Follow;
+use super::ending::Question;
+use super::watch::{Follow, Started};
 use super::*;
 use engine::lineup::LineUp;
 use std::ffi::OsString;
@@ -44,6 +45,8 @@ pub struct Watch {
     own: Option<String>,
     /// The orders of a recorded game, in place of a scenario.
     replay: Option<String>,
+    /// Shown although the scenario here is of another edition: the person has said so.
+    anyway: bool,
     seed: Option<u64>,
     bots: Option<LineUp>,
     follow: Option<String>,
@@ -227,8 +230,14 @@ impl Client {
             return Err("This needs your Test of Time folder: set CIVTOT_HOME to it first.".into());
         }
         if let Some(file) = &watch.replay {
-            let follow = self.start_replay(file, watch.follow.as_deref())?;
-            return self.begin_showing(follow, watch);
+            let started = self.start_replay(file, watch.follow.as_deref(), watch.anyway)?;
+            return match started {
+                Started::Shows(follow) => self.begin_showing(follow, watch),
+                Started::OtherEdition(said) => {
+                    self.ask_other_edition(said, watch);
+                    Ok(())
+                }
+            };
         }
         let file = self.scenario_named(&watch.file).map_err(|why| {
             let word = if watch.play { "--play" } else { "--watch" };
@@ -286,6 +295,31 @@ impl Client {
         }
         self.start_watching(&choice).map_err(wrong)?;
         self.begin_showing(follow, watch)
+    }
+
+    /// The record was made with another edition of the scenario than the one here.
+    fn ask_other_edition(&mut self, said: String, watch: &Watch) {
+        self.open(Modal::OtherEdition {
+            question: Question {
+                title: "Another edition of this scenario".into(),
+                text: vec![said, "Watch it all the same?".into()],
+                yes: "Watch it [Enter]".into(),
+                no: "Not now [Esc]".into(),
+            },
+            watch: Box::new(watch.clone()),
+        });
+    }
+
+    /// It is to be watched all the same.
+    pub(super) fn watch_other_edition(&mut self, watch: &Watch) {
+        self.modal = None;
+        let watch = Watch {
+            anyway: true,
+            ..watch.clone()
+        };
+        if let Err(why) = self.watch_from_command(&watch) {
+            self.show_start_error(&why);
+        }
     }
 
     fn begin_showing(&mut self, follow: Option<Follow>, watch: &Watch) -> Result<(), String> {

@@ -185,8 +185,9 @@ fn connection(
                 return failure(stream, "409 Conflict", "Resources changed; refresh");
             }
             let picture = client.picture(key);
-            // The box that had it is closed: not to be kept as a picture that is missing.
-            if key.starts_with(super::brief::TITLE) && picture.is_none() {
+            // The box that had it is closed, or the world has changed: not to be kept as a picture that is missing.
+            let passing = [super::brief::TITLE, super::overview::GROUND];
+            if passing.iter().any(|p| key.starts_with(p)) && picture.is_none() {
                 return failure(stream, "409 Conflict", "Resources changed; refresh");
             }
             if client.atlas().is_none() && picture.is_none() {

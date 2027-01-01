@@ -22,7 +22,8 @@ const STOPS: (f64, f64, f64, f64) = (252., 103., 520., 556.);
 impl Client {
     /// The card stands on the map screen: a program sits here, or could.
     fn card_shown(&self) -> bool {
-        self.map_surface()
+        // It stays beside the large map of the world too, which lies over the main one alone.
+        (self.map_surface() || matches!(self.modal, Some(Modal::Chart)))
             && !self.watching()
             && (self.together.is_some() || self.program_here().is_some() && !self.alone())
     }
@@ -40,8 +41,8 @@ impl Client {
 
     fn card_rect(&self) -> (f64, f64, f64, f64) {
         let high = self.card_height();
-        match self.side() {
-            Some((x, w)) => (x, self.frame_top(), w, high),
+        match self.column_rest() {
+            Some((x, top, w, _)) => (x, top, w, high),
             None => {
                 let (mx, my, mw, _) = self.map_rect();
                 (mx + mw - FLOATING - 8., my + 8., FLOATING, high)

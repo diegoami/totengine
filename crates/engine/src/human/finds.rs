@@ -15,6 +15,13 @@ pub struct Find {
 }
 
 impl HumanSession {
+    /// The logical width and the height of each map, and whether it has no end across, without the work of a whole view.
+    pub fn map_shape(&self) -> (u16, u16, bool) {
+        let world = &self.game.world;
+        let (wide, high) = (2 * world.map.stored_w, world.map.stored_h);
+        (wide as u16, high as u16, world.wraps())
+    }
+
     /// Nothing on a square that the person has not seen. As the original paints it (`0x464ebc`), a village is there as
     /// long as nobody has entered the square, seen or not.
     pub fn find_at(&self, map: usize, x: u16, y: u16) -> Find {

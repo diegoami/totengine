@@ -108,6 +108,7 @@ pub(super) fn assert_front(c: &Client, screen: &str) {
                 let apart = t.0 + t.2 <= b.x || b.x + b.w <= t.0;
                 let apart = apart || t.1 + t.3 <= b.y || b.y + b.h <= t.1;
                 let own = t.0 >= b.x && t.0 + t.2 <= b.x + b.w + 1.;
+                let own = own && t.1 >= b.y && t.1 + t.3 <= b.y + b.h;
                 assert!(apart || own, "{screen}: {} on {}", t.4, b.label);
             }
         }

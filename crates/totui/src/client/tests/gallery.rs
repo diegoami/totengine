@@ -245,8 +245,14 @@ fn a_long_list_has_a_scroll_bar_and_a_search() {
     let last = last.into_iter().chain(["Quest120", "Quest121", "Quest122"]);
     assert_eq!(cards(&c), last.collect::<Vec<_>>());
     laid_out(&mut c, "the last rows");
+    // Turned on at the end it has nothing to take back.
+    for _ in 0..3 {
+        wheel(&mut c, 1);
+    }
+    assert_eq!((at_top(&c).as_str(), c.card_row), ("Quest115", 23));
+    wheel(&mut c, -1);
+    assert_eq!(at_top(&c), "Quest110");
     wheel(&mut c, 1);
-    assert_eq!(at_top(&c), "Quest115");
 
     // The thumb stands at the end now. Dragged to the top it shows the first again, and the middle in between.
     let end = bar(&c).unwrap();
@@ -307,13 +313,12 @@ fn a_long_list_has_a_scroll_bar_and_a_search() {
     // The frame stays on its card while that is seen.
     typed(&mut c, "quest");
     key(&mut c, "ArrowDown");
+    key(&mut c, "ArrowRight");
     wheel(&mut c, 1);
-    assert_eq!(
-        (focused(&c).as_str(), at_top(&c).as_str()),
-        ("Quest005", "Quest005")
-    );
+    let now = |c: &Client| (focused(c), at_top(c));
+    assert_eq!(now(&c), ("Quest006".into(), "Quest005".into()));
     wheel(&mut c, 1);
-    assert_eq!(focused(&c), "Quest010");
+    assert_eq!(now(&c), ("Quest010".into(), "Quest010".into()));
     key(&mut c, "Escape");
     // A search by typing, in any case, by digits too; Enter opens what it finds.
     typed(&mut c, "quest");

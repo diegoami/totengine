@@ -17,6 +17,7 @@ PLAY = os.path.join(os.path.dirname(os.path.dirname(HERE)), "docs", "play")
 RECORDS = {
     "tweaks.civil_war_south": "civil-war-south/program-seed28601.orders",
     "tweaks.rise_of_rome": "rise-of-rome/prince-orders/ptolemy-judged-52104.orders",
+    "tweaks.american_revolution": "american-revolution/orders/americans-guards-54525.orders",
     "tweaks.rise_of_rome_wonders": "rise-of-rome/wonder-orders/seleucids-53502.orders",
 }
 

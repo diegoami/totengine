@@ -371,6 +371,42 @@
    "plan": "docs/play/rise-of-rome/strategy.md"
   },
   {
+   "id": "american-revolution-americans",
+   "name": "the American program",
+   "scenario": "Scenario/INDEPEND/independ.scn",
+   "mark": "ab4ec86bfa7be68c",
+   "civ": 5,
+   "side": "Americans",
+   "module": "tweaks.american_revolution",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 23,
+     "of": 24,
+     "seeds": "54525 to 54548",
+     "build": "f011023b",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 1,
+     "standard_won": 14,
+     "idle": [
+      5,
+      24
+     ],
+     "note": "on Prince, not the author's Deity; 13 victories were decisive; the game's own AI in the same seat won 14, and without any order it won 5",
+     "page": "docs/play/american-revolution/README.md"
+    }
+   ],
+   "note": "It is the game's own AI with guards added, and like that AI it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/american-revolution/americans.md"
+  },
+  {
    "id": "american-revolution-french",
    "name": "the standard AI for the French",
    "scenario": "Scenario/INDEPEND/independ.scn",

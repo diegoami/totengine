@@ -1,0 +1,27 @@
+# Four Prince sides without partners
+
+The standard AI (`original-units-1`) played the other sides, with each scenario's
+native barbarians. The plain AI and the tweaked AI in the seat both use
+`SEES = None`. The measurements here use the release examples built from
+`ded1c5c7`. The [judgment plan](judgement-plan.md) reserves separate seeds.
+
+| Side | Plain AI, seeds 1–8 | Best practice | Judgment |
+| --- | --- | --- | --- |
+| Federals | 0/8, 22–31 of 46 points | In progress | Pending the practice threshold |
+| Japanese | Pending | Pending | Pending |
+| Allies | Pending | Pending | Pending |
+| Vandals | Pending | Pending | Pending |
+
+## Federals
+
+The [eight baseline games](federals-baseline.jsonl) all reached turn 84 and
+ended in decisive defeat. The Federal point totals by seed were 28, 30, 22,
+26, 31, 30, 27 and 31.
+
+Seed 1, followed order by order. The trace ended on the same board as the baseline.
+
+- Turn 10 opened at 34 points with 28 land fighters, 17 of them Field Artillery. Baltimore, Cincinnati, Philadelphia and Saint Louis each had two fighters. The Federal seat held Richmond and Louisville.
+- At turn 20 Baltimore had four fighters and Philadelphia three. Across the map, 39 of 42 land fighters ended the turn on their starting squares. Richmond had fallen on turn 17, and the sole subsequent Federal land attack on it failed on turn 18.
+- At turn 40 all 52 land fighters ended where they started. The largest stacks were four each at New York, Albany and Philadelphia. Field Artillery accounted for 49 units, with attack 2 and defense 4.
+- The treasury opened turns 10, 20 and 40 with 354, 352 and 449 gold. It spent 195 on 12 rush purchases over the game. This seat started Kentucky at ceasefire and was at war by turn 10.
+- Norfolk was worth a point and showed one defender on turn 10. Warships attacked repeatedly but could not occupy it. The first experiment redirects Field Artillery orders to Union Infantry (attack 5, defense 3), including queues already building the guns.

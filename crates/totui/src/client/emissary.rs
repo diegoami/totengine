@@ -630,6 +630,13 @@ impl Client {
         self.city_open = false;
         self.moving = false;
         self.menu = None;
+        if TROOPS_OUT.contains(&key) {
+            if let Some(at) = self.city_in_question(&about) {
+                let (x, y) = self.show_map_of(at);
+                self.inspect = Some((x, y));
+                self.center_on(x, y);
+            }
+        }
         self.open(Modal::Emissary {
             decision,
             question: Question {
@@ -669,6 +676,12 @@ impl Client {
             },
             attack,
         })
+    }
+
+    /// The city near which our troops stand: the map shows it, and the box leaves it free.
+    pub(super) fn city_in_question(&self, about: &About) -> Option<(u16, u16)> {
+        let session = &self.loaded.as_ref()?.session;
+        session.city_place(about.city?.into())
     }
 
     /// Which units would go to which city, before the person answers.

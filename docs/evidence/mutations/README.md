@@ -544,6 +544,7 @@ when a later fix added breakages.
 | `troops.json` | `crates/engine/src/native_ai/parley/troops.rs` | `native_troops` | 28 |
 | `troops-session.json` | `crates/engine/src/native_ai/parley/troops.rs` | `native_marks` | 2 |
 | `troops-game.json` | `crates/engine/src/native_ai/parley/troops.rs` | `troops_tests` | 3 |
+| `troops-client.json` | `crates/totui/src/client/emissary.rs` | `a_war_is_not` (`-p totui --lib`) | 2 |
 | `expel.json` | `crates/engine/src/expel.rs` | `an_envoy_is_sent` | 2 |
 | `troops-seat.json` | `crates/totui/src/seat/voice.rs` | `a_program_without` (`-p totui --lib`) | 1 |
 | `audience-talk.json` | `crates/engine/src/native_ai/parley.rs` | `native_audience` | 10 |

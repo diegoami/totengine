@@ -280,6 +280,10 @@ impl Client {
                     lines.extend(self.verdicts_of_others(deadline, seat, rule));
                 }
                 if let Some(o) = &result.objectives {
+                    // The original's lines tell of the side that the file names. What it is for the person comes before them.
+                    if !watching && u8::try_from(o.deciding_civ()) != Ok(seat) {
+                        lines.insert(0, (true, format!("For you: {}.", o.verdict.name())));
+                    }
                     lines.extend(
                         rule_lines(o.rule)
                             .into_iter()

@@ -97,7 +97,31 @@ impl Client {
     fn plan_row(&self, plan: &Plan, line: Line) -> Option<Row> {
         match line {
             Line::Head(_) => None,
-            Line::Row(n) => Some(plan.rows[n].clone()),
+            Line::Row(n) => {
+                let mut row = plan.rows[n].clone();
+                // In a search each stands by itself.
+                if plan.search.is_empty() && plan.shares_its_reason(n).is_some() {
+                    row.why.clear();
+                }
+                Some(row)
+            }
+            Line::Why(n) => {
+                let rows = plan.with_the_reason(n);
+                let marks = || plan.rows[rows.clone()].iter().map(|r| r.mark);
+                let mark = if marks().any(|m| m == Mark::Yes) {
+                    Mark::Yes
+                } else {
+                    Mark::No
+                };
+                Some(Row {
+                    title: format!("{} with one reason", rows.len()),
+                    detail: plan.rows[n].why.clone(),
+                    why: String::new(),
+                    chance: None,
+                    mark,
+                    ..plan.rows[n].clone()
+                })
+            }
             Line::Place(n) => Some(self.place_row(plan, n)),
         }
     }
@@ -238,6 +262,7 @@ impl Client {
         };
         match line {
             Line::Row(n) => plan.tick(n),
+            Line::Why(n) => plan.tick_those(n),
             Line::Place(n) => {
                 let at = plan.rows[n].from.unwrap_or_default();
                 if !plan.opened.remove(&at) {
@@ -278,10 +303,13 @@ impl Client {
         line(draws, x + PAD, y + 6., room, style::TYPE_TITLE, title);
         let count = |g| plan.of(g).count();
         let counts = format!(
-            "{} attack, {} move, {} cities, {} stay. Nothing is done yet.",
+            "{} attack, {} move, {}, {} stay. Nothing is done yet.",
             count(Group::Attacks),
             count(Group::Moves),
-            count(Group::Cities),
+            match count(Group::Cities) {
+                1 => "1 city".to_string(),
+                n => format!("{n} cities"),
+            },
             plan.stay()
         );
         let small = style::TYPE_SMALL;
@@ -334,15 +362,21 @@ impl Client {
                         parts,
                     );
                 }
-                Line::Row(n) | Line::Place(n) => {
+                Line::Row(n) | Line::Place(n) | Line::Why(n) => {
                     let Some(row) = self.plan_row(plan, at) else {
                         continue;
                     };
                     if plan.chosen == Some(n) && at == Line::Row(n) {
                         draws.push(rect(x + 3., top, w - 6., high, "#ffffff22"));
                     }
+                    if matches!(at, Line::Why(_)) {
+                        draws.push(rect(x + 3., top, w - 6., high - 2., "#00000033"));
+                    }
                     if !row.group.rests() {
-                        tick_draw(draws, x + PAD, top + 3., row.mark, false);
+                        let some = matches!(at, Line::Why(_))
+                            && (plan.rows[plan.with_the_reason(n)].iter())
+                                .any(|r| r.mark != Mark::Yes);
+                        tick_draw(draws, x + PAD, top + 3., row.mark, some);
                     }
                     let words = self.words_of_row(&row, self.plan_room());
                     for (n, part) in words.into_iter().enumerate() {

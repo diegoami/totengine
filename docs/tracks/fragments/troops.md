@@ -11,6 +11,15 @@ New games against the original's AI, ordinary ones and scenarios. Only civs that
 * **In a talk** without a treaty it asks for their withdrawal (`PLEASECITY`); that has no effect.
 * **An envoy**: a unit that steps at a lone Diplomat or Spy near a city of the player's, whose civ has a cease-fire or a peace with them, may send it home, attack it or leave it (`EXPEL`). Its civ is offended a little (0 to 3), or, if it fears the player's spaceship, means to end the treaty. The unit stays and keeps its moves.
 
+## Tried in the desktop client
+
+1200 BC under Xvfb, 2026-12-31, in a private copy whose file has a peace with everybody and a Babylonian envoy beside our city: the warning, the demand answered with yes (six units went, as the box said) and with no (war at once), and the envoy left, attacked (the question about the treaty follows) and sent home. Found and mended there:
+
+* The map stayed where it was, with the city of the demand out of sight. It goes there now, and the box leaves the city free.
+* The Game menu, to save before the answer, opened with F10 but not with the mouse, over all questions that must be answered.
+* A click beside such a question promised that Esc puts it aside, which it does not.
+* The status line said `envoy-sent-home`.
+
 ## How often
 
 Ten turns in which the player moves nothing (`troops_near_cities_are_spoken_of_in_the_installed_scenarios`):
@@ -52,6 +61,6 @@ The demand is a `Decision::Emissary` with the key `VIOLATOR` or `VIOLATORS`: `ab
 
 **docs/evidence/mutations/README.md** (under `crates/engine/src/`)
 
-> `troops.json` (`native_ai/parley/troops.rs`, filter `native_troops`): 28; `troops-session.json` (the same file, `native_marks`): 2; `troops-game.json` (the same file, `troops_tests`): 3; `expel.json` (`expel.rs`, `an_envoy_is_sent`): 2; `troops-seat.json` (`crates/totui/src/seat/voice.rs`, `a_program_without`): 1.
+> `troops.json` (`native_ai/parley/troops.rs`, filter `native_troops`): 28; `troops-session.json` (the same file, `native_marks`): 2; `troops-game.json` (the same file, `troops_tests`): 3; `expel.json` (`expel.rs`, `an_envoy_is_sent`): 2; `troops-seat.json` (`crates/totui/src/seat/voice.rs`, `a_program_without`): 1; `troops-client.json` (`crates/totui/src/client/emissary.rs`, `a_war_is_not`): 2.
 
 **Changed expectations**: the list of all bits in `air.rs`, where 2^40 is held for the lab session's work; `tests/person_against_ai.rs` leaves the correction out, as its seeds were found without it; the number of the corrections in one test of `native_ai/tests/scenarios.rs` grows by 2199023255552. The probe's prices of a ship's parts now stand in the rules of the audience replays too.

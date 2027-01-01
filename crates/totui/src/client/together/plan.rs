@@ -28,6 +28,8 @@ pub(super) enum Line {
     Row(usize),
     /// All that stay on one square, by the first of them.
     Place(usize),
+    /// The reason that this row and those below it have in common.
+    Why(usize),
 }
 
 impl Group {
@@ -125,6 +127,13 @@ pub(super) struct Drafting {
     day: Day,
     /// Of each order: how it reads where it is given, and the gold after it.
     seen: Vec<(Words, i32)>,
+}
+
+impl Drafting {
+    /// How many orders it has come to by now.
+    pub(super) fn so_far(&self) -> usize {
+        self.seen.len()
+    }
 }
 
 fn entity(order: &Value, key: &str) -> Option<usize> {
@@ -233,7 +242,12 @@ impl Plan {
                 continue;
             }
             if group != Group::Stays {
-                out.extend(self.of(group).map(|(n, _)| Line::Row(n)));
+                for (n, _) in self.of(group) {
+                    if self.shares_its_reason(n) == Some(n) {
+                        out.push(Line::Why(n));
+                    }
+                    out.push(Line::Row(n));
+                }
                 continue;
             }
             // They stand by their places.
@@ -253,6 +267,28 @@ impl Plan {
         out
     }
 
+    /// The first of the rows around this one that have the same reason, if there are more than one.
+    pub(super) fn shares_its_reason(&self, n: usize) -> Option<usize> {
+        let same = |a: usize, b: usize| match (self.rows.get(a), self.rows.get(b)) {
+            (Some(a), Some(b)) => a.group == b.group && a.why == b.why && !a.why.is_empty(),
+            _ => false,
+        };
+        let mut first = n;
+        while first > 0 && same(first - 1, n) {
+            first -= 1;
+        }
+        (first < n || same(n + 1, n)).then_some(first)
+    }
+
+    /// The rows from this one on that have its reason.
+    pub(super) fn with_the_reason(&self, first: usize) -> std::ops::Range<usize> {
+        let mut end = first + 1;
+        while self.shares_its_reason(end) == Some(first) {
+            end += 1;
+        }
+        first..end
+    }
+
     /// The rows of those at their posts on this square.
     pub(super) fn at(&self, at: (u16, u16)) -> impl Iterator<Item = &Row> {
         let here = move |r: &&Row| r.group == Group::Stays && r.from.unwrap_or_default() == at;
@@ -267,6 +303,17 @@ impl Plan {
                 Mark::You => Mark::You,
             };
         }
+    }
+
+    /// All with the reason of this row; or none, if all are.
+    pub(super) fn tick_those(&mut self, first: usize) {
+        let rows = self.with_the_reason(first);
+        let rows = &mut self.rows[rows];
+        let all = rows.iter().all(|r| r.mark != Mark::No);
+        let mark = if all { Mark::No } else { Mark::Yes };
+        rows.iter_mut()
+            .filter(|r| r.mark != Mark::You)
+            .for_each(|r| r.mark = mark);
     }
 
     /// All of a group; or none, if all are.
@@ -593,11 +640,26 @@ impl Client {
         for &unit in v.units.iter().filter(|u| !moved.contains(&u.slot)) {
             plan.rows.push(self.plan_of_unit(&v, unit, &[]));
         }
+        // What has one reason stands together, in the order in which the reasons come.
+        let mut reasons: Vec<String> = Vec::new();
+        for row in &plan.rows {
+            if !reasons.contains(&row.why) {
+                reasons.push(row.why.clone());
+            }
+        }
+        let reason = |r: &Row| match r.group {
+            Group::Moves | Group::Idle => reasons.iter().position(|w| *w == r.why),
+            _ => None,
+        };
         // Those at their posts by their places, the cities first.
         let cities: BTreeSet<_> = (v.observation.cities.iter()).map(|c| (c.x, c.y)).collect();
         plan.rows.sort_by_key(|r| {
             let place = (r.group == Group::Stays).then_some(r.from).flatten();
-            (r.group, place.map(|at| (!cities.contains(&at), at)))
+            (
+                r.group,
+                reason(r),
+                place.map(|at| (!cities.contains(&at), at)),
+            )
         });
         plan
     }

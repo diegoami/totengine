@@ -19,10 +19,13 @@ Owner, 2027-01-01: save the common remedies for custom AIs as a library, with a 
 - **Programs of several folders** (`together/link.rs`): a module that has others under it is given as a package. `programs::SOURCES` needs every file by its name with points, and the folder itself.
 - **Judged:** the Confederates with `guard_objectives`, `spend_gold` and `calm_cities`, 24 of 24 at Prince. [The page](../../play/civil-war-south/judged.md).
 
+- **A change of a fix changes the partners that use it.** `tools/player/check_partners.py` plays each on a judged seed and compares every order; run it after any change of `fixes/`, `tactics.py`, `city_care.py`, `standard.py` or the
+  seat's words. A partner that plays otherwise needs a judgement of its own. Telling the seat of wonders had changed the Ptolemies unseen.
+
 ## AGENTS.md
 
 **Common fixes for custom AIs** (`tools/player/fixes/`, `try_fixes.py`): a program or the standard AI is corrected by a list of names, each tried on the same seeds; `why_lost.py` says which to try. Every trial adds a line to
-[common-fixes.md](docs/play/common-fixes.md), misses too. [Fragment](docs/tracks/fragments/common-fixes.md).
+[common-fixes.md](docs/play/common-fixes.md), misses too. After a change run `tools/player/check_partners.py`. [Fragment](docs/tracks/fragments/common-fixes.md).
 
 ## CHANGELOG.md
 

@@ -335,6 +335,20 @@ class Fixes(unittest.TestCase):
             self.assertEqual(days(b), left)
             self.assertEqual([k.before(b, {"action": "move", "unit": i, "to": [9, 5]}) for i in (1, 2, 3)].count(False), 3 if stay else 2)
 
+    def test_in_the_first_turns_nobody_leaves_the_walls(self):
+        b, k = Board(), Kit([{"stay_in": {"until": 20}}])
+        b.unit(1, FOOT, 4, 4), b.unit(2, TOWER, 4, 4), b.unit(3, TOWER, 6, 4)
+        b.state["turn"] = 3
+        b.look()
+        self.assertIs(k.before(b, {"action": "move", "unit": 2, "to": [5, 5]}), False)
+        self.assertIs(k.before(b, {"action": "disband", "unit": 2}), False)
+        k.apply(b)
+        u = next(u for u in b.state["units"] if u["index"] == 3)
+        self.assertIn((u["x"], u["y"]), ((4, 4), (8, 4)))
+        b.state["turn"] = 21
+        b.look()
+        self.assertIsNone(k.before(b, {"action": "move", "unit": 2, "to": [5, 5]}))
+
     def test_no_army_sleeps_near_a_town_of_a_civ_that_would_send_it_home(self):
         from fixes.common import board, watched
         b, k, fix = self.muster()

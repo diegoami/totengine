@@ -1,0 +1,37 @@
+[
+ [
+  "everybody begins on the first map",
+  "let home = |civ: u8| homes[usize::from(civ & 7)].min(last);",
+  "let home = |civ: u8| homes[usize::from(civ & 7)].min(0);"
+ ],
+ [
+  "everybody has the first settler",
+  "self.put_first(settlers[usize::from(start.civ)] as u8, start.civ, at);",
+  "self.put_first(0, start.civ, at);"
+ ],
+ [
+  "no giant",
+  "self.put_first(GIANT, 0, self.map.place(i));",
+  "let _ = (GIANT, self.map.place(i));"
+ ],
+ [
+  "the start is balanced on the first map",
+  "world.balance_starts_on(rules, current, &mut rng);",
+  "world.balance_starts_on(rules, 0 * current, &mut rng);"
+ ],
+ [
+  "Centaurus is the Earth again",
+  "seed ^ 0x9E37_79B9u32.wrapping_mul(map as u32)",
+  "seed ^ 0x9E37_79B9u32.wrapping_mul(0 * map as u32)"
+ ],
+ [
+  "the way up has no mark",
+  "world.map.improvements[i] |= 0x82;",
+  "world.map.improvements[i] |= 0;"
+ ],
+ [
+  "the family is forgotten",
+  "Kind::Fantasy => 2,",
+  "Kind::Fantasy => 0,"
+ ]
+]

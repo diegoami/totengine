@@ -175,7 +175,7 @@ pub fn event_gaps(events: &EventFile) -> Vec<String> {
     event_gaps_on(events, false)
 }
 
-fn event_gaps_on(events: &EventFile, all_maps: bool) -> Vec<String> {
+pub(crate) fn event_gaps_on(events: &EventFile, all_maps: bool) -> Vec<String> {
     // Triggers whose game event the engine cannot produce yet.
     let mut missing_feature = Vec::new();
     let mut actions = Vec::new();

@@ -20,18 +20,18 @@ pub(super) enum Way {
 }
 
 /// The head with a picture is a third of the window; without one it is as high as its words.
-const HEAD: f64 = 256.;
+pub(super) const HEAD: f64 = 256.;
 const LOWEST_HEAD: f64 = 148.;
 /// So much of the width the picture has, at the right.
-const PICTURED: f64 = 0.45;
-const TITLES: [u32; 4] = [40, 32, 24, 20];
+pub(super) const PICTURED: f64 = 0.45;
+pub(super) const TITLES: [u32; 4] = [40, 32, 24, 20];
 /// Lines of the author's own words.
 const TOLD: usize = 2;
-const LINE: f64 = 21.;
-const SMALL: f64 = 18.;
+pub(super) const LINE: f64 = 21.;
+pub(super) const SMALL: f64 = 18.;
 /// Where nothing of the page stands any more: the status line has the rest.
-const END: f64 = 738.;
-const GAP: f64 = 14.;
+pub(super) const END: f64 = 738.;
+pub(super) const GAP: f64 = 14.;
 const CARD_H: f64 = 172.;
 const SIDES_H: f64 = 78.;
 const SETTINGS_H: f64 = 74.;
@@ -46,18 +46,18 @@ const FIGURE_W: f64 = 176.;
 pub(super) struct Sheet {
     pub(super) draws: Vec<Draw>,
     pub(super) buttons: Vec<Button>,
-    focus: usize,
+    pub(super) focus: usize,
 }
 
 #[derive(Clone, Copy, PartialEq)]
-enum Look {
+pub(super) enum Look {
     /// The way that Enter takes.
     Gold,
     Quiet,
     Link(u32),
 }
 
-fn wide(words: &str, size: u32) -> f64 {
+pub(super) fn wide(words: &str, size: u32) -> f64 {
     style::letters_width(words, size) * style::WIDEST
 }
 
@@ -74,12 +74,18 @@ pub(super) fn size_for(words: &str, sizes: &[u32], room: f64) -> u32 {
 }
 
 impl Sheet {
-    fn words(&mut self, x: f64, y: f64, words: &str, size: u32, color: &str) {
+    pub(super) fn words(&mut self, x: f64, y: f64, words: &str, size: u32, color: &str) {
         self.draws.push(text(x, y, words, size, color));
     }
 
     /// Words in lines; where they end.
-    fn lines(&mut self, (x, y): (f64, f64), lines: &[String], size: u32, color: &str) -> f64 {
+    pub(super) fn lines(
+        &mut self,
+        (x, y): (f64, f64),
+        lines: &[String],
+        size: u32,
+        color: &str,
+    ) -> f64 {
         let step = if size > style::TYPE_SMALL {
             LINE
         } else {
@@ -91,7 +97,12 @@ impl Sheet {
         y + lines.len() as f64 * step
     }
 
-    fn button(&mut self, place: (f64, f64, f64, f64), label: &str, action: Action) -> bool {
+    pub(super) fn button(
+        &mut self,
+        place: (f64, f64, f64, f64),
+        label: &str,
+        action: Action,
+    ) -> bool {
         let (x, y, w, h) = place;
         self.buttons.push(Button {
             x,
@@ -104,7 +115,13 @@ impl Sheet {
         self.buttons.len() - 1 == self.focus
     }
 
-    fn key(&mut self, place: (f64, f64, f64, f64), label: &str, action: Action, look: Look) {
+    pub(super) fn key(
+        &mut self,
+        place: (f64, f64, f64, f64),
+        label: &str,
+        action: Action,
+        look: Look,
+    ) {
         let focused = self.button(place, label, action);
         let (x, y, _, h) = place;
         if let Look::Link(size) = look {
@@ -127,7 +144,7 @@ impl Sheet {
         }
     }
 
-    fn link(&mut self, x: f64, y: f64, label: &str, size: u32, action: Action) -> f64 {
+    pub(super) fn link(&mut self, x: f64, y: f64, label: &str, size: u32, action: Action) -> f64 {
         let w = wide(label, size).ceil();
         self.key(
             (x, y, w, f64::from(size) + 8.),
@@ -138,7 +155,7 @@ impl Sheet {
         x + w
     }
 
-    fn card(&mut self, (x, y, w, h): (f64, f64, f64, f64), gold: bool) {
+    pub(super) fn card(&mut self, (x, y, w, h): (f64, f64, f64, f64), gold: bool) {
         let (edge, line, ground) = match gold {
             true => (2., style::gold(), style::card_gold()),
             false => (1., style::gold_dim(), style::card()),
@@ -154,7 +171,7 @@ impl Sheet {
     }
 
     /// The words of a card between its title and its button, as large as there is room.
-    fn card_words(&mut self, (x, y): (f64, f64), words: &str, room: (f64, f64)) {
+    pub(super) fn card_words(&mut self, (x, y): (f64, f64), words: &str, room: (f64, f64)) {
         let size = [style::TYPE_BODY, style::TYPE_SMALL]
             .into_iter()
             .find(|&s| {
@@ -753,7 +770,7 @@ struct Head {
 }
 
 /// As a sentence begins.
-fn capital(words: &str) -> String {
+pub(super) fn capital(words: &str) -> String {
     let mut letters = words.chars();
     let first = letters.next().into_iter().flat_map(char::to_uppercase);
     first.chain(letters).collect()
@@ -773,7 +790,12 @@ fn every_side(choice: &ScenarioChoice) -> String {
 }
 
 /// The ground of a side or a setting.
-fn frame(draws: &mut Vec<Draw>, place: (f64, f64, f64, f64), focused: bool, chosen: bool) {
+pub(super) fn frame(
+    draws: &mut Vec<Draw>,
+    place: (f64, f64, f64, f64),
+    focused: bool,
+    chosen: bool,
+) {
     let (x, y, w, h) = place;
     let (edge, line) = match (focused, chosen) {
         (true, _) => (2., style::white()),

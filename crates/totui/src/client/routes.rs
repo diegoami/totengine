@@ -484,7 +484,11 @@ impl Client {
                 true
             }
             Some(Modal::ScenarioStart(choice)) if choice.page != brief::Page::Front => {
-                self.start_box_page(brief::Page::Front);
+                let back = match choice.page {
+                    brief::Page::Plan(who, _) => brief::Page::Knowers(who),
+                    _ => brief::Page::Front,
+                };
+                self.start_box_page(back);
                 true
             }
             Some(Modal::ScenarioStart(_)) => {

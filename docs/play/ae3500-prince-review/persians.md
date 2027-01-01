@@ -1,0 +1,9 @@
+# Persians · Prince review
+
+**1/7 at T352**, Ecbatana, seed 32105. The terminal board is a decisive defeat. The northern route reached the original Nineveh at size four with walls behind a river. Three regular rams arrived by T350 and died with the Palace Guard still at 20 HP. Two chariots took one HP off the Guard before Cyrus withdrew. Persia kept Ecbatana and thirteen towns through the deadline. [Nineveh reconnaissance](replays/persians-verify-original-nineveh.orders) · [Deadline result](replays/persians-siege-of-confirmed-nineveh.orders)
+
+A later opening comparison finished the Wheel at T231, Ranged Fire Tactics at T268 and Fortifications at T285. Six and seven tenths science both displayed 17 beakers per turn in the same economy. I had used scarce shields on trade buildings and Artisan Quarters in some towns where food or commerce limited their return. At T291 Battering Ram was still at 101/288. Walled Bactra’s single spearman died, and the Scythians destroyed the city along with its shield reserve after I declined its 99-gold ransom. [T290 branch point](replays/persians-before-bactra-ransom-t290.orders) · [T291 economy and loss](replays/persians-early-veteran-siege-economy.orders)
+
+The Persian event file matched Evnt-P. The T130 replay recorded Sargon's scripted attack from Babylon, and the defended plateau still held ten towns at T132. Spend the first peace receipts to preserve that position, then compare how later receipts advance field readiness. [T132 replay](replays/persians-early-plateau-economy.orders)
+
+**Review decision.** Identify which T40–T160 food and trade choices would bring veteran siege deployment forward. Give a budget with recurring science, disposable gold and fieldable veteran units at a named turn. Compare the south toward Ur with the northern route to Nineveh, accounting for the visible Guard’s river advantage and the travel time of slow siege units.

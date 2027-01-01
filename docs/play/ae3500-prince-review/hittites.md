@@ -1,0 +1,9 @@
+# Hittites · Prince review
+
+**2/7 at T273**, Hattusas and Nineveh, seed 32101. The settlement network supported an early eastern army. The Wheel finished at T152 and Battering Ram at T230. Five regular rams brought Nineveh’s Palace Guard from 20 to 3 HP on T272. Ladder Towers and Mursilis cleared the infantry, and a Chariot III occupied with a second chariot inside intact walls. Both capitals held after the response. [Best early board](replays/hittites-early-ram-economy.orders)
+
+At T280 I led Mursilis out to scout Arbela. Hostile zones of control blocked his retreat and Nineveh fell. Leaving him inside on the matched line defeated Ashurbanipal and earned 500 gold. I spent most of the reward on two Artisan Quarters while Kanesh was losing its garrison. Kanesh and Ancyra fell by T310. [T280 branch point](replays/hittites-before-nineveh-zoc-t280.orders) · [T282 loss](replays/hittites-early-eastern-capital-columns.orders) · [T310 defense](replays/hittites-guarded-nineveh-and-kadesh.orders)
+
+A later matched test changed only Mursilis’s home city before Alishar fell. With Alishar as his home he disappeared while standing in Nineveh. With Nineveh as his home he survived at 17/20 HP. Sending three rams out on three adjacent tiles on T311 still lost all three in the response. One had a veteran mounted escort. [Alishar support loss](replays/hittites-eastern-shield-and-western-advance.orders) · [Matched rehoming](replays/hittites-rehome-mursilis-at-nineveh.orders) · [Dispersed sortie](replays/hittites-eastern-road-with-rehomed-hero.orders)
+
+**Review decision.** Use T273 or the intact T280 board. Find a way to assemble a new army behind walls while Mursilis and the local reserve hold Nineveh. Identify a candidate eastern depot or a finite ceasefire window, estimate the march to Ecbatana and Ur, and state how many productive turns a western defense can spare for that operation.

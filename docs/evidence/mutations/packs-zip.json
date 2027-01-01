@@ -6,8 +6,8 @@
  ],
  [
   "an empty part",
-  "        !p.is_empty()\n",
-  "        (true || !p.is_empty())\n"
+  "!p.is_empty() && p.len()",
+  "p.len()"
  ],
  [
   "drives and streams",

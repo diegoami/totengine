@@ -46,8 +46,8 @@ fn four(b: &[u8], at: usize) -> Option<u32> {
     Some(u32::from_le_bytes(b.get(at..at + 4)?.try_into().ok()?))
 }
 
-/// A name ends with neither a dot nor a blank, which Windows drops: so `.` and `..` are none.
-/// A name with `/` between its folders; `None` if it leads anywhere else than into the new folder.
+/// A name with `/` between its folders; `None` if it leads anywhere else than into the new folder. A part ends with neither a
+/// dot nor a blank, which Windows drops: so `.` and `..` are none either.
 fn safe(name: &str) -> Option<String> {
     let name = name.replace('\\', "/");
     let inside = name.trim_end_matches('/');

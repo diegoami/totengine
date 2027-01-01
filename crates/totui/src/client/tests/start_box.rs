@@ -115,7 +115,7 @@ pub(super) fn assert_front(c: &Client, screen: &str) {
 }
 
 /// Nothing of the box stands on another part of it or outside.
-fn assert_room(c: &Client, screen: &str) {
+pub(super) fn assert_room(c: &Client, screen: &str) {
     if choice(c).page == Page::Front {
         return assert_front(c, screen);
     }

@@ -27,6 +27,8 @@ pub(super) enum Page {
     Knowers(usize),
     /// The plan of one of them, and the screen of it.
     Plan(usize, usize),
+    /// What the original's AI did here when it played every side.
+    Standard,
 }
 
 /// What can be done with a program of that page.
@@ -492,7 +494,7 @@ impl ScenarioChoice {
             Page::Starts(n) => (n, self.files.len().div_ceil(STARTS)),
             Page::Knowers(n) => (n, self.knowers().len()),
             Page::Plan(who, n) => (n, self.plan_pages(who).len()),
-            Page::Front | Page::Options | Page::Leader | Page::Picture => (0, 1),
+            Page::Front | Page::Options | Page::Leader | Page::Picture | Page::Standard => (0, 1),
         }
     }
 
@@ -701,7 +703,7 @@ impl Client {
         }
         match choice.page {
             Page::Front => {}
-            Page::Picture => {
+            Page::Picture | Page::Standard => {
                 add(
                     left,
                     FOOT,
@@ -1028,6 +1030,64 @@ impl Client {
                 let pages = choice.plan_pages(who);
                 for (i, line) in pages.get(at).into_iter().flatten().enumerate() {
                     small(TOP + i as f64 * SMALL, line, style::TEXT, draws);
+                }
+            }
+            Page::Standard => {
+                head("The standard AI's games", draws);
+                small(150., &choice.title, style::TEXT_DIM, draws);
+                let Some(counted) = crate::standard::of(&choice.path) else {
+                    return;
+                };
+                let table = crate::standard::table();
+                let build = match table.seeds.is_empty() {
+                    true => format!("build {}", table.build),
+                    false => format!("seeds {}, build {}", table.seeds, table.build),
+                };
+                let about = format!(
+                    "The original's AI played every side, on {}. {}, {build}.",
+                    crate::programs::levels(counted.difficulty, counted.barbarians),
+                    table.day,
+                );
+                let mut y = TOP + 4.;
+                for line in plain_wrap(&about, style::TYPE_SMALL, ROOM) {
+                    small(y, &line, style::TEXT, draws);
+                    y += SMALL;
+                }
+                y += 10.;
+                let columns = [0., 210., 290., 370., 450., 530.];
+                let needed = counted.needed;
+                let row = |y: f64, cells: [String; 6], color: &str, draws: &mut Vec<Draw>| {
+                    for (x, cell) in columns.iter().zip(&cells) {
+                        draws.push(text(left + x, y, cell, style::TYPE_BODY, color));
+                    }
+                };
+                let heads = ["Side", "Games", "Won", "Drawn", "Lost", "Best"];
+                row(y, heads.map(String::from), style::TEXT_DIM, draws);
+                for c in &p.civs {
+                    let Some(s) = counted.side(c.civ) else {
+                        continue;
+                    };
+                    y += 26.;
+                    let name = saves::fit(c.name.trim(), style::TYPE_BODY, 200.);
+                    let lost = s.of.saturating_sub(s.won + s.drawn);
+                    let best = s.best.map_or_else(|| "–".into(), |b| b.to_string());
+                    let numbers = [s.of, s.won, s.drawn, lost].map(|n| n.to_string());
+                    let [of, won, drawn, lost] = numbers;
+                    row(y, [name, of, won, drawn, lost, best], style::TEXT, draws);
+                }
+                y += 36.;
+                if let Some(needed) = needed {
+                    let line = match choice
+                        .decides
+                        .and_then(|d| p.civs.iter().find(|c| c.civ == d))
+                    {
+                        Some(c) => format!(
+                            "The points of the {} decide for all; {needed} are a marginal victory.",
+                            c.name.trim()
+                        ),
+                        None => format!("{needed} points are a marginal victory."),
+                    };
+                    small(y, &line, style::TEXT, draws);
                 }
             }
             Page::Different(_) => {

@@ -1,0 +1,7 @@
+{
+ "about": "How the original's AI fares in the scenarios when it plays every side: for each side its games, how many of them it won and drew, and its most points. The clients read it (crates/totui/src/standard.rs). Only counted games stand here; seeds, build and day go to the page about them. difficulty: 0 Chieftain to 5 Deity; barbarians: 0 Villages Only to 3 Raging Hordes; needed: the points of a marginal victory.",
+ "build": "",
+ "day": "",
+ "against": "original-units-1",
+ "scenarios": []
+}

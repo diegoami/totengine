@@ -224,7 +224,7 @@ impl Program {
     }
 }
 
-fn levels(difficulty: u8, barbarians: u8) -> String {
+pub(crate) fn levels(difficulty: u8, barbarians: u8) -> String {
     let level = ["Chieftain", "Warlord", "Prince", "King", "Emperor", "Deity"];
     let wild = [
         "Villages Only",
@@ -236,7 +236,7 @@ fn levels(difficulty: u8, barbarians: u8) -> String {
     format!("{} with {}", at(&level, difficulty), at(&wild, barbarians))
 }
 
-fn opponents(policy: &str) -> &'static str {
+pub(crate) fn opponents(policy: &str) -> &'static str {
     match policy {
         "original-units-1" => "the original's AI",
         "builtin-1" => "ToTEngine's own AI",
@@ -275,7 +275,7 @@ pub fn about(path: &str) -> Vec<&'static Program> {
 }
 
 /// Folder and file, by which a scenario is known in any installation.
-fn tail(path: &str) -> Vec<String> {
+pub(crate) fn tail(path: &str) -> Vec<String> {
     let parts: Vec<String> = path.split('/').map(str::to_ascii_lowercase).collect();
     parts[parts.len().saturating_sub(2)..].to_vec()
 }

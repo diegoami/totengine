@@ -26,7 +26,7 @@ You work on **Roman Civil Wars**, on **Prince**, for **every side below that can
 1. **The base**: `python3 tools/player/standard.py "Scenario/Roman Civil Wars/RomCivWars.SCN" SIDE 1-8 --difficulty 2`. If it wins 5 of 8 or more by itself, change nothing and go to step 4 with it: that is a partner for nothing.
 2. **What is missing**: five lines, not more, in `docs/play/roman-civil-wars/README.md`: which points, from where, by which turn.
 3. **Corrections**, library first (`led(TWEAKS, use=[...])`), one change at a time on seeds 1 to 8. Keep what helps, take out what does not. More fixes are often worse: they take each other's gold and men.
-4. **Judge** as soon as 5 of 8 are won: criterion first (**12 or more of 24, and more than the standard AI on the same seeds**), push, freeze the commit, then the side's seeds, once. A miss is written down as a miss.
+4. **Judge** as soon as 5 of 8 are won: criterion first (**12 or more of 24, and more than the standard AI on the same seeds**; where your program IS the standard AI, 12 are enough), push, freeze the commit, then the side's seeds, once. A miss is written down as a miss.
 5. **Give a side up** when two different ideas on eight games each leave it below 3 of 8. Say what was missing and take the next side. Do not stay on one side for more than about two hours.
 
 **Ideas.** *Senate:* Rhodus at once (barbarians, no peace is broken), then one gathered army for Alexandria, Memphis and Petra: 8 points, and 2 or 3 single towns. *Parthians:* Artaxata first (barbarians), then the towns with points in Syria. *Egyptians:* keep the 5 points of Alexandria and Memphis safe, then Petra, Rhodus and Syria; new wonders with caravans (`finish_wonders`) where the towns can build any.

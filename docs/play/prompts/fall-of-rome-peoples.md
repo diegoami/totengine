@@ -26,7 +26,7 @@ You work on **The Fall of Rome, the smaller peoples**, on **Prince**, for **ever
 1. **The base**: `python3 tools/player/standard.py "FallRome/SCN/ROMFALL_VAN.scn" 4 1-8 --difficulty 2`. If it wins 5 of 8 or more by itself, change nothing and go to step 4 with it: that is a partner for nothing.
 2. **What is missing**: five lines, not more, in `docs/play/fall-of-rome-peoples/README.md`: which points, from where, by which turn.
 3. **Corrections**, library first (`led(TWEAKS, use=[...])`), one change at a time on seeds 1 to 8. Keep what helps, take out what does not. More fixes are often worse: they take each other's gold and men.
-4. **Judge** as soon as 5 of 8 are won: criterion first (**12 or more of 24, and more than the standard AI on the same seeds**), push, freeze the commit, then the side's seeds, once. A miss is written down as a miss.
+4. **Judge** as soon as 5 of 8 are won: criterion first (**12 or more of 24, and more than the standard AI on the same seeds**; where your program IS the standard AI, 12 are enough), push, freeze the commit, then the side's seeds, once. A miss is written down as a miss.
 5. **Give a side up** when two different ideas on eight games each leave it below 3 of 8. Say what was missing and take the next side. Do not stay on one side for more than about two hours.
 
 **Ideas.** All four begin with much army and few towns, and lose by splitting it. Gather it, take the nearest towns with points while they are weakly held, two men in each, no war with the next neighbour before the last is done. *Vandals* and *Francs* lack 3 to 5 points only: two or three more towns held to the end.

@@ -28,7 +28,7 @@ You work on **The Rise of Rome**, on **Prince**, for **every side below that can
 1. **The base**: `python3 tools/player/standard.py "Scenario/ROME/ROME.SCN" SIDE 1-8 --difficulty 2`. If it wins 5 of 8 or more by itself, change nothing and go to step 4 with it: that is a partner for nothing.
 2. **What is missing**: five lines, not more, in `docs/play/rise-of-rome-all/README.md`: which points, from where, by which turn.
 3. **Corrections**, library first (`led(TWEAKS, use=[...])`), one change at a time on seeds 1 to 8. Keep what helps, take out what does not. More fixes are often worse: they take each other's gold and men.
-4. **Judge** as soon as 5 of 8 are won: criterion first (**12 or more of 24, and more than the standard AI on the same seeds**), push, freeze the commit, then the side's seeds, once. A miss is written down as a miss.
+4. **Judge** as soon as 5 of 8 are won: criterion first (**12 or more of 24, and more than the standard AI on the same seeds**; where your program IS the standard AI, 12 are enough), push, freeze the commit, then the side's seeds, once. A miss is written down as a miss.
 5. **Give a side up** when two different ideas on eight games each leave it below 3 of 8. Say what was missing and take the next side. Do not stay on one side for more than about two hours.
 
 **Ideas.** The Ptolemies' recipe: walls in the towns in danger on the first turns, two men in each, wonders in the safest town with caravans, 150 gold kept. Look for each side's safest town first.

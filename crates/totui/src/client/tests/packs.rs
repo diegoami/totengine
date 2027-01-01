@@ -374,7 +374,9 @@ fn a_scenario_is_shown_with_the_pictures_chosen_for_it() {
     // Each of the three has its units beside it, and the author's row has none.
     let samples: Vec<String> = (c.frame().draws.into_iter())
         .filter_map(|d| match d {
-            Draw::Sprite { sprite, w, .. } if w == 196. => Some(sprite),
+            Draw::Sprite {
+                sprite, w: 196., ..
+            } => Some(sprite),
             _ => None,
         })
         .collect();

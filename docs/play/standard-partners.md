@@ -29,6 +29,11 @@ After 88 of its 360 games the second count was stopped: in a person's seat the A
 4. **Added when the seat without orders had played seeds 62001 to 62024, still before any game of the third count**: five of the 15 sides win 15 or more of those 24 without an order: the British of The Great War, the United Nations of Hidden, and
    in The Fall of Rome the West Romans (Francs' version), the Anglo-Saxons and the Byzantines (Vandals' version). They win by themselves, are no partners and are not judged again. Eight games had let them in by chance. Ten sides are left.
 
+5. **Who is another player, played** (build 78f5a6ab): of the ten sides only the West Europeans of WW79 make a revolution on seed 62001. The nine others play the same with `governs` and without, order for order, up to 18,576 orders in a
+   game. So those nine end the second count on seeds 62001 to 62024, and WW79 plays 63001 to 63024 with `governs`.
+6. **How the second count is ended, written before it goes on**: all 24 games of each of the nine with this one build, the 88 that were played before among them. They are played with `governs`, as the program is now; a game without a revolution
+   is the same game without it. Where a game has one, it is played without `governs` too, and that one counts, as point 1 says. If no game of a side has one, the program as it is now has been judged, and is entered so.
+
 ## The first count: the Rust tool, without a change of government
 
 Seeds 62001 to 62024, Prince, the author's barbarians, build 06f60f79. Beside it a seat that only ends its turns, on seeds 1 to 8 and, played afterwards, on the same 24.

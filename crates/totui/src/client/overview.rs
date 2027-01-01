@@ -474,12 +474,62 @@ impl Client {
         )
     }
 
-    fn scale_step(&self, large: bool) -> usize {
-        let step = match large {
-            true => self.overview.large,
-            false => usize::from(self.enhancements.overview_scale),
+    fn scale_step(&self) -> usize {
+        usize::from(self.enhancements.overview_scale).min(SCALES.len() - 1)
+    }
+
+    /// The large map begins with what is known, as large as there is room for it: how large, and what is in the middle.
+    pub(super) fn known_part(&self, v: &HumanView) -> (f64, Option<(f64, f64)>) {
+        let o = &v.observation;
+        let (wide, cols) = (i32::from(o.w2), usize::from(o.w2 / 2).max(1));
+        let (mut across, mut down) = (vec![false; cols], (i32::MAX, i32::MIN));
+        let seen = (o.seen.iter().enumerate()).filter(|(_, t)| t.is_some());
+        let seen = seen.map(|(i, _)| (i % cols, (i / cols) as i32));
+        let towns = o
+            .cities
+            .iter()
+            .map(|c| (usize::from(c.x / 2), i32::from(c.y)));
+        for (col, row) in seen.chain(towns) {
+            across[col.min(cols - 1)] = true;
+            down = (down.0.min(row), down.1.max(row));
+        }
+        // On a round world it begins behind the widest gap that nobody has seen; else the edges are the ends.
+        let known: Vec<i32> = (0..cols)
+            .filter(|&c| across[c])
+            .map(|c| 2 * c as i32)
+            .collect();
+        let (Some(&first), Some(&last)) = (known.first(), known.last()) else {
+            return (1., None);
         };
-        step.min(SCALES.len() - 1)
+        let (mut from, mut to) = (first, last);
+        if o.wraps {
+            let mut gap = first + wide - last;
+            for two in known.windows(2).filter(|t| t[1] - t[0] > 2) {
+                if two[1] - two[0] > gap {
+                    gap = two[1] - two[0];
+                    (from, to) = (two[1], two[0] + wide);
+                }
+            }
+        }
+        // With a little room around it: two squares on every side.
+        let (w, h) = (
+            f64::from(to - from + 3 + 8),
+            f64::from(down.1 - down.0 + 1 + 4),
+        );
+        let (_, _, rw, rh) = self.large_room();
+        let whole = (rw / (f64::from(wide) + 1.)).min(rh / f64::from(o.h));
+        let factor = ((rw / w).min(rh / h) / whole).clamp(1., 4.);
+        let middle = (
+            f64::from(from + to + 3) / 2.,
+            f64::from(down.0 + down.1 + 1) / 2.,
+        );
+        (factor, Some(middle))
+    }
+
+    /// Where in its box the large map may be.
+    fn large_room(&self) -> Area {
+        let (x, y, w, h) = self.large_rect();
+        (x + 8., y + 8., w - 16., h - 16. - ROW)
     }
 
     /// The small map as it is now.
@@ -487,7 +537,7 @@ impl Client {
         let room = self.small_room()?;
         let factor = match self.watching() {
             true => 1.,
-            false => SCALES[self.scale_step(false)],
+            false => SCALES[self.scale_step()],
         };
         let middle = self.overview.held.unwrap_or_else(|| self.seen_middle());
         let o = &v.observation;
@@ -498,9 +548,8 @@ impl Client {
         if !self.large() {
             return None;
         }
-        let (x, y, w, h) = self.large_rect();
-        let room = (x + 8., y + 8., w - 16., h - 16. - ROW);
-        let factor = SCALES[self.scale_step(true)];
+        let room = self.large_room();
+        let factor = self.overview.large.max(1.);
         let middle = self.overview.looked.unwrap_or_else(|| self.seen_middle());
         let o = &v.observation;
         Some(Chart::new(o, self.stage_pixels, room, factor, middle))
@@ -891,9 +940,7 @@ impl Client {
         if self.has_row() {
             draws.push(rect(x + 1., y + h - ROW, w - 2., 1., LINE));
         }
-        if !self.large() {
-            self.symbols_draw(draws, &keys);
-        }
+        self.symbols_draw(draws, &keys);
     }
 
     /// The box with the large map, before a wide stage's centring as all boxes.
@@ -949,7 +996,13 @@ impl Client {
         let mut taken: Vec<Area> = towns.iter().map(|t| t.1).collect();
         let map = chart.place();
         for (c, (x, y, w, h)) in &towns {
-            let wide = ledger::width(&c.name, size);
+            // A star before the name of one that counts.
+            let star = if goals.contains(&c.index) && self.overview_shows(Mark::Goals) {
+                13.
+            } else {
+                0.
+            };
+            let wide = ledger::width(&c.name, size) + star;
             let top = y + h / 2. - high / 2.;
             let places = [
                 (x + w + 3., top),
@@ -966,10 +1019,22 @@ impl Client {
             });
             let Some((px, py)) = free else { continue };
             taken.push((px, py, wide, high));
+            if star > 0. {
+                let s = chart.sharp;
+                let side = (12. * s).floor();
+                let near = |v: f64| (v * s).round() / s;
+                draws.push(Draw::Sprite {
+                    x: near(px - 1.),
+                    y: near(py),
+                    w: side / s,
+                    h: side / s,
+                    sprite: format!("{SYMBOL}star-{side}-{}", &GOAL[1..]),
+                });
+            }
             draws.push(Draw::Words {
-                x: px,
+                x: px + star,
                 y: py,
-                w: wide + 2.,
+                w: wide - star + 2.,
                 size,
                 edge: true,
                 parts: vec![Part::new(c.name.clone(), watch::letters(c.owner))],
@@ -1247,8 +1312,10 @@ impl Client {
             }
             Key::Large if large => self.action(Action::Cancel)?,
             Key::Large => {
-                self.overview.looked = None;
-                self.overview.large = 0;
+                let (factor, middle) = self.view().map_or((1., None), |v| self.known_part(&v));
+                self.overview.large = factor;
+                self.overview.begun = factor;
+                self.overview.looked = middle;
                 self.open(Modal::Chart);
                 // Enter closes it.
                 let keys = self.buttons();
@@ -1265,12 +1332,18 @@ impl Client {
 
     /// So many steps larger; on the large map what is at that place stays there.
     fn scale_by(&mut self, by: i32, large: bool, at: Option<(f64, f64)>) {
-        let step = self.scale_step(large) as i32 + by.signum();
-        let step = step.clamp(0, SCALES.len() as i32 - 1);
         if !large {
-            self.enhancements.overview_scale = step as u8;
+            let step = self.scale_step() as i32 + by.signum();
+            self.enhancements.overview_scale = step.clamp(0, SCALES.len() as i32 - 1) as u8;
             return;
         }
+        let now = self.overview.large.max(1.);
+        let other = match by > 0 {
+            true => SCALES.into_iter().find(|s| *s > now + 0.01),
+            // From what it began with all of it is one step away.
+            false if now <= self.overview.begun + 0.01 => Some(1.),
+            false => SCALES.into_iter().rev().find(|s| *s < now - 0.01),
+        };
         let Some(v) = self.view() else { return };
         let held = |c: &Client| {
             let (chart, at) = (c.large_chart(&v)?, at?);
@@ -1282,7 +1355,7 @@ impl Client {
             Some((under.0 - middle.0, under.1 - middle.1, middle))
         };
         let before = held(self);
-        self.overview.large = step as usize;
+        self.overview.large = other.unwrap_or(now);
         if let (Some(a), Some(b)) = (before, held(self)) {
             self.overview.looked = Some((a.2 .0 + a.0 - b.0, a.2 .1 + a.1 - b.1));
         }
@@ -1395,8 +1468,9 @@ pub(super) struct Overview {
     kept: std::cell::RefCell<Kept>,
     /// What was in the middle when a drag on the small map began.
     pub held: Option<(f64, f64)>,
-    /// How large the large map is drawn, and what the wheel or a key has brought into its middle.
-    large: usize,
+    /// How many times as large as whole the large map is drawn, how it began, and what it has in its middle.
+    large: f64,
+    begun: f64,
     looked: Option<(f64, f64)>,
 }
 
@@ -1495,7 +1569,7 @@ fn strokes(shape: &str) -> Option<Strokes> {
             &[(3., 13.), (17., 13.), (14.5, 16.8), (5.5, 16.8), (3., 13.)],
             &[(10., 13.), (10., 3.), (15.5, 10.), (10., 10.)],
         ],
-        "goals" => &[&[
+        "goals" | "star" => &[&[
             (10., 2.8),
             (12.1, 7.6),
             (17.2, 8.1),

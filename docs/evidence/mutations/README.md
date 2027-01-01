@@ -570,6 +570,10 @@ when a later fix added breakages.
 | `edition.json` | `crates/totui/src/resources/edition.rs` | `edition` (`-p totui --lib`) | 13 |
 | `overview.json` | `crates/totui/src/client/overview.rs` | `overview` (`-p totui --lib`) | 25 |
 | `standard-seat.json` | `crates/engine/src/native_ai/lent.rs` | `standard` | 13 |
+| `unit-numbers.json` | `crates/tot-kit/src/rules.rs` | `rules::` (target `-p tot-kit --lib`) | 5 |
+| `kept-water.json` | `crates/engine/src/native_ai/run/naval.rs` | `the_kept_water` | 2 |
+| `scenario-pictures.json` | `crates/totui/src/client/scenario.rs` | `a_scenario_is_shown` (target `-p totui --lib`, installation) | 4 |
+| `scenario-pictures-packs.json` | `crates/totui/src/resources/packs.rs` | `a_scenario_is_shown` (target `-p totui --lib`, installation) | 2 |
 | `further-maps.json` | `crates/engine/src/further_maps.rs` | `native_further_maps` | 25 |
 | `kinds.json` | `crates/engine/src/kinds.rs` | `kinds::` (needs the installation) | 7 |
 | `standard-events.json` | `crates/engine/src/player.rs` | `a_standard_game` (needs the installation) | 3 |

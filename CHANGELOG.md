@@ -7,6 +7,12 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **A fifth AI partner: the Ptolemaic Greeks of The Rise of Rome**, 14 of 24 test games won on Prince. Its plan to read says too how it fails.
+- **A modpack's pictures for a scenario**: "Pictures" on the scenario's page. The rules, the game and its records stay the author's.
+- An attack that the partner makes although defeat is almost certain is called a sacrifice, and "About the partner" gives the figures with and without.
+- Programs are told where the wonders are in scenarios where each is a point; the common fixes count them. `take_objectives` and
+  `tools/player/holding.py` are new in the library.
+- Rounds on large worlds compute about three times as fast, with the same play.
 - **The last choices of a new game**, as in the original. "Custom" in the box of the tribes makes a tribe of your own: its people, its adjective and its
   leaders' titles. "Select Computer Opponents" lets you choose each opponent's tribe. "Accelerated Startup" begins on turn 21 or 41, with cities,
   advances, units and worked ground.

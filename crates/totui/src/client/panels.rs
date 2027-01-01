@@ -759,7 +759,8 @@ impl Client {
         );
         for (place, f) in self.figure_places((x, y, w, h)).iter().zip(&told.figures) {
             let (fx, fy, fw, _) = *place;
-            put(draws, (fx, fy), fw - 3., f.label, &[FINE], style::TEXT_DIM);
+            let sizes = [FINE, FINE - 1, FINE - 2];
+            put(draws, (fx, fy), fw - 3., f.label, &sizes, style::TEXT_DIM);
             let sizes = [18, style::TYPE_BODY, SMALL, FINE];
             put(draws, (fx, fy + 12.), fw - 3., &f.value, &sizes, f.color);
         }

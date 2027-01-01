@@ -28,6 +28,9 @@ Owner, 2026-12-31: a decent AI for a scenario, play with it, record it, and impr
   ten orders a turn are asked besides, of 155 in Rome and 325 in Hannibal.
 - **Who knows this scenario** (`Page::Knowers`, `Page::Plan` in `client/brief.rs`; `programs::about`): all rows of the table for the scenario. "Watch it play" runs the program live and nothing
   stops it: a recorded game belongs to its build and would soon play otherwise.
+- How long a list takes: on a busy machine 1 to 2 s in the late Fall of Rome (100 to 134 rows) and 3 to 8 s in the late Hannibal (333 to 451 rows), 16 s at most. About two thirds of it is the program's own
+  thinking, as long as in its own games; the copies of the game are a twentieth.
+- All ticked to the end, with the list on the last turns: Rome 7,358 of 7,358 orders, Hannibal 29,854 of 29,854.
 - **Reasons**: `Seat.because` in a program; only `beside.py` passes them on.
 - **What held only for rome.py**: the runner's names clashed with a program's own (`day` of hannibal.py), hence `beside_…` and a test over the whole table; and a program that learns from the
   day's news (`hear`) hears them again when its day begins again.

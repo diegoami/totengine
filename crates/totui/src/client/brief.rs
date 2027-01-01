@@ -586,15 +586,19 @@ impl ScenarioChoice {
                 .filter(|c| self.known_by_a_program(c.civ))
                 .map(|c| c.name.trim())
                 .collect();
-            if sides.is_empty() {
-                return (Vec::new(), 0.);
-            }
-            let said = format!(
-                "♦ A program knows the {} and can play that side with you: choose it above.",
-                sides.join(" and the ")
-            );
-            let lines = plain_wrap(&said, style::TYPE_SMALL, ROOM);
-            let room = lines.len() as f64 * SMALL + 4.;
+            let said = match (sides.is_empty(), self.knowers().is_empty()) {
+                (true, true) => return (Vec::new(), 0.),
+                (true, false) => {
+                    "A program has played this scenario. Its plan can be read.".to_string()
+                }
+                (false, _) => format!(
+                    "♦ A program knows the {} and can play that side with you: choose it above.",
+                    sides.join(" and the ")
+                ),
+            };
+            // The button to those who know it stands at their right.
+            let lines = plain_wrap(&said, style::TYPE_SMALL, ROOM - 226.);
+            let room = (lines.len() as f64 * SMALL).max(30.) + 4.;
             return (lines, room);
         };
         let mut said = program.record(crate::seat::own_commit());
@@ -807,10 +811,9 @@ impl Client {
                 }
                 if !choice.knowers().is_empty() {
                     let label = "Who knows this scenario ▸".into();
-                    let y =
-                        choice.under_the_civs() + if choice.program().is_some() { 20. } else { 0. };
+                    let y = choice.under_the_civs() + 20.;
                     let x = left + ROOM - 216.;
-                    add(x, y - 2., 216., 28., label, page(Page::Knowers(0)));
+                    add(x, y, 216., 28., label, page(Page::Knowers(0)));
                 }
                 let reads = !choice.manual.is_empty();
                 // The options name the opponents, and need the room for it.

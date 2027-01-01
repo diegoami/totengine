@@ -216,6 +216,10 @@ impl Client {
                     lines.push((p.words.why.clone(), style::TEXT_DIM));
                 }
             }
+            None if t.drafting.is_some() => {
+                let so_far = t.drafting.as_ref().map_or(0, |d| d.so_far());
+                lines.push((format!("{so_far} orders so far. Nothing is done yet."), style::TEXT));
+            }
             None if self.plan_open() => lines.push((
                 "Look through the list. What you do yourself goes before it. A click shows a row on the map, another takes the unit in hand."
                     .into(),

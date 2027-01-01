@@ -399,6 +399,8 @@ fn a_whole_game_of_proposals_is_the_programs_own() {
     let told = boxes.iter().find(|b| b.0 == "The record of this game");
     let told = told.unwrap_or_else(|| panic!("{boxes:?}"));
     assert!(told.1.contains(path.to_str().unwrap()), "{told:?}");
+    let shares = format!("gave {} orders", mine.len());
+    assert!(told.1.contains(&shares), "{told:?}");
 }
 
 /// No, by hand, back again, a save in the middle and a new beginning from it; and the record of it all is played again.
@@ -1523,6 +1525,33 @@ fn the_plan_can_be_read_to_its_end() {
     key(&mut c, "End");
     assert_eq!(first(&c), end);
 
+    // A reason that several have stands once, above them; its tick is for them all.
+    let plan = c.plan().unwrap();
+    let lines = plan.lines();
+    let why = lines.iter().position(|l| matches!(l, plan::Line::Why(_)));
+    let why = why.expect("a common reason");
+    let plan::Line::Why(head) = lines[why] else {
+        unreachable!()
+    };
+    let those = plan.with_the_reason(head);
+    assert!(those.len() > 1);
+    for (k, n) in those.clone().enumerate() {
+        assert_eq!(lines[why + 1 + k], plan::Line::Row(n));
+        assert_eq!(plan.rows[n].why, plan.rows[head].why);
+    }
+    let reasons: Vec<&String> = plan.of(plan::Group::Moves).map(|(_, r)| &r.why).collect();
+    let mut runs = reasons.clone();
+    runs.dedup();
+    let kinds: BTreeSet<_> = reasons.iter().collect();
+    assert_eq!(runs.len(), kinds.len(), "each reason once");
+    for mark in [plan::Mark::No, plan::Mark::Yes] {
+        let plan = c.together.as_mut().unwrap().plan.as_mut().unwrap();
+        let others = plan.ticked();
+        plan.tick_those(head);
+        assert!(plan.rows[those.clone()].iter().all(|r| r.mark == mark));
+        assert_eq!(plan.ticked().abs_diff(others), those.len());
+    }
+
     // A search: letters are letters then, whatever they mean otherwise.
     let all = c.plan().unwrap().lines().len();
     key(&mut c, "Shift+f");
@@ -1631,7 +1660,8 @@ fn what_is_said_once_holds_on_all_turns() {
     assert!(plans[0]["stay"].as_u64().unwrap() > 50);
 }
 
-/// The same with the list of each day, everything ticked, to the scenario's end or over TOTENGINE_TURNS turns:
+/// The same with the list of each day, everything ticked, to the scenario's end or over TOTENGINE_TURNS turns; with
+/// TOTENGINE_LISTS_FROM the turns before that one are played one proposal at a time. It says how long the lists are and take:
 /// TOTENGINE_OWN_GAME=falklands-10101.orders cargo test --release -p totui --lib -- --ignored whole_plans
 #[test]
 #[ignore = "minutes, and needs a record of the program's own game"]
@@ -1646,8 +1676,10 @@ fn whole_plans_are_the_programs_own_game() {
     );
     let seed = own["seed"].as_u64().unwrap();
     let mut c = game_of(scratch.path(), seat, seed, true, None).unwrap();
-    c.stops.list_first = true;
+    let from: i16 = std::env::var("TOTENGINE_LISTS_FROM").map_or(0, |n| n.parse().unwrap());
+    c.stops.list_first = turn(&c) >= from;
     let last = turn(&c).saturating_add(turns);
+    let (mut drafts, mut drafted): (Option<Instant>, Vec<(i16, usize, f64)>) = (None, Vec::new());
     let (mut lists, mut asked) = (0, 0);
     let over =
         |c: &Client| session(c).deadline().is_some() || session(c).phase() == Phase::GameOver;
@@ -1657,14 +1689,25 @@ fn whole_plans_are_the_programs_own_game() {
             key(&mut c, "Escape");
         } else if c.plan_open() {
             lists += 1;
+            let took = drafts.take().map_or(0., |d| d.elapsed().as_secs_f64());
+            drafted.push((turn(&c), c.plan().unwrap().rows.len(), took));
             key(&mut c, "Enter");
             key(&mut c, "Enter");
         } else if c.together.as_ref().is_some_and(|t| t.waiting.is_some()) {
             asked += usize::from(!c.proposes_the_end());
             yes(&mut c);
         } else {
+            c.stops.list_first = turn(&c) >= from;
+            let drafting = c.together.as_ref().is_some_and(|t| t.drafting.is_some());
+            drafts = drafts.filter(|_| drafting);
+            if drafting {
+                drafts.get_or_insert_with(Instant::now);
+            }
             send(&mut c, Input::Tick);
         }
+    }
+    for (turn, rows, took) in &drafted {
+        eprintln!("turn {turn}: {rows} rows in {took:.1} s");
     }
     let is_order = |o: &Value| o["action"].is_string();
     let mine: Vec<Value> = plain(&record(&c)).into_iter().filter(is_order).collect();

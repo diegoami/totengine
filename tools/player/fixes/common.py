@@ -262,7 +262,7 @@ def enter(seat, target, men, why):
     return False
 
 
-def storm(seat, target, men, least, why, sure=False):
+def storm(seat, target, men, least, why):
     """The men attack one after another, the surest first, as long as one has the odds; then somebody walks in."""
     tired = set()
     while not seat.over:
@@ -285,5 +285,5 @@ def storm(seat, target, men, least, why, sure=False):
         with seat.because(why):
             if at(unit_of(seat, ident)) != spot and not walk(seat, ident, via, spot):
                 continue
-            seat.act("move", unit=unit_of(seat, ident)["index"], to=list(target), **({"sure": True} if sure else {}))
+            seat.act("move", unit=unit_of(seat, ident)["index"], to=list(target))
     return enter(seat, target, men, why)

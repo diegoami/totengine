@@ -23,6 +23,11 @@ fn verdict(chance: f64) -> (&'static str, &'static str) {
     }
 }
 
+/// Under one chance in ten.
+pub(super) fn hopeless(f: &Forecast) -> bool {
+    matches!(f, Forecast::Known(o) if o.chance < 0.1)
+}
+
 /// No figure says that something is certain which is not.
 fn in_per_cent(chance: f64) -> String {
     match (chance * 100.).round() {

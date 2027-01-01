@@ -141,6 +141,8 @@ pub(in crate::client) struct Plan {
     pub(super) typing: bool,
     /// Some of it is the standard AI's alone and has no reason.
     pub(super) standard: bool,
+    /// The first attack that is almost sure to fail, where the program has won more games with such attacks: it says so.
+    pub(super) sacrifice: Option<usize>,
 }
 
 /// The day on the copy as it goes on.
@@ -305,6 +307,12 @@ impl Plan {
             }
         }
         out
+    }
+
+    pub(super) fn find_the_sacrifice(&mut self, helps: bool) {
+        let hopeless =
+            |r: &Row| r.group == Group::Attacks && r.chance.as_ref().is_some_and(odds::hopeless);
+        self.sacrifice = self.rows.iter().position(hopeless).filter(|_| helps);
     }
 
     /// The first of the rows around this one that have the same reason, if there are more than one.
@@ -647,6 +655,7 @@ impl Client {
             search: String::new(),
             typing: false,
             standard,
+            sacrifice: None,
         };
         let (Some(v), Some(after)) = (now, after) else {
             return plan;
@@ -759,6 +768,8 @@ impl Client {
                 place.map(|at| (!cities.contains(&at), at)),
             )
         });
+        let helps = (self.together.as_ref()).is_some_and(|t| t.program.sacrifices_help());
+        plan.find_the_sacrifice(helps);
         plan
     }
 

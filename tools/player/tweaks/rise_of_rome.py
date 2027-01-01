@@ -71,5 +71,12 @@ class RiseOfRome(Led):
         kwargs.setdefault("difficulty", 2)
         super().__init__(scenario, civ, seed, **kwargs)
 
+    def read(self):
+        """Without the list of wonders, which the seat has told since the judgement: with it the common fixes guard other towns, and
+        that is a program nobody has judged."""
+        told = super().read()
+        told.pop("wonders", None)
+        return told
+
 
 PLAYER = RiseOfRome

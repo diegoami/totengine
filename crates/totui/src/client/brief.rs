@@ -1020,6 +1020,7 @@ impl Client {
                 let mut said = vec![format!("It plays the {}.", who.side)];
                 said.extend(who.record(crate::seat::own_commit()));
                 said.extend(who.older_records());
+                said.extend(who.sacrifices_said());
                 said.extend(Some(who.note.clone()).filter(|n| !n.is_empty()));
                 said.push(match who.plays_with_me() {
                     true => "It can sit beside you and propose its orders, or play alone while you look on: any key or click stops it, and then it asks you.".into(),

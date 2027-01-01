@@ -18,12 +18,14 @@ In the Axis opening check, `finish_wonders` completed one wonder in Munich by tu
 
 ## Warlord practice
 
-The Warlord (1) runs reuse seeds 1–8, the same engine revision, Restless Tribes (2) and `original-units-1` opponents. All scores are Axis points at the turn-46 deadline. The standard AI uses its default whole-board vision.
+The Warlord (1) runs reuse seeds 1–8, the same engine revision, Restless Tribes (2) and `original-units-1` opponents. All scores are Axis points at the turn-46 deadline. The standard controls use default whole-board vision. The retested corrections use seat-only vision, as their Prince trials did.
 
-| Side | Standard AI on Prince | Standard AI on Warlord |
-| --- | --- | --- |
-| Russians | 0/8, Axis 23–30 | 0/8, Axis 19–23 (mean 20.8) |
-| Allies | 0/8, Axis 17–20 | 1/8, Axis 16–19 (17.3) |
-| Axis | 0/8, Axis 16–20 | 0/8, Axis 22–30 (25.5) |
+| Side | Standard AI on Prince | Standard AI on Warlord | Correction retested on Warlord |
+| --- | --- | --- | --- |
+| Russians | 0/8, Axis 23–30 | 0/8, Axis 19–23 (mean 20.8) | Garrisons 0/8, Axis 19–23 (20.5) |
+| Allies | 0/8, Axis 17–20 | 1/8, Axis 16–19 (17.3) | Escorted landing 2/8, Axis 14–19 (17.0) |
+| Axis | 0/8, Axis 16–20 | 0/8, Axis 22–30 (25.5) | `finish_wonders` 0/8, Axis 21–27 (22.6) |
 
-The Allies won seed 3 with the Axis on 16. The replay matched the recorded end board. [Allied win record](warlord-orders/allies-standard-seed3.orders)
+The standard AI won as the Allies on seed 3 with the Axis on 16. The escorted landing from commit `3b26d5ac` won on seeds 6 and 7 with the Axis on 14 and 16. All three replays matched their recorded end boards. [Standard seed 3](warlord-orders/allies-standard-seed3.orders) · [Escorted seed 6](warlord-orders/allies-escorted-seed6.orders) · [Escorted seed 7](warlord-orders/allies-escorted-seed7.orders)
+
+Every configuration fell short of five wins in eight. The reserved judgement seeds remain unused.

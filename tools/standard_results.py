@@ -236,7 +236,15 @@ def page(entries, about):
     sheets = {}
     for e in entries:
         sheets.setdefault(e["scenario"], {})[e["seat"]] = e
-    title = lambda path: about[path]["title"]
+    known = [v["title"] for v in about.values()]
+
+    def title(path):
+        """As the start page has it, with the file where several have that one; a title without a letter is an ornament."""
+        name = about[path]["title"]
+        if not any(c.isalpha() for c in name):
+            return Path(path).parent.name.replace("_", " ")
+        return name if known.count(name) == 1 else f"{name} ({Path(path).stem})"
+
     call_in = lambda path: (lambda c, names=dict(map(tuple, about[path].get("names", []))): names.get(c, f"side {c}"))
     out = ["# How the standard AI fares in every scenario", "", "*Made by `tools/standard_results.py`; do not edit by hand.*", "",
            "The standard AI is the original's (`original-units-1`). **Computer's seat**: it plays every side. **Person's seat**: it leads the side that the author means to be played, by a person's rules, against itself; "

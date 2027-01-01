@@ -805,6 +805,8 @@ fn the_large_map_opens_shows_names_and_closes() {
             input(&mut c, Input::Click { x, y });
             assert!(matches!(c.modal, Some(Modal::Chart)));
         }
+        // All of the world, for a place nobody has seen.
+        key(&mut c, "-");
         let chart = c.large_chart(&v).unwrap();
         let at = (5, 7);
         let [l, t, r, b] = chart.pixels(at.0, at.1).unwrap();
@@ -966,7 +968,7 @@ fn the_keys_below_the_folded_map_are_drawn() {
     if c.pick_scenario("FallRome/ROMFALL.scn").is_err() {
         return;
     }
-    key(&mut c, "Enter");
+    button(&mut c, "Play alone");
     c.stage_w = 1365.;
     for folded in [false, true] {
         c.enhancements.overview_folded = folded;
@@ -981,6 +983,130 @@ fn the_keys_below_the_folded_map_are_drawn() {
     }
 }
 
+fn rome(saves: PathBuf) -> Option<Client> {
+    let home = std::env::var("CIVTOT_HOME").ok()?;
+    let mut c = seeded_client(home, saves);
+    c.pick_scenario("FallRome/ROMFALL.scn").ok()?;
+    button(&mut c, "Play alone");
+    Some(c)
+}
+
+/// The top bar beside the map has less room: at the two usual sizes of a window nothing in it is cut all the same.
+#[test]
+fn nothing_in_the_top_bar_is_cut_beside_the_map() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path().join("saves")) else {
+        return;
+    };
+    for stage in [1312., 1366.] {
+        c.stage_w = stage;
+        let (mut names, mut smallest) = (BTreeSet::new(), u32::MAX);
+        for d in c.frame().draws {
+            let Draw::Text {
+                x, y, text, size, ..
+            } = d
+            else {
+                continue;
+            };
+            if y < chrome::MENU_H || y > chrome::MENU_H + c.band() || x > c.band_end() {
+                continue;
+            }
+            assert!(!text.contains('…'), "{stage}: {text}");
+            if ["Attack", "Defence", "Moves", "Health", "Firepower"].contains(&text.as_str()) {
+                smallest = smallest.min(size);
+            }
+            names.insert(text);
+        }
+        assert_eq!(smallest, style::TYPE_FINE, "{stage}: a name is pressed");
+        let all = [names.iter().any(|n| n.starts_with("Tax 70"))]
+            .into_iter()
+            .chain([names.iter().any(|n| n.contains("111 turns"))]);
+        assert!(all.into_iter().all(|there| there), "{stage}: {names:?}");
+    }
+}
+
+/// The large map begins with what is known, filling its room one way; minus shows the whole world.
+#[test]
+fn the_large_map_begins_with_what_is_known() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path().join("saves")) else {
+        return;
+    };
+    for stage in [1312., 1366.] {
+        c.stage_w = stage;
+        let size = |c: &Client| {
+            let draws = c.frame().draws.into_iter();
+            let play = |d| match d {
+                Draw::Text { text, size, .. } if text.starts_with("Play with") => Some(size),
+                _ => None,
+            };
+            draws.filter_map(play).next().expect("the key to play with")
+        };
+        let before = size(&c);
+        key(&mut c, "Shift+w");
+        assert_eq!(size(&c), before);
+        let v = c.view().unwrap();
+        let o = &v.observation;
+        let chart = c.large_chart(&v).unwrap();
+        for (i, tile) in o.seen.iter().enumerate() {
+            let cols = usize::from(o.w2 / 2);
+            let (x, y) = (i % cols * 2 + i / cols % 2, i / cols);
+            let inside = chart.pixels(x as u16, y as u16).is_some();
+            assert!(inside || tile.is_none(), "{x},{y} is known");
+        }
+        // The names stand with a star where the city counts.
+        let stars = (c.frame().draws.iter())
+            .filter(|d| matches!(d, Draw::Sprite { sprite, .. } if sprite.contains("-star-")))
+            .count();
+        assert!(stars > 10 && stars <= v.objectives.len());
+        // What stands beside it stays: the keys of the column and the row below the small map.
+        let draws = c.frame().draws;
+        let words = |w: &str| {
+            let said = |d: &&Draw| matches!(d, Draw::Text { text, .. } if text.starts_with(w));
+            draws.iter().filter(said).count()
+        };
+        assert_eq!(words("All messages"), 1);
+        assert!(words("Play with") >= 1);
+        let folds =
+            |d: &&Draw| matches!(d, Draw::Sprite { sprite, .. } if sprite.contains("-fold-"));
+        assert_eq!(draws.iter().filter(folds).count(), 1);
+        key(&mut c, "-");
+        let whole = c.large_chart(&v).unwrap();
+        assert_eq!(
+            whole.units,
+            (i32::from(o.w2) + i32::from(!o.wraps), i32::from(o.h))
+        );
+        assert!(whole.scale < chart.scale);
+        key(&mut c, "Escape");
+    }
+}
+
+/// On a round world what is known may lie on both sides of the seam.
+#[test]
+fn what_is_known_is_found_across_the_seam() {
+    let f = Fixture::new();
+    let mut c = wide(&f);
+    let mut v = bare(&c);
+    let cols = usize::from(v.observation.w2 / 2);
+    for (i, tile) in v.observation.seen.iter_mut().enumerate() {
+        let (col, row) = (i % cols, i / cols);
+        if !((col < 3 || col >= cols - 3) && (10..14).contains(&row)) {
+            *tile = None;
+        }
+    }
+    let (factor, middle) = c.known_part(&v);
+    let (u, row) = middle.unwrap();
+    let wide = f64::from(v.observation.w2);
+    let off = (u + wide / 2.).rem_euclid(wide) - wide / 2.;
+    assert!(off.abs() <= 2. && (row - 12.).abs() <= 1., "{u} {row}");
+    assert!(factor > 2.);
+    // Nothing known, or all of it: the whole world.
+    assert!((c.known_part(&bare(&c)).0 - 1.).abs() < 0.2);
+    v.observation.seen.fill(None);
+    assert_eq!(c.known_part(&v), (1., None));
+    c.modal = None;
+}
+
 /// What the small map costs in a large world, for a person who asks: run with `--release --ignored --nocapture`.
 #[test]
 #[ignore = "a measurement, not a check"]
@@ -991,7 +1117,7 @@ fn what_it_costs() {
     let scratch = tempfile::tempdir().unwrap();
     let mut c = seeded_client(home, scratch.path().join("saves"));
     c.pick_scenario("FallRome/ROMFALL.scn").unwrap();
-    key(&mut c, "Enter");
+    button(&mut c, "Play alone");
     c.stage_w = 1365.;
     c.stage_pixels = 1.5;
     let time = |what: &str, f: &mut dyn FnMut()| {

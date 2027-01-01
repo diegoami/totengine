@@ -219,12 +219,13 @@ def run():
                         if has(scene(),knowledge):break
                         key("Next")
                     click_button(knowledge)
-                    wait(lambda s:has(s,"Begin [Enter]"))
+                    begins=("Play alone [Enter]","Play together [Enter]")
+                    wait(lambda s:any(has(s,b) for b in begins))
                     click_button(next(d["text"] for d in scene()["draws"] if d.get("text","").startswith("What is different here")))
                     text=""
                     for _ in range(20):
-                        wait(lambda s:any(has(s,b) for b in ("Begin [Enter]","Next [Enter]","Done [Enter]")))
-                        if has(scene(),"Begin [Enter]"):break
+                        wait(lambda s:any(has(s,b) for b in (*begins,"Next [Enter]","Done [Enter]")))
+                        if any(has(scene(),b) for b in begins):break
                         text+=" ".join(" ".join(d.get("text","") for d in scene()["draws"]).split())+" "
                         key("Return")
                     assert "begins with the map as they knew it" in text,text

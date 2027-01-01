@@ -127,7 +127,7 @@ fs.mkdirSync(out,{recursive:true});
   // Every page of it, until the button to begin is there again.
   for(let n=0;n<20;n++){
    const f=await state();
-   if(has(f,'Begin [Enter]'))break;
+   if(has(f,'Play alone [Enter]')||has(f,'Play together [Enter]'))break;
    t+=f.draws.filter(d=>d.kind==='text').map(d=>d.text).join(' ').replace(/\s+/g,' ')+' ';
    await key('Enter');
   }

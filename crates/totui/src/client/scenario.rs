@@ -6,6 +6,7 @@
 //! presented as faithful scenario play (`docs/scenario-entry-contract.md`
 //! remains the faithful target).
 use super::*;
+use crate::resources::dates;
 use crate::resources::original::{retain_selectable_saves, OriginalCapture};
 use engine::city_look::CityStyles;
 use engine::scenario::Preflight;
@@ -44,6 +45,8 @@ pub(super) struct ScenarioChoice {
     pub maps: usize,
     /// Index into `preflight.civs`.
     pub civ: usize,
+    /// The side of the command line where none is named: the file's or its author's, whoever knows another.
+    pub usual: usize,
     pub policy: AiPolicy,
     /// The seats of `preflight.civs` against which the original's AI can play this file.
     pub original: Vec<bool>,
@@ -102,21 +105,6 @@ impl ScenarioChoice {
     pub(super) fn program(&self) -> Option<&'static crate::programs::Program> {
         let civ = self.preflight.civs.get(self.civ)?.civ;
         crate::programs::beside(&self.path, civ)
-    }
-
-    /// Nobody, or that program. Its games were all played against the original's AI, so with it comes that opponent; the
-    /// options have it otherwise.
-    pub(super) fn next_companion(&mut self) {
-        self.companion = !self.companion;
-        self.looks_on = false;
-        if self.companion && self.offers_original() {
-            self.wants = AiPolicy::OriginalUnits1;
-            if self.seats.take().is_some() {
-                // The line-up chosen for other games stays as it was.
-                (self.given, self.keeps_seats) = (false, false);
-            }
-            self.settle();
-        }
     }
 
     /// What is chosen here and is not the scenario's own, as a record of the game has it.
@@ -387,6 +375,10 @@ impl Client {
             Some(&best) if !meant.contains(&civ) => best,
             _ => civ,
         };
+        // The page opens with the side that an AI partner knows.
+        let partner = preflight.civs.iter().position(|c| {
+            crate::programs::beside(&files.path, c.civ).is_some_and(|p| p.is_partner())
+        });
         let meant: Vec<String> = meant.iter().map(|&n| names[n].trim().into()).collect();
         // The original's AI, where it can play the file: a scenario's own, or a save whose round goes on.
         let blocker = |human| {
@@ -425,11 +417,9 @@ impl Client {
             );
         }
         preflight.gaps.splice(0..0, files.not_done_yet.clone());
-        let text = |(n, style)| engine::calendar::date_text(n, style, resources.labels.as_ref());
-        let date = preflight.date.map(|start| match preflight.ends {
-            Some(end) => format!("{} to {}", text(start), text(end)),
-            None => text(start),
-        });
+        let labels = resources.labels.as_ref();
+        let date =
+            (preflight.date).map(|from| dates::span(from, preflight.ends.unwrap_or(from), labels));
         let asked = engine::scenario::is_scenario_file(&sav);
         let boxes = levels::boxes_beside(home, &files.path);
         let [hard, wild] = levels::names_in(&boxes);
@@ -455,7 +445,7 @@ impl Client {
         let files_of_it = card.map(|s| s.starts.clone()).filter(|s| s.len() > 1);
         // The other starts of a scenario lie in a folder below its picture.
         let picture = brief::Picture::of(home, &files.path)
-            .or_else(|| brief::Picture::of(home, card?.path()));
+            .or_else(|| brief::Picture::of(home, &card?.picture_of));
         self.open(Modal::ScenarioStart(Box::new(ScenarioChoice {
             files: files_of_it.unwrap_or_default(),
             date,
@@ -490,7 +480,8 @@ impl Client {
             preflight,
             all_maps,
             maps,
-            civ,
+            civ: partner.unwrap_or(civ),
+            usual: civ,
             policy,
             original,
             refused,

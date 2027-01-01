@@ -922,7 +922,7 @@ fn a_scenario_offers_the_original_ai_only_where_it_can_play() {
         assert!(!offered(&mut c) && has_text(&c, "opponents: builtin-1"));
         // Back at a seat where it can play, what was chosen holds again.
         c.action(Action::ScenarioCiv(0)).unwrap();
-        button(&mut c, "Begin");
+        button(&mut c, "Play alone");
         assert_eq!(policy(&c), "policy original-units-1", "{}", c.status);
     }
     let path = "Scenario/Hannibal/Hannibal.scn";
@@ -943,7 +943,7 @@ fn a_scenario_offers_the_original_ai_only_where_it_can_play() {
     assert!(!has_text(&c, "ToTEngine's own AI") && has_text(&c, "plans in the file"));
     // The other way into a game keeps its own choice.
     assert_eq!(c.opponents, AiPolicy::BuiltIn1);
-    button(&mut c, "Begin");
+    button(&mut c, "Play alone");
     assert_eq!(policy(&c), "policy original-units-1");
     assert!(
         c.status.contains("against the original's AI"),

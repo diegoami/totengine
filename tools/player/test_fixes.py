@@ -359,6 +359,19 @@ class Fixes(unittest.TestCase):
         k.apply(b)
         self.assertIn((2, [5, 5]), [(o["unit"], o["to"]) for o in b.given("move")])
 
+    def test_a_muster_whose_town_another_army_took_goes_on(self):
+        b, k, fix = self.muster()
+        for i in (3, 4, 5):
+            b.unit(i, TOWER, 4, 4)
+        k.apply(b)
+        self.assertEqual(fix.camp["target"], (14, 4))
+        b.state["seen_cities"] = []
+        b.state["seen_units"] = []
+        b.look()
+        fix.work(b)
+        self.next_day(b)
+        k.apply(b)
+
     def test_no_army_sleeps_near_a_town_of_a_civ_that_would_send_it_home(self):
         from fixes.common import board, watched
         b, k, fix = self.muster()

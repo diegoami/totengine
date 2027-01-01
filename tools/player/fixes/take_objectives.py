@@ -38,6 +38,8 @@ class TakeObjectives(Fix):
     def garrison(self, view, target):
         """As seen now, as seen in the last ten turns, or what such a town usually has: some of the best defenders seen of that side."""
         now, foes = view.state["turn"], view.foes_at(target)
+        if target not in view.away:     # another army has taken it today
+            return foes
         if foes:
             self.seen[target] = now, foes
             if any(p in view.ours for p in view.around(target)):

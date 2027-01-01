@@ -395,6 +395,37 @@
    ],
    "note": "The French partner is the unchanged standard AI. It sees the whole board when it proposes moves.",
    "plan": "docs/play/independence/strategy.md"
+  },
+  {
+   "id": "american-revolution-iroquois",
+   "name": "the standard AI for the Iroquois and Allies",
+   "scenario": "Scenario/INDEPEND/independ.scn",
+   "mark": "ab4ec86bfa7be68c",
+   "civ": 7,
+   "side": "Iroquois and Allies",
+   "module": "standard",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 21,
+     "of": 24,
+     "seeds": "54701 to 54724",
+     "build": "3947b48f",
+     "day": "1 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 1,
+     "note": "eight victories were decisive",
+     "page": "docs/play/american-revolution/README.md"
+    }
+   ],
+   "note": "The Iroquois partner is the unchanged standard AI. It sees the whole board when it proposes moves.",
+   "plan": "docs/play/independence/strategy.md"
   }
  ]
 }

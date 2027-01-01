@@ -4,6 +4,10 @@
 
 The standard AI won 14 of 24 in the French seat and plays beside you as it is. Keep the British total at 15 or fewer through turn 78. Quebec, Montreal, New York, Boston, Philadelphia and Charlestown are worth three points apiece. Keeping a town in American hands serves the same goal as capturing it for France. Keep a garrison in any foothold you take from the British. [Prince results and winning records](../american-revolution/README.md)
 
+## The Iroquois and Allies on Prince
+
+The standard AI won 21 of 24 and plays beside you as it is. Survive through turn 78 and keep Britain at 15 points or fewer. Albany and Wyoming Valley are nearby one-point objectives if they fall to Britain. Each objective another side keeps away from Britain also helps. [Prince results and winning records](../american-revolution/README.md)
+
 ## How the British win
 
 Won by hand on the first try: Marginal Victory, 28 points where 24 are asked ([diary](diary.md)). In the scenario guide the original's AI wins none of 24 against

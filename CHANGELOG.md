@@ -41,6 +41,13 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   has won, play alone, or watch. Each button begins at once. Your side and the settings stand below with the author's values.
 - **The start screen has a scroll bar** and sorts the scenarios by when they were played last, by the time in which they play, or by name. Those with
   an AI partner come first and say how often it has won. Dates before Christ say so, and several versions of one scenario share a card.
+- **What the standard AI achieves** stands on each counted scenario's card and page: how many of 12 games it won or drew with the side the scenario is
+  made for, and with the others too. The start screen can sort by it.
+- **The program plays by itself**: beside a program that knows the scenario, the switch "AI plays for me" lets it play this turn, until something
+  important, or until you stop it. "Configure autoplay" says what it stops for. The plan of the day can be closed, made a strip and sized.
+- **The panel at the right says what happens**, in every game: our moves and the others' with the odds before a fight and its result, the keys of a
+  recorder with one pace for both sides, and one list with a scroll bar. The map has no words on it any more.
+- **Pictures for great news** can be shown for a moment only, or not at all.
 
 ### Fixed
 

@@ -1,0 +1,4 @@
+[
+ ["a test of another program is added", "!m.apart && conditions(m) == conditions(newest)", "conditions(m) == conditions(newest)"],
+ ["tests of other conditions are added", "!m.apart && conditions(m) == conditions(newest)", "!m.apart"]
+]

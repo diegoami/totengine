@@ -64,7 +64,7 @@ fn the_side_with_a_partner_opens_and_enter_plays_with_it() {
         assert_eq!(focused(&c), "Play together [Enter]");
         assert_eq!(choice(&c).first_way(), Way::Together);
         assert!(has(&c, &format!("{side} ♦")) && has(&c, "Play alone") && has(&c, "Watch"));
-        let m = &partner.measured[0];
+        let m = partner.won().unwrap();
         assert!(says(&c, &format!("{} of {}", m.won, m.of)));
         assert!(says(&c, "test games won on"));
         // How it was measured stands with the partner, and not here.

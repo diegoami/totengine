@@ -716,7 +716,7 @@ fn the_cards_with_a_partner_are_a_group() {
     for (stage, begins) in [(1024., "♦ Won"), (1366., "♦ Partner won")] {
         c.stage_w = stage;
         let won = |title: &String| {
-            let m = &partner(title).unwrap().measured[0];
+            let m = partner(title).unwrap().won().unwrap();
             let level = crate::programs::level(m.difficulty);
             format!("{begins} {} of {} on {level}", m.won, m.of)
         };

@@ -17,7 +17,7 @@ and the **Confederates** of the American Civil War (from Multiplayer Gold, [how 
 **Watch** on the same page has the program play its side while you look on. Any key or click stops it; from then on it asks you. **Play alone** leaves it out, and with another side chosen
 it is what Enter does.
 
-**About the partner and its plan** shows every program that knows the scenario: how often each has won, with seeds, build, day and conditions, and its **plan** to read.
+**About the partner and its plan** shows every program that knows the scenario: how often each has won, with seeds, build, day and conditions, and its **plan** to read. Where it was tested more than once under the same conditions, card and page show the sum, and this page each test.
 Only a program that can sit beside you and has won is offered as a partner. The others (two for Ancient Empires, Alexander, Independence, and the second one for Hannibal) have their page there.
 
 ## The standard AI beside you, in every game

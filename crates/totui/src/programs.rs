@@ -153,6 +153,9 @@ pub struct Measured {
     pub against: String,
     pub difficulty: u8,
     pub barbarians: u8,
+    /// The program or the game's rules were others then: not to be added to the newer ones.
+    #[serde(default)]
+    pub apart: bool,
     /// What must be known besides to read the figure rightly.
     #[serde(default)]
     pub note: String,
@@ -255,6 +258,22 @@ impl Program {
         out + &rest
     }
 
+    /// What it has won in all tests under the conditions of the newest: the newest alone would flatter one program and be bad
+    /// luck for another.
+    pub fn won(&self) -> Option<Measured> {
+        let newest = self.measured.first()?;
+        let same = |m: &&Measured| {
+            let conditions = |m: &Measured| (m.difficulty, m.barbarians, m.against.clone());
+            !m.apart && conditions(m) == conditions(newest)
+        };
+        let mut all = newest.clone();
+        for m in self.measured.iter().skip(1).filter(same) {
+            all.won += m.won;
+            all.of += m.of;
+        }
+        Some(all)
+    }
+
     /// The measurements before the newest, each with its conditions.
     pub fn older_records(&self) -> Vec<String> {
         let older = self.measured.iter().skip(1);
@@ -304,6 +323,12 @@ impl Program {
             opponents(&m.against),
             m.day
         )];
+        if let Some(all) = self.won().filter(|all| all.of > m.of) {
+            lines.push(format!(
+                "In all tests under these conditions it won {} of {}.",
+                all.won, all.of
+            ));
+        }
         lines.push(format!(
             "Measured on {older} of ToTEngine ({}){}. With you beside it nobody has measured it.",
             m.build,
@@ -596,6 +621,49 @@ mod tests {
         }
         let without: Vec<_> = without.into_iter().collect();
         assert!(without.is_empty(), "no \"mark\":\n{}", without.join("\n"));
+    }
+
+    /// Only tests of the same program under the same conditions are added.
+    #[test]
+    fn what_was_measured_twice_is_added() {
+        let mut p = beside("FallRome/ROMFALL.scn", 1)
+            .expect("Rome's program")
+            .clone();
+        let m = |won, of, difficulty, apart| Measured {
+            won,
+            of,
+            difficulty,
+            apart,
+            ..p.measured[0].clone()
+        };
+        let tests = vec![
+            m(20, 24, 2, false),
+            m(14, 24, 2, false),
+            m(9, 24, 2, true),
+            m(1, 24, 5, false),
+        ];
+        p.measured = tests;
+        let won = |p: &Program| p.won().map(|m| (m.won, m.of));
+        assert_eq!(won(&p), Some((34, 48)));
+        let said = p.record(None).join(" ");
+        assert!(
+            said.contains("won 20 of 24 games") && said.contains("it won 34 of 48."),
+            "{said}"
+        );
+        p.measured.truncate(1);
+        assert!(!p.record(None).join(" ").contains("In all tests"));
+        p.measured.clear();
+        assert_eq!(won(&p), None);
+        let of = |id: &str| won(all().iter().find(|p| p.id == id).unwrap()).unwrap();
+        assert_eq!(
+            (of("rome").1, of("hannibal-road").1),
+            (24, 12),
+            "the older ones were other programs or rules"
+        );
+        assert_eq!(
+            (of("civil-war-south").1, of("rise-of-rome-ptolemies").1),
+            (48, 48)
+        );
     }
 
     #[test]

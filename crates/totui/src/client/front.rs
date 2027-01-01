@@ -502,14 +502,14 @@ impl Client {
                 );
                 let text = w - 2. * PAD - FIGURE_W - 10.;
                 s.card_words((x + PAD, top), &words, (text, room));
-                if let Some(m) = p.measured.first() {
+                if let Some(m) = p.won() {
                     let middle = x + w - PAD - FIGURE_W / 2.;
                     let figure = format!("{} of {}", m.won, m.of);
                     let size = size_for(&figure, &[FIGURE, 32], FIGURE_W);
                     let at = |words: &str, size| middle - style::letters_width(words, size) / 2.;
                     s.words(at(&figure, size), y + 10., &figure, size, style::gold());
                     let small = style::TYPE_SMALL;
-                    let said = lines_for(&choice.figure_said(m), small, FIGURE_W);
+                    let said = lines_for(&choice.figure_said(&m), small, FIGURE_W);
                     for (n, line) in said.iter().enumerate() {
                         let y = y + 58. + n as f64 * SMALL;
                         s.words(at(line, small), y, line, small, style::text());

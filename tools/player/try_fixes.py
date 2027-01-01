@@ -17,6 +17,7 @@ import ast
 import hashlib
 import importlib
 import json
+import math
 import os
 import statistics
 import sys
@@ -161,18 +162,31 @@ def compared(games, base):
             "gold": told("gold"), "orders": told("orders"), "refused": told("refused"), "crashes": sum("error" in g for g in games)}
 
 
+def seeds_for(gain, error, n):
+    """So many seeds would show a difference of this size four times in five (two-sided, 5%), if the games go on to differ as much as these."""
+    return math.ceil((2.8 * error * n ** 0.5 / gain) ** 2) if gain and error else 0
+
+
+def power(rows, n):
+    """What these seeds can show at all, in words."""
+    errors = sorted(c["error"] for c in rows if 0 < c["error"] < float("inf"))
+    if not errors:
+        return "No fix changed any game's points: nothing can be said of their worth here."
+    return (f"What {n} seeds can show: with the usual spread of these games only a difference of about {2.8 * errors[len(errors) // 2]:.1f} points a game or more. A smaller gain or loss in the table is not proved, nor is it disproved.")
+
+
 def helps(c, least):
     """More points than luck of `least` standard errors would bring. All games the same is no help."""
     return c["gain"] > 0 and c["gain"] > least * c["error"]
 
 
-HEAD = "| With | Points a game | Gained | Better / same / worse | Won | Towns in disorder | Gold paid by fixes | Their orders / refusals | Seconds |\n| --- | ---: | ---: | --- | ---: | ---: | ---: | --- | ---: |"
+HEAD = "| With | Points a game | Gained | Better / same / worse | Won | Towns in disorder | Gold paid by fixes | Their orders / refusals | Seconds | Seeds to prove it |\n| --- | ---: | ---: | --- | ---: | ---: | ---: | --- | ---: | ---: |"
 
 
 def row(name, c, n):
     crash = f" **{c['crashes']} crashed**" if c["crashes"] else ""
     return (f"| {name}{crash} | {c['points']:.2f} | {c['gain']:+.2f} ± {c['error']:.2f} | {c['better']} / {c['same']} / {c['worse']} | {c['won']} of {n} | {c['disorder']:.2f} | "
-            f"{c['gold']:.0f} | {c['orders']:.0f} / {c['refused']:.0f} | {c['seconds']:.0f} |")
+            f"{c['gold']:.0f} | {c['orders']:.0f} / {c['refused']:.0f} | {c['seconds']:.0f} | {seeds_for(c['gain'], c['error'], n) or '-'} |")
 
 
 def climb(trials, uses, least, rounds, say=print):
@@ -193,6 +207,7 @@ def climb(trials, uses, least, rounds, say=print):
             for g in games:
                 if "error" in g:
                     say(f"\ncrash: {called(g['use'])}, seed {g['seed']}: {g['error']}")
+        say("\n" + power(rows[1:], n))
         best = order[0]
         if not helps(rows[best + 1], least):
             say(f"\nNothing {'more ' if kept else ''}helps by more than {least} standard errors.")

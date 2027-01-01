@@ -49,6 +49,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Changed
 
+- **The plan of the day stands much sooner in the window**: The Fall of Rome's first list after 5.6 seconds where it took 17, loading included.
 - **Each civilization's cities are worked as its turn begins**, as in the original, and no longer all at the round's end. A scenario therefore begins with
   your cities already worked once, and what you buy in its last turn is not built any more; the game says so. In new games.
 - **A city without open water builds no ships**, as in the original. In new games.

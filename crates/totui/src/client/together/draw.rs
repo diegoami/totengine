@@ -101,7 +101,11 @@ impl Client {
             rows.push(vec![(label, "Shift+Y", Do::YesToAll)]);
         } else if t.waiting.is_none() && self.plan_goes_on() {
             rows.push(vec![key("The rest at once", "Enter", Do::AtOnce)]);
-        } else if t.mode != Mode::PlaysOn && t.drafting.is_none() {
+        } else if t.mode != Mode::PlaysOn
+            && t.drafting.is_none()
+            && t.waiting.as_ref().is_none_or(|p| p.asked.is_none())
+            && self.view().is_some_and(|v| v.phase == Phase::Human)
+        {
             rows.push(vec![key("Plan of the day", "Shift+L", Do::Plan)]);
         }
         rows.push(match t.mode {

@@ -240,6 +240,26 @@ pub fn nearest_city_in(
     found
 }
 
+/// [`live_record`] of every tile; of one length, so that none is looked up by its number.
+fn live_records(m: &crate::MapState) -> Vec<Record> {
+    let n = m.terrain.len();
+    let (terrain, special, river) = (&m.terrain[..n], &m.special[..n], &m.river[..n]);
+    let (improvements, site_bits) = (&m.improvements[..n], &m.site_bits[..n]);
+    let (landmass, visible) = (&m.landmass[..n], &m.visible[..n]);
+    let (owner, fertility) = (&m.owner[..n], &m.fertility[..n]);
+    let one = |t: usize| {
+        [
+            terrain[t] & 0xf | u8::from(special[t]) << 6 | u8::from(river[t]) << 7,
+            improvements[t],
+            site_bits[t] << 5,
+            landmass[t],
+            visible[t],
+            owner[t] << 4 | fertility[t] & 0xf,
+        ]
+    };
+    (0..n).map(one).collect()
+}
+
 /// The record of tile `t` as the original keeps it.
 fn live_record(m: &crate::MapState, t: usize) -> Record {
     let mut r = [0u8; 6];
@@ -368,9 +388,7 @@ impl<'w> SiteMap<'w> {
 
     /// The same with the tiles copied, for a reader that changes them or the world meanwhile.
     pub fn held(self) -> SiteMap<'static> {
-        let tiles: Vec<Record> = self.live.map_or(self.active_tiles, |m| {
-            (0..m.terrain.len()).map(|t| live_record(m, t)).collect()
-        });
+        let tiles: Vec<Record> = self.live.map_or(self.active_tiles, |m| live_records(m));
         SiteMap {
             maps: [tiles.clone(), Vec::new(), Vec::new(), Vec::new()],
             active_tiles: tiles,

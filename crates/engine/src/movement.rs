@@ -1409,7 +1409,8 @@ mod tests {
                     home: crate::NO_HOME,
                     id: 1,
                 },
-            ],
+            ]
+            .into(),
             cities: vec![],
             map: crate::MapState {
                 stored_w: 4,

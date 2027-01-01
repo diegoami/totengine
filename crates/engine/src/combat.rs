@@ -1742,7 +1742,7 @@ pub(crate) mod tests {
                     w.techs[1][39 / 8] |= 1 << (39 % 8);
                 }
                 let unit = w.units[0].clone();
-                w.units = vec![unit.clone(), unit];
+                w.units = vec![unit.clone(), unit].into();
                 for (i, u) in w.units.iter_mut().enumerate() {
                     u.id = i as u32 + 1;
                     u.x = 2 * i as u16;
@@ -1820,7 +1820,7 @@ pub(crate) mod tests {
                 w.cities.push(city);
             }
             let template = w.units[0].clone();
-            w.units = vec![template.clone(), template];
+            w.units = vec![template.clone(), template].into();
             for (k, u) in w.units.iter_mut().enumerate() {
                 u.id = k as u32 + 1;
                 u.type_id = k as u8;
@@ -1860,7 +1860,7 @@ pub(crate) mod tests {
         let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
         w.cities.clear();
         let template = w.units[0].clone();
-        w.units = vec![template; 4];
+        w.units = vec![template; 4].into();
         for (k, u) in w.units.iter_mut().enumerate() {
             (u.id, u.type_id, u.owner, u.x, u.y) = (k as u32 + 1, 0, 2, 2, 0);
             (u.orders, u.damage, u.veteran, u.stack_pos) = (255, 0, false, [0, 3, 1, 2][k]);

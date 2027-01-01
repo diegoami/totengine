@@ -359,7 +359,7 @@ mod tests {
         }
         let mut unit = w.units[0].clone();
         unit.id = 0;
-        w.units = vec![unit; 16];
+        w.units = vec![unit; 16].into();
         let mut order: Vec<(usize, u8, (u16, u16))> = Vec::new();
         for u in units.split('+') {
             let v: Vec<i64> = u.split(',').map(|p| p.parse().unwrap()).collect();

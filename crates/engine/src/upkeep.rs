@@ -289,7 +289,7 @@ mod tests {
             }
             let mut unit = w.units[0].clone();
             unit.id = 0;
-            w.units = vec![unit; 16];
+            w.units = vec![unit; 16].into();
             let before = fields(f[3]);
             for r in &before {
                 let u = &mut w.units[num(r[0]) as usize];

@@ -217,7 +217,7 @@ fn army_occupies_a_cleared_city_and_transfers_its_economy() {
     displaced.id = 3;
     displaced.type_id = 2;
     displaced.x = 12;
-    w.units = vec![army, defender, displaced];
+    w.units = vec![army, defender, displaced].into();
     w.treasury[2] = 1000;
     w.treasury[1] = 20;
     w.refresh_city_statistics();
@@ -316,7 +316,7 @@ fn a_captured_city_raises_the_victims_partisans_around_it() {
         army.y = 4;
         army.moves_left = 3;
         army.home = engine::NO_HOME;
-        w.units = vec![army];
+        w.units = vec![army].into();
         w.governments[2] = 6;
         w.governments[1] = 1;
         // Communism-like rules: advances 0xf, 0x11 and 0x23 and the victim's government 6.
@@ -386,7 +386,7 @@ fn a_captured_build_the_conquest_advance_unlocks_is_kept() {
     army.y = 4;
     army.moves_left = 3;
     army.home = engine::NO_HOME;
-    w.units = vec![army];
+    w.units = vec![army].into();
     w.human_mask |= 1 << 1;
     w.governments[1] = 6;
     w.difficulty = 2;
@@ -435,7 +435,7 @@ fn a_human_captor_keeps_a_buildable_production_or_takes_a_defender() {
         army.y = 4;
         army.moves_left = 3;
         army.home = engine::NO_HOME;
-        w.units = vec![army];
+        w.units = vec![army].into();
         w.human_mask |= 1 << 1;
         w.governments[1] = 6;
         w.difficulty = 2;
@@ -582,7 +582,7 @@ fn losing_the_palace_city_splits_a_large_civ_in_a_civil_war() {
     bystander.id = 3;
     bystander.owner = 3;
     bystander.home = engine::NO_HOME;
-    w.units = vec![army, rebel, bystander];
+    w.units = vec![army, rebel, bystander].into();
     w.treasury[2] = 1000;
     w.techs[2] = [0xff; 32];
     w.ai_state.power_reference = 1;
@@ -694,7 +694,7 @@ fn size_one_occupation_destroys_city_routes_and_wonders_without_killing_attacker
     army.y = 4;
     army.moves_left = 3;
     army.home = engine::NO_HOME;
-    w.units = vec![army];
+    w.units = vec![army].into();
     assert_eq!(
         w.apply_order(&rules, None, 1, Order::OccupyCity { unit: 0, city: 0 }),
         OrderResult::Occupied {

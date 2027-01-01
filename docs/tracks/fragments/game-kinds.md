@@ -141,8 +141,33 @@ kept with the rest of the page (`opponents` in `setup.json`). Saves and records 
 goes on answering.
 
 With four worlds of that size and seven computers (Science Fiction, `kind_games … large`): 0.3 seconds a round in the first half of the game, 0.7 in the
-third quarter, **5.7 in the last and at most 9.2**, for some 2,000 units. Where it goes, by sixty samples of the stack: a third in
-`WorldState::tile_stack`, which looks through all units for those of one square each time the unit AI asks; the rest is spread. Not changed here.
+third quarter, **5.7 in the last and at most 9.2**, for some 2,000 units.
+
+## Slice 6: the same play in less time (2027-01-01)
+
+A profile of turns 480 to 505 of that world (Science Fiction, 75x120 four times, seven computers) took 3.57 seconds a round with the last row of this table alone done, and takes 1.52 with all. What was
+done over and over, and is now done once:
+
+| What | Share before | Now |
+| --- | --- | --- |
+| `Rules::unit_domain`, `unit_role`, `unit_flags` and the other numbers of `@UNITS` were read from the text each time | 12 % | read once, forgotten when a section changes (`UnitNumbers`) |
+| `asking_live_units` copied and compared two bytes for every square of every map at each question of the unit AI | 12 % | one comparison of the whole |
+| `region_water_sets` went round every land square for every ship | 10 % | kept until the ground or its regions change |
+| `note_submarines` asked for each submarine whether any unit sees it | 7 % | what `reveal` has just found out |
+| `tile_stack` and the walks through a stack went through all units | 8 % | `units::Units`: a table of who stands where, made at the second question after a change |
+
+Three smaller ones after that: the head of a stack by the same table, and the records of all squares made without looking each up.
+
+**Seconds a round**, by quarters of the whole game on that world (`kind_games … large`, seed 1, this machine with nothing else to do): 0.07, 0.12, 0.32, 1.47 and
+at most **2.20**. Before, by the same build side by side with the new one while the machine was busy, 6.75 in the last quarter and at most 13.1, against 2.24 and
+4.2 after the first five. Fall of Rome, 480 turns side by side: 0.79 and at most 2.2 before, 0.51 and at most 0.9 after.
+
+**Order for order the same:** by the build before and this one, the same hash of the order log, which has the sum of the board at the end of every round:
+18 generated games of the three further kinds to their end, 2 of the Original; 46 scenario games with 1.6 million lines of orders by either AI (`totui --example order_log`);
+and the whole game on the largest Science Fiction world.
+
+> `units.json` (`crates/engine/src/units.rs`, filter `units::tests`): 4; `unit-numbers.json` (`crates/tot-kit/src/rules.rs`, filter `rules::`, target `-p tot-kit --lib`): 5;
+> `kept-water.json` (`crates/engine/src/native_ai/run/naval.rs`, filter `the_kept_water`): 2.
 
 > CHANGELOG, Changed: **The original's AI plays against you in a new game** unless you choose ToTEngine's own, as in a scenario.
 >
@@ -185,10 +210,20 @@ same log (`cargo run --release -p totui --example packs`).
 "Remove Static.spr", which one ReadMe asks for, needs nothing: ToTEngine draws from `Units.bmp` and never opens a `.spr` file.
 
 Six of the eleven are pictures for one scenario each, and say so in their ReadMe. They are offered with a new game, with a sentence that their
-units are that scenario's. To choose them for the scenario itself would be a setting of the scenario page: not built.
+units are that scenario's. On the page of a scenario they can be chosen for it: slice 7.
 
 **Not done:** Lua for a new game (Triumph and Tragedy lives by it), moving pictures, `Improvements.bmp`, unit types beyond 80 as something to build,
 "the rules of this scenario" from the list of scenarios.
+
+## Slice 7: somebody else's pictures for a scenario (2027-01-01)
+
+A setting **Pictures** on the page of a scenario, where there is a modpack with any (`brief::Page::Pictures`). `Resources::paint` takes the sheets alone: the
+identity, the rules and the sources stay, so that a saved game does not know of it, and `a_scenario_is_shown_with_the_pictures_chosen_for_it` compares the
+checkpoints. Every way into a scenario goes through `paint_the_scenario`: a new game, a saved one, a watched one and a recorded one. The choice is
+`scenario_pictures` in `setup.json`. Where an author exchanges the pictures during the game (`file_sets`), the author's new ones are shown.
+
+**Not tried:** a pack with the scenario that it was made for. None of those six scenarios is in this installation; the figures of the packs stand where
+Test of Time has them, and were looked at on their cards.
 
 ## Texts for the shared registries
 

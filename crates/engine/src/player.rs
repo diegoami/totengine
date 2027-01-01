@@ -1323,14 +1323,19 @@ impl WorldState {
     /// The tiles a civ sees now: what its units see ([`Self::sight_of`]) and the city radius of its cities.
     pub(crate) fn visible_indices(&self, rules: &Rules, civ: u8) -> Vec<usize> {
         let mut seen = vec![false; self.map.terrain.len()];
+        self.each_visible(rules, civ, |i| seen[i] = true);
+        let seen = seen.iter().enumerate();
+        seen.filter_map(|(i, &s)| s.then_some(i)).collect()
+    }
+
+    /// The same in no order, and some more than once.
+    fn each_visible(&self, rules: &Rules, civ: u8, mut see: impl FnMut(usize)) {
         if self.map.stored_w == 0 {
-            return Vec::new();
+            return;
         }
         let sees_far = rules.types_with_flag(EXTENDED_SIGHT);
         for u in self.units.iter().filter(|u| u.id != 0 && u.owner == civ) {
-            for i in self.sight_of(rules, &sees_far, u) {
-                seen[i] = true;
-            }
+            self.sight_of(rules, &sees_far, u).for_each(&mut see);
         }
         for c in self
             .cities
@@ -1343,12 +1348,10 @@ impl WorldState {
                     .ok()
                     .and_then(|y| self.map.stored_index(self.column(x) as u16, y))
                 {
-                    seen[i] = true;
+                    see(i);
                 }
             }
         }
-        let seen = seen.iter().enumerate();
-        seen.filter_map(|(i, &s)| s.then_some(i)).collect()
     }
 
     pub fn reveal(&mut self, rules: &Rules, civ: u8) {
@@ -1357,10 +1360,14 @@ impl WorldState {
         let blind = UNSEEING
             .get()
             .map(|k| std::mem::take(&mut self.units[k].id));
-        for i in self.visible_indices(rules, civ) {
-            self.map.visible[i] |= bit;
-        }
-        self.note_submarines(rules, civ);
+        let mut visible = std::mem::take(&mut self.map.visible);
+        let mut seen = vec![false; visible.len()];
+        self.each_visible(rules, civ, |i| {
+            visible[i] |= bit;
+            seen[i] = true;
+        });
+        self.map.visible = visible;
+        self.note_submarines(rules, civ, &seen);
         #[cfg(test)]
         if let (Some(k), Some(id)) = (UNSEEING.get(), blind) {
             self.units[k].id = id;
@@ -1375,9 +1382,15 @@ impl WorldState {
             return self.units.iter().any(own);
         };
         let sees_far = rules.types_with_flag(EXTENDED_SIGHT);
+        // No unit sees farther than four columns and rows, round a world that wraps too.
+        let round = (2 * self.map.stored_w) as u16;
+        let close = |u: &crate::Unit| {
+            let across = u.x.abs_diff(x);
+            u.y.abs_diff(y) <= 4 && (across <= 4 || across + 4 >= round)
+        };
         self.units
             .iter()
-            .filter(|u| u.id != 0 && u.owner == civ && u.y.abs_diff(y) <= 4)
+            .filter(|u| u.id != 0 && u.owner == civ && close(u))
             .any(|u| self.sight_of(rules, &sees_far, u).any(|i| i == tile))
             || self.cities.iter().any(|c| {
                 c.city_id != 0

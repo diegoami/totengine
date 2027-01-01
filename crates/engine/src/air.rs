@@ -662,7 +662,7 @@ pub(crate) mod tests {
         }
         let mut unit = w.units[0].clone();
         unit.id = 0;
-        w.units = vec![unit; 16];
+        w.units = vec![unit; 16].into();
         let mover = f[4].parse::<usize>().unwrap();
         w.combat_rng = CrtRand::new(f[6].parse().unwrap());
         for r in &units {
@@ -1133,7 +1133,7 @@ pub(crate) mod tests {
             u.work = n(4) as u8;
             let allowance = w.movement_allowance(&rules, usize::from(u.type_id), u.owner, u.damage);
             u.moves_left = allowance.saturating_sub(n(2) as u32);
-            w.units = vec![u];
+            w.units = vec![u].into();
             // "L12:" then the whole moves, perhaps " fraction/3", perhaps " (fuel)".
             let text = f[7..].join(" ");
             let text = text.strip_prefix("L12:").expect(line);
@@ -1218,7 +1218,7 @@ pub(crate) mod tests {
         (unit.orders, unit.carrier, unit.goto, unit.stack_pos) =
             (crate::unit_orders::NONE, None, None, 0);
         (unit.work, unit.damage, unit.home) = (0, 0, crate::NO_HOME);
-        w.units = vec![unit];
+        w.units = vec![unit].into();
         w.human_mask = 1 << 1;
         w.start_turn(&rules);
         Some((rules, w))

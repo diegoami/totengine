@@ -1,0 +1,22 @@
+[
+ [
+  "a change leaves the table",
+  "        self.table.take();",
+  "        let _ = &self.table;"
+ ],
+ [
+  "a chain runs backwards",
+  "for (i, u) in list.iter().enumerate().rev().filter(",
+  "for (i, u) in list.iter().enumerate().filter("
+ ],
+ [
+  "squares that share a chain are one",
+  "let here = |u: &Unit| u.id != 0 && (u.x, u.y) == (x, y);",
+  "let here = |u: &Unit| u.id != 0 && u.x % 150 == x % 150 && u.y == y;"
+ ],
+ [
+  "a unit that is gone is counted",
+  "let here = |u: &Unit| u.id != 0 && (u.x, u.y) == (x, y);",
+  "let here = |u: &Unit| (u.x, u.y) == (x, y);"
+ ]
+]

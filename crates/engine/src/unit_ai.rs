@@ -827,7 +827,7 @@ pub(crate) mod tests {
         }
         let mut unit = w.units[0].clone();
         unit.id = 0;
-        w.units = vec![unit; 16];
+        w.units = vec![unit; 16].into();
         let mover = list(units)
             .iter()
             .map(|u| numbers(u))
@@ -1228,7 +1228,7 @@ pub(crate) mod tests {
             }
             let mut proto = w.units[slot].clone();
             (proto.id, proto.x, proto.y) = (0, 0, 0);
-            w.units = vec![proto; 16];
+            w.units = vec![proto; 16].into();
             for u in list(f[1]).iter().map(|u| numbers(u)) {
                 let s = &mut w.units[u[0] as usize];
                 (s.id, s.type_id, s.owner) = (100 + u[0] as u32, u[1] as u8, u[2] as u8);

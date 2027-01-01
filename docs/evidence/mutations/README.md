@@ -524,8 +524,12 @@ when a later fix added breakages.
 | `autosave.json` | `crates/totui/src/client/autosave.rs` | `reports_and_saves` (`-p totui --lib`) | 2 |
 | `autosave-files.json` | `crates/totui/src/client/storage.rs` | `reports_and_saves` (`-p totui --lib`) | 4 |
 | `start-screen.json` | `crates/totui/src/client/gallery.rs` | `tests::gallery` (`-p totui --lib`) | 16 |
-| `standard.json` | `crates/totui/src/standard.rs` | `standard` (`-p totui --lib`) | 11 |
+| `standard.json` | `crates/totui/src/standard.rs` | `standard` (`-p totui --lib`) | 12 |
 | `desktop-still.json` | `crates/totui/src/client/desktop.rs` | `a_picture_is_drawn` (`-p totui --lib --features desktop`) | 3 |
+| `partner-better.json` | `crates/totui/src/programs.rs` | `tests::front` (`-p totui --lib`) | 2 |
+| `partner-better-page.json` | `crates/totui/src/client/front.rs` | `tests::front` (`-p totui --lib`) | 1 |
+| `panel-still.json` | `crates/totui/src/client/teller.rs` | `tests::playing` (`-p totui --lib`) | 5 |
+| `panel-list.json` | `crates/totui/src/client/watch/list.rs` | `tests::playing` (`-p totui --lib`) | 2 |
 | `partner-sum.json` | `crates/totui/src/programs.rs` | `programs::` (`-p totui --lib`) | 2 |
 | `standard-beside.json` | `crates/totui/src/client/together.rs` | `tests::standard` (`-p totui --lib`) | 2 |
 | `standard-beside-panel.json` | `crates/totui/src/client/teller.rs` | `tests::standard` (`-p totui --lib`) | 1 |

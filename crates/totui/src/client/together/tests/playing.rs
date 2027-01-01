@@ -542,8 +542,8 @@ fn nothing_overlaps_beside_the_list() {
                 if let Some(p) = c.panel_parts() {
                     let (x, y, w, h) = p.whole;
                     // One below the other, down to the end of the panel.
-                    let list = p.list.unwrap_or((x, p.keys.1 + p.keys.3, w, 0.));
-                    for (above, below) in [(p.now, p.keys), (p.keys, list), (list, p.links)] {
+                    let list = p.list.unwrap_or((x, p.now.1 + p.now.3, w, 0.));
+                    for (above, below) in [(p.keys, p.now), (p.now, list), (list, p.links)] {
                         assert!(
                             above.1 + above.3 <= below.1 + 0.01,
                             "{what}: {above:?} {below:?}"
@@ -869,6 +869,142 @@ fn what_belongs_together_is_told_once() {
         );
     }
     assert!(opened, "no entry opens");
+}
+
+/// What one presses stands still while the words change: the recorder over a move, a question and an attack, before and after the
+/// fight, and the answers over all questions. An answer that comes before anybody can have read the question is none.
+#[test]
+fn nothing_that_is_pressed_moves() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path(), 26234, true) else {
+        return;
+    };
+    c.stage_w = 1366.;
+    let place = |c: &Client, label: &str| {
+        let all = c.teller_buttons().into_iter();
+        let mut all = all.filter(|b| b.label == label);
+        all.next().map(|b| (b.x as i32, b.y as i32))
+    };
+    let (mut recorder, mut answers, mut heights) =
+        (BTreeSet::new(), BTreeSet::new(), BTreeSet::new());
+    let mut look = |c: &Client, asks: bool| {
+        recorder.insert(place(c, "Play or pause").expect("the recorder"));
+        let p = c.panel_parts().unwrap();
+        heights.insert(p.now.3 as i32);
+        assert!(p.now.3 <= p.whole.3 / 2. + 0.5, "{:?}", p.now);
+        if asks {
+            answers.insert((place(c, "Yes").unwrap().1, place(c, "No").unwrap().1));
+        }
+    };
+    until_it_asks(&mut c);
+    look(&c, true);
+    // Too soon for a hand that meant the one before.
+    let button = c
+        .teller_buttons()
+        .into_iter()
+        .find(|b| b.label == "Yes")
+        .unwrap();
+    let (x, y) = (button.x + 5., button.y + 5.);
+    let (inputs, number) = (session(&c).inputs(), waiting(&c).number);
+    c.together.as_mut().unwrap().waiting.as_mut().unwrap().since = Instant::now();
+    send(&mut c, Input::Click { x, y });
+    assert_eq!((session(&c).inputs(), waiting(&c).number), (inputs, number));
+    press(&mut c, "Yes");
+    until_it_asks(&mut c);
+    assert!(waiting(&c).number > number, "later it is a yes");
+    while !waiting(&c).words.matters.contains(&Matter::Attack) {
+        assert!(!c.proposes_the_end(), "a seed without an attack");
+        look(&c, true);
+        yes(&mut c);
+        until_it_asks(&mut c);
+    }
+    look(&c, true);
+    // And so while it plays.
+    (c.teller.hurry, c.stops.pace) = (false, teller::Pace::default());
+    let_play(&mut c, Span::Turn);
+    let (mut fights, mut moves) = (0, 0);
+    while c.program_plays_on() && (fights < 3 || moves < 20) {
+        look(&c, false);
+        if let Some(d) = c.last_deed() {
+            fights += usize::from(!d.came.is_empty());
+            moves += usize::from(d.odds.is_none());
+        }
+        c.shown_move = None;
+        c.teller.hurry_up();
+        send(&mut c, Input::Tick);
+    }
+    assert!(fights > 0 && moves > 0, "{fights} {moves}");
+    assert_eq!(recorder.len(), 1, "{recorder:?}");
+    assert_eq!(answers.len(), 1, "{answers:?}");
+    assert!(heights.len() > 1, "the words do change: {heights:?}");
+}
+
+/// Under a tall card little is left for the list: then its newest entry is cut and says so, and a click opens it. As long as
+/// something has happened the list does not say that nothing has.
+#[test]
+fn the_newest_message_is_there_under_a_tall_card() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path(), 26235, true) else {
+        return;
+    };
+    c.stage_w = 1366.;
+    until_it_asks(&mut c);
+    let words = "The Roman Horse Archer beside Sirmium has won the battle with the Anglo-Saxon Archer and has three of ten hit points left, and with it fell the Settlers of the same square";
+    let t = c.together.as_mut().unwrap();
+    let w = &mut t.waiting.as_mut().unwrap().words;
+    w.lines.extend((0..12).map(|n| {
+        format!("A line of the card, number {n}, which is long enough for a second one of its own")
+    }));
+    let v = c.view().unwrap();
+    c.list_event(&v, words);
+    let said = |c: &Client| {
+        let mut draws = Vec::new();
+        c.list_draw(&mut draws);
+        c.teller_draw(&mut draws);
+        let all = draws.into_iter().filter_map(|d| match d {
+            Draw::Words { parts, .. } => {
+                Some(parts.into_iter().map(|p| p.text).collect::<String>())
+            }
+            Draw::Text { text, .. } => Some(text),
+            _ => None,
+        });
+        all.collect::<Vec<_>>().join("|")
+    };
+    c.revision += 1;
+    for folded in [false, true] {
+        // With the small map open the panel is at its lowest.
+        c.enhancements.overview_folded = folded;
+        c.revision += 1;
+        let p = c.panel_parts().unwrap();
+        let card = said(&c);
+        assert!(p.now.3 <= p.whole.3 / 2. + 0.5, "{p:?}");
+        assert!(
+            card.contains(" …|"),
+            "the card says that there is more: {card}"
+        );
+        assert!(
+            card.contains("The Roman Horse Archer") && !card.contains("Nothing has happened"),
+            "{card}"
+        );
+    }
+    c.enhancements.overview_folded = false;
+    let (x, y, w, _) = c.panel_parts().unwrap().list.unwrap();
+    for at in 0..12 {
+        if c.modal.is_some() {
+            break;
+        }
+        send(
+            &mut c,
+            Input::Click {
+                x: x + w / 2.,
+                y: y + f64::from(at) * 8.,
+            },
+        );
+    }
+    assert!(
+        matches!(c.modal, Some(Modal::Reading(_))),
+        "a click opens all of it"
+    );
 }
 
 /// Standing still, the next move comes for a key; the moves before are only looked at.

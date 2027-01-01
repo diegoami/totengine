@@ -2,12 +2,13 @@
  ["cheaper building on Deity alone", "            4.. => format!(", "            5.. => format!("],
  ["the deciding side's victories are the other's", "won: other.of.saturating_sub(other.won + other.drawn),", "won: other.won,"],
  ["a computer's seat before the person's", "let rank = (counted.seat, Some", "let rank = (std::cmp::Reverse(counted.seat), Some"],
- ["the level does not count", "Some(counted.difficulty) == level, n);", "false, n);"],
- ["the oldest before the newest", "== level, n);", "== level, std::cmp::Reverse(n));"],
+ ["the level does not count", "Some(counted.difficulty) == level, side.of, n)", "false, side.of, n)"],
+ ["the oldest before the newest", "level, side.of, n)", "level, side.of, std::cmp::Reverse(n))"],
  ["the worst side is the best", ".max_by_key(|f| (f.side.worth(), std::cmp::Reverse(f.side.civ)))", ".min_by_key(|f| (f.side.worth(), std::cmp::Reverse(f.side.civ)))"],
  ["points do not count for the order", "(worth.0, worth.1, points as u32)", "(worth.0, worth.1, 0)"],
  ["a side's own entry is turned round", "if let Some(own) = self.side(civ) {", "if let Some(own) = self.side(civ).filter(|_| decides.is_none_or(|d| d == civ)) {"],
  ["a place where points decide", ".filter(|_| self.counted.needed.is_none())?;", "?;"],
  ["a fault although games were counted", "        true => None,\n        false => all.iter().rev()", "        true => all.iter().rev().find_map(|c| c.fault.as_deref()),\n        false => all.iter().rev()"],
- ["a computer's figure as if it were the person's", "; in your seat, without a computer's advantages, nobody has counted", ""]
+ ["a computer's figure as if it were the person's", "; in your seat, without a computer's advantages, nobody has counted", ""],
+ ["one new game before eight older ones", "level, side.of, n)", "level, 0, n)"]
 ]

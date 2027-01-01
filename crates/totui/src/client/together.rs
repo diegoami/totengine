@@ -1216,6 +1216,12 @@ impl Client {
         }
     }
 
+    /// How long the question of the program's has stood there.
+    pub(super) fn asked_for(&self) -> Option<Duration> {
+        let t = self.together.as_ref().filter(|t| !t.auto)?;
+        Some(t.waiting.as_ref()?.since.elapsed())
+    }
+
     fn turn_now(&self) -> i16 {
         self.glance().map_or(0, |v| v.observation.turn)
     }

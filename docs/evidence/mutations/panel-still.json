@@ -1,0 +1,7 @@
+[
+ ["the recorder stands below the words", "        let keys = (x, top, w, KEYS);\n        let top = top + KEYS;\n", "        let keys = (x, y + h - LINKS - KEYS, w, KEYS);\n"],
+ ["the answers go down with the words", "y + ABOVE + 1., wide, 25.)", "y + p.now.3 - 31., wide, 25.)"],
+ ["a click for the question before counts", "since < UNREAD", "since < Duration::ZERO"],
+ ["the card takes what it wants", "(rest - 84.).min(h / 2.)", "(rest - 84.)"],
+ ["what is cut does not say so", "if let Some((last, _)) = out.last_mut() {", "if let Some((last, _)) = out.last_mut().filter(|_| false) {"]
+]

@@ -413,7 +413,7 @@
    "mark": "ab4ec86bfa7be68c",
    "civ": 3,
    "side": "French",
-   "module": "standard",
+   "module": "tweaks.american_revolution",
    "uses": [
     "watch",
     "plays_for_me",
@@ -438,7 +438,7 @@
      "page": "docs/play/american-revolution/README.md"
     }
    ],
-   "note": "The French partner is the unchanged standard AI. It sees the whole board when it proposes moves.",
+   "note": "The French partner is the unchanged standard AI as it was judged: it never changes the government. It sees the whole board when it proposes moves.",
    "plan": "docs/play/independence/strategy.md"
   },
   {
@@ -448,7 +448,7 @@
    "mark": "ab4ec86bfa7be68c",
    "civ": 7,
    "side": "Iroquois and Allies",
-   "module": "standard",
+   "module": "tweaks.american_revolution",
    "uses": [
     "watch",
     "plays_for_me",
@@ -473,7 +473,7 @@
      "page": "docs/play/american-revolution/README.md"
     }
    ],
-   "note": "The Iroquois partner is the unchanged standard AI. It sees the whole board when it proposes moves.",
+   "note": "The Iroquois partner is the unchanged standard AI as it was judged: it never changes the government. It sees the whole board when it proposes moves.",
    "plan": "docs/play/independence/strategy.md"
   },
   {

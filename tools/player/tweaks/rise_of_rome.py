@@ -54,6 +54,8 @@ def land(civ):
 
 
 class RiseOfRome(Led):
+    GOVERNS = False  # judged without
+
     def __init__(self, scenario, civ, seed, **kwargs):
         economy = (WonderPoints(), Keep(150, but=["City Walls"]))
         if civ == 4:

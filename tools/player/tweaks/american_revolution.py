@@ -19,6 +19,8 @@ SIDES = {
 
 
 class AmericanRevolution(Led):
+    GOVERNS = False  # judged without
+
     def __init__(self, scenario, civ, seed, **kwargs):
         self.USE = SIDES[civ]
         kwargs.setdefault("difficulty", 2)

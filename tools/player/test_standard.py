@@ -98,7 +98,18 @@ class WithoutTweaks(unittest.TestCase):
         p = led(sees="seat")("a.scn", 1, 1, program=e)
         p.turn()
         p.turn()
-        self.assertEqual(e.asked, [{"action": "standard", "sees": "seat"}, {"action": "standard"}])
+        self.assertEqual(e.asked, [{"action": "standard", "sees": "seat", "governs": True}, {"action": "standard"}])
+
+    def test_it_changes_the_government_unless_it_was_judged_without(self):
+        for player, governs in ((Led, True), (led(), True), (led(governs=False), False)):
+            e = Engine([])
+            player("a.scn", 1, 1, program=e).turn()
+            self.assertEqual(e.asked[0].get("governs", False), governs)
+
+    def test_who_was_judged_without_says_so(self):
+        # Until each is judged anew: a change here makes another player of it (check_partners.py).
+        for name in ("civil_war_south", "rise_of_rome", "rise_of_rome_wonders", "american_revolution"):
+            self.assertFalse(importlib.import_module(f"tweaks.{name}").PLAYER.GOVERNS, name)
 
     def test_its_answer_to_a_question_is_taken(self):
         q = {"type": "question", "ask": "research", "default": 3, "options": [], "messages": []}

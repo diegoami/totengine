@@ -1,0 +1,22 @@
+[
+ [
+  "silence between its turns is a no again",
+  "(thinks || !self.governs)",
+  "true"
+ ],
+ [
+  "nobody governs",
+  "        self.governs = governs;\n",
+  ""
+ ],
+ [
+  "three in a row again",
+  "let sure = if self.governs { TWICE } else { SURE };",
+  "let sure = if self.governs { 200 } else { SURE };"
+ ],
+ [
+  "all govern",
+  "            governs: false,\n",
+  "            governs: true,\n"
+ ]
+]

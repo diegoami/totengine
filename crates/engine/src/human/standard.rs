@@ -19,6 +19,10 @@ use std::collections::VecDeque;
 /// Turns in a row that it has to want another government, since a person's comes at the price of an anarchy, and turns from one
 /// change to the next.
 const SURE: u8 = 3;
+/// The original's AI thinks of its government in every eighth turn alone (`0x50840f`), so that it never wants another three turns
+/// in a row. One that [governs](Standard::governing) has to want the same so many of these times in a row.
+const TWICE: u8 = 2;
+const THINKS: i32 = 8;
 const SETTLED: i16 = 25;
 /// With plenty of gold, so many turns are to be lived on it.
 const LASTS: i32 = 30;
@@ -73,6 +77,8 @@ pub struct Standard {
     mind: Mind,
     /// It is given no more than the person sees.
     seen: bool,
+    /// It changes the government of the side.
+    governs: bool,
     turn: i16,
     wishes: VecDeque<Wish>,
     last: Option<Last>,
@@ -97,6 +103,7 @@ impl HumanSession {
         Ok(Standard {
             mind: Mind::new(self.human),
             seen,
+            governs: false,
             turn: i16::MIN,
             wishes: VecDeque::new(),
             last: None,
@@ -119,6 +126,17 @@ fn city(w: &WorldState, slot: usize) -> Entity {
 }
 
 impl Standard {
+    /// This one changes the government when it wants another. Without it none ever does, which was a mistake; programs that were
+    /// judged so go on without it.
+    pub fn governing(mut self, governs: bool) -> Self {
+        self.governs = governs;
+        self
+    }
+
+    pub fn governs(&self) -> bool {
+        self.governs
+    }
+
     /// What it would order now. `None`: nothing more in this turn, or it is not the person's move.
     pub fn next(&mut self, s: &HumanSession) -> Option<Advice> {
         if s.phase() != Phase::Human || s.decision.is_some() || s.long_move_question().is_some() {
@@ -135,7 +153,9 @@ impl Standard {
             self.turn = w.turn;
             self.wishes = self.mind.day(w, rules, self.seen).into();
             let another = |wish: &Wish| matches!(wish, Wish::Government(_));
-            if w.governments[usize::from(s.human)] != 0 && !self.wishes.iter().any(another) {
+            let thinks = (i32::from(w.turn) + i32::from(s.human)) % THINKS == 0;
+            let silent = !self.wishes.iter().any(another) && (thinks || !self.governs);
+            if w.governments[usize::from(s.human)] != 0 && silent {
                 self.government = (0, 0);
             }
         }
@@ -353,11 +373,12 @@ impl Standard {
             Wish::Government(wish) => {
                 let (before, turns) = self.government;
                 let turns = if before == wish { turns + 1 } else { 1 };
-                self.government = (wish, turns.min(SURE));
+                let sure = if self.governs { TWICE } else { SURE };
+                self.government = (wish, turns.min(sure));
                 let now = w.governments[usize::from(us)];
                 let free = now != 0 && w.turn.saturating_sub(self.changed) >= SETTLED;
                 let may = w.eligible_governments(rules, us).contains(&wish);
-                (turns >= SURE && free && may && s.refusal(Command::Revolution).is_none()).then(
+                (turns >= sure && free && may && s.refusal(Command::Revolution).is_none()).then(
                     || {
                         self.changed = w.turn;
                         realm(Command::Revolution)
@@ -623,6 +644,48 @@ mod tests {
             assert!(given > 40, "seen {seen}: {given} orders");
             assert!(refused * 20 < given, "seen {seen}: {refused} of {given}");
             assert!(s.view().cities.len() > 1, "seen {seen}");
+        }
+    }
+
+    /// The governments of a side it leads for so many turns, a turn each; the person answers what it leaves open.
+    fn reign(seed: u32, turns: usize, governs: bool) -> Vec<u8> {
+        let mut s = game(seed);
+        // Monarchy, which this side would learn much later.
+        const MONARCHY: usize = 54;
+        s.game.world.techs[1][MONARCHY / 8] |= 1 << (MONARCHY % 8);
+        // Who does not say it has one that leaves the government alone.
+        let mut ai = s.standard(true).unwrap();
+        if governs {
+            ai = ai.governing(true);
+        }
+        let mut out = Vec::new();
+        while out.len() < turns && s.phase() == Phase::Human {
+            answer(&mut s, &mut ai);
+            while let Some(advice) = ai.next(&s) {
+                if give(&mut s, advice.command).is_err() {
+                    ai.leave();
+                }
+                answer(&mut s, &mut ai);
+            }
+            out.push(s.game.world.governments[1]);
+            give(&mut s, Command::EndTurn).unwrap();
+            while s.phase() == Phase::Opponents {
+                assert!(s.advance(256) > 0);
+                answer(&mut s, &mut ai);
+            }
+        }
+        out
+    }
+
+    /// It leaves Despotism by an anarchy where it is to govern, and not where the program was judged without that.
+    #[test]
+    fn one_that_governs_leaves_despotism() {
+        for seed in [7, 9] {
+            assert!(reign(seed, 80, false).iter().all(|&g| g == 1));
+            let governments = reign(seed, 80, true);
+            let anarchy = governments.iter().position(|&g| g == 0);
+            let then = anarchy.and_then(|a| governments[a..].iter().find(|&&g| g != 0));
+            assert_eq!(then, Some(&2), "{governments:?}");
         }
     }
 

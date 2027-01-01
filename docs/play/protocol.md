@@ -190,6 +190,8 @@ index): the AI then keeps its hands off it in this turn. `p` is the player of `s
   `part`. Then send that order, or another, or nothing; ask again, and it looks at the board as it has become.
 - `"no": true` in the next question says that the last order was not wanted: the unit is left alone in this turn. An order that nobody gave counts as a no too.
 - `"sees": "seat"` in the **first** question keeps the AI from everything that the seat does not see (not in a game with scripts).
+- `"governs": true` in the **first** question lets the AI change the government. It thinks of that in every eighth turn alone, and an older rule here, which asked for three turns in a row, kept every
+  side that it led in the government it began with. `standard.py` says it (`led(..., governs=False)` does not); the programs judged without it are pinned to that until they are judged anew.
 - from the first question on, every `question` of the game has the AI's answer in `standard`, where it has an opinion: research, government, emissaries, and the
   audiences that it has asked for itself.
 - These questions are no orders: they stand in no record, and a game led so is replayed without the AI.
@@ -203,8 +205,8 @@ same chooser. **It is not as strong**, since a person's side goes by a person's 
 
 - a computer's side **pays nothing for its buildings**, above King it **builds cheaper**, its cities are calmer and barbarians hit it less hard. It puts a part of its gold into an item each
   turn and loses no shields when it changes its mind; a person buys all or nothing and loses half. So on Deity a led side gets a third to a half of the new units. The whole list, level by level: [levels.md](levels.md).
-- it changes its government **without an anarchy**, upgrades units and fetches some over the map. A person cannot, so those are left out; a revolution is only made when the AI has wanted one for
-  three turns, and not twice in 25.
+- it changes its government **without an anarchy**, upgrades units and fetches some over the map. A person cannot, so those are left out; a revolution is only made with `governs`, when the AI has wanted the same
+  one twice in a row at the turns when it thinks of it, and not twice in 25.
 - on Chieftain and Warlord a computer's attack on a person's units counts half, and some events of a scenario are for a person's side alone.
 - two computer sides settle war and peace at once. A person has to ask for an audience, and the other may say no.
 
@@ -222,7 +224,7 @@ those first that save a city, then those where a shield costs least.
 
 \* The West Romans' objectives decide that one, and the Byzantines win when those fall: their victories say nothing here, their points do.
 
-No tweak, the other sides the standard AI too, the author's level, the seeds from 1 on, mean points at the end.
+No tweak, the other sides the standard AI too, the author's level, the seeds from 1 on, mean points at the end. Played before `governs`, so without a change of government.
 
 **It knows more than you see.** As in the original, the AI reads the whole board: every unit and city, and the plans of the other sides. `led(TWEAKS, sees="seat")` takes that away: it is then given a board without
 anything hidden. Whoever shows such a player must say which of the two it is. The tweaks never know more than the seat.

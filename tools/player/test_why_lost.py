@@ -45,14 +45,14 @@ class WhyLost(unittest.TestCase):
         lines[0]["kinds"] = lines[0]["kinds"] + [strong]
         lines[0]["begins"]["units"] = [[7, 1, 1, 4, 10, 1], [8, 1, 1, 0, 10, 0], [9, 1, 1, 2, 10, 0]]
         for b in [lines[0]["begins"], *lines[1:3]]:
-            b["cities"] = [[*c, 1, -3] for c in b["cities"]]
+            b["cities"] = [[*c, 1, -3, -1] for c in b["cities"]]
             b.setdefault("gone", [])
         lines[1].update(units=[[7, 1, 1, 4, 10, 1], [9, 1, 1, 2, 10, 0]], gone=[[1, 1, 0, 10, None]], fights=[])
         lines[2].update(units=[], gone=[[1, 1, 4, 10, None], [1, 1, 2, 10, None]], fights=[[1, 1, 2, 2, 20, 10, False, 0]])
         g = why_lost.Game(lines, 1)
         self.assertEqual(g.troubled(), [(2, 2, 2), (2, 2, 2), (1, 1, 1)])
         self.assertEqual(g.blows(), [1, 1, 1, 1])
-        self.assertEqual(g.vanished(), (1, 1))     # the third fell in the blow
+        self.assertEqual(g.vanished(), (1, 1, 0))     # the third fell in the blow
         page = "\n".join(why_lost.page([g]))
         self.assertIn("Towns in disorder: 1.7 each turn", page)
         self.assertRegex(page, "try: guard_objectives, .*calm_cities, brake_growth")

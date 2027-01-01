@@ -148,9 +148,9 @@ class Game:
         return out
 
     def vanished(self):
-        """Soldiers of ours that went without a battle: (with their home town, otherwise). The latter are disbanded, nearly always
-        because their town had too few shields for them; the game does not say why."""
-        with_home = other = 0
+        """Soldiers of ours that went without a battle: (with their home town, from a town whose units cost more shields than it makes,
+        otherwise: used up or disbanded by choice). The game does not say why; the second is read from the town's shields that day."""
+        with_home = short = other = 0
         for before, now in zip(self.boards, self.rounds):
             if "gone" not in now:
                 continue
@@ -158,6 +158,7 @@ class Game:
             fell = Counter(f[1] for f in now["fights"] if f[0] == self.civ and not f[6])
             away = {(g[2], g[3], g[1]) for g in now["gone"] if g[0] == self.civ and g[4] is None}
             here = {u[0] for u in now["units"]}
+            poor = {c[0] for b in (before, now) for c in b["cities"] if c[1] == self.civ and len(c) > 8 and c[8] < 0}
             held = {c[0] for c in now["cities"] if c[1] == self.civ}
             owned = {c[0] for c in before["cities"] if c[1] == self.civ}
             for u in before["units"]:
@@ -168,8 +169,8 @@ class Game:
                 elif fell[u[2]]:
                     fell[u[2]] -= 1
                 elif (u[3], u[4], u[2]) in away:
-                    other += 1
-        return with_home, other
+                    short, other = short + (u[5] in poor), other + (u[5] not in poor)
+        return with_home, short, other
 
     def war(self):
         """With whom there was war, and on which turns it began and ended."""
@@ -280,11 +281,11 @@ def page(games, most=40):
         days = mean(len(t) for t in trouble)
         riots, hungry, towns = (mean(sum(row[k] for row in t) for t in trouble) for k in range(3))
         gone = [x.vanished() for x in games]
-        home, other = (mean(v[k] for v in gone) for k in range(2))
+        home, short_of, other = (mean(v[k] for v in gone) for k in range(3))
         blows = [mean(b[k] for b in map(Game.blows, games)) for k in range(4)]
         out.append(f"Towns in disorder: {riots / days:.1f} each turn of {towns / days:.0f}.")
         out.append(f"Towns that starve: {hungry / days:.1f} each turn.")
-        out.append(f"Soldiers gone without a battle: {home:.1f} with their home town, {other:.1f} disbanded (too few shields, mostly).")
+        out.append(f"Soldiers gone without a battle: {home:.1f} with their home town, {short_of:.1f} of towns with fewer shields than their units cost, {other:.1f} otherwise (used up, or disbanded by choice).")
         out.append(f"Attacks by land: {blows[0]:.0f}, {blows[1]:.0f} lost; {blows[2]:.0f} of them at odds under {POOR} by the rules alone (both whole, flat ground, dug in), {blows[3]:.0f} of these lost.")
 
     out += ["", "== War and peace, a line a game =="]
@@ -323,8 +324,8 @@ def page(games, most=40):
     if knows:
         if riots / days >= 0.5:
             tries += [("calm_cities", f"{riots / days:.1f} towns in disorder each turn"), ("brake_growth", "the same, before it begins")]
-        if home + other >= 3:
-            tries.append(("rehome", f"{home + other:.0f} soldiers a game gone without a battle"))
+        if home + short_of >= 3:
+            tries.append(("rehome", f"{home + short_of:.0f} soldiers a game gone with their town or for want of shields"))
         if blows[2] >= 10 and blows[3] > blows[2] / 2:
             tries.append(("good_odds", f"{blows[3]:.0f} blows a game lost at bad odds"))
         if hungry / days >= 0.5:

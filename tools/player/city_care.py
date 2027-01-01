@@ -99,7 +99,8 @@ def infantry(view, place):
 
 
 def dearest_step(view):
-    return max((t["move_cost"] or 1 for t in view.hello["terrain"]), default=1) * view.parts
+    grounds = [t for rows in view.hello.get("terrain_of_maps") or [view.hello["terrain"]] for t in rows]
+    return max((t["move_cost"] or 1 for t in grounds), default=1) * view.parts
 
 
 def nearby_costs(view, place):

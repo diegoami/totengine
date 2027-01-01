@@ -25,7 +25,7 @@ fn bond(pact: Standing) -> &'static str {
     }
 }
 
-fn board(w: &WorldState) -> Value {
+fn board(w: &WorldState, rules: &tot_kit::Rules) -> Value {
     let points: Vec<i32> = (0..8)
         .map(|c| objective_score(w, c, RULE).map_or(0, |o| o.own))
         .collect();
@@ -34,7 +34,18 @@ fn board(w: &WorldState) -> Value {
         .map(|(slot, c)| {
             let riots = u8::from(c.flags & 1 != 0);
             let food = c.food_box as i16;
-            json!([slot, c.owner & 15, c.x, c.y, c.size, c.building, riots, food])
+            let spare = i32::from(c.gross_shields) - w.unit_support(rules, slot);
+            json!([
+                slot,
+                c.owner & 15,
+                c.x,
+                c.y,
+                c.size,
+                c.building,
+                riots,
+                food,
+                spare
+            ])
         })
         .collect();
     let units = w.units.iter().filter(|u| u.id != 0);
@@ -87,7 +98,7 @@ fn main() -> Result<(), String> {
         "{}",
         json!({"lineup": lineup, "seed": seed, "width": 2 * w.map.stored_w, "flat": w.game_flags & 0x8000 != 0, "civs": civs, "kinds": kinds,
             "cities": cities, "objectives": objectives, "thresholds": set, "bonds": bonds,
-            "difficulty": s.difficulty(), "barbarian_level": s.barbarian_level(), "begins": board(w)})
+            "difficulty": s.difficulty(), "barbarian_level": s.barbarian_level(), "begins": board(w, rules)})
     );
     let (mut rounds, mut taken, mut fights, mut pacts) = (0, Vec::new(), Vec::new(), Vec::new());
     let mut gone = Vec::new();
@@ -127,7 +138,7 @@ fn main() -> Result<(), String> {
         let Some(w) = over.as_deref().or(s.watched_board()) else {
             break;
         };
-        let mut line = board(w);
+        let mut line = board(w, rules);
         line["taken"] = std::mem::take(&mut taken).into();
         line["fights"] = std::mem::take(&mut fights).into();
         line["gone"] = std::mem::take(&mut gone).into();

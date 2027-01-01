@@ -490,7 +490,9 @@ impl Client {
                 button(212., q.no.clone(), Action::Cancel),
                 button(572., q.yes.clone(), Action::Accept),
             ],
-            Modal::Emissary { question: q, .. } | Modal::LongMove { question: q, .. } => vec![
+            Modal::Emissary { question: q, .. }
+            | Modal::LongMove { question: q, .. }
+            | Modal::OtherEdition { question: q, .. } => vec![
                 button(212., q.yes.clone(), Action::Accept),
                 button(572., q.no.clone(), Action::Cancel),
             ],

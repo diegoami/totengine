@@ -19,6 +19,7 @@ mod jump;
 mod list;
 mod own;
 mod replay;
+pub(in crate::client) use replay::Started;
 mod show;
 #[cfg(test)]
 mod tests;

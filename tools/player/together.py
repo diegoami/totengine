@@ -1,11 +1,12 @@
 """Reads the record of a game that a person has played, with a program beside them or alone, for whoever improves the program.
 
-together.py FILE [--quick] [--all]
+together.py FILE [--quick] [--all] [--anyway]
 
 It says where the person disagreed, what they did instead and what came of it, their remarks, and points, gold and army by turn.
 The game is given again to the engine for that (`seat.py`), so that units and cities have names and one sees how they fared:
 that takes a minute or two and needs CIVTOT_HOME and the built `seat`. --quick does without, with numbers only; --all shows
-every disagreement and not the first forty. How to use what it says: docs/play/together.md.
+every disagreement and not the first forty. A record made with another edition of its scenario
+than the one here is not given again, unless with --anyway. How to use what it says: docs/play/together.md.
 """
 import json
 import os
@@ -13,7 +14,7 @@ import sys
 from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from seat import ROOT, replay
+from seat import ROOT, OtherEdition, replay
 
 LATER = 5  # so many turns on one looks how a unit or a city has fared
 LEVELS = ("Chieftain", "Warlord", "Prince", "King", "Emperor", "Deity")
@@ -112,7 +113,7 @@ def instead(orders, r):
     return same, len(out)
 
 
-def report(path, quick=False, everything=False, out=print):
+def report(path, quick=False, everything=False, out=print, anyway=False):
     with open(path) as f:
         game = json.load(f)
     t = game.get("together")
@@ -123,7 +124,10 @@ def report(path, quick=False, everything=False, out=print):
     if not quick and os.environ.get("CIVTOT_HOME") and os.path.exists(os.environ.get("SEAT", f"{ROOT}/target/release/examples/seat")):
         fates = Fates(game, names)
         try:
-            end = replay(path, fates.after, fates.look).over
+            end = replay(path, fates.after, fates.look, anyway).over
+        except OtherEdition as why:
+            out(f"ANOTHER EDITION: {why}. What follows has numbers only.")
+            names, fates = Names(), None
         except (ValueError, OSError, StopIteration) as why:
             out(f"NOT THE SAME GAME on this build: {why}. What follows has numbers only; for the rest take the build {game.get('commit')}.")
             names, fates = Names(), None
@@ -196,4 +200,4 @@ if __name__ == "__main__":
     files = [a for a in sys.argv[1:] if not a.startswith("--")]
     if len(files) != 1:
         sys.exit(__doc__)
-    report(files[0], "--quick" in sys.argv, "--all" in sys.argv)
+    report(files[0], "--quick" in sys.argv, "--all" in sys.argv, anyway="--anyway" in sys.argv)

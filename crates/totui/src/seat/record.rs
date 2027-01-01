@@ -3,6 +3,7 @@
 //! person can order is missing, and it has numbers and places where the installation has names.
 
 use super::{own_commit, words, Settings};
+use crate::resources::edition::Edition;
 use engine::human::{Command, HumanSession, Phase};
 use engine::lineup::LineUp;
 use serde_json::{json, Map, Value};
@@ -25,6 +26,8 @@ type Mark = (usize, u32);
 #[derive(Debug, Clone)]
 pub struct Record {
     pub game: Game,
+    /// The edition of the scenario that it began with; a record of an older build does not name it, and stays so.
+    edition: Option<Edition>,
     orders: Vec<Value>,
     marks: Vec<Mark>,
     /// Up to where the inputs are taken up.
@@ -50,9 +53,10 @@ fn mixed(sum: u32, command: &Command) -> u32 {
 const FIRST: Mark = (0, 0x811c_9dc5);
 
 impl Record {
-    pub fn new(game: Game) -> Self {
+    pub fn new(game: Game, edition: Option<Edition>) -> Self {
         Self {
             game,
+            edition,
             orders: Vec::new(),
             marks: Vec::new(),
             seen: FIRST,
@@ -231,6 +235,9 @@ impl Record {
         if let Some(commit) = own_commit() {
             out["commit"] = json!(commit);
         }
+        if let Some(edition) = &self.edition {
+            out["edition"] = edition.words();
+        }
         if let Some(settings) = self.game.settings.words() {
             out["settings"] = settings;
         }
@@ -267,7 +274,7 @@ impl Record {
         let orders = v["orders"].as_array().filter(|o| o.len() == marks.len())?;
         let mut game = game.clone();
         game.settings = Settings::parse(&v["settings"]).ok()?;
-        let mut out = Self::new(game);
+        let mut out = Self::new(game, Edition::parse(&v["edition"]).ok()?);
         let mut inputs = s.given(0);
         let mut at = FIRST;
         for (order, mark) in orders.iter().zip(&marks) {

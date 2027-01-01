@@ -1,0 +1,57 @@
+[
+ [
+  "Windows lines are another edition",
+  "if b != b'\\r' || bytes.get(i + 1) != Some(&b'\\n') {",
+  "if b != 0 || i > bytes.len() {"
+ ],
+ [
+  "a lone return counts as an end of line",
+  "if b != b'\\r' || bytes.get(i + 1) != Some(&b'\\n') {",
+  "if b != b'\\r' {"
+ ],
+ [
+  "the last blanks count",
+  "rposition(|b| !b.is_ascii_whitespace())",
+  "rposition(|b| *b != 0)"
+ ],
+ [
+  "every text beside scripts counts",
+  "filter(|(name, _)| lua(name) || named(name))",
+  "filter(|(name, _)| lua(name) || named(name) || !name.is_empty())"
+ ],
+ [
+  "texts that scripts name are overlooked",
+  "filter(|(name, _)| lua(name) || named(name))",
+  "filter(|(name, _)| lua(name) || named(name) && name.is_empty())"
+ ],
+ [
+  "scripts that are left out count",
+  "self.scripts_mark.filter(|_| self.scripts.is_some())",
+  "self.scripts_mark"
+ ],
+ [
+  "an unknown part is held against the record",
+  "a != b && a != Mark::Unknown && b != Mark::Unknown",
+  "a != b && a != Mark::Unknown"
+ ],
+ [
+  "an unknown part here is held against it",
+  "a != b && a != Mark::Unknown && b != Mark::Unknown",
+  "a != b && b != Mark::Unknown"
+ ],
+ [
+  "the events are not looked at",
+  "known(several(text(\"events\"), self.parts.map(|p| p.1)))",
+  "known(several(None.filter(|_: &u64| text(\"events\").is_none()), self.parts.map(|p| p.1)))"
+ ],
+ [
+  "an unknown part is not written",
+  "Mark::Unknown => out.insert((*key).into(), Value::Null),",
+  "Mark::Unknown => continue,"
+ ],
+ [
+  "a wrong mark is taken for none",
+  "Mark::Is(m.ok_or_else(wrong)?)",
+  "m.map_or(Mark::None, Mark::Is)"
+ ]
+]

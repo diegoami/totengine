@@ -1,0 +1,4 @@
+[
+ ["the newest message is missing under a tall card", "if rows.is_empty() && y - h - head < top {", "if false && y - h - head < top {"],
+ ["a click on what was cut opens nothing", ".or_else(own)", ""]
+]

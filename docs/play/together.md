@@ -36,10 +36,10 @@ Where no partner knows your side, the game's own AI can sit beside you: as it is
 The panel below the small map is the one place that says what happens. The map shows the same without a word. From above:
 
 1. **AI plays for me**: a switch (**Shift+J**). On, the program plays your side; off, you play and it waits. Below it stands how far it goes. The gear opens **Configure autoplay**.
-2. **What happens now**: whose move it is, which unit, from where to where, and the program's reason. An attack of ours has its chance and both strengths **before** the fight, and what came of it after. Of an
-   attack on us there is no chance to read: the game tells of it when it has been fought. When the program asks, its question and your answers stand here.
-3. **The recorder**: the move before, play or pause, the next move, and a slider for how long each move stands: very slow (3 seconds), slow (1.8), normal (1), fast (0.4), very fast and at once. It is **one pace for
-   our moves and for those of the others that you see**. What does not concern you (others far from your cities) goes by eight times as fast.
+2. **The recorder**: the move before, play or pause, the next move, and a slider for how long each move stands: very slow (3 seconds), slow (1.8), normal (1), fast (0.4), very fast and at once. It is **one pace for
+   our moves and for those of the others that you see**. What does not concern you (others far from your cities) goes by eight times as fast. It stands still while the words below it change.
+3. **What happens now**: whose move it is, which unit, from where to where, and the program's reason. An attack of ours has its chance and both strengths **before** the fight, and what came of it after. Of an
+   attack on us there is no chance to read: the game tells of it when it has been fought. When the program asks, its question stands here, and your answers right below its first lines, always at the same place. A click in the first third of a second of a new question does not count.
 4. **One list** of moves and messages in their order, ours and theirs, with a scroll bar. A click on a line shows its place. Orders of one kind in a row are one line ("Sells in 43 cities, +4,240 gold"), and a click
    opens each of them; the steps of one unit are one line too.
 5. **Plan of the day**, **Remark** and **More** (all messages, leave this city to me, play without the program).

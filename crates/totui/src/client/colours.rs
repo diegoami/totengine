@@ -30,11 +30,11 @@ impl Client {
         }
     }
 
-    /// How much of the picture behind a page gives way to the ground: on a light one more, for its dark letters.
+    /// How much is left of the picture behind a page: on a light ground little, for its dark letters.
     pub(super) fn behind_a_box(&self) -> f64 {
         let scheme = style::now();
         match scheme.light || scheme.name == "High contrast" {
-            true => 0.84,
+            true => 0.16,
             false => 0.5,
         }
     }

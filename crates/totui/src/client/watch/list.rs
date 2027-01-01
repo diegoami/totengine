@@ -492,7 +492,7 @@ impl Client {
                     y: row.y + LINE * i as f64,
                     w: wide - indent - 4.,
                     size: SIZE,
-                    edge: self.watching(),
+                    edge: self.watching() && !style::now().light,
                     parts: line.clone(),
                 });
             }

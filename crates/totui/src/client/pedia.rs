@@ -917,7 +917,8 @@ impl Client {
                         y: top,
                         w: f64::from(SIZE) * 40.,
                         size: SIZE,
-                        edge: true,
+                        // A black edge is none for dark letters.
+                        edge: !style::now().light,
                         parts: vec![Part::new(&p.text, color), Part::new(&p.tail, style::text())],
                     });
                 } else {

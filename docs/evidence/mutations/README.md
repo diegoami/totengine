@@ -14,6 +14,8 @@ when a later fix added breakages.
 
 | List | File | Test filter | Breakages |
 | --- | --- | --- | --- |
+| `colours.json` | `crates/totui/src/client/colours.rs` | `client::tests::colours` | 9 |
+| `schemes.json` | `crates/totui/src/client/schemes.rs` | `client::tests::colours` | 9 |
 | `forecast.json` | `crates/engine/src/forecast.rs` | `forecast` | 20 |
 | `battle-shown.json` | `crates/engine/src/fights.rs` | `fights` | 11 |
 | `demographics.json` | `crates/engine/src/demographics.rs` | `demographics` | 34 |

@@ -2709,6 +2709,12 @@ impl Client {
     pub fn input(&mut self, revision: u64, id: u64, input: Input) -> Result<(), String> {
         // What is kept in colours is kept in those of the dark scheme ([`schemes::of_dark`]).
         style::choose(0);
+        let done = self.take_input(revision, id, input);
+        self.paint_by_scheme();
+        done
+    }
+
+    fn take_input(&mut self, revision: u64, id: u64, input: Input) -> Result<(), String> {
         if let Some((old, input_old)) = self.receipts.get(&id) {
             return if *old == revision && *input_old == input {
                 Ok(())

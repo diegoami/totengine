@@ -94,18 +94,29 @@ fn hard_to_read(c: &Client, s: &Scheme, what: &str, out: &mut BTreeSet<String>) 
                     size,
                 } => (*x, *y, *size, vec![(text.clone(), color.clone())]),
                 Draw::Words {
-                    x,
-                    y,
-                    size,
-                    edge: false,
-                    parts,
-                    ..
+                    x, y, size, parts, ..
                 } => {
                     let of = |p: &Part| (p.text.clone(), p.color.clone());
                     (*x, *y, *size, parts.iter().map(of).collect())
                 }
                 _ => continue,
             };
+            if let Draw::Words {
+                edge: true, parts, ..
+            } = d
+            {
+                // These stand on any ground, by their black edge: so they are light.
+                for p in parts {
+                    let there = contrast(rgb(&p.color).0, [0.; 3]);
+                    if there < 4.5 {
+                        out.insert(format!(
+                            "{}: {} with a black edge ({what}: {})",
+                            s.name, p.color, p.text
+                        ));
+                    }
+                }
+                continue;
+            }
             let mut x = x;
             for (words, color) in parts {
                 let wide = style::letters_width(&words, size);
@@ -166,7 +177,21 @@ fn every_screen(c: &mut Client, s: &Scheme, out: &mut BTreeSet<String>) -> usize
     }
     c.stage = Stage::Options;
     button(c, "New game");
-    seen += hard_to_read(c, s, "a new game", out);
+    // Every page of it, as far as Enter leads without beginning the game.
+    for _ in 0..30 {
+        let Some(wizard) = &c.wizard else { break };
+        let last = wizard.title();
+        seen += hard_to_read(c, s, "a new game", out);
+        key(c, "Enter");
+        if c.loaded.is_some() {
+            break;
+        }
+        let same = c.wizard.as_ref().is_some_and(|w| w.title() == last);
+        if same {
+            break;
+        }
+    }
+    c.loaded = None;
     key(c, "Escape");
     for _ in 0..20 {
         if c.wizard.is_some() {
@@ -314,10 +339,22 @@ fn every_line_can_be_read_in_every_scheme() {
         with(&mut c, n);
         let mut here = BTreeSet::new();
         let seen = every_screen(&mut c, scheme, &mut here);
+        let mut w = f.client();
+        with(&mut w, n);
+        w.stage = Stage::Options;
+        button(&mut w, "Watch: the computer");
+        for wide in [1024., 1365.] {
+            w.stage_w = wide;
+            for _ in 0..60 {
+                input(&mut w, Input::Tick);
+            }
+            hard_to_read(&w, scheme, "a watched game", &mut here);
+        }
         assert!(seen > 1500, "{}: {seen} looked at", scheme.name);
         // The dark one is as it was; what it has is known and only told.
-        if n > 0 {
-            out.extend(here);
+        match n {
+            0 => here.iter().for_each(|line| println!("{line}")),
+            _ => out.extend(here),
         }
     }
     assert!(
@@ -515,4 +552,47 @@ fn a_film_has_always_the_same_colours() {
     assert!(c.filming());
     let (film, page) = (c.scheme_on(), c.frame().page.is_none());
     assert!(film == 0 && page);
+}
+
+/// An input leaves the scheme as it is for whoever draws next, and a picture is made in the client's own.
+#[test]
+fn the_scheme_stays_on_after_an_input() {
+    let f = Fixture::new();
+    let mut c = f.client();
+    start(&mut c);
+    with(&mut c, 1);
+    key(&mut c, "F1");
+    assert_eq!(style::text(), SCHEMES[1].text);
+}
+
+/// The pictures that fade do so into the scheme's own ground.
+#[test]
+fn pictures_fade_into_the_ground_of_the_scheme() {
+    let Ok(home) = std::env::var("CIVTOT_HOME") else {
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = seeded_client(home, scratch.path().join("saves"));
+    for (n, s) in SCHEMES.iter().enumerate() {
+        with(&mut c, n);
+        // Whatever was on before.
+        style::choose((n + 1) % SCHEMES.len());
+        let ground = rgb(s.night).0;
+        let picture = c.picture("title-back-s905-64x36").unwrap();
+        let all = picture.rgba.as_chunks::<4>().0.iter();
+        let far = |p: &[u8; 4]| {
+            (0..3)
+                .map(|i| (f64::from(p[i]) - ground[i]).abs())
+                .fold(0., f64::max)
+        };
+        let most = all.map(far).fold(0., f64::max);
+        assert!(most > 5., "{}: something of it is left", s.name);
+        let least = if s.light || n == 5 { 45. } else { 130. };
+        assert!(most < least, "{}: {most}", s.name);
+        // Beside the words there is nothing but the ground.
+        let head = c.picture("title-head-s905-64x36").unwrap();
+        for (i, v) in ground.iter().enumerate() {
+            assert!((f64::from(head.rgba[i]) - v).abs() <= 2., "{}", s.name);
+        }
+    }
 }

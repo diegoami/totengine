@@ -323,6 +323,18 @@ class Fixes(unittest.TestCase):
             u = next(u for u in b.state["units"] if u["index"] == 1)
             self.assertEqual((u["x"], u["y"]) != (4, 4), gone)
 
+    def test_a_town_with_many_points_keeps_more_men_near_the_end(self):
+        for left, stay in ((70, False), (40, True)):
+            b, k = Board(), Kit([{"guard_objectives": {"prize": 3, "hoard": 4, "walls": False, "spend": 0}}])
+            b.hello["scenario"]["objectives"] = [dict(x=8, y=4, points=3)]
+            b.hello["scenario"]["last_turn"] = b.state["turn"] + left
+            for i in (1, 2, 3):
+                b.unit(i, FOOT, 8, 4)
+            b.look()
+            from fixes.common import left as days
+            self.assertEqual(days(b), left)
+            self.assertEqual([k.before(b, {"action": "move", "unit": i, "to": [9, 5]}) for i in (1, 2, 3)].count(False), 3 if stay else 2)
+
     def test_no_army_sleeps_near_a_town_of_a_civ_that_would_send_it_home(self):
         from fixes.common import board, watched
         b, k, fix = self.muster()

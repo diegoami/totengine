@@ -188,7 +188,7 @@ def spare_guards(view, floors, memory):
     return out
 
 
-def garrisoned(seat, fix, place, want, floors, walls=True):
+def garrisoned(seat, fix, place, want, floors, walls=True, best=False):
     """Up to `want` guards in the town by the means of today: men from beside it, digging in, then a guard or walls for money."""
     from city_care import prepare_defense, reinforce
     if len(infantry(board(seat), place)) < want:
@@ -204,7 +204,7 @@ def garrisoned(seat, fix, place, want, floors, walls=True):
     if len(have) < want or walls:
         before = seat.state["civ"]["gold"]
         # It pays whatever leaves so much gold as the fix may not touch.
-        prepare_defense(seat, town(seat, place), infantry_needed=want if walls else max(want, len(have)), money=before - fix.purse(seat))
+        prepare_defense(seat, town(seat, place), infantry_needed=want if walls else max(want, len(have)), money=before - fix.purse(seat), best=best)
         fix.paid += before - seat.state["civ"]["gold"]
 
 

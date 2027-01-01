@@ -170,8 +170,8 @@ def reinforce(seat, place, floors, wanted):
         seat.look()
 
 
-def prepare_defense(seat, city, *, infantry_needed, money):
-    """Fund a guard first in an empty town, then consider walls and more infantry."""
+def prepare_defense(seat, city, *, infantry_needed, money, best=False):
+    """Fund a guard first in an empty town, then consider walls and more infantry. `best`: the strongest in defence, not the cheapest."""
     view = View(seat)
     ready = infantry(view, at(city))
     available = city["can_build"]
@@ -182,12 +182,13 @@ def prepare_defense(seat, city, *, infantry_needed, money):
         return
     build = city.get("building") or {}
     if ready and walls in available["improvements"] and (
-            len(ready) >= infantry_needed or build.get("improvement") == walls):
+            len(ready) >= (min(2, infantry_needed) if best else infantry_needed) or build.get("improvement") == walls):
         item = {"improvement": walls}
-    elif build.get("unit_type") in infantry_types:
+    elif build.get("unit_type") in infantry_types and not best:
         item = {"unit_type": build["unit_type"]}
     elif len(ready) < infantry_needed and infantry_types:
-        unit = min(infantry_types, key=lambda i: (view.kinds[i]["cost"], -view.kinds[i]["defense"], i))
+        hold = lambda i: view.kinds[i]["defense"] * view.kinds[i]["hp"]
+        unit = min(infantry_types, key=lambda i: (-hold(i) if best else 0, view.kinds[i]["cost"], -view.kinds[i]["defense"], i))
         item = {"unit_type": unit}
     else:
         return

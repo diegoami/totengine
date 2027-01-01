@@ -8,7 +8,7 @@ native barbarians. The plain AI and the tweaked AI in the seat both use
 | Side | Plain AI, seeds 1–8 | Best practice | Judgment |
 | --- | --- | --- | --- |
 | Federals | 0/8, 22–31 of 46 points | 0/8, up to 38 | Stopped after four trials |
-| Japanese | 0/8, 10–20 of 28 points | In progress | Pending the practice threshold |
+| Japanese | 0/8, 10–20 of 28 points | 0/8, up to 18 | Pending the practice threshold |
 | Allies | Pending | Pending | Pending |
 | Vandals | Pending | Pending | Pending |
 
@@ -59,3 +59,11 @@ Seed 1, followed order by order to the same final board as the baseline.
 - Turn 40 opened at 17 points. Harbin, Fushun, Tokyo and Sapporo each had five fighters. All ten transports were back in the home islands, while 52 of 83 fighters ended the turn where they started.
 - Opening gold on turns 10, 20 and 40 was 2,451, 2,287 and 2,837. The AI spent 5,304 over 128 rush-buy orders and issued no incitement. All 11 starting cities could build Diplomats and the seat began with five.
 - Peking's two wonders made it worth three points. The AI won one attack there and lost 20. Shanghai finally fell on turn 25 after repeated naval attacks. The first experiment sends diplomats from the mainland along the rail network and uses their purchase quotes before standard production spending.
+
+| Practice change | Wins | Final points by seed | What happened |
+| --- | ---: | --- | --- |
+| [Buy mainland objectives with Diplomats](japanese-envoys.jsonl) | 0/8 | 15, 14, 13, 16, 15, 18, 13, 14 | No successful incitements in eight order records. Seed 1's first Peking quote returned `TooClose` and Shanghai cost 2,628 against 1,227 on hand. Mean points fell from 16.38 to 14.75. |
+
+The next experiment tests two defenders in captured towns for the rest of the
+scenario. Kendari and Makassar both started turn 35 without a land fighter.
+Tsingtao opened turn 39 with one and was lost before the next turn.

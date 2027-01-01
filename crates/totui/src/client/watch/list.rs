@@ -207,7 +207,7 @@ impl Chronicle {
 
     /// To this part of it, from 0, the newest, to 1, the oldest.
     pub(in crate::client) fn scroll_to(&mut self, part: f64) {
-        let most = self.entries.len().saturating_sub(1);
+        let most = self.entries.len().max(1) - 1;
         self.back = (part.clamp(0., 1.) * most as f64).round() as usize;
     }
 

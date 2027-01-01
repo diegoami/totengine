@@ -334,12 +334,16 @@ the music on and off, and Game Options has a volume of its own for it.
 The start screen has the original's loop until a game begins; **Shift+S**
 switches all sounds off.
 
+**The panel at the right of the map** says what happens, and the map shows it without words: on top what happens now, whose move it is and what came of it; below the keys of a recorder (the move before, play or pause,
+the next move) with a slider for how long each move stands; then one list of moves and messages with a scroll bar. A click on a line shows its place. While the others move the space bar pauses and then goes on move by
+move, Enter plays on, Backspace looks back, and 1 to 6 set the pace.
+
 **Game Options** (menu Game) has the original's choices; the line below them tells what the framed one does, and both
 clients keep them for you. Without **Always wait at end of turn** a turn ends by itself after your last unit has moved.
 **Show enemy moves** takes the map to each foreign unit that moves in your sight while the others play, and frames its
-square; **No pause after enemy moves** and **Fast piece slide** make that quicker, and the latter your own units and the
-battles too. Four are
-ours: without **Show battles blow by blow** a battle is only told at its square, **Show the odds before an attack** has the
+square. How long each move stands is set with the slider in the panel at the right; **No pause after enemy moves** takes that time away, and **Fast piece slide** makes your own units and the
+battles quicker too. Four are
+ours: without **Show battles blow by blow** a battle is only told in the panel, **Show the odds before an attack** has the
 panel beside an enemy, **Ask before every attack** asks where the original does not, and **Pictures for great news** has the
 boxes of the list of events below. **Tutorial help** gives a beginner a
 lesson when it is of use, each once in a game. **Civilopedia for Advances** opens the page of each advance you gain. Not
@@ -365,7 +369,7 @@ come once in one box, before your first choice: Enter or the right arrow turns
 the page, the left arrow goes back, Esc closes it. **Great news** has a box with a
 picture from your installation, once in a turn for each kind: cities lost or
 taken, a wonder finished, a civil war, a people destroyed; **Show the place**
-leads there. **Game Options > Pictures for great news** turns these boxes off.
+leads there. They go by themselves after a moment, unless you choose otherwise in **Configure autoplay**; "Do not show these again" on the box and **Game Options > Pictures for great news** turn them off.
 Nothing else opens a box unless it asks you something. **View > Hide the list
 of events** gives the room to the map; then the messages open as boxes, as in
 the original, and on wide windows the latest ones stand in their own column:
@@ -663,9 +667,8 @@ that waits for its order; the city window has them all.
   Whether an enemy is fortified cannot be seen, so a second figure says what it would change. Nobody knows who stands in a
   foreign city: there it gives no figure. **Game Options** turns the panel off.
 - **Watching a battle**: your own attacks, attacks on you and battles in your sight are shown round by round, as they were
-  fought: the bar over the shield of whoever is hit grows shorter. Then it stands at the square for some seconds who won,
-  how many hit points the winner has left, what fell with the loser and whether the winner is a veteran now. The messages
-  of the turn keep it, and the words stay a while longer under the pointer. A click, **Esc**, **Enter** or the space bar skips the battle and is no order; any other key ends it
+  fought: the bar over the shield of whoever is hit grows shorter. Who won, how many hit points the winner has left, what fell with the loser and whether the winner is a
+  veteran now stands in the panel at the right of the map, and its list keeps it. A click, **Esc**, **Enter** or the space bar skips the battle and is no order; any other key ends it
   and does what it always does. If something else has opened meanwhile, every key only skips. The others wait until a battle
   in their turn is over, whether or not **Show enemy moves** is on.
 - **What changes a battle**, as in the original:
@@ -1205,8 +1208,8 @@ Each turn begins with **the plan of the day**: a list of all that the program wo
 want, click a row to see it on the map, click it again to give the order yourself; **Enter** does what is ticked. **Shift+L** makes a new list. Its
 left edge can be dragged, **»** makes it a narrow strip, and **×** or **Esc** closes it: nothing is done then, and **Plan of the day** brings it back.
 
-**Let the AI play** (**Shift+J**) is always in the panel: for **this turn**, **until something important** (a city in danger or lost, talks or war), or **until you stop it**. Meanwhile there are four
-speeds and the key **Stop, I play**; any other key or a click on the map stops it too, but not the scroll bars or the small map.
+**AI plays for me** (**Shift+J**), the switch in the panel at the right of the map, lets the program play by itself: this turn, until something important comes, or until you switch it off.
+**Configure autoplay**, behind the gear, chooses how far, what is important, and how long each move stands.
 
 Then, or without the list, the program proposes its orders one by one in the panel at the right of the map, with an arrow on the map and the chance of an attack.
 **Enter** does it, **N** says no, **Esc** lets you play, **J** gives the word back, and **Y**

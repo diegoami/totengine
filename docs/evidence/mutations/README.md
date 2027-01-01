@@ -556,13 +556,14 @@ when a later fix added breakages.
 | `audience-talk.json` | `crates/engine/src/native_ai/parley.rs` | `native_audience` | 10 |
 | `audience-session.json` | `crates/engine/src/human/dispatch.rs` | `an_audience` (`--test person_against_ai`) | 4 |
 | `audience-log.json` | `crates/engine/src/player.rs` | `an_audience` (`--test person_against_ai`) | 1 |
-| `together.json` | `crates/totui/src/client/together.rs` | `together` (`-p totui --lib`) | 21 |
+| `together.json` | `crates/totui/src/client/together.rs` | `together` (`-p totui --lib`) | 23 |
 | `edition.json` | `crates/totui/src/resources/edition.rs` | `edition` (`-p totui --lib`) | 11 |
 | `together-keeper.json` | `crates/totui/src/client/together/keeper.rs` | `together` (`-p totui --lib`) | 3 |
 | `together-record.json` | `crates/totui/src/seat/record.rs` | `record` (`-p totui --lib`) | 8 |
 | `together-words.json` | `crates/totui/src/seat/words.rs` | `seat::words` (`-p totui --lib`) | 12 |
 | `together-draft.json` | `crates/engine/src/human/draft.rs` | `draft` | 8 |
 | `together-plan.json` | `crates/totui/src/client/together/plan.rs` | `together` (`-p totui --lib`) | 10 |
+| `teller.json` | `crates/totui/src/client/teller.rs` | `tests::` (`-p totui --lib`) | 10 |
 | `together-play.json` | `crates/totui/src/client/together/play.rs` | `tests::playing` (`-p totui --lib`) | 14 |
 | `together-strip.json` | `crates/totui/src/client/together/plan_draw.rs` | `tests::playing` (`-p totui --lib`) | 5 |
 | `together-given.json` | `crates/engine/src/human/given.rs` | `human::given` | 6 |
@@ -590,7 +591,7 @@ when a later fix added breakages.
 | `new-game-as-original-asked.json` | `crates/engine/src/player.rs` | `a_generated_game_begins` | 2 |
 | `review-v0.31.0.json` | `crates/engine/src/recall.rs` | `recall` | 6 |
 | `game-options.json` | `crates/totui/src/client/options.rs` (`-p totui --lib`) | `options` | 5 |
-| `enemy-moves.json` | `crates/totui/src/client/moves.rs` (`-p totui --lib`) | `client` | 5 |
+| `enemy-moves.json` | `crates/totui/src/client/moves.rs` (`-p totui --lib`) | `client` | 4 |
 | `tutorial.json` | `crates/totui/src/client/tutorial.rs` (`-p totui --lib`) | `options` | 4 |
 | `new-game-features-combat.json` | `crates/engine/src/combat.rs` | `combat` | 4 |
 | `new-game-features-edges.json` | `crates/engine/src/movement.rs` | `the_edges_of_a_flat` | 3 |

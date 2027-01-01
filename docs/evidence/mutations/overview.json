@@ -1,0 +1,127 @@
+[
+ [
+  "a city is two squares wide",
+  "let end = (u + 2).min(self.units.0);",
+  "let end = (u + 4).min(self.units.0);"
+ ],
+ [
+  "squares lie between the pixels",
+  "            self.at.0 + (u * self.scale).round(),",
+  "            self.at.0 + u * self.scale,"
+ ],
+ [
+  "a round world keeps its first column at the left",
+  "                u if o.wraps => u.rem_euclid(wide),",
+  "                _ if o.wraps => 0,"
+ ],
+ [
+  "the odd rows are not further right",
+  "let col = (u - odd).div_euclid(2) * 2 + odd;",
+  "let col = u.div_euclid(2) * 2 + odd;"
+ ],
+ [
+  "the outline begins half a square off",
+  "            (x - self.pan.0) / (32. * self.zoom) + 1.,",
+  "            (x - self.pan.0) / (32. * self.zoom),"
+ ],
+ [
+  "the outline is a row lower",
+  "            (y - self.pan.1) / (16. * self.zoom) + 0.5,",
+  "            (y - self.pan.1) / (16. * self.zoom) + 1.5,"
+ ],
+ [
+  "what is not known is black ground",
+  "            let Some(tile) = tile else { continue };",
+  "            let Some(tile) = tile.or(o.seen.iter().flatten().next().copied()) else { continue };"
+ ],
+ [
+  "land around a city shows unknown squares",
+  "        let mut rgba = [UNKNOWN[0], UNKNOWN[1], UNKNOWN[2], 255]",
+  "        let mut rgba = [if borders { 30 } else { UNKNOWN[0] }, UNKNOWN[1], UNKNOWN[2], 255]"
+ ],
+ [
+  "units are there when off",
+  "room && self.overview_shows(Mark::Troops),",
+  "room,"
+ ],
+ [
+  "ships are there when off",
+  "room && self.overview_shows(Mark::Fleets),",
+  "room,"
+ ],
+ [
+  "cities are there when off",
+  "            .filter(|c| self.overview_shows(Mark::Towns) || goals.contains(&c.index))\n",
+  ""
+ ],
+ [
+  "a friend has the ring of an enemy",
+  "let war = !self.watching() && u.owner != o.civ && Self::at_war_with(v, u.owner);",
+  "let war = u.owner != o.civ;"
+ ],
+ [
+  "the friend on the square hides the enemy",
+  "*old = (*old).max(one);",
+  "*old = (*old).min(one);"
+ ],
+ [
+  "the unit in hand does not blink",
+  "            draws.push(chart.dot(at, style::WHITE, true));",
+  "            draws.push(chart.dot(at, style::WHITE, false));"
+ ],
+ [
+  "the capital is as large as the others",
+  "if capital == Some(c.index) {\n                    at",
+  "if false {\n                    at"
+ ],
+ [
+  "the small map turns under the hand",
+  "            self.overview.held = Some(self.seen_middle());",
+  "            self.overview.held = None;"
+ ],
+ [
+  "a new ground keeps the old name",
+  "        let name = format!(\"{GROUND}{:016x}\", hash.0);",
+  "        let name = format!(\"{GROUND}{:016x}\", 7);"
+ ],
+ [
+  "a road changes the ground while roads are off",
+  "u8::from(roads && t.road) << 4",
+  "u8::from(t.road) << 4"
+ ],
+ [
+  "a switch is not kept",
+  "                self.enhancements.overview_marks ^= mark.bit();\n                self.status = self.key_words(key);\n                self.keep_the_overview();",
+  "                self.enhancements.overview_marks ^= mark.bit();\n                self.status = self.key_words(key);"
+ ],
+ [
+  "the column below begins at the map's top",
+  "                y + h + GAP\n",
+  "                y\n"
+ ],
+ [
+  "the line goes on beyond the column",
+  "(high + around).ceil()",
+  "(high + around + own).ceil()"
+ ],
+ [
+  "a click leaves the large map open",
+  "            return true;\n        }\n        self.modal = None;\n        true",
+  "            return true;\n        }\n        true"
+ ],
+ [
+  "the wheel enlarges around the middle",
+  "self.overview.looked = Some((a.2 .0 + a.0 - b.0, a.2 .1 + a.1 - b.1));",
+  "self.overview.looked = Some(a.2);"
+ ],
+ [
+  "what counts looks like the rest",
+  "            draws.push(chart.dot([l, t, r, t + 1.], GOAL, false));",
+  "            draws.push(chart.dot([l, t, r, t + 1.], EDGE, false));"
+ ],
+ [
+  "two cities' names lie on each other",
+  "            taken.push((px, py, wide, high));\n",
+  ""
+ ]
+]

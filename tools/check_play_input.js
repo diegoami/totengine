@@ -13,15 +13,20 @@ const source = process.env.TOTENGINE_CLIENT_SOURCE ||
 const html = fs.readFileSync(path.join(source, "play.html"), "utf8")
   .replace("__TOKEN__", "test-token").replace("__BUILD__", "test");
 const script = fs.readFileSync(path.join(source, "play.js"), "utf8");
-const MAP = [20, 170, 800, 500], DISC = [950, 90, 50], UNIT = [300, 400], DOT = [500, 300], BOX = [600, 500, 200, 150];
-const LOOKS = ["pan", "zoom", "overview", "scroll", "border"];
+const MAP = [20, 170, 800, 500], SMALL = [900, 40, 100, 100], DISC = [950, 90], UNIT = [300, 400], DOT = [500, 300], BOX = [600, 500, 200, 150];
+const LOOKS = ["pan", "zoom", "overview", "scroll", "border", "divide"];
 const BARS = [{ place: [20, 670, 800, 12], from: 220, long: 200, round: true }, { place: [820, 170, 12, 500], from: 270, long: 100, round: false }];
+const DIVIDE = [880, 145, 140, 9];
 const BORDERS = [[0, 158, 1024, 10], [840, 180, 9, 560]];
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const INKS = [[255, 0, 0, 255], [0, 255, 0, 255], [0, 0, 255, 255], [255, 255, 255, 255]];
 
 class Host {
   constructor(setup) {
     Object.assign(this, {
+      // Two pixels high, four wide: red, green, blue and white, and the other way round below.
+      picture4: Buffer.from([4, 0, 0, 0, 2, 0, 0, 0, ...[...INKS, ...[...INKS].reverse()].flat()]), asked: [],
       revision: 1, looks: 0, moved: [0, 0], zoom: 1, posts: [], late: 0, across: null, down: [-1e4, 1e4],
       whole: null, wheel: true, box: false, watching: false, picture: "Map", overview: true, map: true, ...setup,
     });
@@ -41,6 +46,7 @@ class Host {
       // Over the map, and not moved with it.
       rect(30, 180, 10, 10, "#00ff00"),
     ];
+    draws.push(...(this.more || []));
     if (this.box) draws.push(rect(...BOX, "#0000ff"));
     const room = ([low, high], v) => [Math.min(0, low - v), Math.max(0, high - v)];
     return {
@@ -49,8 +55,8 @@ class Host {
       ...(this.play ? { play: this.play, gone: 0 } : {}),
       hand: this.map ? {
         map: MAP, over: this.box ? [BOX] : [], unit: [[UNIT[0] - 20, UNIT[1] - 40, 40, 40]], tile: [[...UNIT, 32, 16]],
-        overview: this.overview ? DISC : null, across: this.across && room(this.across, dx), down: room(this.down, dy),
-        whole: this.whole, bars: this.bars || [null, null], borders: this.borders || [null, null], moved: [...this.moved], wheel: this.wheel, scene: this.revision - this.looks,
+        overview: this.overview ? SMALL : null, across: this.across && room(this.across, dx), down: room(this.down, dy),
+        whole: this.whole, bars: this.bars || [null, null], borders: this.borders || [null, null], divide: this.divide || null, moved: [...this.moved], wheel: this.wheel, scene: this.revision - this.looks,
       } : undefined,
     };
   }
@@ -85,6 +91,10 @@ async function open(browser, setup = {}, viewport = { width: 1024, height: 768 }
     const reply = (contentType, body) => route.fulfill({ status: 200, contentType, body });
     if (url.pathname === "/") return reply("text/html", html);
     if (url.pathname === "/play.js") return reply("text/javascript", script);
+    if (url.pathname.startsWith("/sprite/")) {
+      host.asked.push(url.pathname.split("/").at(-1));
+      return route.fulfill({ status: 200, contentType: "application/octet-stream", body: host.picture4 });
+    }
     if (url.pathname === "/state") return reply("application/json", JSON.stringify(host.frame()));
     const body = route.request().postDataJSON();
     host.posts.push({ ...body, at: Date.now() });
@@ -389,6 +399,21 @@ const cases = {
     assert.deepEqual(p.host.sent("border"), [{ type: "border", side: false, to: null, done: true }]);
     await p.move(400, 400);
     assert.notEqual(await p.cursor(), "ns-resize");
+    // The line below the small map is one as well.
+    p.host.divide = DIVIDE;
+    await p.page.evaluate(() => refresh());
+    await p.rest();
+    [pressed, last] = await drag([950, 149], [950, 199]);
+    assert.deepEqual(pressed, []);
+    is(last, "divide", undefined, 195);
+    assert.equal(last.done, true);
+    await p.move(950, 149);
+    assert.equal(await p.cursor(), "ns-resize");
+    p.host.posts.length = 0;
+    await p.page.mouse.dblclick(950, 149);
+    await p.rest();
+    assert.deepEqual(p.host.sent("divide"), [{ type: "divide", to: null, done: true }]);
+    await p.move(400, 400);
     // With Alt the wheel moves the map up and down.
     await p.page.keyboard.down("Alt");
     await p.page.mouse.wheel(0, 100);
@@ -396,6 +421,56 @@ const cases = {
     await p.rest();
     near(p.host.moved, [0, -100], "up and down");
     await p.close();
+  },
+  async "the small map lies on whole pixels of the screen, and its ground is asked for once"(browser) {
+    // Sizes at which a pixel of the stage is no whole number of the window's.
+    for (const viewport of [{ width: 1366, height: 1024 }, { width: 1501, height: 1126 }]) {
+      const dots = viewport.height / 768, at = (v) => Math.round(v) / dots;
+      const mark = (x, y, w, h, color, blink) => ({ kind: "dot", x: at(x), y: at(y), w: at(w), h: at(h), color, blink });
+      const name = "overview-ground-1";
+      const more = [
+        { kind: "piece", x: at(20), y: at(10), w: at(12), h: at(6), sprite: name, from: [0, 0, 4, 2] },
+        // The world's seam: its last column, then its first.
+        { kind: "piece", x: at(40), y: at(10), w: at(3), h: at(6), sprite: name, from: [3, 0, 1, 2] },
+        { kind: "piece", x: at(43), y: at(10), w: at(3), h: at(6), sprite: name, from: [0, 0, 1, 2] },
+        mark(60, 10, 3, 3, "#ffff00", false),
+        mark(70, 10, 3, 3, "#ffff00", true),
+      ];
+      const p = await open(browser, { more }, viewport);
+      const inks = (x, y, w) => p.page.evaluate(([x, y, w]) => {
+        const all = [...ctx.getImageData(x, y, w, 1).data];
+        return Array.from({ length: w }, (_, i) => all.slice(4 * i, 4 * i + 3).join());
+      }, [x, y, w]);
+      const row = INKS.map((i) => i.slice(0, 3).join()).flatMap((i) => [i, i, i]);
+      assert.deepEqual(await inks(20, 10, 12), row);
+      assert.deepEqual(await inks(20, 12, 12), row);
+      assert.deepEqual(await inks(20, 13, 12), [...row].reverse());
+      assert.deepEqual(await inks(40, 10, 6), [...row.slice(9), ...row.slice(0, 3)]);
+      const yellow = (n) => Array(n).fill("255,255,0");
+      assert.deepEqual((await inks(59, 11, 5)).slice(1, 4), yellow(3));
+      const edge = await inks(59, 11, 5);
+      assert.ok(edge[0] !== "255,255,0" && edge[4] !== "255,255,0", edge.join(" "));
+      // The unit in hand comes and goes, the city beside it stays.
+      const seen = new Set();
+      for (let i = 0; i < 12; i++) {
+        seen.add((await inks(71, 11, 1))[0]);
+        assert.deepEqual(await inks(61, 11, 1), yellow(1));
+        await pause(100);
+      }
+      assert.equal(seen.size, 2);
+      await p.page.evaluate(() => refresh());
+      await p.rest();
+      assert.deepEqual(p.host.asked, [name]);
+      // Another ground takes its place, and the old one is not kept.
+      p.host.more = more.map((d) => (d.sprite ? { ...d, sprite: "overview-ground-2" } : d));
+      await p.page.evaluate(() => refresh());
+      await p.rest();
+      assert.deepEqual(p.host.asked, [name, "overview-ground-2"]);
+      assert.deepEqual(await p.page.evaluate(() => [...sprites.keys()]), ["overview-ground-2"]);
+      // The host has been told how many pixels there are.
+      assert.equal(await p.page.evaluate(() => pixelsSent), viewport.height);
+      await p.close();
+    }
   },
   async "a press on a battle only skips it, and what it came to goes along with the map"(browser) {
     const p = await open(browser, { late: 20 });

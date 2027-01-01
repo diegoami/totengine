@@ -191,7 +191,7 @@ impl Client {
         }
     }
 
-    pub(super) fn at_war_with(v: &HumanView, civ: u8) -> bool {
+    pub(in crate::client) fn at_war_with(v: &HumanView, civ: u8) -> bool {
         let contact = v.contacts.iter().find(|c| c.civilization == civ);
         civ == 0
             || contact.is_some_and(|c| c.relationship == engine::human::ContactRelationship::War)

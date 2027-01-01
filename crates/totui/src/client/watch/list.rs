@@ -332,7 +332,7 @@ impl Client {
         }
         let (x, w) = self.side()?;
         if !self.watching() {
-            let top = self.frame_top() + self.card_height() + 6.;
+            let top = self.column_rest()?.1 + self.card_height() + 6.;
             return Some((x, top, w, 768. - 8. - 38. - top));
         }
         let (_, my, _, mh) = self.map_rect();

@@ -38,6 +38,7 @@ mod news;
 mod objectives;
 mod odds;
 mod options;
+mod overview;
 mod panels;
 mod paths;
 mod result;
@@ -203,6 +204,11 @@ pub enum Input {
         to: Option<f64>,
         done: bool,
     },
+    /// The line below the small map dragged to this height, as [`Input::Border`].
+    Divide {
+        to: Option<f64>,
+        done: bool,
+    },
     /// The map over the place of the overview to which a drag there has come.
     Overview {
         x: f64,
@@ -280,6 +286,25 @@ pub enum Draw {
         w: f64,
         h: f64,
         sprite: String,
+    },
+    /// A part of a picture, its left, top, width and height in pixels, drawn hard and on whole device pixels.
+    Piece {
+        x: f64,
+        y: f64,
+        w: f64,
+        h: f64,
+        sprite: String,
+        from: [u32; 4],
+    },
+    /// A rectangle on whole device pixels.
+    Dot {
+        x: f64,
+        y: f64,
+        w: f64,
+        h: f64,
+        color: String,
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        blink: bool,
     },
     UnitSprite {
         x: f64,
@@ -512,6 +537,8 @@ pub(crate) enum Enhancement {
 }
 #[derive(Clone)]
 enum Modal {
+    /// The map of the whole known world, large over the main one.
+    Chart,
     /// The right button's: the square and all units on it that are seen.
     Square {
         at: (u16, u16),
@@ -889,6 +916,8 @@ enum Action {
     ScriptText(i32),
     /// Shows the next map of a game on several.
     NextMap,
+    /// A key of the small map of the world, or of the large one.
+    Overview(overview::Key),
     /// Asks to which map the active unit goes.
     Crossing,
     BuildTransporter,
@@ -1379,6 +1408,7 @@ pub struct Client {
     typed: String,
     /// By which rule the installation counts objectives ([`objectives`]).
     counted: objectives::Counted,
+    overview: overview::Overview,
     /// The program that plays with the person, the record of the game, and what stops the program ([`together`]).
     together: Option<Box<together::Together>>,
     keeper: Option<together::Keeper>,
@@ -1544,6 +1574,7 @@ impl Client {
             great: Default::default(),
             typed: String::new(),
             counted: Default::default(),
+            overview: Default::default(),
         }
     }
     fn load_resources(&self) -> Result<(Resources, Atlas), String> {
@@ -2867,6 +2898,9 @@ impl Client {
                 if let Some(b) = buttons.into_iter().find(|b| b.contains(x, y)) {
                     return self.action(b.action);
                 }
+                if self.large_click(x, y) {
+                    return Ok(());
+                }
                 if self.plan_click(x, y) || self.on_the_card(x, y) || self.list_click(x, y) {
                     return Ok(());
                 }
@@ -2928,12 +2962,16 @@ impl Client {
             | Input::Zoom { .. }
             | Input::Scroll { .. }
             | Input::Border { .. }
+            | Input::Divide { .. }
             | Input::Overview { .. } => Ok(()),
             Input::Wheel { x, y, delta } => {
                 if !x.is_finite() || !y.is_finite() {
                     return Err("Invalid pointer position".into());
                 }
-                if !self.plan_wheel(x, y, delta.signum()) && !self.list_wheel(x, y, delta.signum())
+                let way = delta.signum();
+                if !self.overview_wheel(x, y, way)
+                    && !self.plan_wheel(x, y, way)
+                    && !self.list_wheel(x, y, way)
                 {
                     self.wheel(x, delta.signum());
                 }
@@ -2993,6 +3031,9 @@ impl Client {
     }
     fn key(&mut self, key: &str) -> Result<(), String> {
         if let Some(result) = self.menu_key(key) {
+            return result;
+        }
+        if let Some(result) = self.large_key(key) {
             return result;
         }
         // The digits above the letters have a name of their own for a scenario's scripts alone.
@@ -3087,7 +3128,7 @@ impl Client {
                             | Action::PickMusic(_)
                             | Action::PediaFor
                             | Action::GreatPlace
-                    ) || matches!(self.modal, Some(Modal::Square { .. }))
+                    ) || matches!(self.modal, Some(Modal::Square { .. } | Modal::Chart))
                     {
                         return self.action(b.action.clone());
                     }
@@ -3236,6 +3277,7 @@ impl Client {
                 "Ctrl+x" => self.action(Action::ZoomSet(ZOOM_MAX_OUT)),
                 "Ctrl+g" => self.action(Action::Grid),
                 "Ctrl+o" => self.action(Action::Options),
+                "Shift+w" => self.action(Action::Overview(overview::Key::Large)),
                 "ArrowLeft" if self.moving => self.step(-2, 0),
                 "ArrowRight" if self.moving => self.step(2, 0),
                 "ArrowUp" if self.moving => self.step(0, -2),
@@ -3335,6 +3377,7 @@ impl Client {
             | Action::OwnSize
             | Action::OwnTitles => {}
             Action::NextMap => self.next_map()?,
+            Action::Overview(key) => self.overview_key(key)?,
             Action::Crossing => self.open_crossing()?,
             Action::BuildTransporter => self.open_transporter()?,
             Action::Home => self.editing = "home".into(),
@@ -3844,7 +3887,7 @@ impl Client {
                     | Modal::Ending(_)
                     | Modal::Goal => unreachable!("handled by route_accept"),
                     Modal::Wizard => unreachable!("handled by wizard_action"),
-                    Modal::Square { .. } => {
+                    Modal::Square { .. } | Modal::Chart => {
                         self.modal = None;
                         return Ok(());
                     }
@@ -5731,6 +5774,9 @@ impl Client {
         if let Modal::Square { at } = modal {
             return Some(self.square_rect(*at));
         }
+        if matches!(modal, Modal::Chart) {
+            return Some(self.large_rect());
+        }
         let (x, y, w, h) = if self.hidden_terrain() {
             self.hidden_terrain_rect()
         } else {
@@ -5741,6 +5787,9 @@ impl Client {
     fn screen_buttons(&self) -> Vec<Button> {
         if let Some(Modal::Square { at }) = self.modal {
             return self.square_buttons(at);
+        }
+        if matches!(self.modal, Some(Modal::Chart)) {
+            return self.large_screen_buttons();
         }
         if let Some(buttons) = self.sheet_buttons() {
             return buttons;
@@ -6149,6 +6198,13 @@ impl Client {
         for mb in self.menu_buttons() {
             add(mb.x, mb.y, mb.w, mb.h, mb.label, mb.action);
         }
+        // The last, so that Enter begins with none of them.
+        let small = self
+            .view()
+            .map_or_else(Vec::new, |v| self.overview_buttons(&v));
+        for cb in small {
+            add(cb.x, cb.y, cb.w, cb.h, cb.label, cb.action);
+        }
         b
     }
     /// The others move, or a watched game goes on: an adapter sends ticks. A frame says it as well, for much more work.
@@ -6300,7 +6356,7 @@ impl Client {
                     draws.push(Draw::Tile {
                         x: 0.,
                         y: city::CITY_TOP,
-                        w: self.stage_w,
+                        w: self.band_end(),
                         h: self.frame_top() - city::CITY_TOP,
                         sprite: "panel-mid".into(),
                     });
@@ -6335,6 +6391,7 @@ impl Client {
             }
         } else if self.asking_draw(&mut draws)
             || self.told_square_draw(&mut draws)
+            || self.large_draw(&mut draws)
             || self.sheet_draw(&mut draws)
         {
         } else if let Some(modal) = &self.modal {
@@ -6397,7 +6454,7 @@ impl Client {
                     Modal::Transporter { .. } => "Transporter Destination",
                     Modal::Ship(asked) => &asked.title,
                     // They draw their own.
-                    Modal::ShipView(_) | Modal::Square { .. } => "",
+                    Modal::ShipView(_) | Modal::Square { .. } | Modal::Chart => "",
                     // Game.txt @TRANSPORTERSELECT.
                     Modal::CityTransport { .. } => "Select Target City For Transport",
                     Modal::FindCity => "Where in the heck is . . .",
@@ -6580,6 +6637,14 @@ impl Client {
                 self.load_row(b, i == self.focus_button, &mut draws);
                 continue;
             }
+            // The row at the small map draws its own symbols, wherever it stands.
+            let switch = matches!(b.action, Action::Overview(_) | Action::NextMap);
+            if switch {
+                if i == self.focus_button && self.tabbed {
+                    ledger::outline(&mut draws, (b.x, b.y, b.w, b.h), style::GOLD);
+                }
+                continue;
+            }
             // The box of a square draws its rows itself, with the units' pictures.
             if matches!(
                 (&self.modal, &b.action),
@@ -6598,6 +6663,7 @@ impl Client {
                 && b.y >= chrome::MENU_H
                 && !self.alone()
                 && b.y < chrome::MENU_H + self.band()
+                && b.x < self.band_end()
             {
                 // The band paints its own keys, so give the focused one a
                 // visible ring; otherwise Tab moves through invisible focus.
@@ -6761,6 +6827,10 @@ impl Client {
                     false => self.map_tips(v),
                 });
         tips.extend(view.as_ref().map_or_else(Vec::new, |v| self.panel_tips(v)));
+        tips.extend(
+            view.as_ref()
+                .map_or_else(Vec::new, |v| self.overview_tips(v)),
+        );
         Frame {
             city_click: self.pending_city_click.map(|g| g.first),
             turn: view.as_ref().map(|v| v.observation.turn),
@@ -7513,6 +7583,8 @@ fn shift(draws: &mut [Draw], dx: f64) {
             | Draw::Words { x, .. }
             | Draw::Sprite { x, .. }
             | Draw::UnitSprite { x, .. }
+            | Draw::Piece { x, .. }
+            | Draw::Dot { x, .. }
             | Draw::Cursor { x, .. } => *x += dx,
             Draw::Line { x, x2, .. } => {
                 *x += dx;

@@ -32,13 +32,14 @@ fn meet(a: (f64, f64, f64, f64), b: (f64, f64, f64, f64)) -> bool {
 fn sound(c: &Client, what: &str) {
     let end = chrome::MENU_H + c.band();
     let all = texts(c);
+    // Beside it the column has lines at the same height.
     let band: Vec<_> = (all.iter())
-        .filter(|(_, r)| r.1 >= chrome::MENU_H && r.1 < end)
+        .filter(|(_, r)| r.1 >= chrome::MENU_H && r.1 < end && r.0 < c.band_end())
         .collect();
     assert!(band.len() >= 5, "{what}: {band:?}");
     for (i, (s, r)) in band.iter().enumerate() {
         assert!(r.1 + r.3 <= end - 4., "{what}: {s} at {r:?} of {end}");
-        assert!(r.0 + r.2 <= c.stage_w - 8., "{what}: {s} at {r:?}");
+        assert!(r.0 + r.2 <= c.band_end() - 8., "{what}: {s} at {r:?}");
         for (t, q) in &band[i + 1..] {
             assert!(!meet(*r, *q), "{what}: {s} {r:?} on {t} {q:?}");
         }

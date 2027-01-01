@@ -62,14 +62,15 @@ fn has(c: &Client, words: &str) -> bool {
     texts(c).iter().any(|t| t.contains(words))
 }
 
-/// The pictures that the frame names and the atlas lacks. A tile's layers may be left out ([`atlas::Atlas::picture`]).
+/// The pictures that the frame names and the client lacks. A tile's layers may be left out ([`atlas::Atlas::picture`]).
 fn lacking(c: &Client) -> Vec<String> {
-    let atlas = c.atlas().unwrap();
     let names = c.frame().draws.into_iter().filter_map(|d| match d {
-        Draw::Sprite { sprite, .. } | Draw::Tile { sprite, .. } => Some(sprite),
+        Draw::Sprite { sprite, .. } | Draw::Tile { sprite, .. } | Draw::Piece { sprite, .. } => {
+            Some(sprite)
+        }
         _ => None,
     });
-    names.filter(|n| atlas.picture(n).is_none()).collect()
+    names.filter(|n| c.picture(n).is_none()).collect()
 }
 
 /// Every civ begins where it lives, with the pictures of the fantasy game and of that map; one key goes round the maps.

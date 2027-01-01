@@ -211,6 +211,43 @@ class Fixes(unittest.TestCase):
         Kit(["last_days"]).apply(b)
         self.assertEqual(b.given("move")[-1]["to"], [14, 4])
 
+    def test_an_army_gathers_marches_together_and_takes_the_town(self):
+        b, k = Board(), Kit(["take_objectives"])
+        b.state["seen_cities"] = [dict(index=7, owner=2, name="Far", x=14, y=4, size=3, walled=False)]
+        b.foe(5, FOOT, 14, 4)
+        for i in (1, 2):
+            b.unit(i, FOOT, 4, 4), b.unit(10 + i, FOOT, 8, 4)
+        for i in (3, 4, 5, 6):
+            b.unit(i, TOWER, 4, 4)
+        for day in range(8):
+            k.apply(b)
+            army = k.memory.armies
+            if day == 0:
+                self.assertGreaterEqual(len(army), 2)
+                self.assertTrue(all(b.kinds[u["type"]]["attack"] > 1 or u["index"] not in (1, 2, 11, 12) for u in b.state["units"] if (u["index"], u["id"]) in army))
+                who = next(iter(army))[0]
+                self.assertIs(k.before(b, {"action": "fortify", "unit": who}), False)
+            if any(o["to"] == [14, 4] for o in b.given("move")):
+                break
+            for u in b.state["units"]:
+                u["moves_left"] = 3
+            b.state["turn"] += 1
+            b.look()
+        self.assertEqual(b.given("move")[-1]["to"], [14, 4])
+        # The guards have stayed.
+        self.assertEqual(sum((u["x"], u["y"]) == (8, 4) and u["type"] == FOOT for u in b.state["units"]), 2)
+
+    def test_no_war_on_who_has_a_treaty_unless_told(self):
+        b = Board()
+        b.state["seen_cities"] = [dict(index=7, owner=2, name="Far", x=14, y=4, size=3, walled=False)]
+        b.state["others"][0]["relation"] = "Peace"
+        for i in range(6):
+            b.unit(i, TOWER, 8, 4)
+        for numbers, war in (({}, False), ({"against": (2,)}, True)):
+            k = Kit([{"take_objectives": numbers}])
+            k.apply(b)
+            self.assertEqual(bool(k.memory.armies), war)
+
     def test_peace_with_who_has_nothing_we_need(self):
         b, k = Board(), Kit(["keep_peace"])
         asks = {"ask": "emissary", "section": "PROPOSEPEACE", "civ": 2, "gold": 0}

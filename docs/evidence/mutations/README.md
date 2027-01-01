@@ -502,6 +502,12 @@ when a later fix added breakages.
 | `warnings.json` | `crates/engine/src/warnings.rs` | `warnings::` | 11 |
 | `join-city.json` | `crates/engine/src/join_city.rs` | `join_city` | 11 |
 | `city-transporter.json` | `crates/engine/src/city_transporter.rs` | `city_transporter` | 10 |
+| `first-city-turn.json` | `crates/engine/src/scripts/round.rs` | `scripts::round` | 7 |
+| `first-city-turn-round.json` | `crates/engine/src/player.rs` | `scripts::round` | 3 |
+| `first-city-turn-warnings.json` | `crates/engine/src/human.rs` | `scripts::round` | 1 |
+| `ships-on-the-shore.json` | `crates/engine/src/open_water.rs` | `open_water` | 3 |
+| `accelerated.json` | `crates/engine/src/accelerated.rs` | `accelerated` | 15 |
+| `opponents.json` | `crates/engine/src/tribes.rs` | `opponents_are_chosen` | 5 |
 | `barbarian-prowl.json` | `crates/engine/src/barbarian_unit/prowl.rs` | `prowl` | 11 |
 | `barbarian-prowl-play.json` | `crates/engine/src/barbarian_turn.rs` | `prowl` | 1 |
 | `barbarian-way.json` | `crates/engine/src/barbarian_unit.rs` | `barbarians_go` | 1 |

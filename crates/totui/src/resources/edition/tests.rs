@@ -203,7 +203,7 @@ fn a_scenario_is_the_same_with_other_levels() {
         assert_eq!(known_by(&other), Some(mark), "{at}");
         assert_ne!(fingerprint(&other), fingerprint(&file));
     }
-    for at in [LEVELS.start - 1, LEVELS.end, file.len() - 1] {
+    for at in [683, 686, file.len() - 1] {
         let mut other = file.clone();
         other[at] ^= 3;
         assert_ne!(known_by(&other), Some(mark), "{at}");

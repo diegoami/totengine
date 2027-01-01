@@ -177,6 +177,11 @@ impl Client {
                 if plan.search.is_empty() && plan.shares_its_reason(n).is_some() {
                     row.why.clear();
                 }
+                if plan.sacrifice == Some(n) {
+                    let space = if row.why.is_empty() { "" } else { " " };
+                    let words = "A sacrifice: with such attacks the partner won more test games.";
+                    row.why += &format!("{space}{words}");
+                }
                 Some(row)
             }
             Line::Why(n) => {

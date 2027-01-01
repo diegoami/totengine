@@ -466,7 +466,26 @@ fn look(folder: &str, root: &Path) -> Modpack {
     pack
 }
 
+/// Letters and digits alone, to compare what two authors write.
+fn bare(words: &str) -> String {
+    let letters = words.chars().filter(|c| c.is_alphanumeric());
+    letters.flat_map(char::to_lowercase).collect()
+}
+
 impl Modpack {
+    /// Whether its ReadMe names the scenario of this title as the one it is for.
+    pub fn is_for(&self, title: &str) -> bool {
+        let (about, title) = (self.about.as_deref().unwrap_or_default(), bare(title));
+        self.for_a_scenario && title.chars().count() >= 4 && bare(about).contains(&title)
+    }
+
+    /// Whether it brings pictures of the map.
+    pub fn has_pictures(&self) -> bool {
+        self.changes
+            .iter()
+            .any(|c| matches!(*c, "units" | "cities" | "land"))
+    }
+
     /// The kinds of game it can be played with: those that its rules are for, or any if it has none.
     pub fn kinds(&self) -> Vec<Kind> {
         match self.own.is_empty() {
@@ -540,6 +559,15 @@ impl Modpack {
 }
 
 impl Resources {
+    /// The pictures of a modpack in place of those that are here, and nothing else of it: neither the rules nor what a saved
+    /// game goes by.
+    pub fn paint(&mut self, pack: &Modpack) -> Result<(), String> {
+        let (sources, missing) = (self.sources.clone(), self.missing.clone());
+        let painted = self.take_pictures(pack, pack.is_old());
+        (self.sources, self.missing) = (sources, missing);
+        painted
+    }
+
     /// The files of a new game of this kind with those of a modpack in their place, and the word that a saved game keeps for it.
     pub fn load_pack(home: &Path, pack: &Modpack, kind: Kind) -> Result<(Self, Word), String> {
         if let Some(why) = &pack.fault {

@@ -71,6 +71,7 @@
    "id": "falklands",
    "name": "the British program",
    "scenario": "Scenario/Falklands/falkland.scn",
+   "mark": "5c99589e0d5a81ba",
    "civ": 6,
    "side": "British",
    "module": "falklands",
@@ -212,6 +213,7 @@
    "id": "ae-babylon",
    "name": "the Babylonian program",
    "scenario": "Scenario/AE3500 Babylon Prince Roving/AE-3500B.SCN",
+   "mark": "9fc47b8af4dfdaa4",
    "civ": 2,
    "side": "Babylonians",
    "module": "ae_babylon",
@@ -289,6 +291,18 @@
     {
      "won": 24,
      "of": 24,
+     "seeds": "28701 to 28724",
+     "build": "3592bf3d",
+     "day": "1 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 1,
+     "note": "on Prince, not the author's Deity",
+     "page": "docs/play/civil-war-south/judged.md"
+    },
+    {
+     "won": 24,
+     "of": 24,
      "seeds": "28601 to 28624",
      "build": "c0da72f",
      "day": "1 January 2027",
@@ -299,8 +313,45 @@
      "page": "docs/play/civil-war-south/judged.md"
     }
    ],
+   "sacrifices": {
+    "won_with": 24,
+    "won_without": 20,
+    "of": 24,
+    "page": "docs/play/civil-war-south/judged.md"
+   },
    "note": "It is the game's own AI with three habits added, and like that AI it knows the whole board when it chooses its marches.",
    "plan": "docs/play/civil-war-south/strategy.md"
+  },
+  {
+   "id": "rise-of-rome-ptolemies",
+   "name": "the Ptolemaic program",
+   "scenario": "Scenario/ROME/ROME.SCN",
+   "mark": "ae28361df006ed0a",
+   "civ": 4,
+   "side": "Ptolemaic Greeks",
+   "module": "tweaks.rise_of_rome",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 14,
+     "of": 24,
+     "seeds": "52101 to 52124",
+     "build": "ea8ce88",
+     "day": "1 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 2,
+     "note": "on Prince, not the author's Deity; no victory was decisive; the game's own AI in the same seat won 0",
+     "page": "docs/play/rise-of-rome/prince-judged.md"
+    }
+   ],
+   "note": "It is the game's own AI with walls, guards and wonders added, and like that AI it knows the whole board when it chooses its marches. Three of the 24 games ended before the deadline.",
+   "plan": "docs/play/rise-of-rome/strategy.md"
   }
  ]
 }

@@ -164,6 +164,9 @@ gone badly by chance: whatever changes them at all looks better by about a point
 
 **Judged: passed.** 24 wins of 24, 15 of them decisive; the standard AI alone 7 of the same 24. 7.3 ± 0.8 points fewer for the Federals, where practice had shown 10.3. [The page](civil-war-south/judged.md).
 
+**`good_odds` on top of it, judged: a miss.** It forbids the attacks at 3 % that look foolish beside a person, and the hopeless losses fell from 21.6 a game to 0.4. But it won only 20 of 24 fresh games (28701 to 28724) where the package
+without it won 24. In practice both had won 12 of 12. [The page](civil-war-south/judged.md).
+
 ### Alexander the Great, Macedonians, the standard AI in the seat, Prince (practice, seeds 29001 to 29008, 1 January 2027)
 
 The base alone: 7 points in each of the eight games, 21 are a victory. **Nothing helps.** `guard_objectives`, `good_odds` and `sell_buildings` brought one point in one game of eight, `spend_gold` lost three in one; all others left every
@@ -174,6 +177,29 @@ game at 7. Macedon holds what it begins with and never takes anything: that is n
 The scenario file sets Deity (5) with Restless Tribes (2). The practice games on engine `ea8ce885` used Prince (2) with Restless Tribes. Replaying a standard-AI seed-1 checkpoint at turn 12 and continuing to turn 65 gave 5 points in the control. `guard_objectives`, `use_idle` and `escorted_ships` each also finished with 5. `spend_gold` and `hold_conquered` each finished with 4 after losing Raphia. These are individual branches from one position.
 
 Where each owned wonder adds one point, use [`WonderPoints`](../../tools/player/wonder_points.py) as a standard-AI tweak. It reserves a defended workshop, brings reachable Caravans to it, and funds completion while keeping a cash reserve. On Prince seed 1 the Ptolemaic standard AI finished with 4 points. The wonder plan with `guard_objectives` reached 10. On seed 2 it also finished with the standard AI's 4 after losing its outlying cities. Starting walls and local garrisons kept more of the economy and brought that seed to 10 points. [Paired practice and checkpoint results](rise-of-rome/prince.md)
+
+### World War II, American Revolution and Napoleon: the package, and attacking (the standard AI in the seat, Prince, practice, 1 January 2027)
+
+"Package" is `guard_objectives`, `spend_gold` and `calm_cities`. Gained is against the base alone. **Nothing here came near a victory.**
+
+| Scenario, side, seeds | Needed | Base alone | Package | Package and `take_objectives` |
+| --- | ---: | ---: | ---: | ---: |
+| World War II, Axis, 1 to 16 | 32 | 17.94 | 19.00 (+1.06 ± 0.54) | **20.19 (+2.25 ± 0.47)** |
+| The American Revolution, British, 1 to 24 | 24 | 15.92, 2 won | 16.75 (+0.83 ± 1.20), 1 won | 17.71 (+1.79 ± 1.07), 2 won |
+| The Age of Napoleon, French, 1 to 8 | 27 | 10.12 | 11.62 (+1.50 ± 0.33) | not measured: the fix still had a fault then |
+
+`take_objectives` takes towns in every game. Against the base it gains in World War II beyond doubt as practice goes; that it adds to the package is a hint and not shown. Versions of it before commit `614fdf56` could stop a whole game with an
+error; their figures are not here.
+
+**Does one lose again what one takes?** ([`holding.py`](../../tools/player/holding.py), four games each with package and `take_objectives`, seeds 1 to 4; lines in `holding/`.) Less than it seemed from reading single games:
+
+| | Towns won a game | with points | of these lost again | Points from them at the end |
+| --- | ---: | ---: | ---: | ---: |
+| World War II | 8.2 | 4.0 | 0.8 | 3.2 |
+| The American Revolution | 16.5 | 10.0 | 1.0 | 12.0 |
+| Napoleon | 2.8 | 2.0 | 0.8 | 1.2 |
+
+Of 60 towns with one man in them that evening 8 were lost within five turns; of 39 with two or more, 2. So a second man is worth sending, and a third shows nothing more. But what is missing is not holding: **too few towns are taken at all.**
 
 ### Ancient Empires 1200 BC, Prince and Raging Hordes
 

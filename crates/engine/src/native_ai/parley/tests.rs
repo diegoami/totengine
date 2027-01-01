@@ -478,7 +478,7 @@ fn native_marks_wear_off() {
     let mut w = boot();
     w.corrections |= whole::TALKS | troops::TROOPS;
     let blank = w.units[0].clone();
-    w.units = vec![blank; 8];
+    w.units = vec![blank; 8].into();
     let mut seen = 0;
     for line in vectors.lines().filter(|l| l.starts_with("wear ")) {
         let row: Vec<usize> = line[5..].split(' ').map(|n| n.parse().unwrap()).collect();
@@ -502,7 +502,7 @@ fn a_ship_is_given_without_its_cargo() {
     (w.cities[1].x, w.cities[1].y) = (2, 2);
     let (from, to) = ((w.cities[0].x, w.cities[0].y), (2, 2));
     let blank = w.units[0].clone();
-    w.units = vec![blank; 3];
+    w.units = vec![blank; 3].into();
     for (i, unit) in w.units.iter_mut().enumerate() {
         (unit.id, unit.owner, unit.x, unit.y) = (i as u32 + 1, 1, from.0, from.1);
         (unit.orders, unit.carrier, unit.goto, unit.home) = (3, Some(0), None, 0);

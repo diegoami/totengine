@@ -1169,7 +1169,7 @@ mod tests {
         let (mut town, mut soldier) = (w.cities[0].clone(), w.units[0].clone());
         (town.owner, soldier.owner, soldier.home) = (1, 1, 7);
         w.cities = vec![town; 1024];
-        w.units = vec![soldier; 64];
+        w.units = vec![soldier; 64].into();
         let taken: Vec<usize> = (400..1024).step_by(3).collect();
         let war = War {
             answer: 1,

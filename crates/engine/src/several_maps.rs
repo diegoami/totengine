@@ -354,8 +354,10 @@ impl MapState {
     pub(crate) fn index_beyond(&self, x: usize, y: usize) -> Option<usize> {
         let apart = usize::from(ROWS_APART);
         let (map, row) = (y / apart, y % apart);
-        (self.stored_h <= apart && map < self.maps() && row < self.stored_h)
-            .then(|| map * self.surface() + row * self.stored_w + x / 2)
+        let there = map * self.surface() + row * self.stored_w + x / 2;
+        // Every map is whole, so that what lies within the list lies on one.
+        (self.stored_h <= apart && row < self.stored_h && there < self.terrain.len())
+            .then_some(there)
     }
 
     /// The place of a stored tile, the reverse of [`Self::stored_index`].

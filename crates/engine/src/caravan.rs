@@ -248,7 +248,7 @@ mod tests {
             c.shield_box = stock as u16;
             let mut dead = unit_template.clone();
             dead.id = 0;
-            w.units = vec![dead; 8];
+            w.units = vec![dead; 8].into();
             let u = &mut w.units[5];
             *u = unit_template.clone();
             (u.id, u.type_id, u.owner, u.orders) = (100, 0, civ, orders);

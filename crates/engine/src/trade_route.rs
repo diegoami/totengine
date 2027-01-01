@@ -538,7 +538,7 @@ pub(crate) mod tests {
         w.combat_rng = CrtRand::new(seed);
         let mut dead = unit_template.clone();
         dead.id = 0;
-        w.units = vec![dead; 8];
+        w.units = vec![dead; 8].into();
         let (hx, hy) = (w.cities[2].x, w.cities[2].y);
         let u = &mut w.units[5];
         *u = unit_template.clone();

@@ -331,7 +331,7 @@ mod tests {
             }
             let mut dead = template.clone();
             dead.id = 0;
-            w.units = vec![dead; 16];
+            w.units = vec![dead; 16].into();
             let mut mover = None;
             for r in f[4].split('+') {
                 let p: Vec<i64> = r.split(',').map(|v| v.parse().unwrap()).collect();
@@ -416,7 +416,7 @@ mod tests {
             let mut other = u.clone();
             (other.id, other.owner) = (if dead { 0 } else { 2 }, 2);
             (other.x, other.y) = rival;
-            w.units = vec![u, other];
+            w.units = vec![u, other].into();
             w.long_moves.see_live_units(1, asked);
             let stored = (w.map.improvements.clone(), w.map.owner.clone());
             let went = w.go_home(&rules, 0) == GoHome::Going((6, 2));

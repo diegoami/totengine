@@ -407,7 +407,7 @@ mod tests {
         }
         let mut unit_t = w.units[0].clone();
         unit_t.id = 0;
-        w.units = vec![unit_t; 16];
+        w.units = vec![unit_t; 16].into();
         let v: Vec<i64> = unit.split(',').map(num).collect();
         let slot = v[0] as usize;
         let u = &mut w.units[slot];

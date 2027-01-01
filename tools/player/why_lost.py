@@ -221,6 +221,10 @@ def page(games, most=40):
     whose = "this side" if t.get("protagonist") in (None, 0, civ) else g.names.get(t["protagonist"])
     out.append(f"For {whose} a marginal victory needs {need} points, a decisive one {t.get('decisive_victory')}; there are {sum(g.goals.values())}, and {name} begins with {g.points[0]}.")
 
+    if g.head.get("wonders_count"):
+        mine = sum(n for slot, n in g.head["wonders"] if slot in {c[0] for c in g.boards[0]["cities"] if c[1] == civ})
+        out.append(f"POINTS MAY ALSO COME FROM WONDERS: each is a point for whoever has its city. {sum(n for _, n in g.head['wonders'])} stand as it begins, {mine} of them ours; up to 28 can be.")
+
     out += ["", "== How they ended =="]
     for x in games:
         best = max(range(len(x.points)), key=x.points.__getitem__)

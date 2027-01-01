@@ -209,8 +209,9 @@ fn main() {
                 of.iter().sum::<f64>() / of.len().max(1) as f64
             };
             let most = rounds.iter().copied().fold(0., f64::max);
+            let long = rounds.iter().filter(|&&r| r > 2.5).count();
             let quarters = [0, 1, 2, 3].map(|n| format!("{:.2}", part(n))).join(" ");
-            println!("  seconds a round, by quarters of the game: {quarters}, at most {most:.2}");
+            println!("  seconds a round, by quarters of the game: {quarters}, at most {most:.2}, {long} above 2.5");
             let view = s.view();
             let of = |ys: Vec<u16>| {
                 let mut maps = vec![0; s.maps()];

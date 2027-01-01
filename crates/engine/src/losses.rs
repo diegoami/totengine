@@ -386,7 +386,7 @@ pub(crate) mod tests {
             let tile = w.map.stored_index(x, y).unwrap();
             let mut unit = w.units[0].clone();
             unit.id = 0;
-            w.units = vec![unit; 16];
+            w.units = vec![unit; 16].into();
             let mut there = Vec::new();
             for (pos, r) in f[2..].iter().enumerate() {
                 let r: Vec<i32> = r.split(',').map(|v| v.parse().unwrap()).collect();
@@ -481,7 +481,7 @@ pub(crate) mod tests {
         w.ai_state.casualties = [[before; 80]; 8];
         let mut unit = w.units[0].clone();
         unit.id = 0;
-        w.units = vec![unit; 16];
+        w.units = vec![unit; 16].into();
         let mover = f[3].parse::<usize>().unwrap();
         w.combat_rng = CrtRand::new(f[5].parse().unwrap());
         for r in &units {
@@ -649,7 +649,7 @@ pub(crate) mod tests {
         (settlers.type_id, settlers.id, settlers.stack_pos) =
             (type_id(&rules, "Settlers"), trireme.id + 1, 1);
         (settlers.orders, settlers.carrier) = (crate::unit_orders::SENTRY, Some(0));
-        w.units = vec![trireme, settlers];
+        w.units = vec![trireme, settlers].into();
         w.human_mask = 1 << 1;
         w.start_turn(&rules);
         Some((rules, w))

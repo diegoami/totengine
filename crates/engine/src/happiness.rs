@@ -532,7 +532,7 @@ mod tests {
             unit.x = x;
             unit.y = y;
             unit.type_id = 0;
-            w.units = vec![unit];
+            w.units = vec![unit].into();
             assert_eq!(
                 w.city_happiness(&rules, 0).unhappy,
                 expected,

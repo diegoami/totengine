@@ -5,7 +5,9 @@
 use crate::resources::Resources;
 use crate::tidings;
 use engine::city_look::CityStyles;
-use engine::human::{Decision, Dispatch, Entity, HumanSession, HumanView, Notice, Phase};
+use engine::human::{
+    Decision, Dispatch, Entity, HumanSession, HumanView, Notice, Phase, Report, ReportFamily,
+};
 use engine::player::OrderResult;
 use engine::production::Built;
 use engine::research::TechTree;
@@ -503,7 +505,7 @@ impl Ear<'_> {
             .filter(|c| c.owner != self.known.civ)
             .map(|c| json!({"index": c.index, "owner": c.owner, "name": c.name, "x": c.x, "y": c.y, "size": c.size, "walled": walled(c)}))
             .collect();
-        json!({
+        let mut out = json!({
             "type": kind, "player": self.known.civ, "turn": o.turn, "date": self.date(&v),
             "civ": {
                 "gold": o.treasury, "government": o.government, "tax": rates.map(|r| r.tax),
@@ -515,7 +517,30 @@ impl Ear<'_> {
             "others": others, "units": self.units(&v), "seen_units": self.seen_units(&v),
             "cities": v.cities.iter().filter_map(|c| self.city(&v, c.slot)).collect::<Vec<_>>(),
             "seen_cities": foreign, "squares": self.squares(&v, None), "rules": changed,
-        })
+        });
+        if let Some(wonders) = self.wonders() {
+            out["wonders"] = wonders;
+        }
+        out
+    }
+
+    /// Where wonders are points, as F7 lists them for everybody: each with its city's slot and name and whose that is, null for a lost one.
+    fn wonders(&self) -> Option<Value> {
+        let flags = self.known.saved.ai_state.scenario_flags;
+        if flags.is_none_or(|f| f & 4 == 0) {
+            return None;
+        }
+        let Report::WorldWonders(rows) = self.s.any_report(ReportFamily::Wonders) else {
+            return None;
+        };
+        let row = |w: &engine::human::WorldWonderRow| {
+            let (index, name, owner) = w.city.clone()?;
+            Some(json!({"index": index, "city": name, "owner": owner}))
+        };
+        let rows = rows
+            .iter()
+            .map(|w| json!({"wonder": w.wonder, "in": row(w)}));
+        Some(rows.collect())
     }
 
     /// What a square costs a land unit by road, by railroad and along a river; null: the ground's own cost.

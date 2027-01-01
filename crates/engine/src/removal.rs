@@ -386,7 +386,7 @@ mod dispatcher_tests {
                     .count();
                 units[i].stack_pos = pos as u16;
             }
-            w.units = units;
+            w.units = units.into();
             // The kernel's world: stacks are chains of one owner's units on a tile.
             let n = w.units.len();
             let mut cu: Vec<CapUnit> = w

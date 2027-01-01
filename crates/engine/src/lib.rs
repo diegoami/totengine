@@ -156,6 +156,7 @@ pub mod unit_ai;
 pub mod unit_create;
 pub mod unit_orders;
 pub mod unit_place;
+pub mod units;
 pub mod upkeep;
 pub mod victory;
 pub mod warnings;
@@ -431,7 +432,7 @@ pub struct WorldState {
     /// Known advances per civ (civ block @96 bitfield).
     pub techs: [tot_kit::KnownAdvances; 8],
     pub civs: Vec<Civ>,
-    pub units: Vec<Unit>,
+    pub units: units::Units,
     pub(crate) next_unit_id: u32,
     pub cities: Vec<City>,
     pub(crate) next_city_id: u32,
@@ -560,7 +561,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         },
         techs: sav.techs,
         civs,
-        units: units_from(sav),
+        units: units_from(sav).into(),
         next_unit_id: sav
             .units
             .iter()

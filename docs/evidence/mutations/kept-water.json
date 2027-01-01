@@ -1,0 +1,12 @@
+[
+ [
+  "the ground may change",
+  "l.round == round && l.terrain == w.map.terrain && l.landmass",
+  "l.round == round && l.landmass"
+ ],
+ [
+  "the regions may change",
+  "l.terrain == w.map.terrain && l.landmass == w.map.landmass",
+  "l.terrain == w.map.terrain"
+ ]
+]

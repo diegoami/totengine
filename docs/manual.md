@@ -246,6 +246,9 @@ it is not used here, and its ReadMe.
 - A saved game keeps the name of its modpack and a mark of its rules, events and city names. Without them, or with others, the
   game cannot go on, and says so. With other pictures, or without them, it can.
 - Some packs of pictures were made for one scenario. Their cards say so: a new game then has that scenario's units in its pictures.
+- **Pictures for a scenario**: on the page of a scenario, **Pictures** lists the modpacks that have any, those first whose ReadMe names this
+  scenario. Only the pictures are taken, never the rules. Your choice is kept for the scenario and holds for its saved games too, which do not know
+  of it: if the modpack is gone or does not fit, its author's pictures are shown and the messages say so.
 
 ### Playing against the original's AI
 

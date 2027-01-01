@@ -28,9 +28,9 @@ fn beside(scratch: &Path, seed: u64, lists: bool) -> Option<Client> {
 /// Plays so many turns with a yes to everything, in the lists too; and the program's reasons and lists on the way.
 fn play(c: &mut Client, turns: i16) -> (BTreeSet<String>, usize) {
     let last = turn(c) + turns;
-    let (mut reasons, mut lists, since) = (BTreeSet::new(), 0, Instant::now());
+    let (mut reasons, mut lists, mut silence) = (BTreeSet::new(), 0, Silence::new());
     while turn(c) < last || c.view().unwrap().phase != Phase::Human {
-        assert!(since.elapsed() < Duration::from_secs(400), "{}", c.status);
+        silence.heed(c);
         assert!(c.together.is_some(), "{}", c.status);
         c.shown_move = None;
         if c.modal.is_some() {
@@ -178,4 +178,55 @@ fn who_leads_is_said_once() {
     let turns: Vec<i16> = said.iter().map(|s| s.0).collect();
     assert_eq!(turns, [begun, begun + 1]);
     assert!(works > 0, "nobody was given other work");
+}
+
+/// An attack that is almost sure to fail says at its row, once in a list, that it is meant: only for a program that has won more
+/// games with such attacks. It stays ticked.
+#[test]
+fn a_hopeless_attack_is_called_a_sacrifice_once() {
+    use engine::forecast::Forecast;
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = beside(scratch.path(), 26304, true) else {
+        return;
+    };
+    c.stage_w = 1366.;
+    while !until_the_plan(&mut c) || c.plan().unwrap().of(plan::Group::Attacks).count() == 0 {
+        yes(&mut c);
+    }
+    assert!(!c.together.as_ref().unwrap().program.sacrifices_help());
+    let plan = c.together.as_mut().unwrap().plan.as_mut().unwrap();
+    let (n, row) = plan.of(plan::Group::Attacks).next().unwrap();
+    let mut row = row.clone();
+    let Some(Forecast::Known(odds)) = &mut row.chance else {
+        panic!("a known defender");
+    };
+    odds.chance = 0.099;
+    plan.rows.splice(n..=n, [row.clone(), row]);
+    plan.find_the_sacrifice(false);
+    assert_eq!(plan.sacrifice, None);
+    plan.find_the_sacrifice(true);
+    assert_eq!(plan.sacrifice, Some(n));
+    assert!(plan.rows[n].mark == plan::Mark::Yes);
+    let said = |c: &Client| {
+        let mut draws = Vec::new();
+        c.plan_draw(&mut draws);
+        let all: String = (draws.into_iter())
+            .filter_map(|d| match d {
+                Draw::Words { parts, .. } => Some(parts.into_iter().map(|p| p.text + " ")),
+                _ => None,
+            })
+            .flatten()
+            .collect();
+        all.matches("A sacrifice: with such attacks").count()
+    };
+    assert_eq!(said(&c), 1);
+    // One chance in ten is a chance.
+    let plan = c.together.as_mut().unwrap().plan.as_mut().unwrap();
+    for row in &mut plan.rows {
+        if let Some(Forecast::Known(odds)) = &mut row.chance {
+            odds.chance = 0.1;
+        }
+    }
+    plan.find_the_sacrifice(true);
+    assert_eq!(said(&c), 0);
 }

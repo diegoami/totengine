@@ -531,7 +531,7 @@ when a later fix added breakages.
 | `scenario-partner.json` | `crates/totui/src/programs.rs` | `tests::front` (`-p totui --lib`) | 2 |
 | `scenario-mark.json` | `crates/totui/src/programs.rs` | `programs` (`-p totui --lib`) | 4 |
 | `replay-starts.json` | `crates/totui/src/resources.rs` | `tests::edition` (`-p totui --lib`) | 4 |
-| `production-figures.json` | `crates/totui/src/client/production.rs` | `tests::production` (`-p totui --lib`, the second needs the installation) | 2 |
+| `production-figures.json` | `crates/totui/src/client/production.rs` | `tests::production` (`-p totui --lib`) | 2 |
 | `saves.json` | `crates/totui/src/client/saves.rs` | `tests::gallery` (`-p totui --lib`) | 5 |
 | `city-reports.json` | `crates/totui/src/client/city_reports.rs` | `reports_and_saves` (`-p totui --lib`) | 4 |
 | `city-fetch.json` | `crates/engine/src/original_production/effects.rs` | `native_city_fetch` | 8 |
@@ -570,6 +570,10 @@ when a later fix added breakages.
 | `edition.json` | `crates/totui/src/resources/edition.rs` | `edition` (`-p totui --lib`) | 13 |
 | `overview.json` | `crates/totui/src/client/overview.rs` | `overview` (`-p totui --lib`) | 25 |
 | `standard-seat.json` | `crates/engine/src/native_ai/lent.rs` | `standard` | 13 |
+| `unit-numbers.json` | `crates/tot-kit/src/rules.rs` | `rules::` (target `-p tot-kit --lib`) | 5 |
+| `kept-water.json` | `crates/engine/src/native_ai/run/naval.rs` | `the_kept_water` | 2 |
+| `scenario-pictures.json` | `crates/totui/src/client/scenario.rs` | `a_scenario_is_shown` (target `-p totui --lib`, installation) | 4 |
+| `scenario-pictures-packs.json` | `crates/totui/src/resources/packs.rs` | `a_scenario_is_shown` (target `-p totui --lib`, installation) | 2 |
 | `further-maps.json` | `crates/engine/src/further_maps.rs` | `native_further_maps` | 25 |
 | `kinds.json` | `crates/engine/src/kinds.rs` | `kinds::` (needs the installation) | 7 |
 | `standard-events.json` | `crates/engine/src/player.rs` | `a_standard_game` (needs the installation) | 3 |

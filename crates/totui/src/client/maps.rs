@@ -207,6 +207,12 @@ impl Client {
         self.loaded.as_ref().map(|l| l.session.view())
     }
 
+    /// The same for who reads only the turn, the phase, a question, gold or units, on all maps: what the own cities make is
+    /// missing, which takes most of the time of a view ([`HumanSession::glance`]).
+    pub(super) fn glance(&self) -> Option<std::sync::Arc<HumanView>> {
+        self.loaded.as_ref().map(|l| l.session.glance())
+    }
+
     /// What it knows of the map shown.
     pub fn view(&self) -> Option<HumanView> {
         let view = self.whole_view()?;

@@ -8,11 +8,12 @@ from wonder_points import WonderPoints
 
 
 SCENARIO = "Scenario/ROME/ROME.SCN"
-CIV = int(os.environ.get("RISE_OF_ROME_CIV", "4"))
+# The seat that was judged. Only judge.py asks for another one in this way: whoever begins a game tells PLAYER its side.
+CIV = int({n: n for n in "1234567"}.get(os.environ.get("RISE_OF_ROME_CIV"), "4"))
 
 
 class StartingWalls(Tweak):
-    reason = "prepare walls in threatened starting towns"
+    reason = "This town is attacked early: a guard and walls come first."
 
     def __init__(self, names):
         self.names = names
@@ -25,7 +26,7 @@ class StartingWalls(Tweak):
 
 
 class TradeResearch(Tweak):
-    reason = "prioritize Trade and wonder prerequisites"
+    reason = "Trade and what leads to it open the wonders."
     priorities = ("Trade", "Currency", "Code of Laws", "Map Making", "Seafaring", "Construction", "Monotheism")
 
     def question(self, player, question):
@@ -69,6 +70,13 @@ class RiseOfRome(Led):
             self.USE = ("guard_objectives", "hold_conquered", "calm_cities", "rehome")
         kwargs.setdefault("difficulty", 2)
         super().__init__(scenario, civ, seed, **kwargs)
+
+    def read(self):
+        """Without the list of wonders, which the seat has told since the judgement: with it the common fixes guard other towns, and
+        that is a program nobody has judged."""
+        told = super().read()
+        told.pop("wonders", None)
+        return told
 
 
 PLAYER = RiseOfRome

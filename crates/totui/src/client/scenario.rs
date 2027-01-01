@@ -82,6 +82,9 @@ pub(super) struct ScenarioChoice {
     pub files: Vec<crate::resources::gallery::Start>,
     /// The starting date in the scenario's own labels (#330).
     pub date: Option<String>,
+    /// The modpacks that have pictures, those for this scenario first; and which of them is chosen, 0 for none.
+    pub paints: Vec<crate::resources::packs::Modpack>,
+    pub painted: usize,
     /// The scenario's name, and what its author tells before it begins.
     pub title: String,
     pub intro: Vec<crate::resources::intro::Paragraph>,
@@ -477,6 +480,9 @@ impl Client {
         // The other starts of a scenario lie in a folder below its picture.
         let picture = brief::Picture::of(home, &files.path)
             .or_else(|| brief::Picture::of(home, &card?.picture_of));
+        let paints = crate::resources::packs::find(Path::new(self.home.trim()), &self.saves);
+        let paints = paints.packs.into_iter().filter(|p| p.has_pictures());
+        let paints = paints.collect();
         self.open(Modal::ScenarioStart(Box::new(ScenarioChoice {
             files: files_of_it.unwrap_or_default(),
             date,
@@ -533,6 +539,8 @@ impl Client {
             seats_open: false,
             given: false,
             keeps_seats: true,
+            paints,
+            painted: 0,
             totpp: engine::totpp::asked(&resources.rules),
             totpp_rules: true,
             characters,
@@ -541,6 +549,10 @@ impl Client {
         })));
         if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
             choice.settle();
+            choice.paints.sort_by_key(|p| !p.is_for(&choice.title));
+            let kept = self.scenario_pictures.iter().find(|s| s.0 == choice.path);
+            let at = kept.and_then(|k| choice.paints.iter().position(|p| p.name == k.1));
+            choice.painted = at.map_or(0, |at| at + 1);
             // As this scenario was played or watched last.
             let earlier = self.scenario_seats.iter().find(|s| s.0 == choice.path);
             if let Some((_, seats)) = earlier.filter(|_| asked) {
@@ -727,6 +739,7 @@ impl Client {
         snapshot: Vec<u8>,
     ) -> Result<(), String> {
         let assets = storage::nonce()?;
+        let path = session.scenario_origin().map(|o| o.path.clone());
         self.leave_the_record();
         self.report_return = None;
         self.reset_notices();
@@ -734,7 +747,7 @@ impl Client {
         let civ_titles = leader::stored_titles(&snapshot);
         let others = maps::others(&resources)?;
         self.map_shown = 0;
-        self.loaded = Some(Loaded {
+        let mut loaded = Loaded {
             city_styles,
             civ_titles,
             others,
@@ -745,7 +758,9 @@ impl Client {
             scenario_snapshot: Some(snapshot),
             files_shown: None,
             first_files: None,
-        });
+        };
+        self.paint_the_scenario(path.as_deref(), &mut loaded);
+        self.loaded = Some(loaded);
         self.assets = assets;
         self.advancing = self.view().is_some_and(|v| v.phase == Phase::Opponents);
         self.city_panel = CityPanel::Info;
@@ -757,6 +772,55 @@ impl Client {
         self.schedule_unit(None, true);
         self.center();
         Ok(())
+    }
+
+    /// Number `n` of the list of pictures is chosen for this scenario, and kept for the next time and for its saved games.
+    pub(super) fn choose_pictures(&mut self, n: usize) {
+        let Some(Modal::ScenarioStart(choice)) = &mut self.modal else {
+            return;
+        };
+        choice.painted = n.min(choice.paints.len());
+        let path = choice.path.clone();
+        let pack = choice
+            .painted
+            .checked_sub(1)
+            .map(|n| choice.paints[n].name.clone());
+        self.scenario_pictures.retain(|s| s.0 != path);
+        if let Some(pack) = pack {
+            self.scenario_pictures.insert(0, (path, pack));
+            self.scenario_pictures.truncate(storage::MOST_SEATS);
+        }
+        self.remember_setup(None);
+    }
+
+    /// The pictures that somebody has chosen for this scenario take the place of its author's. What is saved and played does not
+    /// know of them: if they are not there or do not fit, the author's are shown, and the messages say so.
+    fn paint_the_scenario(&mut self, path: Option<&str>, loaded: &mut Loaded) {
+        let kept = self
+            .scenario_pictures
+            .iter()
+            .find(|s| Some(s.0.as_str()) == path);
+        let Some(name) = kept.map(|s| s.1.clone()) else {
+            return;
+        };
+        let found = crate::resources::packs::find(Path::new(self.home.trim()), &self.saves);
+        let authors = loaded.resources.sheets.clone();
+        let mut paint = || {
+            let pack = found.packs.iter().find(|p| p.name == name);
+            loaded.resources.paint(pack.ok_or("they are not here.")?)?;
+            let atlas = Atlas::load(&loaded.resources)?;
+            Ok::<_, String>((atlas, maps::others(&loaded.resources)?))
+        };
+        match paint() {
+            Ok((atlas, others)) => (loaded.atlas, loaded.others) = (atlas, others),
+            Err(why) => {
+                loaded.resources.sheets = authors;
+                let turn = loaded.session.view().observation.turn;
+                let words =
+                    format!("The pictures of {name} are not shown: {why} The author's are.");
+                self.notice_log.push((turn, words));
+            }
+        }
     }
 
     /// Restore the replacement before committing assets or selection. The
@@ -1003,7 +1067,7 @@ impl Client {
             Ok((loaded, ..)) => loaded,
             Err(e) => Err(e),
         };
-        let (loaded, focus) = match legacy {
+        let (mut loaded, focus) = match legacy {
             Ok(loaded) => {
                 let focus = loaded.session.saved_order_focus();
                 (loaded, focus)
@@ -1026,6 +1090,7 @@ impl Client {
         self.reset_notices();
         self.hearing.a_save_is_loaded();
         self.map_shown = 0;
+        self.paint_the_scenario(Some(&origin.path), &mut loaded);
         self.loaded = Some(loaded);
         self.assets = assets;
         Ok(focus)

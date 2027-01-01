@@ -515,7 +515,7 @@ mod tests {
         w.cities.clear();
         let mut unit = w.units[0].clone();
         unit.id = 0;
-        w.units = vec![unit; 16];
+        w.units = vec![unit; 16].into();
         {
             let u = &mut w.units[0];
             (u.type_id, u.owner, u.id) = (40, 1, 100);

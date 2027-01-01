@@ -384,8 +384,40 @@ fn hostile_before_treaties(w: &WorldState, civ: usize) -> bool {
     word & 0x2000 != 0 || (word & 8 == 0 && word & 5 == 1 && w.diplomacy[civ][7] >> 24 >= 50)
 }
 
-/// The water-body bitsets of the generated map's land regions.
+/// The water-body bitsets of the map's land regions. They are made anew when the ground or its regions have changed; every ship
+/// asks for them, so the ones made last are kept, for the thread, with what they were made of.
 fn region_water_sets(w: &WorldState) -> Vec<Vec<u8>> {
+    thread_local! {
+        static LAST: std::cell::RefCell<Option<WaterSets>> = const { std::cell::RefCell::new(None) };
+    }
+    let round = (w.map.stored_w, w.wraps(), w.column(-1));
+    LAST.with_borrow_mut(|last| {
+        let same = |l: &&WaterSets| {
+            l.round == round && l.terrain == w.map.terrain && l.landmass == w.map.landmass
+        };
+        if let Some(last) = last.as_ref().filter(same) {
+            return last.water.clone();
+        }
+        let water = water_sets_of(w);
+        *last = Some(WaterSets {
+            round,
+            terrain: w.map.terrain.clone(),
+            landmass: w.map.landmass.clone(),
+            water: water.clone(),
+        });
+        water
+    })
+}
+
+struct WaterSets {
+    /// How the map goes round, which says who is whose neighbour.
+    round: (usize, bool, i32),
+    terrain: Vec<u8>,
+    landmass: Vec<u8>,
+    water: Vec<Vec<u8>>,
+}
+
+fn water_sets_of(w: &WorldState) -> Vec<Vec<u8>> {
     let mut water = vec![vec![0; 32]; 256];
     for (tile, &terrain) in w.map.terrain.iter().enumerate() {
         if terrain == OCEAN_TERRAIN {
@@ -405,4 +437,46 @@ fn region_water_sets(w: &WorldState) -> Vec<Vec<u8>> {
         }
     }
     water
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::newgame::{self, NewGameConfig};
+
+    /// The sets that are kept are those of the world that is asked about, whatever was asked before.
+    #[test]
+    fn the_kept_water_is_that_of_this_ground() {
+        let rules = include_str!("../../../tests/fixtures/campaign-rules.txt");
+        let rules = tot_kit::parse_rules(rules);
+        let world = |seed: u32, width: u16| {
+            let mut config = NewGameConfig::default();
+            (config.world.seed, config.world.width) = (seed, width);
+            newgame::generate(config, &rules).unwrap()
+        };
+        let agrees = |w: &WorldState| {
+            for _ in 0..2 {
+                assert!(region_water_sets(w) == water_sets_of(w));
+            }
+        };
+        let (mut one, other) = (world(1, 80), world(2, 100));
+        for w in [&one, &other, &one] {
+            agrees(w);
+        }
+        assert!(region_water_sets(&one) != region_water_sets(&other));
+        // The sea takes every third square of land, which keeps its number; then the regions alone are numbered anew.
+        let water = region_water_sets(&one);
+        let land = (0..one.map.terrain.len()).filter(|&t| one.map.terrain[t] != OCEAN_TERRAIN);
+        for tile in land.step_by(3).collect::<Vec<_>>() {
+            one.map.terrain[tile] = OCEAN_TERRAIN;
+        }
+        agrees(&one);
+        let flooded = region_water_sets(&one);
+        assert!(flooded != water);
+        for region in &mut one.map.landmass {
+            *region = region.wrapping_add(9);
+        }
+        agrees(&one);
+        assert!(region_water_sets(&one) != flooded);
+    }
 }

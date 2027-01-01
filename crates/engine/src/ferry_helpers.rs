@@ -42,10 +42,10 @@ impl WorldState {
         if fast && SiteMap::from_world(self).unit_owner(x, y, 0) < 0 {
             return -1;
         }
-        let first = (0..self.units.len()).find(|&i| {
-            let u = &self.units[i];
-            u.id != 0 && (i32::from(u.x), i32::from(u.y)) == (x, y)
-        });
+        let (Ok(x), Ok(y)) = (u16::try_from(x), u16::try_from(y)) else {
+            return -1;
+        };
+        let first = self.units.on(x, y).first().copied();
         first.map_or(-1, |i| self.stack_head(i as i32))
     }
 }
@@ -235,7 +235,7 @@ mod tests {
             // Unused slots are zeroed records, standing at (0, 0).
             let mut proto = w.units[first].clone();
             (proto.id, proto.x, proto.y) = (0, 0, 0);
-            w.units = vec![proto; 16];
+            w.units = vec![proto; 16].into();
             for u in &units {
                 let s = &mut w.units[u[0] as usize];
                 (s.id, s.type_id, s.owner) = (100 + u[0] as u32, u[1] as u8, u[2] as u8);

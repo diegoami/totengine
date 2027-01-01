@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 const TABLE: &str = include_str!("../../../docs/play/players.json");
 
 /// The Python files of the programs that a client can run beside itself.
-pub(crate) const SOURCES: [(&str, &str); 21] = [
+pub(crate) const SOURCES: [(&str, &str); 24] = [
     ("seat", include_str!("../../../tools/player/seat.py")),
     ("skills", include_str!("../../../tools/player/skills.py")),
     (
@@ -64,12 +64,28 @@ pub(crate) const SOURCES: [(&str, &str); 21] = [
         "fixes.calm_cities",
         include_str!("../../../tools/player/fixes/calm_cities.py"),
     ),
+    (
+        "fixes.rehome",
+        include_str!("../../../tools/player/fixes/rehome.py"),
+    ),
+    (
+        "wonder_points",
+        include_str!("../../../tools/player/wonder_points.py"),
+    ),
+    (
+        "tweaks.rise_of_rome",
+        include_str!("../../../tools/player/tweaks/rise_of_rome.py"),
+    ),
     // A folder of tweaks, without a text of its own.
     ("tweaks", ""),
 ];
 
 /// The plans, to be read before a game.
-const PLANS: [(&str, &str); 9] = [
+const PLANS: [(&str, &str); 10] = [
+    (
+        "docs/play/rise-of-rome/strategy.md",
+        include_str!("../../../docs/play/rise-of-rome/strategy.md"),
+    ),
     (
         "docs/play/civil-war-south/strategy.md",
         include_str!("../../../docs/play/civil-war-south/strategy.md"),
@@ -144,6 +160,17 @@ pub struct Measured {
     pub page: String,
 }
 
+/// The same program with its attacks that are almost sure to fail, and without them, on the same fresh seeds.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Sacrifices {
+    pub won_with: u32,
+    pub won_without: u32,
+    pub of: u32,
+    /// The page with all of it.
+    pub page: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Program {
@@ -162,6 +189,9 @@ pub struct Program {
     pub uses: Vec<Use>,
     /// The newest first.
     pub measured: Vec<Measured>,
+    /// What its hopeless attacks are worth, where that was measured.
+    #[serde(default)]
+    pub sacrifices: Option<Sacrifices>,
     /// What it cannot do, in a sentence, if there is such.
     #[serde(default)]
     pub note: String,
@@ -178,6 +208,20 @@ impl Program {
     /// It can, and it has won in its newest measurement: only such a one is offered first.
     pub fn is_partner(&self) -> bool {
         self.plays_with_me() && self.measured.first().is_some_and(|m| m.won > 0)
+    }
+
+    /// It has won more games with its hopeless attacks than without them.
+    pub fn sacrifices_help(&self) -> bool {
+        (self.sacrifices.as_ref()).is_some_and(|s| s.won_with > s.won_without)
+    }
+
+    /// Both figures, and no word about the reason, which nobody has measured.
+    pub fn sacrifices_said(&self) -> Option<String> {
+        let s = self.sacrifices.as_ref()?;
+        Some(format!(
+            "It also attacks where defeat is almost certain. With such attacks it won {} of {} test games, without them {} of the same {}. Why has not been measured.",
+            s.won_with, s.of, s.won_without, s.of
+        ))
     }
 
     /// Its plan as it stands in the documents, without the signs of the page.
@@ -415,6 +459,12 @@ mod tests {
                     older.contains(&m.build) && older.contains(&m.seeds),
                     "{older}"
                 );
+            }
+            if let Some(s) = &p.sacrifices {
+                assert!(there(&s.page) && s.won_with.max(s.won_without) <= s.of);
+                let said = p.sacrifices_said().unwrap();
+                assert!(said.contains(&format!("{} of {}", s.won_with, s.of)));
+                assert!(said.contains(&format!("without them {} of", s.won_without)));
             }
             for m in &p.measured {
                 assert!(there(&m.page), "{}: {}", p.id, m.page);

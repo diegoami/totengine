@@ -273,6 +273,12 @@ fn a_game_from_a_further_start_is_shown_again() {
         sources["scenario"].relative.clone()
     };
     assert_eq!(shown(&f), "Story/one2.ALT");
+    // An older record, without its mark, as well: by its path.
+    let mut nameless = record.clone();
+    nameless.as_object_mut().unwrap().remove("edition");
+    let bare = f.0.join("bare.orders");
+    fs::write(&bare, nameless.to_string()).unwrap();
+    assert!(show(&f, &bare).loaded.is_some());
     fs::rename(f.0.join("Story"), f.0.join("My story")).unwrap();
     assert_eq!(shown(&f), "My story/one2.ALT");
     // Of two files of one content it is the one of the same name.
@@ -284,10 +290,6 @@ fn a_game_from_a_further_start_is_shown_again() {
         let watch = watch_of(&mut words).unwrap().unwrap();
         f.client().watch_from_command(&watch).unwrap_err()
     };
-    let mut nameless = record.clone();
-    nameless.as_object_mut().unwrap().remove("edition");
-    let bare = f.0.join("bare.orders");
-    fs::write(&bare, nameless.to_string()).unwrap();
     assert!(refused(&bare).contains("there is no scenario Story/one2.ALT"));
     for name in ["one2.ALT", "a.scn"] {
         fs::remove_file(f.0.join("My story").join(name)).unwrap();

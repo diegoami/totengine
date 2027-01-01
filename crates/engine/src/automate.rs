@@ -119,7 +119,7 @@ mod tests {
             let mut unit = w.units[0].clone();
             (unit.id, unit.type_id, unit.orders) = (9, 0, orders);
             unit.automated = flags & AUTOMATED != 0;
-            w.units = vec![unit];
+            w.units = vec![unit].into();
             let set = w.automate_unit(&rules, 0);
             // Only the automation bit and the orders are modelled of the flag word.
             assert_eq!(w.units[0].automated, after_flags & AUTOMATED != 0, "{line}");

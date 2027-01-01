@@ -117,6 +117,36 @@ fn the_list_of_production_fits_in_every_installed_scenario() {
     assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
 }
 
+/// A unit with a name and figures as long as can be: the name is cut, and "being built" stands between the two.
+#[test]
+fn long_names_and_long_figures_leave_room_for_what_is_built() {
+    let f = Fixture::new();
+    let file = f.0.join("Rules.txt");
+    let rules = fs::read_to_string(&file).unwrap();
+    let long = "Guards of the innermost palace and of all its gates";
+    let (before, after) = (
+        "Guards, nil, 0, 1., 0, 1a, 2d, 1h, 1f,",
+        format!("{long}, nil, 0, 99., 0, 99a, 99d, 99h, 99f,"),
+    );
+    assert!(rules.contains(before));
+    fs::write(&file, rules.replace(before, &after)).unwrap();
+    let mut c = f.client();
+    start(&mut c);
+    founding(&mut c);
+    let city = c.view().unwrap().cities[0];
+    let session = &mut c.loaded.as_mut().unwrap().session;
+    session.edit_world_for_tests(|w, _| w.cities[0].building = 2);
+    c.refresh();
+    c.action(Action::Production(city)).unwrap();
+    let said = texts_of(&c);
+    assert!(said.contains(&"being built".to_string()));
+    assert!(said.iter().any(|t| t.starts_with("ADM 99/99/99")));
+    assert!(said
+        .iter()
+        .any(|t| t.starts_with("● Guards of") && t.ends_with('…')));
+    assert_eq!(words_together(&c), [""; 0]);
+}
+
 /// It begins at what is built now, on its page, marked and in focus; and Enter there changes nothing but closes it.
 #[test]
 fn the_list_begins_at_what_is_built_now() {

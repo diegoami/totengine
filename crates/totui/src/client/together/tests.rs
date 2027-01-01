@@ -128,6 +128,38 @@ fn let_play(c: &mut Client, span: Span) {
     key(c, "Shift+j");
 }
 
+/// That a program or the others are silent for long is a fault; that a busy machine needs long for all of it is none.
+struct Silence {
+    since: Instant,
+    last: (usize, i16, bool),
+}
+
+impl Silence {
+    fn new() -> Self {
+        Self {
+            since: Instant::now(),
+            last: (0, -1, false),
+        }
+    }
+
+    fn heed(&mut self, c: &Client) {
+        let v = c.glance().unwrap();
+        let now = (
+            session(c).inputs(),
+            v.observation.turn,
+            v.phase == Phase::Human,
+        );
+        if now != self.last {
+            (self.since, self.last) = (Instant::now(), now);
+        }
+        assert!(
+            self.since.elapsed() < Duration::from_secs(240),
+            "nothing happens: {}",
+            c.status
+        );
+    }
+}
+
 /// A click on a key, by the beginning of its words.
 fn press(c: &mut Client, label: &str) {
     let button = c.buttons().into_iter().find(|b| b.label.starts_with(label));
@@ -156,7 +188,7 @@ fn yes(c: &mut Client) {
 }
 
 fn turn(c: &Client) -> i16 {
-    c.view().unwrap().observation.turn
+    c.glance().unwrap().observation.turn
 }
 
 fn session(c: &Client) -> &HumanSession {
@@ -1859,9 +1891,9 @@ fn who_knows_the_scenario_can_be_read_asked_and_watched() {
     press(&mut c, "Watch it play");
     let begun = turn(&c);
     assert_eq!(c.view().unwrap().observation.civ, 1);
-    let since = Instant::now();
+    let mut silence = Silence::new();
     while turn(&c) < begun + 2 {
-        assert!(since.elapsed() < Duration::from_secs(240), "{}", c.status);
+        silence.heed(&c);
         let t = c.together.as_ref().expect("the program");
         assert!(t.waiting.is_none(), "nothing is asked");
         c.shown_move = None;

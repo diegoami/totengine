@@ -361,7 +361,7 @@ mod tests {
         w.cities.clear();
         let mut unit = w.units[0].clone();
         unit.id = 0;
-        w.units = vec![unit; 16];
+        w.units = vec![unit; 16].into();
         let mut flag100 = [false; 16];
         let mut initial = Vec::new();
         for s in list(f[5]) {

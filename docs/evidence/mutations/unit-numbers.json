@@ -1,0 +1,27 @@
+[
+ [
+  "a changed section leaves the numbers",
+  "        self.units.take();\n",
+  ""
+ ],
+ [
+  "the attack keeps its letter",
+  "attack: marked(5, &['a', 'A']),",
+  "attack: number(5),"
+ ],
+ [
+  "the role is another row",
+  "role: number(11).map(|v| v as u8),",
+  "role: number(10).map(|v| v as u8),"
+ ],
+ [
+  "flags are read from the left",
+  "let bits = f.bytes().rev().enumerate();",
+  "let bits = f.bytes().enumerate();"
+ ],
+ [
+  "any text is flags",
+  "text(13).filter(|f| !f.is_empty() &&",
+  "text(13).filter(|f| f.is_empty() ||"
+ ]
+]

@@ -1014,7 +1014,7 @@ mod tests {
         let mut w = base.clone();
         let mut unit = w.units[0].clone();
         unit.id = 0;
-        w.units = vec![unit; 16];
+        w.units = vec![unit; 16].into();
         for u in units.split('+') {
             let v: Vec<i64> = u.split(',').map(num).collect();
             assert_eq!(v.len(), 7, "{u}");
@@ -1145,7 +1145,7 @@ mod tests {
             let mut w = base.clone();
             let mut unit = w.units[0].clone();
             unit.id = 0;
-            w.units = vec![unit; 16];
+            w.units = vec![unit; 16].into();
             let u = &mut w.units[slot];
             (u.type_id, u.owner, u.id) = (v[1] as u8, v[2] as u8, 100 + slot as u32);
             (u.x, u.y) = (v[3] as u16, v[4] as u16);
@@ -1233,7 +1233,7 @@ mod tests {
             let mut w = base.clone();
             let mut proto = w.units[0].clone();
             proto.id = 0;
-            w.units = vec![proto; 16];
+            w.units = vec![proto; 16].into();
             let units: Vec<Vec<i64>> = f[3]
                 .split('+')
                 .map(|u| u.split(',').map(num).collect())
@@ -1450,7 +1450,7 @@ mod tests {
             }
             let mut proto = w.units[0].clone();
             proto.id = 0;
-            w.units = vec![proto; 16];
+            w.units = vec![proto; 16].into();
             let units: Vec<Vec<i64>> = f[3]
                 .split('+')
                 .map(|u| u.split(',').map(num).collect())
@@ -1615,7 +1615,7 @@ mod tests {
             let slot = u[0] as usize;
             let mut proto = w.units[0].clone();
             proto.id = 0;
-            w.units = vec![proto; 16];
+            w.units = vec![proto; 16].into();
             let rec = &mut w.units[slot];
             (rec.type_id, rec.owner, rec.id) = (u[1] as u8, u[2] as u8, 100 + slot as u32);
             (rec.x, rec.y) = (u[3] as u16, u[4] as u16);
@@ -1787,7 +1787,7 @@ mod tests {
             let slot = u[0] as usize;
             let mut proto = w.units[0].clone();
             proto.id = 0;
-            w.units = vec![proto; 16];
+            w.units = vec![proto; 16].into();
             let rec = &mut w.units[slot];
             (rec.type_id, rec.owner, rec.id) = (u[1] as u8, u[2] as u8, 100 + slot as u32);
             (rec.x, rec.y) = (u[3] as u16, u[4] as u16);

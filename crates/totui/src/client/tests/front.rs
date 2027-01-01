@@ -214,7 +214,13 @@ fn a_program_that_never_won_has_no_card() {
         .collect();
     assert_eq!(
         partners,
-        ["rome", "falklands", "hannibal-road", "civil-war-south"]
+        [
+            "rome",
+            "falklands",
+            "hannibal-road",
+            "civil-war-south",
+            "rise-of-rome-ptolemies"
+        ]
     );
     // It is the newest measurement that counts, and being able to sit there is not enough.
     let mut p: Program = all().iter().find(|p| p.id == "rome").unwrap().clone();

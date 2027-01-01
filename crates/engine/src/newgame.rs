@@ -405,7 +405,7 @@ pub(crate) fn begun(
             })
             .collect(),
         next_unit_id: units.len() as u32 + 1,
-        units,
+        units: units.into(),
         cities: Vec::new(),
         next_city_id: 1,
         map,

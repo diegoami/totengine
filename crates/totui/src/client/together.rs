@@ -198,7 +198,7 @@ impl Client {
         let session = &l.session;
         let origin = session.scenario_origin()?;
         let which = programs::Which::of(&origin.path, l.resources.known_by);
-        programs::beside(which, session.view().observation.civ)
+        programs::beside(which, session.glance().observation.civ)
     }
 
     /// A program sits beside the person and has the word: it proposes, or plays on.
@@ -216,7 +216,7 @@ impl Client {
         if t.mode == Mode::PlaysOn && self.box_that_tells() {
             return true;
         }
-        let human = self.view().is_some_and(|v| v.phase != Phase::Opponents);
+        let human = self.glance().is_some_and(|v| v.phase != Phase::Opponents);
         human
             && (t.waiting.is_none() || t.auto)
             && t.mode != Mode::ByHand
@@ -239,7 +239,7 @@ impl Client {
 
     /// A box that only tells something and asks nothing.
     fn box_that_tells(&self) -> bool {
-        let asked = self.view().is_none_or(|v| v.decision.is_some());
+        let asked = self.glance().is_none_or(|v| v.decision.is_some());
         let over = (self.loaded.as_ref()).is_none_or(|l| l.session.deadline().is_some());
         let own = matches!(self.modal, Some(Modal::Together(_)));
         self.modal.is_some() && !own && !asked && !over && self.long_move().is_none()
@@ -299,7 +299,7 @@ impl Client {
         let l = self.loaded.as_ref().ok_or("Start a game first")?;
         let origin = l.session.scenario_origin().ok_or("no scenario")?;
         let bytes = l.scenario_snapshot.as_deref().ok_or("no scenario")?;
-        let civ = l.session.view().observation.civ;
+        let civ = l.session.glance().observation.civ;
         let mut voice = Voice::new(&l.resources, &origin.path, bytes, civ)?;
         let paid = paid_today(&l.session);
         let game = json!({"scenario": origin.path, "civ": civ, "seed": origin.seed, "paid": paid});
@@ -732,7 +732,7 @@ impl Client {
             // As in its own games: the reason, and the same question again.
             Err(why) => t.link.say(&json!({"type": "error", "error": why})),
         }
-        self.advancing = self.view().is_some_and(|v| v.phase == Phase::Opponents);
+        self.advancing = self.glance().is_some_and(|v| v.phase == Phase::Opponents);
         self.refresh();
         Ok(())
     }
@@ -1034,7 +1034,7 @@ impl Client {
             Due::Nothing => {}
         }
         t.silent = Duration::ZERO;
-        let turn = l.session.view().observation.turn;
+        let turn = l.session.glance().observation.turn;
         if t.dawn.0 != Some(turn) {
             t.dawn = (Some(turn), t.adviser.clone());
         }
@@ -1183,7 +1183,7 @@ impl Client {
     }
 
     fn turn_now(&self) -> i16 {
-        self.view().map_or(0, |v| v.observation.turn)
+        self.glance().map_or(0, |v| v.observation.turn)
     }
 
     fn propose(&mut self, order: Value, asked: Option<Asked>, words: Words) -> bool {

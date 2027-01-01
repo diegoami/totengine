@@ -29,6 +29,8 @@ right "instead of putting the messages in the map", slowly enough to read, with 
   say it instead. A test holds the sentence and the program's text together.
 - **A question of the game can be given back.** With "No" the game's own box opens, and the panel's "Let it propose", its switch, J and Shift+J were refused over it. They work now (`hands_the_question_over`).
   Before the first day (The American Civil War asks at once what to learn) the program fell over it; `beside.py` hears the question again there.
+- **The Rise of Rome has a partner** for the Ptolemaic Greeks, `tools/player/tweaks/rise_of_rome.py`, on Prince. The client tells it its side; `RISE_OF_ROME_CIV` is for `judge.py` alone. Seed 52104, a judged game of 250 turns: the
+  client's orders are those of the program's own game to the last one, played on by itself and with the list of every day.
 - **The page opens at the partner's difficulty** (`ScenarioChoice::settle`), until the person chooses one. The command line keeps the author's.
 
 ## Checks

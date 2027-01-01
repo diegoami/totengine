@@ -351,17 +351,17 @@ impl Client {
 
     /// Something moves by itself, or would if it did not stand still for the person.
     pub(super) fn something_plays(&self) -> bool {
-        let others = self.view().is_some_and(|v| v.phase == Phase::Opponents);
+        let others = self.glance().is_some_and(|v| v.phase == Phase::Opponents);
         !self.watching() && (others || self.program_plays_on() || self.plan_goes_on())
     }
 
     fn others_move(&self) -> bool {
-        self.view().is_some_and(|v| v.phase == Phase::Opponents)
+        self.glance().is_some_and(|v| v.phase == Phase::Opponents)
     }
 
     /// Something would move, and stands still for the person.
     pub(super) fn stands_still(&self) -> bool {
-        let others = self.view().is_some_and(|v| v.phase == Phase::Opponents);
+        let others = self.glance().is_some_and(|v| v.phase == Phase::Opponents);
         self.something_plays() && (self.teller.paused || others && !self.advancing)
     }
 
@@ -398,7 +398,7 @@ impl Client {
     pub(super) fn tell(&mut self, mut deed: Deed) {
         deed.told = self.list_the_deed(&deed);
         // "No pause after enemy moves", a row of the Game Options.
-        let others = self.view().is_some_and(|v| v.observation.civ != deed.civ);
+        let others = self.glance().is_some_and(|v| v.observation.civ != deed.civ);
         let none = self.options.no_pause && self.together.is_none() && others;
         let time = match none {
             true => Duration::ZERO,
@@ -621,7 +621,7 @@ impl Client {
             return;
         }
         let Some(d) = self.shown_deed() else { return };
-        if self.looks_back() || d.civ == self.view().map_or(0, |v| v.observation.civ) {
+        if self.looks_back() || d.civ == self.glance().map_or(0, |v| v.observation.civ) {
             self.way_draw(draws, d.from, d.to.filter(|to| Some(*to) != d.from), 0.8);
         } else {
             self.way_draw(draws, d.to.or(d.from), None, 0.8);
@@ -649,7 +649,7 @@ impl Client {
                 }
                 .into();
                 if !self.teller.paused {
-                    self.advancing = self.view().is_some_and(|v| v.phase == Phase::Opponents);
+                    self.advancing = self.glance().is_some_and(|v| v.phase == Phase::Opponents);
                 }
             }
             Key::Next => {
@@ -661,7 +661,7 @@ impl Client {
                 if self.something_plays() {
                     let t = &mut self.teller;
                     (t.paused, t.step) = (true, true);
-                    self.advancing = self.view().is_some_and(|v| v.phase == Phase::Opponents);
+                    self.advancing = self.glance().is_some_and(|v| v.phase == Phase::Opponents);
                 }
             }
             Key::Back => {
@@ -1060,7 +1060,7 @@ impl Client {
     }
 
     fn now_view(&self) -> View {
-        let me = self.view().map(|v| v.observation.civ);
+        let me = self.glance().map(|v| v.observation.civ);
         let plain = |state: &str, what: &str, line: &str| View {
             civ: me,
             kind: None,

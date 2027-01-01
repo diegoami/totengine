@@ -351,6 +351,17 @@ fn moving_the_map_does_not_stop_it() {
         inputs,
         "the click has only stopped it"
     );
+    // A yes now is one to this order, and not to all that was ticked before it was let play.
+    assert!(c.plan().is_some_and(|p| p.doing && p.halted));
+    for _ in 0..3 {
+        until_it_asks(&mut c);
+        let before = session(&c).inputs();
+        assert!(!c.proposes_the_end(), "there is more to ask");
+        yes(&mut c);
+        until_it_asks(&mut c);
+        let given = session(&c).inputs() - before;
+        assert!(given <= 2, "{given} orders for one yes");
+    }
     // And a key has only stopped it too: this one would begin a plan.
     until_it_asks(&mut c);
     let_play(&mut c, Span::Always);
@@ -418,6 +429,7 @@ fn the_list_can_be_put_away_and_sized() {
         }
         assert!(c.plan_waits() && !c.plan_open());
         assert!(c.map_rect().2 > wide + 200.);
+        assert!(!c.program_ticks(), "nobody has anything to do");
         for _ in 0..20 {
             send(&mut c, Input::Tick);
         }
@@ -755,8 +767,21 @@ fn what_belongs_together_is_told_once() {
     until_it_asks(&mut c);
     (c.teller.hurry, c.stops.pace) = (false, teller::Pace::default());
     let_play(&mut c, Span::Turn);
-    let (mut sales, mut steps) = (None, 0);
+    let (mut sales, mut steps, mut read) = (None, 0, false);
     while c.program_plays_on() {
+        // As long as a heap stands to be read, more of its kind comes to it, and what comes after them waits untold.
+        if !read && c.heap_is_open() {
+            c.teller.paused = true;
+            for _ in 0..20_000 {
+                assert!(c.heap_is_open(), "another move is told over the heap");
+                if c.together.as_ref().is_some_and(|t| t.untold) {
+                    break;
+                }
+                send(&mut c, Input::Tick);
+            }
+            assert!(c.together.as_ref().is_some_and(|t| t.untold && t.auto));
+            (read, c.teller.paused) = (true, false);
+        }
         if let Some(d) = c.last_deed() {
             if let Some(h) = d.heap.as_ref().filter(|h| h.sale) {
                 let mut built = d.clone();
@@ -773,6 +798,7 @@ fn what_belongs_together_is_told_once() {
         c.teller.hurry_up();
         send(&mut c, Input::Tick);
     }
+    assert!(read, "no heap was held");
     let r = record(&c);
     let orders = r["orders"].as_array().unwrap();
     let sold = orders.iter().filter(|o| o["action"] == "sell").count();

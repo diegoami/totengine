@@ -713,7 +713,7 @@ fn the_odds_in_the_air_are_the_engines() {
                     u.moves_left = left;
                     u
                 };
-                w.units = vec![unit(1, civ, by, false), unit(2, foe, kind, veteran)];
+                w.units = vec![unit(1, civ, by, false), unit(2, foe, kind, veteran)].into();
                 let (nx, _) = w
                     .map
                     .stored_index(x + 2, y)

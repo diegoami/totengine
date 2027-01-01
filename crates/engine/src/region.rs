@@ -605,7 +605,7 @@ mod tests {
         w.cities.clear();
         let mut unit = w.units[0].clone();
         unit.id = 0;
-        w.units = vec![unit; 16];
+        w.units = vec![unit; 16].into();
         for s in list(f[3]) {
             let r = numbers(s);
             let slot = r[0] as usize;

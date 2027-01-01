@@ -646,7 +646,7 @@ pub(crate) mod no_schism_tests {
         (army.id, army.type_id, army.owner, army.home) = (1, 1, 1, crate::NO_HOME);
         (army.x, army.y, army.moves_left, army.goto) = (6, 4, 3, None);
         (army.orders, army.carrier) = (crate::unit_orders::NONE, None);
-        w.units = vec![army];
+        w.units = vec![army].into();
         w.human_mask = u8::from(human) << 1;
         w.difficulty = 3;
         w.diplomacy[1][2] = 0x2001;

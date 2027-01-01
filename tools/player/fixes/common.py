@@ -230,11 +230,11 @@ def walk(seat, ident, via, goal):
     return bool(u) and at(u) == goal
 
 
-def beside(view, u, target):
+def beside(view, u, target, far=12):
     """(square, search) beside the target that the unit reaches today with movement left, on the best ground; None without one."""
     if target in view.around(at(u)) and view.terrain(at(u)) != OCEAN:
         return at(u), {}
-    if view.apart(at(u), target) > 12 or view.terrain(at(u)) == OCEAN:
+    if view.apart(at(u), target) > far or view.terrain(at(u)) == OCEAN:
         return None
     best, via = today(view, u)
     spots = [p for p in view.around(target) if p in best and view.terrain(p) != OCEAN]
@@ -262,7 +262,7 @@ def enter(seat, target, men, why):
     return False
 
 
-def storm(seat, target, men, least, why, sure=False):
+def storm(seat, target, men, least, why):
     """The men attack one after another, the surest first, as long as one has the odds; then somebody walks in."""
     tired = set()
     while not seat.over:
@@ -285,5 +285,5 @@ def storm(seat, target, men, least, why, sure=False):
         with seat.because(why):
             if at(unit_of(seat, ident)) != spot and not walk(seat, ident, via, spot):
                 continue
-            seat.act("move", unit=unit_of(seat, ident)["index"], to=list(target), **({"sure": True} if sure else {}))
+            seat.act("move", unit=unit_of(seat, ident)["index"], to=list(target))
     return enter(seat, target, men, why)

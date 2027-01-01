@@ -143,7 +143,7 @@ mod tests {
     #[test]
     fn a_square_has_the_units_that_stand_on_it() {
         let mut rng = CrtRand::new(7);
-        let mut below = |n: u32| rng.rand() as u32 % n;
+        let mut below = |n: u32| rng.rand() % n;
         let mut units = Units::default();
         let (mut full, mut shared) = (0, 0);
         for round in 0..3000 {

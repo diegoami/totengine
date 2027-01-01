@@ -7,7 +7,7 @@ from standard import Tweak
 class WonderPoints(Tweak):
     """Use caravans and production to finish one defensible wonder at a time."""
 
-    reason = "finish a wonder for an objective point"
+    reason = "Each finished wonder counts as one point."
     reserve = 150
 
     def safe(self, player, city):

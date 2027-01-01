@@ -1,4 +1,6 @@
 [
- ["as good as the standard AI is better", "filter(|p| p.mean > p.standard)?;", "filter(|p| p.mean >= p.standard)?;"],
- ["a partner is shown as one that has not won", "self.plays_with_me() && !self.is_partner())?;", "self.plays_with_me())?;"]
+ ["as good as the standard AI is better", "points.is_some_and(|p| p.mean > p.standard);", "points.is_some_and(|p| p.mean >= p.standard);"],
+ ["gold for a single victory", "m.won > 0 && m.won * 2 >= m.of)", "m.won > 0)"],
+ ["gold for the newest test alone", "self.won().is_some_and(|m| m.won > 0", "self.measured.first().is_some_and(|m| m.won > 0"],
+ ["nobody hears that no order is needed", "if m.as_often_idle() {\n            out", "if false {\n            out"]
 ]

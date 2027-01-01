@@ -734,7 +734,7 @@ impl Client {
         let here = self.program_here();
         let program = self.together.is_some() || here.is_some();
         // Without the column the panel lies over the map: for a program that knows the scenario, or that has been called.
-        let knows = here.is_some_and(|p| !p.is_standard());
+        let knows = here.is_some_and(|p| !p.is_standard() || p.is_partner());
         let (whole, listed) = match self.column_rest() {
             Some(rest) => (rest, true),
             None if knows && !self.alone() || self.together.is_some() => {

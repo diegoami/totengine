@@ -378,23 +378,44 @@ fn a_program_has_the_figures_of_each_side() {
     };
     made_up(vec![
         row(1, "Testers", 0, points(19.04, 12.)),
-        row(2, "Others", 9, points(25., 12.)),
+        row(2, "Others", 12, points(25., 12.)),
     ]);
     let mut c = named_as(&f, path);
     let side = |c: &Client| choice(c).preflight.civs[choice(c).civ].civ;
     assert_eq!(side(&c), 2, "the page opens with the partner's");
-    assert!(told(&c).contains("9 of 24") && has(&c, "Play together [Enter]"));
+    assert!(told(&c).contains("12 of 24") && has(&c, "Play together [Enter]"));
     c.action(Action::ScenarioCiv(0)).unwrap();
     assert_eq!(side(&c), 1);
-    let said = "19 points on average in 24 test games on Prince, the standard AI 12; 30 are needed. It has not won.";
+    let said = "It has not won in 24 test games on Prince; 19 points on average, the standard AI 12, 30 are needed.";
     assert!(told(&c).contains(said), "{}", told(&c));
-    assert!(!told(&c).contains("9 of 24") && focused(&c) == "Play alone [Enter]");
+    assert!(!told(&c).contains("12 of 24") && focused(&c) == "Play alone [Enter]");
     assert!(has(&c, "Play together") && !has(&c, "Play with the standard AI"));
     assert_eq!(choice(&c).difficulty.level(), Some(2), "its level");
     assert_front(&c, "a program that has not won");
     made_up(vec![row(1, "Testers", 0, points(12., 12.))]);
     let c = named_as(&f, path);
     assert!(!told(&c).contains("on average") && !has(&c, "Play together"));
+    // Gold begins at half of all tests under the same conditions. Below that a victory is said, with what the standard AI won,
+    // and whether an order is needed for it.
+    let mut few = row(2, "Others", 11, points(19., 12.));
+    (few.measured[0].standard_won, few.measured[0].idle) = (Some(0), Some([9, 24]));
+    made_up(vec![few.clone()]);
+    let mut c = named_as(&f, path);
+    c.action(Action::ScenarioCiv(1)).unwrap();
+    let said = "It won 11 of 24 test games on Prince, the standard AI 0; 19 points on average, 30 are needed. It wins as often without an order.";
+    assert!(told(&c).contains(said), "{}", told(&c));
+    assert!(has(&c, "Play together") && !has(&c, "Play together [Enter]"));
+    assert_front(&c, "a program that wins seldom");
+    few.measured.push(few.measured[0].clone());
+    few.measured[1].won = 13;
+    assert!(few.is_partner() && few.better().is_none(), "24 of 48");
+    // The standard AI itself may have a row.
+    few.measured.truncate(1);
+    few.module = "standard".into();
+    made_up(vec![few]);
+    let mut c = named_as(&f, path);
+    c.action(Action::ScenarioCiv(1)).unwrap();
+    assert!(has(&c, "Play with the standard AI") && told(&c).contains("It won 11 of 24"));
 }
 
 /// The card of the side chosen, and the page about the count.

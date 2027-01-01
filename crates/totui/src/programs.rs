@@ -81,7 +81,11 @@ pub(crate) const SOURCES: [(&str, &str); 24] = [
 ];
 
 /// The plans, to be read before a game.
-const PLANS: [(&str, &str); 10] = [
+const PLANS: [(&str, &str); 11] = [
+    (
+        "docs/play/standard-beside.md",
+        include_str!("../../../docs/play/standard-beside.md"),
+    ),
     (
         "docs/play/rise-of-rome/strategy.md",
         include_str!("../../../docs/play/rise-of-rome/strategy.md"),
@@ -166,6 +170,12 @@ pub struct Measured {
     pub barbarians: u8,
     #[serde(default)]
     pub points: Option<Points>,
+    /// What the standard AI won in the same seat on the same seeds.
+    #[serde(default)]
+    pub standard_won: Option<u32>,
+    /// What the side won, and of how many games, where its seat only ended its turns.
+    #[serde(default)]
+    pub idle: Option<[u32; 2]>,
     /// The program or the game's rules were others then: not to be added to the newer ones.
     #[serde(default)]
     pub apart: bool,
@@ -174,6 +184,93 @@ pub struct Measured {
     pub note: String,
     /// The page with all of it.
     pub page: String,
+}
+
+/// A side wins about as often when nobody gives an order: at least three quarters of the share. Then the victory is the other
+/// side's failure.
+pub(crate) fn as_often_idle(won: u32, of: u32, idle: Option<[u32; 2]>) -> bool {
+    idle.is_some_and(|[w, n]| won > 0 && n > 0 && w * of * 4 >= won * n * 3)
+}
+
+impl Measured {
+    pub fn as_often_idle(&self) -> bool {
+        as_often_idle(self.won, self.of, self.idle)
+    }
+}
+
+/// What a program has reached that is no partner: all its tests under the conditions of the newest.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Better {
+    pub all: Measured,
+    points: Option<Points>,
+}
+
+fn round(n: f64) -> String {
+    match (n * 10.).round() / 10. {
+        n if n.fract() == 0. => format!("{n:.0}"),
+        n => format!("{n:.1}"),
+    }
+}
+
+impl Better {
+    /// Both figures, each beside the standard AI's where that is known.
+    pub fn said(&self) -> String {
+        let (m, level) = (&self.all, level(self.all.difficulty));
+        let mut out = match m.won {
+            0 => format!("It has not won in {} test games on {level}", m.of),
+            won => format!("It won {won} of {} test games on {level}", m.of),
+        };
+        if let Some(won) = m.standard_won {
+            out += &format!(", the standard AI {won}");
+        }
+        if let Some(p) = self.points {
+            let other = match m.won {
+                0 => format!(", the standard AI {}", round(p.standard)),
+                _ => String::new(),
+            };
+            out += &format!(
+                "; {} points on average{other}, {} are needed",
+                round(p.mean),
+                p.needed
+            );
+        }
+        out.push('.');
+        if m.as_often_idle() {
+            out += " It wins as often without an order.";
+        }
+        out
+    }
+
+    /// The line of a card, the longest first.
+    pub fn card(&self) -> Vec<String> {
+        let m = &self.all;
+        match (m.won, self.points) {
+            (0, Some(p)) => {
+                let points = format!("Partner: {} of {} points", p.mean.round(), p.needed);
+                vec![
+                    format!("{points} · standard AI {}", p.standard.round()),
+                    points,
+                ]
+            }
+            _ => vec![
+                format!(
+                    "Partner won {} of {} on {}",
+                    m.won,
+                    m.of,
+                    level(m.difficulty)
+                ),
+                format!("Won {} of {}", m.won, m.of),
+            ],
+        }
+    }
+
+    /// The share of games won, and of the points needed, in thousandths.
+    pub fn share(&self) -> (u32, u32) {
+        let points = self
+            .points
+            .map_or(0., |p| p.mean * 1000. / f64::from(p.needed.max(1)));
+        (self.all.won * 1000 / self.all.of.max(1), points as u32)
+    }
 }
 
 /// The same program with its attacks that are almost sure to fail, and without them, on the same fresh seeds.
@@ -223,21 +320,23 @@ impl Program {
 
     /// The game's own AI as it is, which can sit in any seat.
     pub fn is_standard(&self) -> bool {
-        self.id == STANDARD
+        self.module == "standard"
     }
 
-    /// It can, and it has won in its newest measurement: only such a one is offered first.
+    /// It can, and it has won at least half of its tests under these conditions, as every judgement demands: only such a one is
+    /// offered first.
     pub fn is_partner(&self) -> bool {
-        self.plays_with_me() && self.measured.first().is_some_and(|m| m.won > 0)
+        self.plays_with_me() && self.won().is_some_and(|m| m.won > 0 && m.won * 2 >= m.of)
     }
 
-    /// It can sit beside a person and has reached more points than the standard AI, without a victory: less than a partner, and more
-    /// than that AI.
-    pub fn better(&self) -> Option<(&Measured, Points)> {
-        let newest =
-            (self.measured.first()).filter(|_| self.plays_with_me() && !self.is_partner())?;
-        let points = newest.points.filter(|p| p.mean > p.standard)?;
-        Some((newest, points))
+    /// It can sit beside a person and is no partner, but has won at least once or reached more points than the standard AI.
+    pub fn better(&self) -> Option<Better> {
+        let all = self
+            .won()
+            .filter(|_| self.plays_with_me() && !self.is_partner())?;
+        let points = all.points;
+        let more = points.is_some_and(|p| p.mean > p.standard);
+        (all.won > 0 || more).then_some(Better { all, points })
     }
 
     /// It has won more games with its hopeless attacks than without them.
@@ -292,6 +391,11 @@ impl Program {
         for m in self.measured.iter().skip(1).filter(same) {
             all.won += m.won;
             all.of += m.of;
+            all.standard_won = all.standard_won.zip(m.standard_won).map(|(a, b)| a + b);
+            all.idle = match (all.idle, m.idle) {
+                (Some([a, b]), Some([c, d])) => Some([a + c, b + d]),
+                (one, other) => one.or(other),
+            };
         }
         Some(all)
     }
@@ -345,6 +449,11 @@ impl Program {
             opponents(&m.against),
             m.day
         )];
+        if let Some([won, of]) = self.won().and_then(|all| all.idle) {
+            lines.push(format!(
+                "Without an order, only ending its turns, the side won {won} of {of}."
+            ));
+        }
         if let Some(all) = self.won().filter(|all| all.of > m.of) {
             lines.push(format!(
                 "In all tests under these conditions it won {} of {}.",
@@ -559,6 +668,8 @@ mod tests {
                 assert!(there(&m.page), "{}: {}", p.id, m.page);
                 assert!(m.won <= m.of && m.of > 0, "{}", p.id);
                 assert!(m.points.is_none_or(|p| p.needed > 0 && p.mean >= 0.));
+                assert!(m.standard_won.is_none_or(|n| n <= m.of));
+                assert!(m.idle.is_none_or(|[won, of]| of > 0 && won <= of));
             }
             if p.plays_with_me() {
                 assert!(SOURCES.iter().any(|s| s.0 == p.module), "{}", p.id);

@@ -505,6 +505,10 @@ impl Client {
                     "It plays the {} with you: each turn it lists its moves, and you confirm, refuse or move yourself.",
                     p.side
                 );
+                let words = match p.won().is_some_and(|m| m.as_often_idle()) {
+                    true => format!("{words} The side wins as often without an order."),
+                    false => words,
+                };
                 let text = w - 2. * PAD - FIGURE_W - 10.;
                 s.card_words((x + PAD, top), &words, (text, room));
                 if let Some(m) = p.won() {
@@ -573,23 +577,17 @@ impl Client {
                 false => ((stage - EDGE - x - GAP) / 2.).floor(),
             };
             s.card((x, y, w, h), false);
-            if let Some((_, (m, points))) = better {
-                title(s, x, w, "A partner knows this side", style::text_bright());
-                let round = |n: f64| match (n * 10.).round() / 10. {
-                    n if n.fract() == 0. => format!("{n:.0}"),
-                    n => format!("{n:.1}"),
+            if let Some((p, better)) = better {
+                // The standard AI itself may have such a row.
+                let (name, label) = match p.is_standard() {
+                    true => ("The standard AI beside you", "Play with the standard AI"),
+                    false => ("A partner knows this side", "Play together"),
                 };
-                let words = format!(
-                    "{} points on average in {} test games on {}, the standard AI {}; {} are needed. It has not won.",
-                    round(points.mean),
-                    m.of,
-                    crate::programs::level(m.difficulty),
-                    round(points.standard),
-                    points.needed
-                );
+                title(s, x, w, name, style::text_bright());
+                let words = better.said();
                 s.card_words((x + PAD, top), &words, (w - 2. * PAD, room));
                 let action = Action::Begin(Way::Together);
-                s.key(key(x, w), "Play together", action, Look::Quiet);
+                s.key(key(x, w), label, action, Look::Quiet);
             } else {
                 let whole = "Play with the standard AI beside you";
                 let name = match wide(whole, style::TYPE_BODY) <= w - 2. * PAD {

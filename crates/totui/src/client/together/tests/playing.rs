@@ -307,6 +307,11 @@ fn moving_the_map_does_not_stop_it() {
         inputs,
         "the click has only stopped it"
     );
+    // And a key has only stopped it too: this one would begin a plan.
+    until_it_asks(&mut c);
+    let_play(&mut c, Span::Always);
+    key(&mut c, "Shift+l");
+    assert!(!c.program_plays_on() && !c.program_drafts() && !c.plan_waits());
     // The person goes on in any way.
     until_it_asks(&mut c);
     key(&mut c, "Shift+l");
@@ -391,6 +396,10 @@ fn the_list_can_be_put_away_and_sized() {
     let input = drag.to(&c.hand().unwrap(), x + 60., y, false).unwrap();
     send(&mut c, input);
     assert_eq!(c.map_rect().2, wide + 60.);
+    // A width of a file that is too small for its rows.
+    let list = std::mem::replace(&mut c.enhancements.list, 40);
+    assert!(c.plan_width() >= 290.);
+    c.enhancements.list = list;
     let kept = storage::load_enhancements(&c.saves).list;
     assert_eq!(f64::from(kept) + 6., c.plan_width());
     for (to, least) in [(5., bars::MAP_LEAST), (1360., bars::MAP_LEAST)] {
@@ -460,6 +469,14 @@ fn nothing_overlaps_beside_the_list() {
                 }
                 if let Some(p) = c.panel_parts() {
                     let (x, y, w, h) = p.whole;
+                    // One below the other, down to the end of the panel.
+                    let list = p.list.unwrap_or((x, p.keys.1 + p.keys.3, w, 0.));
+                    for (above, below) in [(p.now, p.keys), (p.keys, list), (list, p.links)] {
+                        assert!(
+                            above.1 + above.3 <= below.1 + 0.01,
+                            "{what}: {above:?} {below:?}"
+                        );
+                    }
                     for b in c.teller_buttons() {
                         assert!(b.x >= x && b.x + b.w <= x + w, "{what}: {}", b.label);
                         assert!(b.y >= y && b.y + b.h <= y + h, "{what}: {}", b.label);
@@ -698,6 +715,9 @@ fn what_belongs_together_is_told_once() {
     while c.program_plays_on() {
         if let Some(d) = c.last_deed() {
             if let Some(h) = d.heap.as_ref().filter(|h| h.sale) {
+                let mut built = d.clone();
+                built.heap.as_mut().unwrap().sale = false;
+                assert!(c.heaps(d) && !c.heaps(&built), "what is built has its own");
                 if sales.is_none() || h.each.len() > 1 {
                     sales = Some((h.each.len(), h.cities.len(), h.gold, d.what.clone()));
                 }

@@ -8,7 +8,7 @@ native barbarians. The plain AI and the tweaked AI in the seat both use
 | Side | Plain AI, seeds 1–8 | Best practice | Judgment |
 | --- | --- | --- | --- |
 | Federals | 0/8, 22–31 of 46 points | 0/8, up to 38 | Stopped after four trials |
-| Japanese | In progress | Pending | Pending |
+| Japanese | 0/8, 10–20 of 28 points | In progress | Pending the practice threshold |
 | Allies | Pending | Pending | Pending |
 | Vandals | Pending | Pending | Pending |
 
@@ -45,3 +45,17 @@ experiment's objective guards.
 Muster had the best mean and is retained in
 [`civil_war_federals.py`](../../../tools/player/tweaks/civil_war_federals.py).
 All four variants fell below 3 of 8. The 24 Federal judgment seeds are unused.
+
+## Japanese
+
+The [eight baseline games](japanese-baseline.jsonl) reached turn 46 and all
+ended in marginal defeat. The Japanese point totals by seed were 17, 19, 20,
+10, 12, 17, 17 and 19.
+
+Seed 1, followed order by order to the same final board as the baseline.
+
+- Turn 10 opened at 16 points with 69 land fighters. Osaka had five and Fushun, Seoul and Davao had four each. Four of the 11 surviving transports were in Davao.
+- Turn 20 opened at 18 points. Harbin, Seoul, Taipei, Sapporo and Niigata each had four fighters. Nine of the ten transports were back in home ports, and 50 of 77 fighters ended the turn where they started.
+- Turn 40 opened at 17 points. Harbin, Fushun, Tokyo and Sapporo each had five fighters. All ten transports were back in the home islands, while 52 of 83 fighters ended the turn where they started.
+- Opening gold on turns 10, 20 and 40 was 2,451, 2,287 and 2,837. The AI spent 5,304 over 128 rush-buy orders and issued no incitement. All 11 starting cities could build Diplomats and the seat began with five.
+- Peking's two wonders made it worth three points. The AI won one attack there and lost 20. Shanghai finally fell on turn 25 after repeated naval attacks. The first experiment sends diplomats from the mainland along the rail network and uses their purchase quotes before standard production spending.

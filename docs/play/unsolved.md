@@ -24,6 +24,8 @@ The Crusades are no open case: the English Normans win 8 of 8 decisively, for th
 
 **Two seats, two results.** [`standard.json`](standard.json) has the same AI as a COMPUTER's side at the author's level. A computer's side has advantages that a person's has not (no upkeep; on Emperor and Deity cheaper building), so its figures are higher and say nothing about how near a person's side is to a win.
 
+What the missing points can be made of, town by town: [World War II](missing-points/world-war-ii.md) · [The American Revolution](missing-points/american-revolution.md).
+
 ## How they are to be won
 
 **The standard AI stays the base. We correct only where it goes wrong**: a city it leaves empty, an objective it never attacks, troops that stand idle, gold it does not spend. No whole new program, and no change of the engine or of the computer sides' play.

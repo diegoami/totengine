@@ -1050,6 +1050,7 @@ pub(super) const HELP: [&[(&str, &str)]; 2] = [
         ("Shift+T", "Tax / lux / science rates"),
         ("Shift+R", "Revolution"),
         ("Ctrl+R", "Retire (asks first)"),
+        ("Shift+W", "The world map, large"),
         ("Shift+S / M", "Sound / music on or off"),
         ("", ""),
         ("Dialogs", ""),

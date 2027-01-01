@@ -925,7 +925,7 @@ impl Client {
     }
 
     /// The cities' names where they have room: the capital's first, then those that count, then the largest.
-    fn names_draw(&self, draws: &mut Vec<Draw>, v: &HumanView, chart: &Chart) {
+    pub(super) fn names_draw(&self, draws: &mut Vec<Draw>, v: &HumanView, chart: &Chart) {
         if !self.overview_shows(Mark::Towns) {
             return;
         }

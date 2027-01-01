@@ -850,6 +850,52 @@ fn the_large_map_is_enlarged_where_the_pointer_is() {
     }
 }
 
+/// In a crowd of cities some names are left out, and none lies on another or on a city.
+#[test]
+fn names_have_room_or_are_left_out() {
+    let f = Fixture::new();
+    let mut c = wide(&f);
+    let mut v = bare(&c);
+    let places = (0..40).map(|i| (4 + i % 8 * 2, 6 + i / 8 * 2));
+    v.observation.cities = (places.enumerate())
+        .map(|(i, at)| city(i, 1 + i as u8 % 7, at))
+        .collect();
+    v.observation.cities.push(city(40, 3, (60, 20)));
+    c.open(Modal::Chart);
+    let chart = c.large_chart(&v).unwrap();
+    let mut draws = Vec::new();
+    c.names_draw(&mut draws, &v, &chart);
+    let names: Vec<_> = (draws.iter())
+        .filter_map(|d| match d {
+            Draw::Words {
+                x,
+                y,
+                w,
+                size,
+                parts,
+                ..
+            } => Some((
+                parts[0].text.clone(),
+                [*x, *y, x + w - 2., y + f64::from(*size)],
+            )),
+            _ => None,
+        })
+        .collect();
+    assert!(names.len() > 5 && names.len() < 41, "{}", names.len());
+    assert!(names.iter().any(|n| n.0 == "City 40"), "it has room");
+    let meet =
+        |a: &[f64; 4], b: &[f64; 4]| a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    for (i, (name, at)) in names.iter().enumerate() {
+        for (other, q) in &names[i + 1..] {
+            assert!(!meet(at, q), "{name} on {other}");
+        }
+        for t in &v.observation.cities {
+            let square = chart.pixels(t.x, t.y).unwrap();
+            assert!(!meet(at, &square), "{name} on {}", t.name);
+        }
+    }
+}
+
 #[test]
 fn the_menu_has_it_with_its_key() {
     let f = Fixture::new();

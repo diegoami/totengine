@@ -968,7 +968,7 @@ fn the_keys_below_the_folded_map_are_drawn() {
     if c.pick_scenario("FallRome/ROMFALL.scn").is_err() {
         return;
     }
-    key(&mut c, "Enter");
+    button(&mut c, "Play alone");
     c.stage_w = 1365.;
     for folded in [false, true] {
         c.enhancements.overview_folded = folded;
@@ -987,7 +987,7 @@ fn rome(saves: PathBuf) -> Option<Client> {
     let home = std::env::var("CIVTOT_HOME").ok()?;
     let mut c = seeded_client(home, saves);
     c.pick_scenario("FallRome/ROMFALL.scn").ok()?;
-    key(&mut c, "Enter");
+    button(&mut c, "Play alone");
     Some(c)
 }
 
@@ -1117,7 +1117,7 @@ fn what_it_costs() {
     let scratch = tempfile::tempdir().unwrap();
     let mut c = seeded_client(home, scratch.path().join("saves"));
     c.pick_scenario("FallRome/ROMFALL.scn").unwrap();
-    key(&mut c, "Enter");
+    button(&mut c, "Play alone");
     c.stage_w = 1365.;
     c.stage_pixels = 1.5;
     let time = |what: &str, f: &mut dyn FnMut()| {

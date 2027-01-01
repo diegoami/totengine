@@ -70,6 +70,9 @@ fn the_page_says_where_a_modpack_goes() {
     assert!(has(&c, "There are none yet."));
     assert!(mods(&f).is_dir());
     assert!(has(&c, "To add one, put its folder or its ZIP file into"));
+    // A system without such a window is told of, and the folder named.
+    button(&mut c, "Open the folder");
+    assert!(has(&c, "The folder cannot be shown: "));
     put(&f, "mine/Rules.txt", own_rules("Wanderer").as_bytes());
     button(&mut c, "Look again");
     assert!(has(&c, "Mine") && has(&c, "Changes the rules."));
@@ -145,24 +148,34 @@ fn a_game_with_a_modpack_is_begun_saved_and_goes_on() {
     assert!(c.loaded.is_none());
 }
 
-/// Why a game does not begin stands on the page.
+/// The usual opponents cannot play by every modpack's rules: then ToTEngine's own take their place, and the setting says so.
 #[test]
-fn the_page_says_why_a_game_does_not_begin() {
+fn the_originals_ai_gives_way_where_it_cannot_play() {
     let f = Fixture::new();
     let fast = own_rules("Wanderer").replacen("\n3", "\n5", 1);
     put(&f, "fast/Rules.txt", fast.as_bytes());
     let mut c = f.client();
     c.action(Action::NewGameBoxes).unwrap();
+    c.wizard.as_mut().unwrap().chosen.policy = AiPolicy::OriginalUnits1;
+    let said = |c: &Client| texts_of(c).join(" ");
+    assert!(said(&c).contains("the original's AI"), "{}", said(&c));
     choose(&mut c, "Fast");
-    c.action(Action::Opponents).unwrap();
-    let why = c.action(Action::Accept).unwrap_err();
-    assert!(why.contains("road multiplier"), "{why}");
-    let why = &crate::client::setup::NOT_BY_THE_ORIGINALS[..50];
-    assert!(c.loaded.is_none() && has(&c, why));
-    c.action(Action::Opponents).unwrap();
-    assert!(!has(&c, why));
+    assert!(said(&c).contains("ToTEngine's own AI"), "{}", said(&c));
+    c.action(Action::Setting(setup::Setting::Opponents))
+        .unwrap();
+    assert!(has(
+        &c,
+        "The original's AI cannot play by this modpack's rules"
+    ));
+    key(&mut c, "Escape");
     c.action(Action::Accept).unwrap();
-    assert!(c.loaded.is_some());
+    let played = c.loaded.as_ref().unwrap().session.policy();
+    assert_eq!(played, AiPolicy::BuiltIn1);
+    assert!(
+        c.status.contains("Opponents: ToTEngine's own AI."),
+        "{}",
+        c.status
+    );
 }
 
 /// Pictures decide nothing: a game goes on without them.

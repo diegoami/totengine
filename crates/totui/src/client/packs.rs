@@ -22,6 +22,8 @@ pub enum ShelfAct {
     Unpack(usize),
     /// Looks again at what there is.
     Look,
+    /// Shows our own folder in the system's window of files.
+    Folder,
 }
 
 /// How the page of the modpacks stands.
@@ -47,6 +49,20 @@ const READ_W: f64 = 820.;
 pub(super) const ROW_H: f64 = 62.;
 pub(super) const ROW: usize = 4;
 
+/// Shows a folder of ours in the system's own window. It is never one that a modpack names.
+fn show_folder(folder: &Path) -> Result<(), String> {
+    let program = match std::env::consts::OS {
+        "windows" => "explorer.exe",
+        "macos" => "open",
+        _ => "xdg-open",
+    };
+    if cfg!(test) {
+        return Err(format!("{program} is not there"));
+    }
+    let shown = std::process::Command::new(program).arg(folder).spawn();
+    shown.map(|_| ()).map_err(|e| e.to_string())
+}
+
 /// The mark by which the adapters ask for the picture of a modpack.
 fn pictured(pack: &Modpack) -> String {
     let mark = crate::resources::fingerprint(pack.name.as_bytes());
@@ -70,6 +86,9 @@ pub(super) fn told(pack: &Modpack) -> Vec<String> {
         .map(|by| format!("By {by}, as its ReadMe has it."));
     let changes = format!("{}. All else is as in this kind of game.", changes(pack));
     let mut told: Vec<String> = by.chain([changes]).collect();
+    if pack.scripted {
+        told.push("Its story is missing here: scripts tell it, and they are not run.".into());
+    }
     if !pack.unused.is_empty() {
         told.push(format!("Not used here: {}.", pack.unused.join(", ")));
     }
@@ -194,6 +213,18 @@ impl Client {
                         w.shelf.page = turned(w.shelf.page, cards.div_ceil(ACROSS * DOWN));
                     }
                 }
+            }
+            ShelfAct::Folder => {
+                let opened = show_folder(&folder);
+                w.shelf.said = opened.err().map(|why| {
+                    format!(
+                        "The folder cannot be shown: {why}. It is {}.",
+                        folder.display()
+                    )
+                });
+                // The focus stays: nothing on the page has changed.
+                self.modal_id += 1;
+                return Ok(());
             }
             ShelfAct::ReadMe(n) => w.shelf.reading = Some((n, 0)),
             ShelfAct::Look => {
@@ -322,6 +353,7 @@ impl Client {
         let turn = |by| Action::Modpacks(ShelfAct::Turn(by));
         let mut links = vec![
             ("Back [Esc]", Action::Modpacks(ShelfAct::Back)),
+            ("Open the folder", Action::Modpacks(ShelfAct::Folder)),
             ("Look again", Action::Modpacks(ShelfAct::Look)),
         ];
         if w.shelf.page + 1 < pages {
@@ -484,6 +516,10 @@ fn shelf_card(w: &Wizard, n: usize, place: (f64, f64, f64, f64), s: &mut Sheet) 
     match &pack.fault {
         Some(why) => add(why, 3, style::GOLD),
         None => add(&format!("{}.", changes(pack)), 2, style::TEXT),
+    }
+    if good && pack.scripted {
+        let story = "Its story is missing here: scripts tell it, and they are not run.";
+        add(story, 1, style::GOLD);
     }
     if good && pack.for_a_scenario {
         let made = match pack.changes.contains(&"rules") {

@@ -71,10 +71,6 @@ const LAND: [u8; 3] = [30, 47, 65];
 /// The rows preselected the first time: the original's own dialog defaults (owner decision,
 /// 2026-12-23), so accepting every box is not Quick Start's game. Barbarians are the one that
 /// differs from it in play (row 2, Restless Tribes); `barbarians: 0` would make it neutral.
-/// The original's AI counts moves by a road's third.
-pub(super) const NOT_BY_THE_ORIGINALS: &str =
-    "The original's AI cannot play by these rules: their roads are not three times as fast. Choose ToTEngine's own AI under Opponents.";
-
 const PRESELECTED: storage::NewGameMemory = storage::NewGameMemory {
     size: 1,
     mass: 1,
@@ -89,6 +85,7 @@ const PRESELECTED: storage::NewGameMemory = storage::NewGameMemory {
     style: None,
     kind: None,
     pack: None,
+    opponents: None,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -238,6 +235,16 @@ pub(super) struct Wizard {
 /// The level and the number of civilizations of somebody who has chosen neither yet.
 const USUAL_DIFFICULTY: u8 = 2;
 const USUAL_CIVS: u8 = 5;
+/// Who plays the others in a new game, as in a scenario: the original's AI (the owner, 2027-01-01).
+pub(super) const USUAL_OPPONENTS: AiPolicy = AiPolicy::OriginalUnits1;
+
+/// The opponents that somebody wants, or ToTEngine's own where the original's AI cannot play by these rules.
+pub(super) fn able(wants: AiPolicy, rules: &tot_kit::Rules) -> AiPolicy {
+    match wants == AiPolicy::OriginalUnits1 && !engine::native_ai::supported(rules) {
+        true => AiPolicy::BuiltIn1,
+        false => wants,
+    }
+}
 
 impl Chosen {
     /// The choices that are remembered; the custom features are asked anew for each game.
@@ -254,7 +261,7 @@ impl Chosen {
             age: m.age.into(),
             difficulty: USUAL_DIFFICULTY,
             civs: USUAL_CIVS,
-            policy: AiPolicy::BuiltIn1,
+            policy: USUAL_OPPONENTS,
             barbarians: m.barbarians,
             features: [false; 5],
             female: m.female,
@@ -454,8 +461,8 @@ impl Wizard {
             c.difficulty != USUAL_DIFFICULTY,
             Setting::Difficulty,
         );
-        let who = watch::bot_name(c.policy);
-        let usual = c.civs == USUAL_CIVS && c.policy == AiPolicy::BuiltIn1;
+        let who = watch::bot_name(self.opponents());
+        let usual = c.civs == USUAL_CIVS && self.opponents() == USUAL_OPPONENTS;
         let chosen = c.features[OPPONENTS];
         add(
             "Opponents",
@@ -863,6 +870,11 @@ impl Wizard {
         }
     }
 
+    /// Who plays the others: those chosen, if they can play by these rules.
+    pub(super) fn opponents(&self) -> AiPolicy {
+        able(self.chosen.policy, &self.resources.rules)
+    }
+
     /// The lines under the box, for what is not in it.
     fn notes(&self) -> &'static [&'static str] {
         match self.step() {
@@ -878,6 +890,10 @@ impl Wizard {
             Step::Titles => &["Choose a government to change its title."],
             Step::Title(_) => &["Up to 23 characters; leave it empty for the usual title."],
             Step::LeaderName => &["Up to 23 characters; leave it empty for the tribe's own."],
+            Step::Competition if self.opponents() != self.chosen.policy => &[
+                "The original's AI cannot play by this modpack's rules: their roads are not three times as",
+                "fast as open country. ToTEngine's own AI takes its place.",
+            ],
             Step::Competition if self.kind == Kind::Extended => &[
                 "Your opponents stay on the world they began on: in our test games no computer player",
                 "had sent a spaceship before the calendar ended. A later version may not continue a game",
@@ -895,8 +911,8 @@ impl Wizard {
             ],
             Step::Competition => &[
                 "The original's AI plays by the original's own rules: it makes treaties and wars, sends",
-                "emissaries and may see the whole map. For a new world it is never chosen for you, and",
-                "a later version may not continue a game saved against it.",
+                "emissaries and may see the whole map. ToTEngine's own AI is the easier one. A later version",
+                "may not continue a game saved against the original's.",
             ],
             Step::StartYear => &[
                 "In the later two years every civilization has a city already, with advances, units",
@@ -1117,9 +1133,13 @@ impl Client {
         };
         let words = self.setup_words(&resources);
         let tribes = tribes::tribes(&resources.rules);
+        // What was chosen on the start screen for the next game goes before what is kept.
+        let kept = memory.as_ref().and_then(|m| m.opponents.as_deref());
+        let kept = kept.and_then(|p| AiPolicy::parse(p).ok());
+        let kept = kept.filter(|_| self.opponents == USUAL_OPPONENTS);
         let mut chosen = Chosen::of(memory.unwrap_or(PRESELECTED), &tribes);
         (chosen.difficulty, chosen.civs, chosen.policy) =
-            (self.difficulty, self.civs, self.opponents);
+            (self.difficulty, self.civs, kept.unwrap_or(self.opponents));
         self.wizard = Some(Box::new(Wizard {
             steps: vec![Step::Page],
             at: 0,
@@ -1391,11 +1411,7 @@ impl Client {
                 } else {
                     let begun = self.start_wizard_game();
                     if let (Err(why), Some(w)) = (&begun, self.wizard.as_deref_mut()) {
-                        // The engine names the policy; a player knows it as a choice on this page.
-                        w.said = Some(match why.starts_with("original-units-1 needs") {
-                            true => NOT_BY_THE_ORIGINALS.into(),
-                            false => why.clone(),
-                        });
+                        w.said = Some(why.clone());
                     }
                     begun
                 }
@@ -1545,7 +1561,7 @@ impl Client {
                 y: places.extra,
                 w: 600.,
                 h: 32.,
-                label: opponents_label(w.chosen.policy),
+                label: opponents_label(w.opponents()),
                 action: Action::Opponents,
             });
         }
@@ -1632,7 +1648,7 @@ impl Client {
         // A failed start (no room for every civilization, say) keeps the boxes open.
         let rules = w.resources.rules.clone();
         let events = w.resources.kind_events();
-        let policy = w.chosen.policy;
+        let policy = w.opponents();
         let mut session =
             HumanSession::generated_with_events(config, rules, events, human, policy)?;
         if w.kind == Kind::Original && !w.pack.is_some_and(|p| p.1.rules()) {
@@ -1655,6 +1671,7 @@ impl Client {
             style: (!w.tribes.is_empty()).then_some(w.chosen.style),
             kind: (w.kind != Kind::Original).then(|| w.kind.word().into()),
             pack: w.pack.map(|p| p.1.name.as_str().into()),
+            opponents: (w.chosen.policy != USUAL_OPPONENTS).then(|| w.chosen.policy.id().into()),
         };
         let (civs, difficulty) = (w.chosen.civs, w.chosen.difficulty);
         let w = self.wizard.take().ok_or("no new game")?;

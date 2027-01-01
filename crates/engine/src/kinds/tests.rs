@@ -418,3 +418,53 @@ fn a_modpack_begins_by_its_own_tables() {
     let why = newgame::generate(c, &other).unwrap_err();
     assert_eq!(why, "its table @TERRAIN has 10 rows and needs 11");
 }
+
+/// Somebody has found five future advances: each round the Original game may end, as its one event says. A game that was begun
+/// before these events were run goes on without them.
+#[test]
+fn a_standard_game_runs_its_events_if_it_asked_for_them() {
+    let bit = crate::player::STANDARD_EVENTS;
+    let mut rounds = std::collections::BTreeSet::new();
+    for seed in 1..=6 {
+        for asks in [true, false] {
+            let Some(rules) = installed(Kind::Original) else {
+                eprintln!("skipping: CIVTOT_HOME unset");
+                return;
+            };
+            let events = events(Kind::Original);
+            assert!(events.is_some());
+            let c = config(Kind::Original, seed, 3);
+            let policy = crate::campaign::AiPolicy::BuiltIn1;
+            let made =
+                crate::human::HumanSession::generated_with_events(c, rules, events, 1, policy);
+            let mut s = made.unwrap();
+            s.ask_corrections_but(if asks { 0 } else { bit }).unwrap();
+            assert_eq!(s.corrections_in_force() & bit != 0, asks);
+            let g = s.game_for_tests();
+            assert_eq!(g.events.is_some(), asks);
+            g.world.research[2].future = 4;
+            let fired = |g: &mut crate::player::Game| {
+                (1..=40).find(|_| {
+                    let turn = g.world.turn;
+                    g.play_turn();
+                    g.after_round(turn);
+                    g.world.game_over.is_some()
+                })
+            };
+            g.play_turn();
+            assert!(g.world.game_over.is_none(), "four are too few");
+            g.world.research[2].future = 5;
+            let round = fired(g);
+            assert_eq!(round.is_some(), asks, "seed {seed}");
+            if let Some(round) = round {
+                rounds.insert(round);
+                assert!(g.world.game_over.is_some_and(|o| o.endscreens));
+            }
+        }
+    }
+    // It is a matter of chance, one round in three.
+    assert!(
+        rounds.len() > 1 && rounds.iter().all(|&r| r < 25),
+        "{rounds:?}"
+    );
+}

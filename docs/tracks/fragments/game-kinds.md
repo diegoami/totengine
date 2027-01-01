@@ -114,11 +114,33 @@ opponents says the rest. One more game of Science Fiction had a ship under way w
 * `builtin-1` builds no ways between maps: in Science Fiction, where none is there at the start, it stays on Funestis. In the other two it goes where ships and passages lead. `original-units-1` lives on all maps of each kind.
 * No accelerated start for Science Fiction and Fantasy: `0x48a428` has lists of its own for them, not ported. The page does not offer it there.
 * Videos and the original's end screens are not shown; nothing else in the three event files is left out (`what_the_events_of_the_kinds_lack`).
-* The Original game's own `Events.txt`, a victory by the fifth future advance at one chance in three, is still not run. It would change the Original game and needs a correction bit: the orchestrator's question.
 * Lua files in these folders (`Scifi/events.lua`, from ToTPP) are not run, as by the unpatched original.
 * Watching such a game is not offered by the clients; `kind_games` plays them.
 
 **No correction bit:** these games did not exist, and the word `kind=` marks them.
+
+## The Original game's `Events.txt` (correction 2^43, `player::STANDARD_EVENTS`)
+
+The original runs `Original/Events.txt` in its standard game as the other files in theirs (static: one loader for all folders). The installed file has
+one event: RECEIVEDTECHNOLOGY with `futuretech=5` and RANDOMTURN with `denominator=3`, then the words and ENDGAME. A new game asks for it,
+played or watched; one that was saved before has no such bit and goes on without. The file is no part of the identity of a game, for then no
+older game would load; a game with other events than it was played with is refused by its checksum when it is played again. Its film is not
+shown. `a_standard_game_runs_its_events_if_it_asked_for_them`.
+
+**AGENTS.md**, bits of `corrections`: 8796093022208 is `player::STANDARD_EVENTS`; the next free one is 17592186044416 (2^44).
+
+## The usual opponents of a new game are the original's AI (the owner, 2027-01-01)
+
+`setup::USUAL_OPPONENTS`. It holds for the page of a new game, the quick start, a watched world, every kind and every modpack. Where the original's AI cannot
+play by the rules ([`native_ai::supported`]: a road three times as fast), `setup::able` takes ToTEngine's own and the setting says so. A choice of other opponents is
+kept with the rest of the page (`opponents` in `setup.json`). Saves and records name their players and keep them. `totctl campaign` and the MCP server keep
+`builtin-1` as the default: recorded commands and manifests without `--policy` must give the same game.
+
+WAIT
+
+> CHANGELOG, Changed: **The original's AI plays against you in a new game** unless you choose ToTEngine's own, as in a scenario.
+>
+> CHANGELOG, Added: **The Original game's own event**: late in the game the fifth future advance may win it, as in the original.
 
 ## Slice 5: modpacks (2027-01-01)
 

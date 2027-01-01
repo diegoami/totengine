@@ -50,11 +50,15 @@ use std::sync::atomic::{AtomicU64, Ordering};
 fn seeded_client(home: String, saves: PathBuf) -> Client {
     let mut client = Client::new(home, saves);
     client.seed = "7".into();
+    // What these tests know of the others' turns is how ToTEngine's own AI plays; who plays as a rule is asked for in
+    // `new_game` and `kinds`.
+    client.opponents = AiPolicy::BuiltIn1;
     client
 }
 fn seeded_fallback(home: String, saves: PathBuf, pack: Option<PathBuf>) -> Client {
     let mut client = Client::with_fallback(home, saves, pack);
     client.seed = "7".into();
+    client.opponents = AiPolicy::BuiltIn1;
     client
 }
 

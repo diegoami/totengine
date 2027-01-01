@@ -512,7 +512,27 @@ struct FreecivManifest {
 
 impl Resources {
     pub fn load(home: &Path, profile: &str) -> Result<Self, String> {
-        Self::load_with_art_fallback(home, profile, None, None)
+        let mut all = Self::load_with_art_fallback(home, profile, None, None)?;
+        // No part of the identity: games saved before these events were run must go on.
+        if let Some(path) = all.profile_file(home, "Events.txt")? {
+            all.kind_events = sets::events_of(&read(&path)?, false);
+        }
+        Ok(all)
+    }
+
+    /// A file of the profile's own folder.
+    fn profile_file(&self, home: &Path, name: &str) -> Result<Option<PathBuf>, String> {
+        let root = (home.canonicalize()).map_err(|e| format!("installation directory: {e}"))?;
+        let mut folder = root.clone();
+        for part in self.profile.split('/') {
+            let Some(inner) = folder_in(&folder, part)? else {
+                return Ok(None);
+            };
+            folder = contained(&root, inner)?;
+        }
+        child(&folder, name)?
+            .map(|p| contained(&root, p))
+            .transpose()
     }
 
     /// [`Resources::load`] with one more art folder searched between the

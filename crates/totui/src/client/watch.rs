@@ -220,10 +220,18 @@ impl Client {
         let seed: u32 = (self.seed.trim().parse())
             .map_err(|_| "Seed must be a whole number from 0 to 4294967295")?;
         let (resources, atlas) = self.load_resources()?;
-        let (lineup, viewer) = (self.world_lineup(), self.human);
+        let (mut lineup, viewer) = (self.world_lineup(), self.human);
+        for civ in 1..8 {
+            lineup = lineup.with(civ, setup::able(lineup.of(civ), &resources.rules));
+        }
         let config = self.setup_config(seed);
-        let session =
-            HumanSession::watch_generated(config, resources.rules.clone(), viewer, lineup)?;
+        let session = HumanSession::watch_generated_with_events(
+            config,
+            resources.rules.clone(),
+            resources.kind_events(),
+            viewer,
+            lineup,
+        )?;
         self.report_return = None;
         self.begin(session, resources, atlas)?;
         self.remember_setup(None);

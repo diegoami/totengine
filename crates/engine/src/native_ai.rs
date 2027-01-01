@@ -686,7 +686,7 @@ pub(crate) const ROAD_MULTIPLIER: &str =
 /// Whether the policy plays a generated game under these Rules, which counts movement in thirds: the original counts
 /// in road steps, and they agree for a road multiplier of 3. A scenario counts as the original does
 /// ([`WorldState::count_in_road_steps`]).
-pub(crate) fn supported(rules: &Rules) -> bool {
+pub fn supported(rules: &Rules) -> bool {
     crate::movement::road_steps(rules) == 3
 }
 

@@ -187,12 +187,16 @@ fn main() {
             let mut away = 0;
             let mut turn = 0;
             let mut told = Told::new(s.maps());
+            // How long each round takes, for somebody who waits for the others.
+            let (mut rounds, mut since) = (Vec::new(), std::time::Instant::now());
             while s.advance(256) > 0 {
                 let view = s.view();
                 if view.observation.turn == turn {
                     continue;
                 }
                 turn = view.observation.turn;
+                rounds.push(since.elapsed().as_secs_f64());
+                since = std::time::Instant::now();
                 let units = view.observation.units.iter();
                 away += units.filter(|u| map_of(u.y) != 0).count();
                 told.turn(turn, s.watched_board().unwrap());
@@ -200,6 +204,13 @@ fn main() {
                     break;
                 }
             }
+            let part = |n: usize| {
+                let of = &rounds[n * rounds.len() / 4..(n + 1) * rounds.len() / 4];
+                of.iter().sum::<f64>() / of.len().max(1) as f64
+            };
+            let most = rounds.iter().copied().fold(0., f64::max);
+            let quarters = [0, 1, 2, 3].map(|n| format!("{:.2}", part(n))).join(" ");
+            println!("  seconds a round, by quarters of the game: {quarters}, at most {most:.2}");
             let view = s.view();
             let of = |ys: Vec<u16>| {
                 let mut maps = vec![0; s.maps()];

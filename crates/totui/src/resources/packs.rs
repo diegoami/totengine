@@ -67,6 +67,8 @@ pub struct Modpack {
     pub changes: Vec<&'static str>,
     /// What it brings and this game does not use.
     pub unused: Vec<String>,
+    /// It lives by its scripts: without them its story is missing.
+    pub scripted: bool,
     /// Why it cannot be played.
     pub fault: Option<String>,
     /// The folder of its files, and the one that they may not lead out of.
@@ -390,6 +392,7 @@ fn look(folder: &str, root: &Path) -> Modpack {
         readme: Vec::new(),
         changes: Vec::new(),
         unused: walk.unused(),
+        scripted: walk.scripts > 0,
         fault: None,
         folder: walk.counts.clone().unwrap_or_else(|| root.to_path_buf()),
         root: root.to_path_buf(),

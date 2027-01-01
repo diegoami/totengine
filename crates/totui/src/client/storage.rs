@@ -451,6 +451,9 @@ pub struct NewGameMemory {
     /// The name of a modpack.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pack: Option<String>,
+    /// The policy of the opponents, if somebody chose others than the usual ones.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opponents: Option<String>,
 }
 
 impl NewGameMemory {

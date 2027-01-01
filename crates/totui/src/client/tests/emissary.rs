@@ -43,25 +43,34 @@ fn until_asked(c: &mut Client, turns: usize) -> bool {
 }
 
 #[test]
-fn the_original_ai_is_chosen_for_one_game_and_never_beforehand() {
+fn the_original_ai_is_the_usual_opponent_and_another_is_chosen_for_one_game() {
     let f = Fixture::new();
-    let mut c = f.client();
-    assert!(!has_text(&c, LABEL));
+    // As a player has it, without what these tests choose for themselves.
+    let client = || {
+        let mut c = Client::new(f.rules_root().to_str().unwrap().into(), f.saves());
+        c.seed = "7".into();
+        c
+    };
+    let mut c = client();
+    button(&mut c, "Options");
+    assert!(has_text(&c, LABEL));
     assert_no_overlaps(&c, "setup");
     start(&mut c);
-    assert_eq!(policy(&c), "policy builtin-1");
-
-    let mut c = f.client();
-    button(&mut c, "Opponents: built-in");
-    assert!(has_text(&c, LABEL));
-    button(&mut c, LABEL);
-    button(&mut c, "Opponents: built-in");
-    button(&mut c, "Start game");
     assert_eq!(policy(&c), "policy original-units-1");
-    assert!(c.status.contains("the original's AI"), "{}", c.status);
-    // The next game of the same client and that of a new one begin with the built-in opponents again.
-    assert_eq!(c.opponents, AiPolicy::BuiltIn1);
-    assert!(!has_text(&f.client(), LABEL));
+
+    let mut c = client();
+    button(&mut c, LABEL);
+    assert!(!has_text(&c, LABEL));
+    button(&mut c, "Opponents: built-in");
+    button(&mut c, LABEL);
+    button(&mut c, "Start game");
+    assert_eq!(policy(&c), "policy builtin-1");
+    assert!(c.status.contains("ToTEngine's own AI"), "{}", c.status);
+    // The next game of the same client and that of a new one begin with the original's AI again.
+    assert_eq!(c.opponents, AiPolicy::OriginalUnits1);
+    let mut c = client();
+    button(&mut c, "Options");
+    assert!(has_text(&c, LABEL));
 }
 
 /// How much of a round is played in one tick is a matter of the machine's speed, and none of the game's.
@@ -99,7 +108,7 @@ fn the_box_of_the_competition_offers_it_too() {
     button(&mut c, "New game");
     let opponents = Action::Setting(crate::client::setup::Setting::Opponents);
     c.action(opponents).unwrap();
-    assert!(has_text(&c, "never chosen for you"));
+    assert!(has_text(&c, "ToTEngine's own AI is the easier one"));
     assert_no_overlaps(&c, "competition");
     // By the keyboard: the button after the box's own.
     for _ in 0..12 {
@@ -118,7 +127,31 @@ fn the_box_of_the_competition_offers_it_too() {
         button(&mut c, "[Enter]");
     }
     assert_eq!(policy(&c), "policy original-units-1");
-    assert_eq!(c.opponents, AiPolicy::BuiltIn1);
+    assert_eq!(c.opponents, AiPolicy::OriginalUnits1);
+}
+
+/// On the page of a new game the original's AI plays unless another is chosen; that choice is kept, and "All as usual" ends it.
+#[test]
+fn a_choice_of_opponents_is_kept_with_the_page() {
+    let f = Fixture::new();
+    let client = || Client::new(f.rules_root().to_str().unwrap().into(), f.saves());
+    let open = |c: &mut Client| {
+        c.action(Action::NewGameBoxes).unwrap();
+        c.wizard.as_ref().unwrap().opponents()
+    };
+    let mut c = client();
+    assert_eq!(open(&mut c), AiPolicy::OriginalUnits1);
+    c.action(Action::Opponents).unwrap();
+    c.action(Action::Accept).unwrap();
+    assert_eq!(policy(&c), "policy builtin-1");
+    let mut c = client();
+    assert_eq!(open(&mut c), AiPolicy::BuiltIn1);
+    c.action(Action::UsualSettings).unwrap();
+    let usual = c.wizard.as_ref().unwrap().opponents();
+    assert_eq!(usual, AiPolicy::OriginalUnits1);
+    c.action(Action::Accept).unwrap();
+    assert_eq!(policy(&c), "policy original-units-1");
+    assert_eq!(open(&mut client()), AiPolicy::OriginalUnits1);
 }
 
 #[test]
@@ -941,7 +974,7 @@ fn a_scenario_offers_the_original_ai_only_where_it_can_play() {
     // The gap that says the engine's AI plays is gone.
     assert!(!has_text(&c, "ToTEngine's own AI") && has_text(&c, "plans in the file"));
     // The other way into a game keeps its own choice.
-    assert_eq!(c.opponents, AiPolicy::BuiltIn1);
+    assert_eq!(c.opponents, client().opponents);
     button(&mut c, "Play alone");
     assert_eq!(policy(&c), "policy original-units-1");
     assert!(

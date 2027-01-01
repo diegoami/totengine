@@ -195,10 +195,13 @@ their own advances, units, peoples, pictures and events, and more than one world
 
 | | Worlds | You win |
 | --- | --- | --- |
-| **Original** | the Earth | with the first spaceship at Alpha Centauri, or when no other civilization is left |
+| **Original** | the Earth | with the first spaceship at Alpha Centauri, or when no other civilization is left; late in the game also by chance, with the fifth future advance (*) |
 | **Extended Original** | Earth, Centaurus | with Transcendence, the last advance. A spaceship that arrives does not end the game: it lands Colonists and Marines on Centaurus |
 | **Science Fiction** | Funestis, its Orbit, Naumachia, Nona | with the first ship home, or with the EarthGate |
 | **Fantasy** | Surface, Undersea World, Underworld, Cloud World | with a siege engine against the fortress of Loki; rarely, late in the game, by the rainbow bridge |
+
+(*) As in the original, which has it in the file `Original/Events.txt`: while a civilization knows five future advances, each turn has one chance in
+three that it wins, whoever it is. Games saved by a version before this do without.
 
 - In the Extended game the Gazpichi, Brr'til and Treg live on Centaurus; whoever plays one of them begins there. All others, in
   all kinds, begin on the first world. In the Fantasy game Goblins, Stygians, Merfolk and Buteos get a second settler on a world
@@ -226,7 +229,8 @@ A modpack is a folder with rules, pictures, sounds or texts that somebody has ma
 shows those you have; **All of them, or add one** leads to a page with a card for each: who made it, what it changes, what of
 it is not used here, and its ReadMe.
 
-- **To add one**, put its folder or its ZIP file into the folder `Mods` that the page names; it lies beside your saved games.
+- **To add one**, put its folder or its ZIP file into the folder `Mods` that the page names; it lies beside your saved games, and
+  **Open the folder** shows it.
   **Unpack it** makes a folder of a ZIP file. A `7z` or `rar` file you unpack yourself. Then press **Look again**. A folder `Mods`
   in your Test of Time installation is looked at as well. ToTEngine never writes anything into the installation, and never
   runs or keeps a program that comes with a modpack.
@@ -234,7 +238,7 @@ it is not used here, and its ReadMe.
   A second click leaves it out again. What it does not bring is the game's own.
 - **Older rules**, made for Civilization II before Test of Time, are completed from your installation.
 - **Not used:** Lua scripts, films, saved games, moving pictures, and unit types beyond the original's 80 cannot be built.
-  A modpack that lives by its scripts plays as its rules alone have it. Its card says so.
+  A modpack that tells its story by scripts plays as its rules alone have it. Its card says that the story is missing.
 - If something in it cannot be read, the card says what, and in which line.
 - **The original's AI** cannot play by rules with other roads than the original's; then ToTEngine's own AI can.
 - A saved game keeps the name of its modpack and a mark of its rules, events and city names. Without them, or with others, the
@@ -247,9 +251,10 @@ it is not used here, and its ReadMe.
 the original's own rules: where they settle, what they build and study, how their
 units move, and with whom they make war and peace. It negotiates and sends emissaries,
 and like the original it may see the whole map. ToTEngine's own, the built-in opponents,
-send nobody. **A scenario begins against the original's AI**
-([below](#experimental-scenario-play)). A new world starts with the built-in opponents;
-there you choose the other ones for one game at a time.
+send nobody. **A new game begins against the original's AI**, and so does a scenario
+([below](#experimental-scenario-play)). ToTEngine's own is the easier one: it learns less than half as many advances in a game. It is one
+click away under **Opponents**, and your choice is kept for the next new game; **All as usual** brings the original's back. By a
+[modpack](#modpacks)'s rules that the original's AI cannot play, ToTEngine's own takes its place, and the setting says so.
 
 - **You can send an emissary yourself**: press F3 and choose **Send Emissary** beside a
   civilization you have met. Ask for peace, an alliance, tribute or that its troops

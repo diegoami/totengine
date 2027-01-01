@@ -1543,7 +1543,7 @@ impl Client {
             human: memory.as_ref().map_or(1, |m| m.human),
             difficulty: memory.as_ref().map_or(2, |m| m.difficulty),
             size: memory.as_ref().map_or(0, |m| m.size),
-            opponents: AiPolicy::BuiltIn1,
+            opponents: setup::USUAL_OPPONENTS,
             scenario_seats: (memory.as_ref())
                 .map_or_else(Vec::new, |m| storage::seats_of(&m.scenario_seats)),
             // The tests count ticks, whatever the speed of the machine.
@@ -1695,7 +1695,8 @@ impl Client {
             others,
         });
         self.assets = storage::nonce()?;
-        let opponents = std::mem::replace(&mut self.opponents, AiPolicy::BuiltIn1);
+        // Chosen for one game.
+        self.opponents = setup::USUAL_OPPONENTS;
         self.advancing = self.view().is_some_and(|v| v.phase == Phase::Opponents);
         self.city_panel = CityPanel::Info;
         self.first_city_pages();
@@ -1708,8 +1709,9 @@ impl Client {
             "Generated game ready. Seed: {}. Required choices are never selected for you.",
             self.seed
         );
-        if opponents == AiPolicy::OriginalUnits1 {
-            self.status.push_str(" Opponents: the original's AI.");
+        let played_by = self.loaded.as_ref().map(|l| l.session.policy());
+        if let Some(other) = played_by.filter(|p| *p != setup::USUAL_OPPONENTS) {
+            self.status += &format!(" Opponents: {}.", watch::bot_name(other));
         }
         Ok(())
     }
@@ -3498,11 +3500,12 @@ impl Client {
                     .parse::<u32>()
                     .map_err(|_| "Seed must be a whole number from 0 to 4294967295")?;
                 let (resources, atlas) = self.load_resources()?;
-                let mut session = HumanSession::generated_with_policy(
+                let mut session = HumanSession::generated_with_events(
                     self.setup_config(seed),
                     resources.rules.clone(),
+                    resources.kind_events(),
                     self.human,
-                    self.opponents,
+                    setup::able(self.opponents, &resources.rules),
                 )?;
                 session.ask_corrections()?;
                 self.begin(session, resources, atlas)?;

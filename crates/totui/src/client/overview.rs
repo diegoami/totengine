@@ -41,7 +41,6 @@ pub(super) const SCALES: [f64; 6] = [1., 1.5, 2., 3., 4., 6.];
 /// The panel's ground, and that of squares nobody has seen.
 /// Around a city, and around one that the scenario counts.
 pub(super) const EDGE: &str = style::fixed::TOWN_EDGE;
-pub(super) const GOAL: &str = style::fixed::GOAL;
 pub(super) const WAR: &str = style::fixed::FOE;
 
 /// What can be shown or hidden.
@@ -811,7 +810,12 @@ impl Client {
             .filter(|(c, _)| s >= 1.5 && goals.contains(&c.index));
         for (_, at) in counts {
             let [l, t, r, _] = chart.around(*at);
-            draws.push(chart.dot([l, t, r, t + 1.], GOAL, false));
+            // Where the ground is light the city keeps its dark edge, and the line stands above that.
+            let t = match style::now().light {
+                true => (t - 1.).max(chart.at.1),
+                false => t,
+            };
+            draws.push(chart.dot([l, t, r, t + 1.], style::goal(), false));
         }
         for (c, at) in &towns {
             draws.push(chart.dot(*at, chrome::civ_color(c.owner), false));
@@ -872,7 +876,14 @@ impl Client {
 
     /// A thin line around what the main map shows.
     fn view_outline(&self, draws: &mut Vec<Draw>, chart: &Chart) {
-        for side in self.outline(chart) {
+        let sides = self.outline(chart);
+        // On a light ground a coloured line has a white one around it, or it is lost over the dark land.
+        if style::now().light {
+            for side in &sides {
+                draws.push(chart.dot(chart.around(*side), style::fixed::WHITE, false));
+            }
+        }
+        for side in sides {
             draws.push(chart.dot(side, style::outline(), false));
         }
     }
@@ -1029,7 +1040,7 @@ impl Client {
                     y: near(py),
                     w: side / s,
                     h: side / s,
-                    sprite: format!("{SYMBOL}star-{side}-{}", &GOAL[1..]),
+                    sprite: format!("{SYMBOL}star-{side}-{}", &style::on_map().goal[1..]),
                 });
             }
             draws.push(Draw::Words {

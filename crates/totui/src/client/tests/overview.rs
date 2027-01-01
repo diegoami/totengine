@@ -1,7 +1,7 @@
 //! The map of the whole known world: what of it is drawn and what is not, where a click lands, and its place.
 use super::super::hand::{Drag, Grip};
 use super::super::overview::WAR;
-use super::super::overview::{Chart, Key, Mark, EDGE, GAP, GOAL, GROUND, MARKS, ROW, TOP};
+use super::super::overview::{Chart, Key, Mark, EDGE, GAP, GROUND, MARKS, ROW, TOP};
 use super::hand::{flat, hand, look};
 use super::*;
 use engine::player::{CityView, TileView, UnitView};
@@ -424,7 +424,7 @@ fn what_counts_and_the_capital_stand_out() {
             .count()
     };
     let chart = c.small_chart(&v).unwrap();
-    assert!(of_color(&marks(&c, &v, &chart), GOAL).is_empty());
+    assert!(of_color(&marks(&c, &v, &chart), style::goal()).is_empty());
     assert_eq!(keys(&c, &v), 0, "no switch where nothing counts");
     v.objectives = vec![engine::victory::CityObjective {
         city: 1,
@@ -433,7 +433,7 @@ fn what_counts_and_the_capital_stand_out() {
     }];
     assert_eq!(keys(&c, &v), 1);
     let all = marks(&c, &v, &chart);
-    let goal = of_color(&all, GOAL);
+    let goal = of_color(&all, style::goal());
     assert_eq!(goal.len(), 1);
     let [l, _, r, _] = chart.pixels(20, 10).unwrap();
     assert!(goal[0].0 * 2. < l && (goal[0].0 + goal[0].2) * 2. > r);

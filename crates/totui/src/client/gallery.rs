@@ -598,7 +598,7 @@ impl Client {
             "Sound and music…".into(),
             Action::Options,
         );
-        add(right, 660., 194., 40., "Colours…".into(), Action::Colours);
+        add(724., 58., 200., 34., "Colours…".into(), Action::Colours);
         add(724., 660., 200., 40., "Back [Esc]".into(), back);
         out
     }

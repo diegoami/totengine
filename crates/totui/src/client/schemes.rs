@@ -99,6 +99,8 @@ roles! {
     letter_shadow,
     /// What the main map shows, on the small one.
     outline,
+    /// Above a city that counts, on the small map.
+    goal,
     /// Between the parts of the panel at the right.
     seam,
     /// Around a box beside it.
@@ -265,7 +267,8 @@ pub mod fixed {
     /// Words of the film, on glass over the map.
     pub const GLASS: &str = "#0c100ca0";
     pub const LIST_GLASS: &str = "#0c100c94";
-    /// The edge of letters that stand on any ground.
+    /// The edge of letters that stand on any ground; the browser has its own.
+    #[cfg(feature = "desktop")]
     pub const LETTER_EDGE: &str = "#000000";
     /// The small signs of the list of events, where no civilization gives them its colour.
     pub const SIGN: [&str; 3] = ["#4a4a42", "#ffffff", "#c8c8c8"];
@@ -283,7 +286,6 @@ pub mod fixed {
     ];
     /// On the small map.
     pub const TOWN_EDGE: &str = "#0b0d0a";
-    pub const GOAL: &str = "#ffe9a0";
     pub const FOE: &str = "#ffffff";
 }
 
@@ -327,6 +329,7 @@ pub static SCHEMES: [Scheme; 6] = [
         shadow: "#050704",
         letter_shadow: "#050704",
         outline: "#ffffff",
+        goal: "#ffe9a0",
         seam: "#383b33",
         board_rim: "#6b6f62",
         map_line: "#4c4a3a",
@@ -440,6 +443,7 @@ pub static SCHEMES: [Scheme; 6] = [
         shadow: "#a68d60",
         letter_shadow: "#e8d9b5",
         outline: "#e03a1c",
+        goal: "#f0a800",
         seam: "#c9b48a",
         board_rim: "#9b8257",
         map_line: "#c9b48a",
@@ -553,6 +557,7 @@ pub static SCHEMES: [Scheme; 6] = [
         shadow: "#8f99a3",
         letter_shadow: "#dadee2",
         outline: "#e0301c",
+        goal: "#f0a800",
         seam: "#bcc4cb",
         board_rim: "#7f8a94",
         map_line: "#bcc4cb",
@@ -649,7 +654,7 @@ pub static SCHEMES: [Scheme; 6] = [
         status: "#3a3a39",
         inset: "#161615",
         tip: "#1a1a19",
-        unseen: "#101010",
+        unseen: "#343433",
         unseen_edge: "#77746a",
         board: "#3a3a39",
         board_key: "#2c2c2b",
@@ -658,7 +663,7 @@ pub static SCHEMES: [Scheme; 6] = [
         row: "#3a3a39",
         row_even: "#464645",
         map_panel: "#3a3a39",
-        unknown: "#181818",
+        unknown: "#222221",
         rim: "#0d0d0d",
         gold_dim: "#77746a",
         band_light: "#d8d6cc",
@@ -666,6 +671,7 @@ pub static SCHEMES: [Scheme; 6] = [
         shadow: "#0a0a0a",
         letter_shadow: "#050704",
         outline: "#ffffff",
+        goal: "#ffe9a0",
         seam: "#6a6a66",
         board_rim: "#8f9188",
         map_line: "#6a6a66",
@@ -779,6 +785,7 @@ pub static SCHEMES: [Scheme; 6] = [
         shadow: "#0b111a",
         letter_shadow: "#050704",
         outline: "#ffffff",
+        goal: "#ffe9a0",
         seam: "#3b4b67",
         board_rim: "#6e82a6",
         map_line: "#3b4b67",
@@ -892,6 +899,7 @@ pub static SCHEMES: [Scheme; 6] = [
         shadow: "#8a8a8a",
         letter_shadow: "#000000",
         outline: "#ffffff",
+        goal: "#ffe9a0",
         seam: "#a8a8a8",
         board_rim: "#ffffff",
         map_line: "#a8a8a8",

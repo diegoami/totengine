@@ -55,8 +55,11 @@ def beside(player):
             self.beside_left, self.beside_heard, self.beside_morning, self.beside_day, self.beside_in_vain, self.beside_paid = set(), [], None, None, {}, set()
             self.beside_by_dawn, self.beside_real = 0, None
             super().__init__(*a, **k)
+            early = self.beside_paid  # bought by the person over a question that came before the first day
             self.dawn()
-            self.beside_paid = set(paid)
+            self.beside_paid = set(paid) | early
+            if self.beside_real:
+                self.beside_real = list(self.beside_heard), set()
             self.pretend()
 
         def dawn(self):
@@ -93,13 +96,15 @@ def beside(player):
                 if self.beside_real:  # what the draft heard and was refused is as if it had never been
                     self.beside_heard, self.beside_left = self.beside_real
                 self.beside_real = (list(self.beside_heard), set(self.beside_left)) if m.get("draft") else None
+                if self.beside_morning is None:  # the game asked before the first day: there is none to begin anew, and what comes next is heard as ever
+                    return self.read()
                 raise Again
             self.beside_heard += m.get("messages") or []
             return m
 
         def wait(self, *types):
             m = super().wait(*types)
-            if self.state and self.state["turn"] != self.beside_day:  # what was so yesterday is so no more
+            if self.state and self.beside_day not in (None, self.state["turn"]):  # what was so yesterday is so no more
                 self.beside_left, self.beside_paid = set(), set()
             self.pretend()
             return m

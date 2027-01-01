@@ -119,6 +119,13 @@ def nearby_costs(view, place):
 
 def approached(view, place):
     """Is a seen hostile land unit within one of its turns of the place, by the prices of `View.danger`?"""
+    kept = view.__dict__.setdefault("_approached", {})
+    if place not in kept:
+        kept[place] = comes_near(view, place)
+    return kept[place]
+
+
+def comes_near(view, place):
     if place not in view.squares:
         return False
     fields = {}

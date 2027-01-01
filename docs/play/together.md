@@ -1,15 +1,18 @@
 # Playing together with a program
 
 You play a scenario, and a program that knows it plays with you: it proposes, you decide. The whole game is written down, and
-the next version of the program is made from what you did otherwise. Three programs can do this: the **West Romans** of The Fall of Rome, the
-**British** of the Falklands War (the scenario is a download of the Scenario League) and the **Carthaginians** of Hannibal.
+the next version of the program is made from what you did otherwise. Four programs can do this: the **West Romans** of The Fall of Rome, the
+**British** of the Falklands War (the scenario is a download of the Scenario League) the **Carthaginians** of Hannibal
+and the **Confederates** of the American Civil War (from Multiplayer Gold, [how to install it](../scenarios.md)).
 
 ## Play
 
 1. The program needs **Python 3**. Under WSL and on Linux it is there: `python3 --version` shows it.
-2. On the start screen the scenarios with an AI partner stand first, each with a gold line: "♦ AI partner · won 21 of 24". Click **Fall of the Roman Empire**.
+2. On the start screen the scenarios with an AI partner stand first, each with a gold line: "♦ Partner won 21 of 24 on Deity". Click **Fall of the Roman Empire**.
 3. The page opens with the side that the partner knows, marked with ♦. **Play together** (Enter) begins at once. The large figure beside it says how many test games the
    program has won by itself and at which difficulty. If your settings are others than in those games, or other opponents are chosen, it says so.
+   Where the partner was measured on another difficulty than the author's, the page opens on the partner's, for all ways to play, and names the author's above the settings. One click on **Difficulty** takes the
+   author's. What you have chosen stays.
 
 **Watch** on the same page has the program play its side while you look on. Any key or click stops it; from then on it asks you. **Play alone** leaves it out, and with another side chosen
 it is what Enter does.
@@ -61,7 +64,8 @@ Begun from the plan of the day, autoplay leaves alone what you have not ticked, 
 Each turn begins with a list of all that the program would do. Nothing of it is done yet.
 
 - **Attacks** with their chances, **moves**, what becomes of each **city** ("sells Library, buys Diplomat instead of WRE Roman Inf.") with the gold,
-  research and rates. Where the program gives a reason it stands below.
+  research and rates. Where the program gives a reason it stands below. Some partners are the game's own AI with a few habits added, such as the Confederates' in The American Civil War. Most of their orders have no
+  reason but that AI's: the list says so once, in its head ("Without a reason: the standard AI orders it"), and while it plays one move of each turn says it.
 - **Could move, but stay**, **No use for them today** and **At their posts**: every other unit of yours, one closed heading each with the number of units ("11 warships"). A click on a heading or a place opens it.
 - **The list can be made smaller or put away.** Drag its left edge; the width is kept, and a double click gives the usual one. **»** in its title makes it a narrow strip, **×** or **Esc** closes it. That
   means "I look at the map first": nothing of the plan is done and the program waits. **Plan of the day** in the panel (Shift+L) brings it back as it was.
@@ -158,6 +162,7 @@ not worse. Its row in [`players.json`](players.json) then gets the new figure wi
 - `docs/play/players.json` is the table of the programs, read by both clients. Only programs that are built into ToTEngine are ever started,
   as `python3 -I` without a shell; their text goes over the pipe and nothing is read from the disk. A scenario can bring nothing.
 - `tools/player/beside.py` runs an unchanged program beside a person. `crates/totui/src/seat/voice.rs` tells it the game, the same
-  code as for `examples/seat.rs`: it hears nothing that the person's side does not see.
+  code as for `examples/seat.rs`: it hears nothing that the person's side does not see. The one exception is the Confederates' partner: it is the game's own AI
+  with fixes ([its plan](civil-war-south/strategy.md)), and that AI chooses its marches with the whole board before it, as the computer's sides do. So a proposal of its can hint at what you do not see.
 - `crates/totui/src/client/together.rs` holds the proposals, `crates/totui/src/seat/record.rs` the record.
 - `tools/player/disturbed.py` plays a program with somebody who interrupts it all the time, to see whether it still plays sensibly.

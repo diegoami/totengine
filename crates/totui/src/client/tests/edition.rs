@@ -347,3 +347,34 @@ fn the_installed_scenarios_know_their_own_records() {
     eprintln!("{games} games, {scripts} with scripts");
     assert!(games > 0);
 }
+
+/// The tables of the rules go to a program in the first word, and again when the rules have changed and only then.
+#[test]
+fn changed_rules_are_told_to_a_program_once() {
+    use crate::seat::voice::Voice;
+    let f = story();
+    let mut c = f.client();
+    c.pick_scenario(FILE).unwrap();
+    let Some(Modal::ScenarioStart(choice)) = c.modal.take() else {
+        panic!("no start box: {}", c.status);
+    };
+    c.start_scenario_with(&choice, Some(5)).unwrap();
+    let l = c.loaded.as_mut().unwrap();
+    let bytes = l.scenario_snapshot.clone().unwrap();
+    let mut voice = Voice::new(&l.resources, FILE, &bytes, 1).unwrap();
+    let hello = voice.hello(&l.session);
+    let none = serde_json::json!({});
+    for _ in 0..2 {
+        assert_eq!(voice.state(&l.session, "state")["rules"], none);
+    }
+    let cost = |tables: &Value| tables["unit_types"][0]["cost"].clone();
+    l.session.edit_rules_for_tests(|rules| {
+        let units = rules.sections.get_mut("UNITS").unwrap();
+        units.rows[0][9] = "9".into();
+    });
+    let changed = voice.state(&l.session, "state")["rules"].clone();
+    assert_ne!(cost(&changed), cost(&hello));
+    assert_eq!(cost(&changed), 9);
+    assert_eq!(changed.as_object().unwrap().len(), 1, "{changed}");
+    assert_eq!(voice.state(&l.session, "state")["rules"], none);
+}

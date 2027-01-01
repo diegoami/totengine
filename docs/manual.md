@@ -941,6 +941,21 @@ keep the middle of the map. When the next unit's turn comes, the map stays if th
 stands well inside of it. A larger window shows more land, not larger land; **Z** and
 the wheel make it larger.
 
+### The colours
+
+**Game > Game Options > Colours…**, or **Options > Colours…** on the start screen, shows six colour schemes, each with a small
+picture of itself. A click changes everything at once, and the choice is kept beside the saves, for both clients:
+
+- **Dark**, as it has always been;
+- **Parchment**: warm light paper with dark brown letters and deep red;
+- **Light grey**: bright and plain, dark letters and blue;
+- **Stone**: the original's grey stone, from your installation, nearly everywhere, with gold headings;
+- **Night blue**: dark blue-grey instead of black;
+- **High contrast**: black, white and strong yellow, for weak eyes.
+
+What nobody has seen on the map has the scheme's colour too. The map itself, its names and the civilizations' colours stay the
+same. The film of a watched game is always dark.
+
 ### The size of the bars, and the map alone
 
 Drag the border between the top bar and the map, or between the map and the side bar,

@@ -342,9 +342,9 @@ impl Client {
     fn row_words(&self, row: usize, s: &Saved, draws: &mut Vec<Draw>) {
         let y = ROW_Y + row as f64 * ROW_STEP;
         let color = if s.is_ours() {
-            [style::TEXT_BRIGHT, style::TEXT]
+            [style::text_bright(), style::text()]
         } else {
-            [style::BAND_EDGE; 2]
+            [style::band_edge(); 2]
         };
         let when = ago(s.when, now());
         let wide = style::letters_width(&when, style::TYPE_SMALL) * style::WIDEST;
@@ -380,9 +380,9 @@ impl Client {
         };
         let chosen = *name == self.entry;
         let fill = if chosen || focused {
-            style::SELECT
+            style::select()
         } else {
-            style::BUTTON
+            style::quiet_key()
         };
         style::button(draws, b.x, b.y, b.w, b.h, fill, focused);
         let start = draws.len();
@@ -405,7 +405,13 @@ impl Client {
         if matches!(modal, Modal::Load) {
             if self.save_list.is_empty() {
                 let none = "No game is saved yet.";
-                draws.push(text(219., ROW_Y + 8., none, style::TYPE_BODY, style::TEXT));
+                draws.push(text(
+                    219.,
+                    ROW_Y + 8.,
+                    none,
+                    style::TYPE_BODY,
+                    style::text(),
+                ));
             }
             for (row, s) in self.loadable().filter(|(_, s)| !s.is_ours()) {
                 self.row_words(row, s, draws);
@@ -413,7 +419,7 @@ impl Client {
             return;
         }
         let hint = "Letters, numbers, - and _ make a name. Enter saves the game under this one.";
-        draws.push(small(212., 204., hint, 600., style::TEXT));
+        draws.push(small(212., 204., hint, 600., style::text()));
         if self.save_list.is_empty() {
             return;
         }
@@ -422,13 +428,13 @@ impl Client {
             SHOWN_Y - 28.,
             "Saved already",
             style::TYPE_BODY,
-            style::TEXT_BRIGHT,
+            style::text_bright(),
         ));
         for (row, s) in self.save_list.iter().take(SHOWN).enumerate() {
             let y = SHOWN_Y + row as f64 * SHOWN_STEP;
-            draws.push(small(212., y, &s.name, 190., style::TEXT_BRIGHT));
-            draws.push(small(410., y, &Self::saved_words(s), 290., style::TEXT));
-            draws.push(small(708., y, &ago(s.when, now()), 104., style::TEXT));
+            draws.push(small(212., y, &s.name, 190., style::text_bright()));
+            draws.push(small(410., y, &Self::saved_words(s), 290., style::text()));
+            draws.push(small(708., y, &ago(s.when, now()), 104., style::text()));
         }
         let more = self.save_list.len().saturating_sub(SHOWN);
         if more > 0 {
@@ -438,7 +444,7 @@ impl Client {
                 y,
                 &format!("and {more} more"),
                 600.,
-                style::TEXT,
+                style::text(),
             ));
         }
     }

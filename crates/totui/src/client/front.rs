@@ -41,8 +41,6 @@ const PAD: f64 = 18.;
 const KEY_H: f64 = 40.;
 const FIGURE: u32 = 40;
 const FIGURE_W: f64 = 176.;
-const GROUND: &str = "#1d221b";
-const GOLD_CARD: &str = "#2d2f20";
 
 /// What stands on the page.
 pub(super) struct Sheet {
@@ -111,17 +109,17 @@ impl Sheet {
         let (x, y, _, h) = place;
         if let Look::Link(size) = look {
             let color = if focused {
-                style::WHITE
+                style::white()
             } else {
-                style::TEXT_BRIGHT
+                style::text_bright()
             };
             self.words(x, y + 2., label, size, color);
             let long = style::letters_width(label, size);
             let line = if focused { 2. } else { 1. };
             let under = if focused {
-                style::GOLD
+                style::gold()
             } else {
-                style::GOLD_DIM
+                style::gold_dim()
             };
             self.draws.push(rect(x, y + h - 3., long, line, under));
         } else if let Some(b) = self.buttons.last() {
@@ -142,8 +140,8 @@ impl Sheet {
 
     fn card(&mut self, (x, y, w, h): (f64, f64, f64, f64), gold: bool) {
         let (edge, line, ground) = match gold {
-            true => (2., style::GOLD, GOLD_CARD),
-            false => (1., style::GOLD_DIM, style::CARD),
+            true => (2., style::gold(), style::card_gold()),
+            false => (1., style::gold_dim(), style::card()),
         };
         self.draws.push(rect(x, y, w, h, line));
         self.draws.push(rect(
@@ -165,7 +163,7 @@ impl Sheet {
             });
         let size = size.unwrap_or(style::TYPE_SMALL);
         let lines = lines_for(words, size, room.0);
-        self.lines((x, y), &lines, size, style::TEXT);
+        self.lines((x, y), &lines, size, style::text());
     }
 }
 
@@ -397,8 +395,10 @@ impl Client {
 
     /// The whole first page on a stage `w` wide.
     pub(super) fn front(&self, choice: &ScenarioChoice, w: f64) -> Sheet {
+        let mut ground = Vec::new();
+        style::ground(&mut ground, (0., 0., w, 768.), style::page());
         let mut s = Sheet {
-            draws: vec![rect(0., 0., w, 768., GROUND)],
+            draws: ground,
             buttons: Vec::new(),
             focus: self.focus_button,
         };
@@ -428,7 +428,7 @@ impl Client {
             let x = w - EDGE - long;
             let y = head.end - 28.;
             s.draws
-                .push(rect(x - 6., y - 2., long + 12., 24., "#000000b0"));
+                .push(rect(x - 6., y - 2., long + 12., 24., style::label_glass()));
             s.link(x, y, label, size, Action::StartPage(Page::Picture));
         }
         s
@@ -453,7 +453,7 @@ impl Client {
             s.card((x, y, w, h), partner.is_some());
             let name = "Play with an AI partner";
             if let Some(p) = partner {
-                title(s, x, w - FIGURE_W, name, style::GOLD);
+                title(s, x, w - FIGURE_W, name, style::gold());
                 let words = format!(
                     "It plays the {} with you: each turn it lists its moves, and you confirm, refuse or move yourself.",
                     p.side
@@ -465,18 +465,18 @@ impl Client {
                     let figure = format!("{} of {}", m.won, m.of);
                     let size = size_for(&figure, &[FIGURE, 32], FIGURE_W);
                     let at = |words: &str, size| middle - style::letters_width(words, size) / 2.;
-                    s.words(at(&figure, size), y + 10., &figure, size, style::GOLD);
+                    s.words(at(&figure, size), y + 10., &figure, size, style::gold());
                     let small = style::TYPE_SMALL;
                     let said = lines_for(&choice.figure_said(m), small, FIGURE_W);
                     for (n, line) in said.iter().enumerate() {
                         let y = y + 58. + n as f64 * SMALL;
-                        s.words(at(line, small), y, line, small, style::TEXT);
+                        s.words(at(line, small), y, line, small, style::text());
                     }
                 }
                 let label = "Play together [Enter]";
                 s.key(key(x, w), label, Action::Accept, Look::Gold);
             } else if let Some((n, p)) = other {
-                title(s, x, w, name, style::TEXT_DIM);
+                title(s, x, w, name, style::text_dim());
                 let civ = choice.preflight.civs.get(choice.civ);
                 let words = format!(
                     "No partner for the {} yet. One knows the {}.",
@@ -497,9 +497,9 @@ impl Client {
         };
         s.card((x, y, w, h), gold);
         let color = if gold {
-            style::GOLD
+            style::gold()
         } else {
-            style::TEXT_BRIGHT
+            style::text_bright()
         };
         title(s, x, w, "Play alone", color);
         let others = match choice.one_for_all() {
@@ -534,7 +534,7 @@ impl Client {
                 ("Watch", words, Action::WatchScenario)
             }
         };
-        title(s, x, w, name, style::TEXT_BRIGHT);
+        title(s, x, w, name, style::text_bright());
         s.card_words((x + PAD, top), &words, (w - 2. * PAD, room));
         s.key(key(x, w), "Watch", action, Look::Quiet);
     }
@@ -545,7 +545,7 @@ impl Client {
             true => "Your side",
             false => "Your side (♦ an AI partner knows it)",
         };
-        s.words(EDGE, y, head, style::TYPE_BODY, style::TEXT_BRIGHT);
+        s.words(EDGE, y, head, style::TYPE_BODY, style::text_bright());
         let civs = &choice.preflight.civs;
         let many = civs.len().max(1) as f64;
         let step = ((w - 2. * EDGE + 8.) / many).min(230.).floor();
@@ -564,9 +564,9 @@ impl Client {
             let chosen = n == choice.civ;
             frame(&mut s.draws, place, focused, chosen);
             let color = if chosen {
-                style::TEXT_BRIGHT
+                style::text_bright()
             } else {
-                style::TEXT
+                style::text()
             };
             let words = fit(label, size, room + 6.);
             let down = ((30. - f64::from(size) * 1.1) / 2.).round();
@@ -578,12 +578,12 @@ impl Client {
             .collect::<Vec<_>>()
             .join(" · ");
         let line = fit(&said, style::TYPE_SMALL, w - 2. * EDGE);
-        s.words(EDGE, y + 60., &line, style::TYPE_SMALL, style::TEXT_DIM);
+        s.words(EDGE, y + 60., &line, style::TYPE_SMALL, style::text_dim());
     }
 
     fn front_settings(choice: &ScenarioChoice, s: &mut Sheet, w: f64, y: f64) {
         let head = fit(&choice.settings_head(), style::TYPE_BODY, w - 2. * EDGE);
-        s.words(EDGE, y, &head, style::TYPE_BODY, style::TEXT_BRIGHT);
+        s.words(EDGE, y, &head, style::TYPE_BODY, style::text_bright());
         // As many as there can be, so that the places stay from one scenario to the next.
         let step = ((w - 2. * EDGE + 8.) / 6.).floor();
         let room = step - 8. - 20.;
@@ -593,12 +593,12 @@ impl Client {
             let focused = s.button(place, &label, cell.action);
             frame(&mut s.draws, place, focused, false);
             let (x, small) = (place.0 + 10., style::TYPE_SMALL);
-            s.words(x, place.1 + 5., cell.what, small, style::TEXT_DIM);
+            s.words(x, place.1 + 5., cell.what, small, style::text_dim());
             let size = size_for(&cell.value, &[style::TYPE_BODY, small], room);
             let color = if cell.other {
-                style::GOLD
+                style::gold()
             } else {
-                style::TEXT_BRIGHT
+                style::text_bright()
             };
             // The name of a start file is the first thing to go.
             let start = cell.what == "Start";
@@ -668,7 +668,7 @@ impl Client {
             16. + f64::from(TITLES[0] - size) / 2.,
             &fit(&choice.title, size, room),
             size,
-            style::GOLD,
+            style::gold(),
         )];
         let mut about: Vec<String> = choice.date.iter().cloned().collect();
         let civs = choice.preflight.civs.len();
@@ -679,16 +679,16 @@ impl Client {
         let about = about.join(" · ");
         let body = style::TYPE_BODY;
         let size = size_for(&about, &[body, style::TYPE_SMALL], room);
-        words.push(text(EDGE, 68., &about, size, style::TEXT_BRIGHT));
+        words.push(text(EDGE, 68., &about, size, style::text_bright()));
         let (told, more) = choice.told(room);
         let mut y = 98.;
         for line in &told {
-            words.push(text(EDGE, y, line, body, style::TEXT));
+            words.push(text(EDGE, y, line, body, style::text()));
             y += LINE;
         }
         if told.is_empty() {
             let line = "Its author wrote no introduction.";
-            words.push(text(EDGE, y, line, style::TYPE_SMALL, style::TEXT_DIM));
+            words.push(text(EDGE, y, line, style::TYPE_SMALL, style::text_dim()));
             y += SMALL;
         }
         let more = more.then(|| {
@@ -700,14 +700,14 @@ impl Client {
         y += 4.;
         let most = ((HEAD - 6. - y) / SMALL) as usize;
         for note in choice.front_notes(self.loaded.is_some(), room * 1.06 / style::WIDEST, most) {
-            words.push(text(EDGE, y, &note, style::TYPE_SMALL, style::WARN));
+            words.push(text(EDGE, y, &note, style::TYPE_SMALL, style::warn()));
             y += SMALL;
         }
         let end = match pictured {
             true => HEAD,
             false => (y + 10.).max(LOWEST_HEAD),
         };
-        draws.push(rect(0., 0., w, end, style::NIGHT));
+        draws.push(rect(0., 0., w, end, style::night()));
         if let Some(mark) = mark {
             let wide = (w * PICTURED).floor();
             draws.push(Draw::Sprite {
@@ -718,7 +718,7 @@ impl Client {
                 sprite: picture_name("head", &format!("{mark:x}"), wide, end),
             });
         }
-        draws.push(rect(0., end, w, 1., style::GOLD_DIM));
+        draws.push(rect(0., end, w, 1., style::gold_dim()));
         draws.extend(words);
         Head { end, more }
     }
@@ -754,12 +754,16 @@ fn every_side(choice: &ScenarioChoice) -> String {
 fn frame(draws: &mut Vec<Draw>, place: (f64, f64, f64, f64), focused: bool, chosen: bool) {
     let (x, y, w, h) = place;
     let (edge, line) = match (focused, chosen) {
-        (true, _) => (2., style::WHITE),
-        (_, true) => (2., style::GOLD),
-        _ => (1., style::GOLD_DIM),
+        (true, _) => (2., style::white()),
+        (_, true) => (2., style::gold()),
+        _ => (1., style::gold_dim()),
     };
     draws.push(rect(x, y, w, h, line));
-    let ground = if chosen { style::SELECT } else { style::CARD };
+    let ground = if chosen {
+        style::select()
+    } else {
+        style::card()
+    };
     draws.push(rect(
         x + edge,
         y + edge,

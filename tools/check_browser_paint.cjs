@@ -11,7 +11,8 @@ const path = require("node:path");
 const source = process.env.TOTENGINE_CLIENT_SOURCE ||
   path.join(__dirname, "..", "crates", "totui", "src", "client");
 const html = fs.readFileSync(path.join(source, "play.html"), "utf8")
-  .replace("__TOKEN__", "test-token").replace("__BUILD__", "9.9.9 0000000");
+  .replace("__TOKEN__", "test-token").replace("__BUILD__", "9.9.9 0000000")
+  .replace("__COLOURS__", "--web:#171d16;--web-text:#f4eedb;--field:#121811;--text-field:#f4eedb;");
 const script = fs.readFileSync(path.join(source, "play.js"), "utf8");
 const origin = "http://paint.test";
 
@@ -940,6 +941,28 @@ const cases = {
     await page.keyboard.press("b");
     await page.waitForTimeout(500);
     assert.deepEqual(host.posts.map((p) => p.input.type), ["tick"]);
+    assert.deepEqual(host.errors, []);
+  },
+
+  async "the page around the picture has the colours of the scheme, and its own again without one"(browser) {
+    const { page, host } = await same(browser);
+    const look = () => page.evaluate(() => [
+      getComputedStyle(document.body).backgroundColor,
+      getComputedStyle(document.querySelector("#entry")).color,
+    ]);
+    const own = ["rgb(23, 29, 22)", "rgb(244, 238, 219)"];
+    assert.deepEqual(await look(), own);
+    for (const [colours, want] of [
+      [{ "--web": "#efe3c6", "--text-field": "#2a170a" }, ["rgb(239, 227, 198)", "rgb(42, 23, 10)"]],
+      // What a scheme does not name is not left over from the one before.
+      [{ "--web": "#e3e6e9" }, ["rgb(227, 230, 233)", own[1]]],
+      [undefined, own],
+    ]) {
+      host.state = { ...host.state, revision: host.state.revision + 1, page: colours };
+      await page.evaluate(() => refresh());
+      await painted(page, host.state.revision);
+      assert.deepEqual(await look(), want);
+    }
     assert.deepEqual(host.errors, []);
   },
 

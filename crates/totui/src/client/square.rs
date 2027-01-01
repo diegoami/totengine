@@ -133,7 +133,7 @@ impl Client {
         let size = [style::TYPE_BODY, style::TYPE_SMALL, style::TYPE_FINE];
         let size = size.into_iter().find(|&s| fits(&words, s));
         let size = size.unwrap_or(style::TYPE_FINE);
-        draws.push(text(x + 16., y + 10., &words, size, style::TEXT_BRIGHT));
+        draws.push(text(x + 16., y + 10., &words, size, style::text_bright()));
         let town = self.view().and_then(|v| {
             let c = v.observation.cities.iter().find(|c| (c.x, c.y) == at)?;
             let whose = self.people(&v, c.owner);
@@ -153,14 +153,14 @@ impl Client {
             y + 32.,
             &ledger::cut(&town, style::TYPE_SMALL, w - 32.),
             style::TYPE_SMALL,
-            style::TEXT,
+            style::text(),
         ));
         // The focus counts the rows that are keys.
         let mut keys = 0;
         for (i, row) in self.square_page(at) {
             let y = y + HEAD + ROW * i as f64;
             if row.own.is_some() {
-                draws.push(rect(x + 12., y, w - 24., ROW - 4., style::BUTTON));
+                draws.push(rect(x + 12., y, w - 24., ROW - 4., style::quiet_key()));
                 keys += 1;
                 if self.focus_button + 1 == keys {
                     for (rx, ry, rw, rh) in [
@@ -169,7 +169,7 @@ impl Client {
                         (x + 12., y, 1., ROW - 4.),
                         (x + w - 13., y, 1., ROW - 4.),
                     ] {
-                        draws.push(rect(rx, ry, rw, rh, style::GOLD));
+                        draws.push(rect(rx, ry, rw, rh, style::gold()));
                     }
                 }
             }
@@ -186,14 +186,14 @@ impl Client {
                 y + 2.,
                 &ledger::cut(&row.name, style::TYPE_BODY, w - 92.),
                 style::TYPE_BODY,
-                style::TEXT_BRIGHT,
+                style::text_bright(),
             ));
             draws.push(text(
                 x + 68.,
                 y + 20.,
                 &ledger::cut(&row.about, style::TYPE_FINE, w - 92.),
                 style::TYPE_FINE,
-                style::TEXT,
+                style::text(),
             ));
         }
         true

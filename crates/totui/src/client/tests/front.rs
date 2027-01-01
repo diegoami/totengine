@@ -82,7 +82,7 @@ fn the_side_with_a_partner_opens_and_enter_plays_with_it() {
 
         let chosen = |c: &Client, name: &str| {
             let frame = c.buttons().into_iter().find(|b| b.label == name).unwrap();
-            let gold = |d: &Draw| matches!(d, Draw::Rect { x, y, color, .. } if (*x, *y) == (frame.x, frame.y) && color == style::GOLD);
+            let gold = |d: &Draw| matches!(d, Draw::Rect { x, y, color, .. } if (*x, *y) == (frame.x, frame.y) && color == style::gold());
             c.front(choice(c), c.stage_w).draws.iter().any(gold)
         };
         assert!(chosen(&c, &format!("{side} ♦")) && !chosen(&c, another));

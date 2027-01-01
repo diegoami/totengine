@@ -11,17 +11,15 @@ const PAD: f64 = 12.;
 const LINE: f64 = 18.;
 const HEAD: f64 = 32.;
 const BAR: (f64, f64) = (11., 58.);
-const GOOD: &str = "#8fd66b";
-const BAD: &str = "#ff8d70";
 
 /// The verdict in words and its colour.
 fn verdict(chance: f64) -> (&'static str, &'static str) {
     match chance {
-        c if c >= 0.95 => ("Victory is almost certain", GOOD),
-        c if c >= 0.65 => ("Victory is likely", GOOD),
-        c if c >= 0.45 => ("It can go either way", style::GOLD),
-        c if c >= 0.2 => ("Defeat is likely", BAD),
-        _ => ("Defeat is almost certain", BAD),
+        c if c >= 0.95 => ("Victory is almost certain", style::better()),
+        c if c >= 0.65 => ("Victory is likely", style::better()),
+        c if c >= 0.45 => ("It can go either way", style::gold()),
+        c if c >= 0.2 => ("Defeat is likely", style::worse()),
+        _ => ("Defeat is almost certain", style::worse()),
     }
 }
 
@@ -91,7 +89,7 @@ pub(super) fn height(f: &Forecast) -> f64 {
 /// The verdict in one line, for a proposal's card ([`super::together`]).
 pub(super) fn in_a_line(f: &Forecast) -> (String, &'static str) {
     match f {
-        Forecast::Unknown => ("The defender is unknown".into(), style::WARN),
+        Forecast::Unknown => ("The defender is unknown".into(), style::warn()),
         Forecast::Known(o) => {
             let (words, color) = verdict(o.chance);
             (format!("{}: {words}", in_per_cent(o.chance)), color)
@@ -145,10 +143,10 @@ impl Client {
         let left = x + PAD;
         let o = match f {
             Forecast::Unknown => {
-                let head = Part::new("The defender is unknown", style::TEXT_BRIGHT);
+                let head = Part::new("The defender is unknown", style::text_bright());
                 line(draws, left, y + 8., room, style::TYPE_TITLE, head);
                 let words = "Nobody can tell from outside who stands in the city.";
-                let words = Part::new(words, style::TEXT);
+                let words = Part::new(words, style::text());
                 line(draws, left, y + HEAD, room, style::TYPE_SMALL, words);
                 return;
             }
@@ -193,7 +191,14 @@ impl Client {
                 // What helps the person is green, on either side.
                 let good = (m.after > m.before) == (i == 0);
                 let y = top + BAR.1 + 6. + n as f64 * LINE;
-                let words = Part::new(signed(m), if good { GOOD } else { BAD });
+                let words = Part::new(
+                    signed(m),
+                    if good {
+                        style::better()
+                    } else {
+                        style::worse()
+                    },
+                );
                 line(draws, x, y, half, style::TYPE_SMALL, words);
             }
         }
@@ -206,7 +211,7 @@ impl Client {
             keeps(&o.defender)
         );
         for words in std::iter::once(ends).chain(foot(o)) {
-            let words = Part::new(words, style::TEXT_DIM);
+            let words = Part::new(words, style::text_dim());
             line(draws, left, y, room, style::TYPE_SMALL, words);
             y += LINE;
         }
@@ -222,17 +227,23 @@ impl Client {
     ) {
         let share = |points: f64| (points / f64::from(who.hit_points.max(1))).clamp(0., 1.);
         let (bw, bh) = BAR;
-        draws.push(rect(x, y, bw, bh, style::INSET));
+        draws.push(rect(x, y, bw, bh, style::inset()));
         let inner = bh - 2.;
         let now = inner * share(f64::from(who.now));
-        draws.push(rect(x + 1., y + 1. + inner - now, bw - 2., now, "#8c3a2c"));
+        draws.push(rect(
+            x + 1.,
+            y + 1. + inner - now,
+            bw - 2.,
+            now,
+            style::loss(),
+        ));
         let kept = if wins { inner * share(who.keeps) } else { 0. };
         draws.push(rect(
             x + 1.,
             y + 1. + inner - kept,
             bw - 2.,
             kept,
-            style::MOVE_OK,
+            style::move_ok(),
         ));
         let (x, w) = (x + bw + 7., w - bw - 7.);
         let own = self
@@ -243,22 +254,22 @@ impl Client {
             false => self.civ_words(who.owner).1,
         };
         let name = self.item_name(who.kind as i8);
-        let of = Part::new(of, style::TEXT_DIM);
+        let of = Part::new(of, style::text_dim());
         line(draws, x, y - 2., w, style::TYPE_SMALL, of);
         let name = Part {
             bold: true,
-            ..Part::new(name, style::TEXT_BRIGHT)
+            ..Part::new(name, style::text_bright())
         };
         line(draws, x, y + 12., w, style::TYPE_BODY, name);
         // The Rules' own figures: a strength is kept in eighths of them.
         let strength = f64::from(who.strength) / 8.;
-        let words = Part::new(format!("strength {strength:.1}"), style::TEXT);
+        let words = Part::new(format!("strength {strength:.1}"), style::text());
         line(draws, x, y + 30., w, style::TYPE_SMALL, words);
         let points = format!(
             "{} of {} HP, power {}",
             who.now, who.hit_points, who.firepower
         );
-        let points = Part::new(points, style::TEXT);
+        let points = Part::new(points, style::text());
         line(draws, x, y + 45., w, style::TYPE_SMALL, points);
     }
 
@@ -321,8 +332,8 @@ impl Client {
         let h = height(f);
         let (x, y) = self.beside(own.unwrap_or(at), at, (WIDE, h));
         let mut draws = vec![
-            rect(x - 2., y - 2., WIDE + 4., h + 4., style::GOLD_DIM),
-            rect(x, y, WIDE, h, style::INSET),
+            rect(x - 2., y - 2., WIDE + 4., h + 4., style::gold_dim()),
+            rect(x, y, WIDE, h, style::tip()),
         ];
         self.forecast_draw(&mut draws, f, (x, y, WIDE));
         draws

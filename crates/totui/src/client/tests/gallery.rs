@@ -779,7 +779,7 @@ fn the_cards_say_what_the_standard_ai_wins() {
     ] {
         assert!(shows(&c, line), "{line}: {:?}", texts_of(&c));
     }
-    let gold = |d: &Draw| matches!(d, Draw::Rect { y, h, color, .. } if *y > 392. && *h == 24. && color == style::PRIMARY);
+    let gold = |d: &Draw| matches!(d, Draw::Rect { y, h, color, .. } if *y > 392. && *h == 24. && color == style::primary());
     assert!(!c.frame().draws.iter().any(gold), "gold is for partners");
     laid_out(&mut c, "the standard AI on the cards");
     button(&mut c, "what the AI wins");

@@ -12,6 +12,7 @@ mod city;
 mod city_panels;
 mod city_reports;
 mod city_rows;
+mod colours;
 #[cfg(feature = "desktop")]
 pub mod desktop;
 #[cfg(any(feature = "desktop", test))]
@@ -45,6 +46,7 @@ mod paths;
 mod result;
 mod saves;
 mod scenario;
+mod schemes;
 mod science;
 mod script_box;
 mod seats;
@@ -391,6 +393,9 @@ pub struct Entry {
 }
 #[derive(Serialize)]
 pub struct Frame {
+    /// The colours of the page around the picture, where the scheme is not the dark one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    page: Option<BTreeMap<&'static str, &'static str>>,
     pub revision: u64,
     pub phase: String,
     pub advancing: bool,
@@ -631,6 +636,8 @@ enum Modal {
     /// The original's Game Options (`Ctrl+O`): the two that act here.
     Options,
     CityReports,
+    /// The colour schemes.
+    Colours,
     Goal,
     /// Civilopedia reference text; `back` is the dialog (and research choice) to
     /// return to when it was opened from one.
@@ -1001,6 +1008,9 @@ enum Action {
     /// Flips one game option.
     ToggleOption(options::GameOption),
     CityReports,
+    /// The box of the colour schemes, and one of them chosen.
+    Colours,
+    Scheme(usize),
     /// A City Report Option by its bit ([`city_reports`]).
     ToggleReport(u8),
     Volume(i8),
@@ -2697,6 +2707,14 @@ impl Client {
         Ok(())
     }
     pub fn input(&mut self, revision: u64, id: u64, input: Input) -> Result<(), String> {
+        // What is kept in colours is kept in those of the dark scheme ([`schemes::of_dark`]).
+        style::choose(0);
+        let done = self.take_input(revision, id, input);
+        self.paint_by_scheme();
+        done
+    }
+
+    fn take_input(&mut self, revision: u64, id: u64, input: Input) -> Result<(), String> {
         if let Some((old, input_old)) = self.receipts.get(&id) {
             return if *old == revision && *input_old == input {
                 Ok(())
@@ -3171,6 +3189,7 @@ impl Client {
                             | Action::ScriptText(_)
                             | Action::Page(-1)
                             | Action::PickMusic(_)
+                            | Action::Scheme(_)
                             | Action::PediaFor
                             | Action::GreatPlace
                             | Action::Together(_)
@@ -3504,6 +3523,11 @@ impl Client {
             Action::Settings => self.open(Modal::Settings),
             Action::Options => self.open(Modal::Options),
             Action::CityReports => self.open(Modal::CityReports),
+            Action::Colours => {
+                self.open(Modal::Colours);
+                self.focus_button = self.scheme_chosen();
+            }
+            Action::Scheme(n) => self.choose_scheme(n),
             Action::ToggleReport(bit) => self.toggle_report(bit),
             Action::ToggleOption(option) => self.toggle_option(option),
             Action::Volume(by) => self.set_volume(by),
@@ -3918,6 +3942,7 @@ impl Client {
                     | Modal::Settings
                     | Modal::Options
                     | Modal::CityReports
+                    | Modal::Colours
                     | Modal::Scenarios
                     | Modal::ScenarioStart(_)
                     | Modal::WorldSeats
@@ -6065,6 +6090,7 @@ impl Client {
                         | Modal::Messages
                         | Modal::Settings
                         | Modal::CityReports
+                        | Modal::Colours
                         | Modal::Options => "Close [Enter]",
                         Modal::Report { .. } => "Open city [Enter]",
                         // Game.txt @FINDCITY's button.
@@ -6180,6 +6206,7 @@ impl Client {
                         | Modal::Messages
                         | Modal::Settings
                         | Modal::CityReports
+                        | Modal::Colours
                         | Modal::Options
                         | Modal::Report { .. }
                         | Modal::Pedia { reading: false, .. } => "Close [Esc]",
@@ -6272,21 +6299,23 @@ impl Client {
         self.opponent_work_running() && self.view().is_some_and(|v| v.phase == Phase::Opponents)
     }
     pub fn frame(&self) -> Frame {
+        self.paint_by_scheme();
         if self.closed {
             return Frame {
+                page: self.page_colours(),
                 revision: self.revision,
                 phase: "Closed".into(),
                 advancing: false,
                 city_click: None,
                 turn: None,
                 draws: vec![
-                    rect(0., 0., self.stage_w, 768., style::BG),
+                    rect(0., 0., self.stage_w, 768., style::bg()),
                     text(
                         100. + self.dx(),
                         200.,
                         "Client closed. Launch again to resume a saved checkpoint.",
                         style::TYPE_TITLE,
-                        style::TEXT_BRIGHT,
+                        style::text_bright(),
                     ),
                 ],
                 entry: None,
@@ -6314,7 +6343,7 @@ impl Client {
                 hand: None,
             };
         }
-        let mut draws = vec![rect(0., 0., self.stage_w, 768., style::BG)];
+        let mut draws = vec![rect(0., 0., self.stage_w, 768., style::bg())];
         let title: String = self.loaded.as_ref().map_or_else(
             || "ToT Engine".to_string(),
             |l| {
@@ -6359,7 +6388,7 @@ impl Client {
         let view = self.view();
         if let Some(v) = &view {
             if self.filming() && !self.city_open {
-                draws.push(rect(0., 0., self.stage_w, 768., style::INSET));
+                draws.push(rect(0., 0., self.stage_w, 768., style::inset()));
                 self.map_draw(&mut draws, v);
                 if !self.watching() {
                     draws.push(Draw::MapEnd);
@@ -6370,20 +6399,22 @@ impl Client {
                 // full-width map. The band replaces the provisional right
                 // column; the map's stone surround stays visible at the
                 // edges.
-                draws.push(Draw::Tile {
-                    x: 0.,
-                    y: self.frame_top() - 4.,
-                    w: self.stage_w,
-                    h: 768. - self.frame_top() + 4.,
-                    sprite: "panel-mid".into(),
-                });
+                draws.push(style::stone(
+                    (
+                        0.,
+                        self.frame_top() - 4.,
+                        self.stage_w,
+                        768. - self.frame_top() + 4.,
+                    ),
+                    "panel-mid",
+                ));
                 let (mx, my, mw, mh) = self.map_rect();
-                draws.push(rect(mx, my, mw, mh, style::INSET));
-                draws.push(rect(mx, my, mw, 1., style::BAND_EDGE));
-                draws.push(rect(mx, my, 1., mh, style::BAND_EDGE));
-                draws.push(rect(mx, my + mh - 1., mw, 1., style::INSET));
-                draws.push(rect(mx + mw - 1., my, 1., mh, style::INSET));
-                draws.push(rect(mx + 1., my + 1., mw - 2., 1., "#2b3028"));
+                draws.push(rect(mx, my, mw, mh, style::unseen()));
+                draws.push(rect(mx, my, mw, 1., style::band_edge()));
+                draws.push(rect(mx, my, 1., mh, style::band_edge()));
+                draws.push(rect(mx, my + mh - 1., mw, 1., style::rim()));
+                draws.push(rect(mx + mw - 1., my, 1., mh, style::rim()));
+                draws.push(rect(mx + 1., my + 1., mw - 2., 1., style::unseen_edge()));
                 self.map_draw(&mut draws, v);
                 if !self.watching() {
                     draws.push(Draw::MapEnd);
@@ -6406,15 +6437,17 @@ impl Client {
                     // Decision 0009 / #439: the original's city window floats over the map screen. The map stays in view
                     // around it, darkened; the window covers the band's lower part, and stone stands beside it there, on
                     // a line of the band's text, so that no half prompt peeks out.
-                    draws.push(Draw::Tile {
-                        x: 0.,
-                        y: city::CITY_TOP,
-                        w: self.band_end(),
-                        h: self.frame_top() - city::CITY_TOP,
-                        sprite: "panel-mid".into(),
-                    });
+                    draws.push(style::stone(
+                        (
+                            0.,
+                            city::CITY_TOP,
+                            self.band_end(),
+                            self.frame_top() - city::CITY_TOP,
+                        ),
+                        "panel-mid",
+                    ));
                     let (top, w) = (chrome::MENU_H, self.stage_w);
-                    draws.push(rect(0., top, w, 768. - top, city::VEIL));
+                    draws.push(rect(0., top, w, 768. - top, style::veil()));
                     let start = draws.len();
                     self.city_draw(&mut draws, v);
                     shift(&mut draws[start..], self.city_dx());
@@ -6437,10 +6470,16 @@ impl Client {
                 y + 10.,
                 title,
                 style::TYPE_BODY,
-                style::TEXT_BRIGHT,
+                style::text_bright(),
             ));
             for line in lines {
-                draws.push(text(x + 16., y + 38., line, style::TYPE_SMALL, style::TEXT));
+                draws.push(text(
+                    x + 16.,
+                    y + 38.,
+                    line,
+                    style::TYPE_SMALL,
+                    style::text(),
+                ));
             }
         } else if self.asking_draw(&mut draws)
             || self.told_square_draw(&mut draws)
@@ -6491,6 +6530,7 @@ impl Client {
                     Modal::Settings => "Enhancements (optional, off by default)",
                     Modal::Options => "Game options",
                     Modal::CityReports => "City report options",
+                    Modal::Colours => "Colours",
                     Modal::Report { .. } => "Reports",
                     Modal::Pedia { .. } => "Civilopedia",
                     Modal::Goal => "Choose a research goal",
@@ -6566,7 +6606,7 @@ impl Client {
                     top,
                     &title,
                     style::TYPE_TITLE,
-                    style::TEXT_BRIGHT,
+                    style::text_bright(),
                 )),
             }
             if matches!(modal, Modal::Rename { .. }) {
@@ -6575,13 +6615,13 @@ impl Client {
                     200.,
                     "New city name (up to 15 characters):",
                     style::TYPE_SMALL,
-                    style::TEXT,
+                    style::text(),
                 ));
             }
             if matches!(modal, Modal::GoToTurn) {
                 for (i, line) in self.turn_box_lines().iter().enumerate() {
                     let y = if i == 0 { 200. } else { 262. + 24. * i as f64 };
-                    draws.push(text(212., y, line, style::TYPE_SMALL, style::TEXT));
+                    draws.push(text(212., y, line, style::TYPE_SMALL, style::text()));
                 }
             }
             self.wizard_draws(&mut draws);
@@ -6628,7 +6668,7 @@ impl Client {
                         _ => "Arrow keys select · Enter accepts · Esc closes",
                     },
                     style::TYPE_SMALL,
-                    style::TEXT,
+                    style::text(),
                 ));
             }
         }
@@ -6649,7 +6689,7 @@ impl Client {
                 y + 12.,
                 &format!("Turn {} — new messages", self.notice_turn.unwrap_or(0)),
                 style::TYPE_BODY,
-                style::TEXT_BRIGHT,
+                style::text_bright(),
             ));
             for (i, line) in lines.iter().enumerate() {
                 draws.push(text(
@@ -6657,7 +6697,7 @@ impl Client {
                     y + 42. + i as f64 * 20.,
                     line,
                     style::TYPE_SMALL,
-                    style::TEXT,
+                    style::text(),
                 ));
             }
             if more > 0 {
@@ -6666,7 +6706,7 @@ impl Client {
                     y + 12.,
                     &format!("+{more} more in the log"),
                     style::TYPE_SMALL,
-                    style::TEXT_DIM,
+                    style::text_dim(),
                 ));
             }
         }
@@ -6704,8 +6744,12 @@ impl Client {
             let switch = matches!(b.action, Action::Overview(_) | Action::NextMap);
             if switch {
                 if i == self.focus_button && self.tabbed {
-                    ledger::outline(&mut draws, (b.x, b.y, b.w, b.h), style::GOLD);
+                    ledger::outline(&mut draws, (b.x, b.y, b.w, b.h), style::gold());
                 }
+                continue;
+            }
+            // A scheme's card is a picture of it ([`colours`]).
+            if matches!(b.action, Action::Scheme(_)) {
                 continue;
             }
             // The box of a square draws its rows itself, with the units' pictures.
@@ -6737,7 +6781,7 @@ impl Client {
                         (b.x, b.y, 2., b.h),
                         (b.x + b.w - 2., b.y, 2., b.h),
                     ] {
-                        draws.push(rect(rx, ry, rw, rh, style::GOLD));
+                        draws.push(rect(rx, ry, rw, rh, style::gold()));
                     }
                 }
                 continue;
@@ -6745,14 +6789,14 @@ impl Client {
             // The page has drawn its links itself.
             if matches!(b.action, Action::PediaLink(..)) {
                 if i == self.focus_button {
-                    ledger::outline(&mut draws, (b.x, b.y, b.w, b.h), style::GOLD);
+                    ledger::outline(&mut draws, (b.x, b.y, b.w, b.h), style::gold());
                 }
                 continue;
             }
             // A specialist's face stands in the strip already ([`city`]).
             if matches!(b.action, Action::Specialist(..)) {
                 if i == self.focus_button {
-                    ledger::outline(&mut draws, (b.x, b.y, b.w, b.h), style::GOLD);
+                    ledger::outline(&mut draws, (b.x, b.y, b.w, b.h), style::gold());
                 }
                 continue;
             }
@@ -6761,7 +6805,7 @@ impl Client {
             }
             if self.draws_itself(b) {
                 if i == self.focus_button && self.tabbed {
-                    ledger::outline(&mut draws, (b.x, b.y, b.w, b.h), style::GOLD);
+                    ledger::outline(&mut draws, (b.x, b.y, b.w, b.h), style::gold());
                 }
                 continue;
             }
@@ -6769,24 +6813,21 @@ impl Client {
             let focused = i == self.focus_button;
             let fill = if primary {
                 if focused {
-                    style::PRIMARY_FOCUS
+                    style::primary_focus()
                 } else {
-                    style::PRIMARY
+                    style::primary()
                 }
             } else if focused {
-                style::SELECT
+                style::select()
             } else {
-                style::BUTTON
+                style::quiet_key()
             };
             style::button(&mut draws, b.x, b.y, b.w, b.h, fill, focused);
             if self.loaded.is_some() {
-                draws.push(Draw::Tile {
-                    x: b.x + 2.,
-                    y: b.y + 2.,
-                    w: b.w - 4.,
-                    h: b.h - 4.,
-                    sprite: "chrome".into(),
-                });
+                draws.push(style::stone(
+                    (b.x + 2., b.y + 2., b.w - 4., b.h - 4.),
+                    "chrome",
+                ));
             }
             let size = if primary {
                 style::TYPE_DISPLAY
@@ -6810,9 +6851,9 @@ impl Client {
                 &b.label,
                 size,
                 if primary {
-                    style::ON_PRIMARY
+                    style::on_primary()
                 } else {
-                    style::TEXT_FIELD
+                    style::text_field()
                 },
             ));
         }
@@ -6831,14 +6872,14 @@ impl Client {
             self.menu_draw(&mut draws, &buttons, self.focus_button);
         }
         if let Some(e) = self.entry_meta() {
-            draws.push(rect(e.x - 1., e.y - 1., e.w + 2., e.h + 2., style::GOLD));
-            draws.push(rect(e.x, e.y, e.w, e.h, style::FIELD));
+            draws.push(rect(e.x - 1., e.y - 1., e.w + 2., e.h + 2., style::gold()));
+            draws.push(rect(e.x, e.y, e.w, e.h, style::field()));
             draws.push(text(
                 e.x + 7.,
                 e.y + 10.,
                 &e.value,
                 style::TYPE_TITLE,
-                style::TEXT_FIELD,
+                style::text_field(),
             ));
         }
         // Clear turn-transition feedback (#283): while the opponents run, a
@@ -6863,7 +6904,7 @@ impl Client {
                 744.,
                 &ledger::cut(&self.feedback(), style::TYPE_SMALL, room),
                 style::TYPE_SMALL,
-                style::GOLD,
+                style::gold(),
             ));
         }
         let (play, gone) = self.playing().unzip();
@@ -6880,6 +6921,7 @@ impl Client {
         );
         tips.extend(self.recorder_tips());
         Frame {
+            page: self.page_colours(),
             city_click: self.pending_city_click.map(|g| g.first),
             turn: view.as_ref().map(|v| v.observation.turn),
             revision: self.revision,
@@ -7317,9 +7359,9 @@ impl Client {
                     w: 64. * self.zoom,
                     h: 32. * self.zoom,
                     color: if self.moving {
-                        style::GOLD
+                        style::gold()
                     } else {
-                        style::TEXT
+                        style::text()
                     }
                     .into(),
                     blink: self.focused && self.modal.is_none() && v.phase == Phase::Human,

@@ -1,6 +1,6 @@
 # Ancient Empires 3500 BC on Prince
 
-Seven civilizations have hand-played records suitable for review. Babylon has a verified uninterrupted win. Six other seats have verified Prince openings and hand-played practice branches. Earlier uninterrupted attempts are already public for Assyria, Persia, Egypt, the Minoans and the Hittites. The original publication reports their outcomes and independently verifies only the Babylonian win. Independently verified uninterrupted completions for the six other seats on the current Prince campaign seeds remain pending. [Earlier hand attempts](../ae3500-hand/diary.md)
+The campaign is closed. Babylon has a verified uninterrupted Prince win. Six other seats have verified Prince openings and hand-played practice branches. Earlier uninterrupted attempts are already public for Assyria, Persia, Egypt, the Minoans and the Hittites. The original publication reports their outcomes and independently verifies only the Babylonian win. The six other current campaign seeds have no verified uninterrupted completion. [Earlier hand attempts](../ae3500-hand/diary.md)
 
 Every result here uses **Prince (2) / Roving Bands (1)** and the matching side-specific scenario events. The practice seeds are fixed by seat. The six other players use `original-units-1`. The verified original objectives are Hattusas (73,15), Ur (142,76), Nineveh (113,35), Memphis (55,87), Ecbatana (146,44), Mycenae (8,32) and Knossos (22,48).
 
@@ -14,7 +14,7 @@ Every result here uses **Prince (2) / Roving Bands (1)** and the matching side-s
 | Greeks | 32106 | **2/7 at T258**, Mycenae and Knossos | [Practice review](greeks.md) |
 | Minoans | 32107 | **1/7 at T86**, Knossos | [Practice review](minoans.md) |
 
-The practice target for Hittites, Assyrians, Egyptians, Persians and Greeks is four of the original capitals held simultaneously after a full opposing round. The scenario scores at T352 and accepts final player orders on T351. Five capitals at the deadline earn a marginal victory, and all seven earn a decisive victory. Minoan practice is included for review separately from the four-capital target.
+Hittites, Assyrians, Egyptians, Persians and Greeks finished below the practice target of four original capitals held simultaneously after a full opposing round. The scenario scores at T352 and accepts final player orders on T351. Five capitals at the deadline earn a marginal victory, and all seven earn a decisive victory. Minoan practice is included for review separately from the four-capital target.
 
 ## Reproduce the boards
 
@@ -36,3 +36,13 @@ The practice records reproduce with the same orders and visible-state digest in 
 [What is missing, including the Babylon–Persia comparison](feedback.md).
 
 Pick a side and a named replay, then identify the earliest decision you would change. Give individual orders or a precise replacement policy for city production, research, diplomacy or movement. Name the turn at which the change should have a measurable effect, its cost, and the opposing response that would falsify the hypothesis. Prioritize a repeatable route to a third and fourth capital while preserving the original city objects and the existing garrisons. The individual reports describe the failed comparisons and the information available at the time.
+
+## Alternatives for the next campaign
+
+All three scenarios opened on the installed engine at Prince with their original barbarian settings. The evidence comes from different kinds of play.
+
+| Scenario and seat | Evidence |
+| --- | --- |
+| **Constantine, Western Dyarchy** | The strongest candidate for a fresh hand campaign. Its marginal threshold is 12 points. The existing original-AI line-up won 22 of 24 games in the scenario guide and 3 of 3 in the later pilot. These are computer results on their recorded builds. [Scenario guide](../../scenario-guide.md#constantine) |
+| **Hannibal, Carthaginians** | The strongest candidate for a known human route. The published Emperor game completed all five parts at T74. The author’s scripted ending and the recorded hand route give concrete milestones. [Hand replay and diary](../hannibal/road-diary.md) |
+| **Ancient Empires 1200 BC, Sea Peoples** | The closest thematic candidate. Sea Peoples won 24 of 24 in the mixed-policy guide, but nobody won in the all-original-AI line-up. The hand route against original opponents still needs a test. [Scenario guide](../../scenario-guide.md#bronze-age-ancient-empires-1200-bc) |

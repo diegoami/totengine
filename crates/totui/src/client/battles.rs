@@ -271,6 +271,16 @@ impl Client {
         if self.skips_fights() {
             return self.log_battles(&fights);
         }
+        // Where all goes by itself the map goes to the fight and stays with it.
+        if let Some(at) = fights
+            .last()
+            .map(|f| f.at)
+            .filter(|_| self.something_plays())
+        {
+            if self.pace() != teller::Pace::AT_ONCE && !self.looks_around() {
+                self.bring_into_sight(at);
+            }
+        }
         let all = fights.clone();
         fights.drain(..fights.len().saturating_sub(MOST));
         self.show_fights(fights, look, Instant::now());

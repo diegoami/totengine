@@ -1657,7 +1657,10 @@ pub fn run(mut client: Client) -> Result<(), String> {
             if let Some(tip) =
                 super::tip_at(&frame.tips, f64::from(pointer.0), f64::from(pointer.1))
             {
-                draws.extend(super::tip_draws(&frame.route, tip));
+                let gone = super::TIP_DELAY_MS + super::TIP_STAYS_MS;
+                if !tip.brief || rested_since.elapsed().as_millis() < gone {
+                    draws.extend(super::tip_draws(&frame.route, tip));
+                }
             }
         }
         if pointer_inside && !in_a_scene && client.focused {

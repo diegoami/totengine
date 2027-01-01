@@ -48,8 +48,8 @@ impl Client {
         let fights = w.matters.contains(&Matter::Attack);
         let goes = matches!(action, "move" | "goto");
         let what = match &name {
-            Some(name) if fights => format!("{name} attacks"),
-            Some(name) if goes => format!("{name} moves"),
+            Some(name) if fights => format!("{name} {}", teller::verb(name, "attack")),
+            Some(name) if goes => format!("{name} {}", teller::verb(name, "move")),
             Some(name) => format!("{name}: {}", w.what),
             None => w.what.clone(),
         };
@@ -85,6 +85,33 @@ impl Client {
         if !w.why.is_empty() {
             lines.push((w.why.clone(), style::TEXT_DIM));
         }
+        // An order to a city: its name, then what it does.
+        let town = (o.filter(|_| unit.is_none()))
+            .and_then(|o| {
+                let slot = p.order["city"].as_u64()? as usize;
+                o.cities.iter().find(|c| c.index == slot)
+            })
+            .filter(|_| matches!(action, "sell" | "buy" | "build" | "work" | "specialist"));
+        let (mut what, mut way) = (what, way);
+        let mut heap = None;
+        if let (Some(c), Some(first)) = (town, w.lines.first()) {
+            let does = first.strip_prefix(&c.name).unwrap_or(first);
+            let does = does.trim_start_matches([':', ' ']).to_string();
+            let gold = first
+                .strip_suffix(" gold")
+                .and_then(|l| l.rsplit(' ').next());
+            let gold: i64 = gold.and_then(|n| n.parse().ok()).unwrap_or(0);
+            let sale = action == "sell";
+            heap = Some(teller::Heap {
+                sale,
+                cities: BTreeSet::from([c.index]),
+                gold: if sale { gold } else { -gold },
+                bought: action == "buy",
+                each: vec![first.clone()],
+            });
+            (what, way) = (c.name.clone(), does);
+            lines.remove(0);
+        }
         let rests = matches!(action, "fortify" | "sentry" | "wake" | "skip" | "unload");
         teller::Deed {
             civ: o.map_or(0, |o| o.civ),
@@ -97,8 +124,13 @@ impl Client {
             from: w.from,
             to: w.to,
             turn: self.turn_now(),
+            unit: unit.map(|u| u.index),
+            heap,
+            told: 0,
             worth: match name {
                 _ if rests => teller::Worth::Nothing,
+                // It may stand for many.
+                None if town.is_some() => teller::Worth::Full,
                 Some(_) => teller::Worth::Full,
                 None => teller::Worth::Less,
             },

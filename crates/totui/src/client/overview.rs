@@ -1151,6 +1151,7 @@ impl Client {
             hw: w / 2.,
             hh: h / 2.,
             diamond: false,
+            brief: false,
             draws: self.told_at(line, (x, y, w, h)),
             route: None,
         };

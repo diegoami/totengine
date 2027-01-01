@@ -374,6 +374,7 @@ impl Client {
             let z = self.zoom;
             let draws = self.forecast_panel(v, at, &f);
             let area = |x, y, hw, hh, diamond, draws| Tip {
+                brief: false,
                 x,
                 y,
                 hw,

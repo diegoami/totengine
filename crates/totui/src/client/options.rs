@@ -166,7 +166,7 @@ pub(super) struct GameOptions {
     #[serde(default = "on")]
     pub(super) great_news: bool,
     /// Such a box closes by itself.
-    #[serde(default)]
+    #[serde(default = "on")]
     pub(super) great_moment: bool,
     #[serde(default = "on")]
     pub(super) warnings: bool,
@@ -253,7 +253,7 @@ impl GameOptions {
                 tutorial: false,
                 pedia_for_advances: false,
                 great_news: true,
-                great_moment: false,
+                great_moment: true,
                 warnings: true,
             })
     }

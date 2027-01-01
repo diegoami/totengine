@@ -21,7 +21,10 @@ const SWITCH: f64 = 48.;
 const KEYS: f64 = 52.;
 const LINKS: f64 = 34.;
 /// What happens now has so much of the rest, and never less or more than this.
-const NOW: (f64, f64) = (58., 176.);
+const NOW: (f64, f64) = (58., 196.);
+/// Above its lines, and how many there is room for at least, so that nothing jumps while it plays.
+const ABOVE: f64 = 47.;
+const LINES: usize = 3;
 /// Where there is no column the panel lies over the map, without a list.
 const FLOATING: f64 = 290.;
 const PAD: f64 = 10.;
@@ -140,6 +143,43 @@ pub(super) struct Deed {
     pub to: Option<(u16, u16)>,
     pub turn: i16,
     pub worth: Worth,
+    /// Its unit, by slot: its steps in one go are one deed.
+    pub unit: Option<usize>,
+    /// Orders of one kind in a row stand together.
+    pub heap: Option<Heap>,
+    /// Its entry in the list.
+    pub told: u64,
+}
+
+/// Orders to cities that are told as one.
+#[derive(Debug, Clone, PartialEq)]
+pub(super) struct Heap {
+    /// Sales; else what is built and bought.
+    pub sale: bool,
+    pub cities: std::collections::BTreeSet<usize>,
+    pub gold: i64,
+    pub bought: bool,
+    /// Each of them in words.
+    pub each: Vec<String>,
+}
+
+impl Heap {
+    /// "Sells in 31 cities, +4,240 gold".
+    fn words(&self) -> String {
+        let n = self.cities.len();
+        let places = if n == 1 { "city" } else { "cities" };
+        let verb = match (self.sale, self.bought) {
+            (true, _) => "Sells",
+            (_, true) => "Builds and buys",
+            _ => "New production",
+        };
+        let sign = if self.gold < 0 { '−' } else { '+' };
+        let gold = match self.gold {
+            0 => String::new(),
+            n => format!(", {sign}{} gold", grouped(n.unsigned_abs())),
+        };
+        format!("{verb} in {n} {places}{gold}")
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -160,7 +200,12 @@ pub(super) struct Teller {
     wait: Option<Wait>,
     /// A test has no time.
     pub hurry: bool,
+    /// [`Client::now_height`] and what it was for.
+    high: std::cell::Cell<Option<(HighFor, f64)>>,
 }
+
+/// Revision, width, deeds and box.
+type HighFor = (u64, i64, usize, u64);
 
 // In a test it is not the derived one.
 #[allow(clippy::derivable_impls)]
@@ -173,6 +218,7 @@ impl Default for Teller {
             step: false,
             wait: None,
             hurry: cfg!(test),
+            high: Default::default(),
         }
     }
 }
@@ -353,8 +399,8 @@ impl Client {
     }
 
     /// Shows a deed from now on, and has the game wait for it.
-    pub(super) fn tell(&mut self, deed: Deed) {
-        self.list_the_deed(&deed);
+    pub(super) fn tell(&mut self, mut deed: Deed) {
+        deed.told = self.list_the_deed(&deed);
         // "No pause after enemy moves", a row of the Game Options.
         let others = self.view().is_some_and(|v| v.observation.civ != deed.civ);
         let none = self.options.no_pause && self.together.is_none() && others;
@@ -373,6 +419,63 @@ impl Client {
         t.back = t.back.min(t.deeds.len() - 1);
         t.step = false;
         t.wait = Some(Wait { time, since: None });
+    }
+
+    /// The last deed is a heap of orders that this one belongs to.
+    pub(super) fn heaps(&self, deed: &Deed) -> bool {
+        let sale = |d: &Deed| d.heap.as_ref().map(|h| h.sale);
+        let last = self.teller.deeds.back().filter(|d| d.turn == deed.turn);
+        deed.heap.is_some() && last.is_some_and(|d| sale(d) == sale(deed))
+    }
+
+    /// The last deed is a heap, and more of its kind may come.
+    pub(super) fn heap_is_open(&self) -> bool {
+        self.teller.deeds.back().is_some_and(|d| d.heap.is_some())
+    }
+
+    /// Puts an order on the heap that stands there. The time of the heap goes on.
+    pub(super) fn heap(&mut self, deed: Deed) {
+        let (Some(last), Some(more)) = (self.teller.deeds.back_mut(), deed.heap) else {
+            return;
+        };
+        let Some(heap) = &mut last.heap else { return };
+        heap.cities.extend(more.cities);
+        heap.gold += more.gold;
+        heap.bought |= more.bought;
+        heap.each.extend(more.each);
+        last.what = heap.words();
+        last.way = format!("{}{}", deed.what, deed.way);
+        if !deed.way.is_empty() {
+            last.way = format!("{} {}", deed.what, deed.way);
+        }
+        last.lines = deed.lines;
+        let (told, last) = (last.told, last.clone());
+        self.amend_the_deed(told, &last);
+    }
+
+    /// Another step of the unit that has just moved: the same deed goes further. Whether it was one.
+    pub(super) fn goes_further(&mut self, deed: &Deed) -> bool {
+        let pace = self.pace();
+        let Some(last) = self.teller.deeds.back_mut() else {
+            return false;
+        };
+        let plain = |d: &Deed| d.odds.is_none() && d.came.is_empty() && d.from.is_some();
+        let same = last.unit.is_some() && last.unit == deed.unit && last.civ == deed.civ;
+        let same = same && last.turn == deed.turn && last.to == deed.from;
+        if !same || !plain(last) || !plain(deed) {
+            return false;
+        }
+        let begins = last.way.split(" → ").next().unwrap_or_default().to_string();
+        let ends = deed.way.rsplit(" → ").next().unwrap_or_default();
+        last.way = format!("{begins} → {ends}");
+        (last.to, last.lines) = (deed.to, deed.lines.clone());
+        let (told, last) = (last.told, last.clone());
+        // It is on its way already: a step is only to be seen.
+        let time = deed.worth.of(pace) / 4;
+        let t = &mut self.teller;
+        (t.step, t.wait) = (false, Some(Wait { time, since: None }));
+        self.amend_the_deed(told, &last);
+        true
     }
 
     /// Units that only rest are told together, in one line that counts them.
@@ -423,14 +526,21 @@ impl Client {
             }
             let name = self.item_name(f.attacker.kind as i8);
             let foe = f.defender.as_ref().map(|d| {
-                let of = self.civ_words(d.owner).1;
-                format!("{of} {}, ", self.item_name(d.kind as i8))
+                let of = match d.owner == me {
+                    true => "our".to_string(),
+                    false => self.civ_words(d.owner).1,
+                };
+                format!("{of} {} ", self.item_name(d.kind as i8))
             });
             let place = self.place_in_short(&v, f.at);
+            let place = match place.split_once(' ') {
+                Some(("near" | "beside", _)) => place,
+                _ => format!("in {place}"),
+            };
             self.tell(Deed {
                 civ: f.attacker.owner,
                 kind: Some(f.attacker.kind),
-                what: format!("{name} attacks"),
+                what: format!("{name} {}", verb(&name, "attack")),
                 way: format!("{}{place}", foe.unwrap_or_default().trim_start()),
                 lines: Vec::new(),
                 odds: None,
@@ -439,6 +549,9 @@ impl Client {
                 to: Some(f.at),
                 turn: v.observation.turn,
                 worth,
+                unit: None,
+                heap: None,
+                told: 0,
             });
         }
     }
@@ -458,16 +571,15 @@ impl Client {
             Some(from) => format!("{} → {place}", self.place_in_short(&v, from)),
             None => place,
         };
-        let verb = if from.is_some() {
-            "moves"
-        } else {
-            "comes into sight"
+        let verb = match from {
+            Some(_) => verb(&name, "move"),
+            None => verb(&name, "come") + " into sight",
         };
         let mut lines = Vec::new();
         if let Some(city) = near.as_ref().filter(|_| war) {
             lines.push((format!("An enemy near {city}."), style::WARN));
         }
-        self.tell(Deed {
+        let deed = Deed {
             civ: u.owner,
             kind: Some(u.type_id),
             what: format!("{name} {verb}"),
@@ -483,7 +595,13 @@ impl Client {
             } else {
                 Worth::Little
             },
-        });
+            unit: Some(slot),
+            heap: None,
+            told: 0,
+        };
+        if !self.goes_further(&deed) {
+            self.tell(deed);
+        }
     }
 
     pub(super) fn last_deed(&self) -> Option<&Deed> {
@@ -624,7 +742,11 @@ impl Client {
         let top = y + if program { SWITCH } else { 0. };
         let rest = y + h - LINKS - KEYS - top;
         let now = match listed {
-            true => (rest * 0.5).clamp(NOW.0, NOW.1).min(rest.max(0.)),
+            // As high as its words; the list has the rest, and three lines of its own in any case.
+            true => {
+                let most = (rest - 84.).clamp(NOW.0, NOW.1);
+                self.now_height(w).min(most).min(rest.max(0.))
+            }
             false => rest,
         };
         let keys = (x, top + now, w, KEYS);
@@ -856,14 +978,28 @@ impl Client {
             })
         };
         let keys = self.teller_buttons();
-        let tip = |(x, y, w, h): Area, line: &str| Tip {
-            x,
-            y,
-            hw: w / 2.,
-            hh: h / 2.,
-            diamond: false,
-            draws: self.told_at(line, (x, y, w, h)),
-            route: None,
+        let Some(left) = self.panel_parts().map(|p| p.whole.0) else {
+            return Vec::new();
+        };
+        // Beside the panel, and for a moment only: it is to cover nothing that it explains.
+        let tip = |(x, y, w, h): Area, line: &str| {
+            let wide = ledger::width(line, style::TYPE_SMALL).ceil() + 14.;
+            let at = ((left - wide - 6.).max(4.), y + h / 2. - 11.);
+            let small = style::TYPE_SMALL;
+            Tip {
+                x,
+                y,
+                hw: w / 2.,
+                hh: h / 2.,
+                diamond: false,
+                brief: true,
+                draws: vec![
+                    rect(at.0 - 1., at.1 - 1., wide + 2., 24., SEAM),
+                    rect(at.0, at.1, wide, 22., GROUND),
+                    text(at.0 + 7., at.1 + 4., line, small, style::TEXT_BRIGHT),
+                ],
+                route: None,
+            }
         };
         let mut out: Vec<Tip> = (keys.iter())
             .filter_map(|b| Some(tip((b.x, b.y, b.w, b.h), words(b)?)))
@@ -880,6 +1016,27 @@ impl Client {
 
     // ---- how it looks ---------------------------------------------------------------------------------------------
 
+    /// How high its words are. Asked often, and the same until something happens.
+    fn now_height(&self, w: f64) -> f64 {
+        let t = &self.teller;
+        let key = (
+            self.revision,
+            w as i64,
+            t.deeds.len() + t.back * 1000,
+            self.modal_id,
+        );
+        if let Some((of, high)) = t.high.get().filter(|h| h.0 == key) {
+            let _ = of;
+            return high;
+        }
+        let view = self.now_view();
+        let lines = now_lines(&view, w - PAD * 2. - 4.).len().max(LINES);
+        let keys = if self.asks_keys().is_empty() { 5. } else { 36. };
+        let high = ABOVE + lines as f64 * LINE + keys;
+        t.high.set(Some((key, high)));
+        high
+    }
+
     fn now_view(&self) -> View {
         let me = self.view().map(|v| v.observation.civ);
         let plain = |state: &str, what: &str, line: &str| View {
@@ -895,12 +1052,15 @@ impl Client {
             // The pictures of a fight go on: nobody knows yet.
             let open = self.staging().is_some();
             let last = !self.looks_back();
-            if let Some(odds) = &d.odds {
-                lines.extend(self.odds_lines(odds));
-            }
+            // The chance, what came of it, and then what had made the chance.
+            let mut odds = (d.odds.as_ref())
+                .map_or_else(Vec::new, |odds| self.odds_lines(odds))
+                .into_iter();
+            lines.extend(odds.next());
             if !(open && last) {
                 lines.extend(d.came.iter().map(|l| (l.clone(), style::TEXT_BRIGHT)));
             }
+            lines.extend(odds);
             lines.extend(d.lines.iter().cloned());
             View {
                 civ: Some(d.civ),
@@ -1071,28 +1231,13 @@ impl Client {
             Part::new(what, style::TEXT_BRIGHT).bold(),
         );
         at += 21.;
-        let mut said: Vec<(String, &str)> = Vec::new();
-        if !view.way.is_empty() {
-            said.push((view.way.clone(), style::TEXT));
-        }
-        said.extend(view.lines.iter().map(|l| (l.0.clone(), l.1)));
-        'said: for (words, ink) in said {
-            for parts in style::wrap_parts(&[Part::new(words, ink)], small, room * 0.97) {
-                if at + LINE > end + 1. {
-                    break 'said;
-                }
-                // Beside the picture as long as that reaches.
-                let words: String = parts.into_iter().map(|p| p.text).collect();
-                line(
-                    draws,
-                    left,
-                    at.max(ny + 46.),
-                    room,
-                    small,
-                    Part::new(words.trim_end(), ink),
-                );
-                at = at.max(ny + 46.) + LINE;
+        at = at.max(ny + ABOVE - 1.);
+        for (words, ink) in now_lines(&view, room) {
+            if at + LINE > end + 1. {
+                break;
             }
+            line(draws, left, at, room, small, Part::new(words, ink));
+            at += LINE;
         }
         // The recorder.
         let (kx, ky, ..) = p.keys;
@@ -1211,6 +1356,41 @@ impl Client {
             None => format!("{civ}: {}, {}", d.what, d.way),
         })
     }
+}
+
+/// "4,240".
+fn grouped(n: u64) -> String {
+    let digits = n.to_string();
+    let mut out = String::new();
+    for (i, d) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(d);
+    }
+    out
+}
+
+/// "attacks", or "attack" where the name is that of many: Horsemen, Archers.
+pub(super) fn verb(name: &str, does: &str) -> String {
+    let many = name.ends_with("men") || name.ends_with('s') && !name.ends_with("ss");
+    match many || name.ends_with("ii") {
+        true => does.into(),
+        false => format!("{does}s"),
+    }
+}
+
+/// The lines below the title, each as long as there is room.
+fn now_lines(view: &View, room: f64) -> Vec<(String, &'static str)> {
+    let way = (!view.way.is_empty()).then(|| (view.way.clone(), style::TEXT));
+    let mut out = Vec::new();
+    for (words, ink) in way.into_iter().chain(view.lines.iter().cloned()) {
+        for parts in style::wrap_parts(&[Part::new(words, ink)], style::TYPE_SMALL, room * 0.97) {
+            let words: String = parts.into_iter().map(|p| p.text).collect();
+            out.push((words.trim_end().to_string(), ink));
+        }
+    }
+    out
 }
 
 /// A scroll bar: the track, and the part of it that is in sight.

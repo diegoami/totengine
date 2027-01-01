@@ -662,6 +662,88 @@ fn an_attack_is_told_with_its_chance_before_it_is_fought() {
     assert_eq!(c.last_deed().unwrap().odds.as_ref(), Some(&asked));
 }
 
+/// Orders of one kind in a row stand together, with each of them behind a click, and so do the steps of one unit. Every
+/// single one is given all the same.
+#[test]
+fn what_belongs_together_is_told_once() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path(), 26237, true) else {
+        return;
+    };
+    until_it_asks(&mut c);
+    (c.teller.hurry, c.stops.pace) = (false, teller::Pace::default());
+    let_play(&mut c, Span::Turn);
+    let (mut sales, mut steps) = (None, 0);
+    while c.program_plays_on() {
+        if let Some(d) = c.last_deed() {
+            if let Some(h) = d.heap.as_ref().filter(|h| h.sale) {
+                if sales.is_none() || h.each.len() > 1 {
+                    sales = Some((h.each.len(), h.cities.len(), h.gold, d.what.clone()));
+                }
+            }
+            let far = |(a, b): ((u16, u16), (u16, u16))| a.0.abs_diff(b.0) + a.1.abs_diff(b.1) > 2;
+            steps += usize::from(d.unit.is_some() && d.from.zip(d.to).is_some_and(far));
+        }
+        c.shown_move = None;
+        c.teller.hurry_up();
+        send(&mut c, Input::Tick);
+    }
+    let r = record(&c);
+    let orders = r["orders"].as_array().unwrap();
+    let sold = orders.iter().filter(|o| o["action"] == "sell").count();
+    let (each, cities, gold, words) = sales.expect("sales");
+    assert!(
+        sold > 10 && each <= sold && each * 2 > sold,
+        "{each} of {sold}"
+    );
+    assert!(
+        words.starts_with(&format!("Sells in {cities} cities, +")),
+        "{words}"
+    );
+    assert!(gold > 500, "{gold}");
+    assert!(steps > 0, "a way of several steps is one deed");
+    let moves = orders.iter().filter(|o| o["action"] == "move").count();
+    let told = c.chronicle.words_for_tests();
+    let ways = told.iter().filter(|w| w.contains(" → ")).count();
+    assert!(ways > 0 && ways < moves, "{ways} entries for {moves} steps");
+    assert_eq!(told.iter().filter(|w| w.starts_with("Sells in")).count(), 1);
+    // The list opens them, one by one.
+    let (x, y, w, h) = c.panel_parts().unwrap().list.unwrap();
+    for _ in 0..400 {
+        send(
+            &mut c,
+            Input::Wheel {
+                x: x + w / 2.,
+                y: y + h / 2.,
+                delta: -1,
+            },
+        );
+    }
+    let mut opened = false;
+    for _ in 0..400 {
+        for at in 0..(h as usize / 9) {
+            if let Some(Modal::Reading(_)) = &c.modal {
+                opened = true;
+                break;
+            }
+            let (x, y) = (x + 40., y + at as f64 * 9.);
+            send(&mut c, Input::Click { x, y });
+        }
+        if opened {
+            break;
+        }
+        send(
+            &mut c,
+            Input::Wheel {
+                x: x + w / 2.,
+                y: y + h / 2.,
+                delta: 1,
+            },
+        );
+    }
+    assert!(opened, "no entry opens");
+}
+
 /// Standing still, the next move comes for a key; the moves before are only looked at.
 #[test]
 fn it_goes_step_by_step_and_looks_back() {

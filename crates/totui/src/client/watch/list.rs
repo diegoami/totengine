@@ -22,6 +22,8 @@ const INDENT: f64 = 30.;
 const MOST_LINES: usize = 3;
 /// A long game has some thousands; the oldest go first.
 const KEPT: usize = 5000;
+/// So many single orders stand on one page of the box that a click opens.
+const EACH: usize = 12;
 const NOTCH: usize = 3;
 
 /// What kind of thing it is.
@@ -51,6 +53,8 @@ pub(super) struct Item {
     pub(super) then: Option<(u8, Vec<Part>)>,
     /// All the words, for a click, where the list has room for the first of them only.
     pub(super) whole: Option<String>,
+    /// A click opens these in any case: the single orders of an entry that stands for many.
+    pub(super) each: Vec<String>,
 }
 
 impl Item {
@@ -67,6 +71,7 @@ impl Item {
             parts,
             then: None,
             whole: None,
+            each: Vec::new(),
         }
     }
 
@@ -158,6 +163,15 @@ impl Chronicle {
         self.scroll(0);
     }
 
+    /// Another wording for the entry that was the `told`th, if it is still among the newest.
+    pub(super) fn amend(&mut self, told: u64, item: Item) {
+        let back = usize::try_from(self.told.saturating_sub(told)).unwrap_or(usize::MAX);
+        let at = self.entries.len().checked_sub(back.saturating_add(1));
+        if let Some(entry) = at.and_then(|at| self.entries.get_mut(at)) {
+            entry.item = item;
+        }
+    }
+
     /// The fight announced last is decided.
     pub(super) fn decide(&mut self) {
         let open = self.entries.iter_mut().rev().take(20);
@@ -170,6 +184,10 @@ impl Chronicle {
     fn texts_with(&self, n: usize) -> Option<Texts> {
         let at = self.entries.len().checked_sub(n + 1)?;
         let entry = self.entries.get(at)?;
+        if !entry.item.each.is_empty() {
+            let pages = entry.item.each.chunks(EACH).map(|l| l.join("\n"));
+            return Some((entry.turn.clone(), pages.collect(), 0));
+        }
         let whole = entry.item.whole.clone()?;
         if !entry.item.author_s() {
             return Some((entry.turn.clone(), vec![whole], 0));
@@ -367,7 +385,9 @@ impl Client {
         let shown = list.entries.iter().rev().enumerate().skip(list.back);
         for (n, entry) in shown {
             let more = entry.item.whole.is_some() && !self.watching();
-            let (lines, cut) = entry_lines(&entry.item.parts, wide - self.list_indent() - 8., more);
+            let (lines, mut cut) =
+                entry_lines(&entry.item.parts, wide - self.list_indent() - 8., more);
+            cut |= !entry.item.each.is_empty();
             let h = LINE * lines.len() as f64 + GAP;
             let earlier = list.entries.len().checked_sub(n + 2);
             let first = earlier.is_none_or(|i| list.entries[i].turn != entry.turn);

@@ -95,6 +95,8 @@ pub(super) struct Together {
     waiting: Option<Proposal>,
     /// What waits is not asked: it is shown for the time of the pace and then done.
     auto: bool,
+    /// It has not even been shown: something else still stands there.
+    untold: bool,
     /// How long it has had the word and said nothing, counted by ticks: while a box stands open nobody listens.
     silent: Duration,
     ticked: Instant,
@@ -330,6 +332,7 @@ impl Client {
             boxed: None,
             looked: None,
             auto: false,
+            untold: false,
             talks: None,
             danger: BTreeMap::new(),
             drafting: None,
@@ -891,7 +894,9 @@ impl Client {
         let unseen = self.pace() == teller::Pace::AT_ONCE && self.something_plays();
         let quick = unseen || (self.plan()).is_some_and(|p| p.doing && p.quick && !p.halted);
         while self.program_ticks() && (quick || !self.shows_a_move()) {
-            if !self.may_go_on() {
+            // While orders of one kind come in a row the next is heard at once.
+            let heaps = self.heap_is_open() && self.together.as_ref().is_some_and(|t| !t.auto);
+            if !self.may_go_on() && !heaps {
                 return;
             }
             // One step at a time, so that each can be seen.
@@ -926,6 +931,9 @@ impl Client {
 
     /// One thing between the program and the game. Whether there may be more at once.
     fn program_goes(&mut self) -> bool {
+        if self.together.as_ref().is_some_and(|t| t.auto && t.untold) {
+            return self.tell_what_waits();
+        }
         if self.together.as_ref().is_some_and(|t| t.auto) {
             // It has been looked at.
             if let Err(why) = self.take_it() {
@@ -1120,6 +1128,23 @@ impl Client {
         self.propose(said, None, words)
     }
 
+    /// What has come after a heap of orders has its turn now.
+    fn tell_what_waits(&mut self) -> bool {
+        let deed =
+            (self.together.as_ref()).and_then(|t| t.waiting.as_ref().map(|p| self.deed_of(p)));
+        if let Some(t) = &mut self.together {
+            t.untold = false;
+        }
+        let Some(deed) = deed else { return false };
+        if deed.worth == teller::Worth::Nothing {
+            self.rests(deed);
+        } else {
+            self.tell(deed);
+        }
+        self.follow_the_program();
+        true
+    }
+
     fn turn_now(&self) -> i16 {
         self.view().map_or(0, |v| v.observation.turn)
     }
@@ -1209,7 +1234,6 @@ impl Client {
             self.show_proposal();
             return false;
         }
-        self.follow_the_program();
         // What plays by itself is told before it is done. A single yes that goes on to the rest of a way is not.
         let plays = self.something_plays();
         let quick = self.plan().is_some_and(|p| p.doing && p.quick && !p.halted);
@@ -1217,17 +1241,33 @@ impl Client {
             (self.together.as_ref()).and_then(|t| t.waiting.as_ref().map(|p| self.deed_of(p)));
         if let Some(deed) = deed.filter(|_| !quick) {
             let rests = deed.worth == teller::Worth::Nothing;
-            if rests {
-                self.rests(deed);
-            } else {
-                self.tell(deed);
-            }
-            if plays && !rests && (!self.at_once() || self.teller.paused) {
+            let waits = plays && (!self.at_once() || self.teller.paused);
+            if self.heaps(&deed) {
+                // One more of its kind: done at once, and the heap stands for them all.
+                self.heap(deed);
+            } else if waits && self.heap_is_open() && !self.may_go_on() {
+                // The heap is to be read first; this one is told after it.
                 if let Some(t) = &mut self.together {
-                    t.auto = true;
+                    (t.auto, t.untold) = (true, true);
                 }
                 return false;
+            } else if rests {
+                self.rests(deed);
+            } else {
+                self.follow_the_program();
+                let heap = deed.heap.is_some();
+                if !self.goes_further(&deed) {
+                    self.tell(deed);
+                }
+                if waits && !heap {
+                    if let Some(t) = &mut self.together {
+                        (t.auto, t.untold) = (true, false);
+                    }
+                    return false;
+                }
             }
+        } else {
+            self.follow_the_program();
         }
         if let Err(why) = self.take_it() {
             self.status = why;

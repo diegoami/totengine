@@ -443,7 +443,8 @@ function hoverTip() {
     const inside = t.diamond
       ? Math.abs(hover.x - t.x) / t.hw + Math.abs(hover.y - t.y) / t.hh <= 1
       : hover.x >= t.x && hover.x < t.x + 2 * t.hw && hover.y >= t.y && hover.y < t.y + 2 * t.hh;
-    if (inside) return t;
+    // A key's words go again (`TIP_STAYS_MS`).
+    if (inside) return t.brief && performance.now() - hover.since > 4000 ? null : t;
   }
   return null;
 }
@@ -471,7 +472,13 @@ function restartHover() {
   if (hover) hover.rested = false;
   if (shown) drawCanvas();
   if (hover && paintedFrame?.tips?.length)
-    hoverTimer = setTimeout(() => { if (hover) { hover.rested = true; drawCanvas(); } }, dragPress?.unit ? 0 : 450);
+    hoverTimer = setTimeout(() => {
+      if (!hover) return;
+      hover.rested = true;
+      hover.since = performance.now();
+      drawCanvas();
+      hoverTimer = setTimeout(drawCanvas, 4050);
+    }, dragPress?.unit ? 0 : 450);
 }
 canvas.addEventListener("mousemove", (e) => {
   const r = canvas.getBoundingClientRect();

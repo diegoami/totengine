@@ -77,27 +77,48 @@ impl Client {
     }
 
     /// A move that the panel shows, ours or theirs. What came of a fight has an entry of its own.
-    pub(in crate::client) fn list_the_deed(&mut self, d: &teller::Deed) {
+    pub(in crate::client) fn list_the_deed(&mut self, d: &teller::Deed) -> u64 {
         let Some(v) = self.whole_view().filter(|_| self.own_list()) else {
-            return;
+            return 0;
         };
         if d.worth == teller::Worth::Nothing || !d.came.is_empty() {
-            return;
+            return 0;
         }
+        self.put(&v, Self::item_of(d));
+        self.chronicle.told()
+    }
+
+    /// The deed has gone further: its entry says so.
+    pub(in crate::client) fn amend_the_deed(&mut self, told: u64, d: &teller::Deed) {
+        if told > 0 {
+            self.chronicle.amend(told, Self::item_of(d));
+        }
+    }
+
+    fn item_of(d: &teller::Deed) -> Item {
+        let heap = d.heap.as_ref().filter(|h| h.each.len() > 1);
         let mut parts = vec![of(d.civ, d.what.clone())];
-        let more = match (d.way.is_empty(), d.lines.first()) {
-            (false, _) => Some(d.way.clone()),
-            (true, first) => first.map(|l| l.0.clone()),
-        };
-        if let Some(more) = more {
-            parts.push(Part::new(format!(": {more}"), style::TEXT_DIM));
+        // A city's name goes on with what it does; a unit's move has its way after a colon.
+        let colon = if d.heap.is_some() { " " } else { ": " };
+        match heap {
+            Some(_) => parts.push(Part::new("  each …", style::GOLD)),
+            None if !d.way.is_empty() => {
+                parts.push(Part::new(format!("{colon}{}", d.way), style::TEXT_DIM));
+            }
+            None => {
+                let first = d.lines.first().map(|l| format!("{colon}{}", l.0));
+                parts.extend(first.map(|l| Part::new(l, style::TEXT_DIM)));
+            }
         }
         let sign = if d.odds.is_some() {
             Sign::Fight
         } else {
             Sign::March
         };
-        self.put(&v, Item::new(sign, Some(d.civ), d.to.or(d.from), parts));
+        Item {
+            each: heap.map_or_else(Vec::new, |h| h.each.clone()),
+            ..Item::new(sign, Some(d.civ), d.to.or(d.from), parts)
+        }
     }
 
     /// Words of the game's as an entry; all of them open by a click where the list has not the room.

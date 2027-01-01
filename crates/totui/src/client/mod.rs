@@ -485,6 +485,9 @@ pub struct Tip {
     pub hw: f64,
     pub hh: f64,
     pub diamond: bool,
+    /// It goes after [`TIP_STAYS_MS`], for the pointer may rest there while one looks at what it covers.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub brief: bool,
     pub draws: Vec<Draw>,
     /// Path preview: the last route step before this tip's tile.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -531,6 +534,8 @@ pub fn tip_draws(route: &[RouteStep], tip: &Tip) -> Vec<Draw> {
 }
 /// How long the pointer must rest before a tip shows, in both clients.
 pub const TIP_DELAY_MS: u128 = 450;
+/// So long a brief one stays; `play.js` has the same.
+pub const TIP_STAYS_MS: u128 = 4000;
 mod pedia;
 mod production;
 mod reading;

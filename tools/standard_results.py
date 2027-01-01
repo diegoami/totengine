@@ -3,6 +3,7 @@
 
 standard_results.py play HOME GAMES [--seat computer|person] [--level 2] [--seeds 1-4] [--jobs 4] [--only WORD] [--not WORD]
 standard_results.py sides HOME GAMES [--idle] [--seeds 1-4] [--at-least 2] [--jobs 4] [--only WORD] [--not WORD]
+standard_results.py judge HOME GAMES [--seeds 62001-62024] [--jobs 4]
 standard_results.py table HOME GAMES
 
 HOME is an installation of Test of Time with the scenarios in it (docs/scenarios.md). GAMES is a folder outside the repository: a file of lines a
@@ -83,15 +84,21 @@ def chosen(a):
     return [s for s in scenarios(a.home) if (not a.only or a.only.lower() in s.lower()) and not any(w.lower() in s.lower() for w in a.without)]
 
 
-def run(a, seat, jobs):
+def run(a, seat, jobs, judged=False):
     """Plays the (scenario, side) of `jobs`, the first seed of all before the second of any."""
-    commit = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short=8", "HEAD"], capture_output=True, text=True).stdout.strip()
+    head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short=8", "HEAD"], capture_output=True, text=True).stdout.strip()
+    commit = os.environ.get("RESULTS_BUILD", head)
+    kind = "judged" if judged else seat
 
     def game(job):
         (scenario, who), seed = job
-        path = file_of(a.games, seat, a.level, scenario, who)
+        path = file_of(a.games, kind, a.level, scenario, who)
         there = load(path)
-        if any(g["seed"] == seed or g.get("fault") for g in there) or len(there) >= 2 and there[0]["seconds"] > LONG:
+        if judged:
+            # Every seed is played, whatever became of the others.
+            if any(g["seed"] == seed for g in there):
+                return
+        elif any(g["seed"] == seed or g.get("fault") for g in there) or len(there) >= 2 and there[0]["seconds"] > LONG:
             return
         g = one(a.home, scenario, seat, a.level, seed, who)
         if g is None:
@@ -103,13 +110,33 @@ def run(a, seat, jobs):
         said = g.get("fault") or f"{g['ended']} on turn {g['turn']}, " + " ".join(f"{s['civ']}:{s['points'] if s['points'] is not None else s['cities'][1]}" for s in g["sides"])
         print(f"{scenario} {f'side {who} ' if who else ''}{seed}: {g['seconds']:.0f} s, {said}"[:230], flush=True)
 
-    print(f"{len(jobs)} to play, {seat}", flush=True)
+    print(f"{len(jobs)} to play, {kind}", flush=True)
     with ThreadPoolExecutor(a.jobs) as pool:
         list(pool.map(game, [(job, seed) for seed in seeds_of(a.seeds) for job in jobs]))
 
 
 def play(a):
     run(a, a.seat, [(s, None) for s in chosen(a)])
+
+
+def won_of(a, kind, scenario, civ):
+    """How many games a side won, and of how many: one that broke off is lost."""
+    games = load(file_of(a.games, kind, a.level, scenario, civ))
+    good = [g for g in games if "fault" not in g]
+    return (side(civ, good)["won"] if good else 0), len(games)
+
+
+def judge(a):
+    """The judgement of docs/play/standard-partners.md: who won 3 of 4 in the person's seat and fewer than 5 of 8 by doing nothing."""
+    jobs = []
+    for s in chosen(a):
+        for civ in range(1, 8):
+            led, still = won_of(a, "person", s, civ), won_of(a, "idle", s, civ)
+            if led[0] >= 3 and led[1] == 4 and still[1] == 8 and still[0] < 5:
+                jobs.append((s, civ))
+    run(a, "person", jobs, judged=True)
+    for s, civ in jobs:
+        print(f"RESULT {s} side {civ}: won {won_of(a, 'judged', s, civ)}, doing nothing {won_of(a, 'idle', s, civ)}", flush=True)
 
 
 def sides_of(a):
@@ -256,8 +283,8 @@ def table(a):
     titles = ask(a.home, scenarios(a.home)[0], "titles")
     for folder in sorted(Path(a.games).iterdir()):
         seat, level = folder.name.split("-")
-        if seat == "idle":
-            continue  # it stands beside the side that it is compared with
+        if seat in ("idle", "judged"):
+            continue  # the first stands beside the side that it is compared with, the second in standard-partners.md
         for file, paths in sorted(by_scenario(folder).items()):
             e = together([entry(p, seat, int(level)) for p in paths])
             if not e:
@@ -380,11 +407,19 @@ def main():
     q.add_argument("--jobs", type=int, default=4)
     q.add_argument("--only")
     q.add_argument("--not", dest="without", action="append", default=[])
+    q = does.add_parser("judge", help=judge.__doc__)
+    q.add_argument("home")
+    q.add_argument("games")
+    q.add_argument("--level", type=int, default=2)
+    q.add_argument("--seeds", default="62001-62024")
+    q.add_argument("--jobs", type=int, default=4)
+    q.add_argument("--only")
+    q.add_argument("--not", dest="without", action="append", default=[])
     q = does.add_parser("table")
     q.add_argument("home")
     q.add_argument("games")
     a = p.parse_args()
-    {"play": play, "sides": sides_of, "table": table}[a.does](a)
+    {"play": play, "sides": sides_of, "judge": judge, "table": table}[a.does](a)
 
 
 if __name__ == "__main__":

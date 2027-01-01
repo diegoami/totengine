@@ -94,3 +94,29 @@ The program alone: 19.33 points, 4 of 12 won; 24 points are a victory. It has gu
 
 **Criterion for the judgement of `sell_buildings`, written before any of its games (1 January 2027):** seeds 28501 to 28548, which nobody has played, the program with `["sell_buildings"]` and the program
 alone, same engine and same files. It helps if the mean gain is above zero by more than two standard errors. Anything less is a miss and is written here as one.
+
+### The Rise of Rome, Ptolemies, the standard AI in the seat, Prince (practice, seeds 29001 to 29008, 1 January 2027)
+
+The base alone: 3.25 points a game (0 to 5), 9 are a victory. **No game was won with any fix.** Sixteen tries that do nothing would have their best about 1.8 standard errors ahead; `guard_objectives` is 2.4 ahead.
+
+| Fix | Gained | Better / same / worse | Points | To prove | What was seen |
+| --- | ---: | --- | ---: | ---: | --- |
+| `guard_objectives` | +1.62 ± 0.68 | 5 / 3 / 0 | 4.88 | 11 |  |
+| `hold_conquered` | +1.00 ± 0.68 | 3 / 4 / 1 | 4.25 | 30 |  |
+| `rehome` | +0.88 ± 0.58 | 2 / 6 / 0 | 4.12 | 28 |  |
+| `use_idle` | +0.88 ± 0.52 | 4 / 3 / 1 | 4.12 | 22 |  |
+| `spend_gold` | +0.75 ± 0.65 | 3 / 4 / 1 | 4.00 | 47 |  |
+| `buy_towns` | +0.62 ± 0.37 | 3 / 5 / 0 | 3.88 | 23 |  |
+| `sell_buildings` | +0.38 ± 0.37 | 1 / 7 / 0 | 3.62 | 63 |  |
+| `calm_cities` | +0.00 ± 0.00 | 0 / 8 / 0 | 3.25 | - |  |
+| `escorted_ships` | +0.00 ± 0.00 | 0 / 8 / 0 | 3.25 | - | never acted in two games, not played on |
+| `keep_peace` | +0.00 ± 0.00 | 0 / 8 / 0 | 3.25 | - | never acted in two games, not played on |
+| `last_days` | +0.00 ± 0.00 | 0 / 8 / 0 | 3.25 | - | never acted in two games, not played on |
+| `mixed_stacks` | +0.00 ± 0.00 | 0 / 8 / 0 | 3.25 | - |  |
+| `no_starving` | +0.00 ± 0.00 | 0 / 8 / 0 | 3.25 | - | never acted in two games, not played on |
+| `good_odds` | -0.12 ± 0.77 | 1 / 5 / 2 | 3.12 | 2357 |  |
+| `brake_growth` | -0.25 ± 0.77 | 1 / 6 / 1 | 3.00 | 601 |  |
+| `walk_in` | -0.50 ± 0.76 | 1 / 5 / 2 | 2.75 | 144 |  |
+
+**With targets.** The same base told to take Antioch and Seleucia (`Targets(["Antioch", "Seleucia"], treaties=False, reach=30)`) fell to 2.50 points: three of its eight games ended before the deadline, which counts as no points.
+`use_idle` and `spend_gold` together bring +1.75 ± 0.77 on top of it, with `last_days` and `walk_in` +1.88 ± 0.74. That is about what the targets had cost: an attack needs its guards first.

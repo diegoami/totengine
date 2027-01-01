@@ -2534,6 +2534,11 @@ impl HumanSession {
         self.ask_corrections_but(0)
     }
 
+    #[cfg(test)]
+    pub(crate) fn game_for_tests(&mut self) -> &mut Game {
+        &mut self.game
+    }
+
     /// The corrections this game goes by. A recorded game names them, so that a later build plays it by the same ones.
     pub fn corrections_in_force(&self) -> u64 {
         self.game.world.corrections

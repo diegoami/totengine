@@ -11,6 +11,7 @@ mod great;
 mod hand;
 mod join;
 mod jump;
+mod kinds;
 mod maps;
 mod marks;
 mod music;

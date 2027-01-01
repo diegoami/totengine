@@ -32,7 +32,7 @@ pub(super) fn midgard(saves: PathBuf, civ: u8) -> Option<Client> {
 }
 
 /// Answers what is asked, until the map is free.
-fn quiet(c: &mut Client) {
+pub(super) fn quiet(c: &mut Client) {
     for _ in 0..40 {
         if c.view().unwrap().phase == Phase::Opponents {
             c.advancing = true;
@@ -50,7 +50,7 @@ fn quiet(c: &mut Client) {
     panic!("still asked: {}", c.status);
 }
 
-fn texts(c: &Client) -> Vec<String> {
+pub(super) fn texts(c: &Client) -> Vec<String> {
     let texts = c.frame().draws.into_iter().filter_map(|d| match d {
         Draw::Text { text, .. } => Some(text),
         _ => None,
@@ -58,12 +58,12 @@ fn texts(c: &Client) -> Vec<String> {
     texts.collect()
 }
 
-fn has(c: &Client, words: &str) -> bool {
+pub(super) fn has(c: &Client, words: &str) -> bool {
     texts(c).iter().any(|t| t.contains(words))
 }
 
 /// The pictures that the frame names and the atlas lacks. A tile's layers may be left out ([`atlas::Atlas::picture`]).
-fn lacking(c: &Client) -> Vec<String> {
+pub(super) fn lacking(c: &Client) -> Vec<String> {
     let atlas = c.atlas().unwrap();
     let names = c.frame().draws.into_iter().filter_map(|d| match d {
         Draw::Sprite { sprite, .. } | Draw::Tile { sprite, .. } => Some(sprite),

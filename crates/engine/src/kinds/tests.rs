@@ -1,5 +1,5 @@
 use super::*;
-use crate::several_maps::{map_of, without_map};
+use crate::several_maps::map_of;
 use crate::tribes::{Options, Player, Tribes};
 
 /// The installation's Rules of a kind, if there is an installation.
@@ -148,13 +148,14 @@ fn a_fantasy_world_is_like_the_installed_one() {
         assert_eq!(w.map.maps(), 4);
         assert!(w.map.other_seeds.iter().all(|s| *s == w.map.resource_seed));
         let n = w.map.surface();
-        // Under the sea of the surface lies open ground, and under its land the rock of the underworld.
-        for i in 0..n {
-            let sea = w.map.terrain[i] == 10;
-            if sea {
-                assert_eq!(w.map.terrain[2 * n + i], 10, "{i}");
-            }
-        }
+        // Under the land of the surface is ground; under its sea water, but where a hall or a bridge was made.
+        let under = |i: usize| w.map.terrain[2 * n + i] == 10;
+        let sea = |i: &usize| w.map.terrain[*i] == 10;
+        assert!((0..n).filter(|i| !sea(i)).all(|i| !under(i)));
+        let (wet, all) = (0..n)
+            .filter(sea)
+            .fold((0, 0), |(a, b), i| (a + usize::from(under(i)), b + 1));
+        assert!(2 * wet > all && wet < all, "{wet} of {all}");
         let grounds = |map: usize| {
             let mut seen: Vec<u8> = w.map.terrain[map * n..(map + 1) * n].to_vec();
             seen.sort_unstable();
@@ -173,7 +174,10 @@ fn a_fantasy_world_is_like_the_installed_one() {
         assert_eq!((giant.type_id, map_of(giant.y)), (GIANT, GIANTS_MAP));
         let at = w.map.stored_index(giant.x, giant.y).unwrap();
         assert_eq!(w.map.terrain[at], GIANTS_GROUND);
-        assert!(!w.map.terrain[2 * n..at].contains(&GIANTS_GROUND));
+        // Ours begins on the hall's first square. In the installed game it stands in the hall, one square on: it may have
+        // moved, for that file was written in the first turn.
+        let hall = (2 * n..3 * n).find(|&i| w.map.terrain[i] == GIANTS_GROUND);
+        assert!(hall == Some(at) || std::ptr::eq(w, &saved));
         assert_eq!(w.transporters.len(), 1);
         let (x, y, map) = w.transporters[0].ends[0];
         assert_eq!((map, w.transporters[0].ends[1].2), (2, 0));
@@ -182,7 +186,6 @@ fn a_fantasy_world_is_like_the_installed_one() {
             assert_eq!(w.map.improvements[i] & 0x82, 0x82);
         }
     }
-    let _ = without_map(0);
 }
 
 /// A person's own people and the map it begins on.
@@ -197,4 +200,133 @@ fn a_person_can_begin_on_centaurus() {
     let w = newgame::generate_for(c, &rules, Some(7)).unwrap();
     let own: Vec<&Unit> = w.units.iter().filter(|u| u.owner == 7).collect();
     assert!(!own.is_empty() && own.iter().all(|u| map_of(u.y) == 1));
+}
+
+/// The installed events of a kind, as the clients read them.
+fn events(kind: Kind) -> Option<crate::events::EventEngine> {
+    let home = std::env::var_os("CIVTOT_HOME")?;
+    let find = |folder: &std::path::Path, name: &str| {
+        let mut all = std::fs::read_dir(folder).ok()?.flatten();
+        let same = all.find(|f| f.file_name().to_string_lossy().eq_ignore_ascii_case(name));
+        same.map(|f| f.path())
+    };
+    let file = find(&find(home.as_ref(), kind.folder())?, "Events.txt")?;
+    let text = tot_kit::latin1(&std::fs::read(file).ok()?);
+    let engine = crate::events::EventEngine::new(tot_kit::parse_events(&text).ok()?);
+    let engine = engine.with_apart(tot_kit::parse_events_apart(&text).ok());
+    Some(engine.with_original(tot_kit::parse_events_as_original(&text).ok()))
+}
+
+fn session(kind: Kind, seed: u32) -> Option<crate::human::HumanSession> {
+    let (rules, events) = (installed(kind)?, events(kind));
+    assert!(events.is_some(), "{kind:?}");
+    let policy = crate::campaign::AiPolicy::OriginalUnits1;
+    let made = crate::human::HumanSession::watch_generated_with_events(
+        config(kind, seed, 7),
+        rules,
+        events,
+        1,
+        policy,
+    );
+    Some(made.unwrap())
+}
+
+/// The first ship: to Centaurus it lands colonists and the game goes on, home from Funestis it ends the game, and the siege engine
+/// does by its event.
+#[test]
+fn the_first_ship_does_what_its_kind_says() {
+    for kind in [Kind::Extended, Kind::ScienceFiction, Kind::Fantasy] {
+        let Some(mut s) = session(kind, 4) else {
+            eprintln!("skipping: CIVTOT_HOME unset");
+            return;
+        };
+        assert!(s.has_ships(), "{kind:?}");
+        let g = s.game_for_tests();
+        // The landing place on Centaurus is made ready on turn 5.
+        while g.world.turn < 7 {
+            g.play_turn();
+        }
+        let on_second = |g: &crate::player::Game| {
+            let of = g.world.units.iter().filter(|u| u.id != 0 && u.owner == 2);
+            of.filter(|u| map_of(u.y) == 1).count()
+        };
+        let before = on_second(g);
+        g.world.ai_state.ships[2].parts = [20, 3, 3, 2, 2, 1];
+        g.world.launch_ship(2);
+        g.world.ai_state.ships[2].arrival = g.world.year;
+        let mut done = Vec::new();
+        g.receive_a_ship(&mut done);
+        let turn = g.world.turn - 1;
+        g.after_round(turn);
+        let landed = on_second(g) - before;
+        let cause = g.ending().map(|e| e.cause);
+        match kind {
+            Kind::Extended => {
+                assert_eq!(cause, None);
+                assert!(g.world.game_over.is_none());
+                assert!(landed >= 2, "{landed} units landed");
+            }
+            Kind::ScienceFiction => {
+                assert!(done.is_empty());
+                assert_eq!(cause, Some(crate::victory::Cause::RivalSpaceship));
+            }
+            _ => {
+                assert!(!done.is_empty() && g.world.game_over.is_some());
+            }
+        }
+    }
+}
+
+/// What the events of turns 1 and 2 give in a Fantasy game: a city style as an advance, and a second settler on the people's own
+/// world. Of the ten places that the file names for it some lie off a smaller world, and the ground of others may be closed.
+#[test]
+fn the_peoples_of_a_fantasy_game_get_their_second_settler() {
+    let mut without = 0;
+    for seed in 1..=12 {
+        let (Some(rules), events) = (installed(Kind::Fantasy), events(Kind::Fantasy)) else {
+            eprintln!("skipping: CIVTOT_HOME unset");
+            return;
+        };
+        let mut c = config(Kind::Fantasy, seed, 7);
+        (c.world.width, c.world.height) = (100, 80);
+        let policy = crate::campaign::AiPolicy::OriginalUnits1;
+        let made =
+            crate::human::HumanSession::watch_generated_with_events(c, rules, events, 1, policy);
+        let mut s = made.unwrap();
+        let g = s.game_for_tests();
+        for (civ, advance) in [(3, 94), (4, 91), (5, 93)] {
+            assert!(g.world.civ_has_tech(civ, advance), "civ {civ}");
+        }
+        while g.world.turn < 3 {
+            g.play_turn();
+        }
+        for (civ, map) in [(3, 2), (4, 2), (5, 1), (7, 3)] {
+            let w = &g.world;
+            let there = |o: u8, y: u16| o == civ && map_of(y) == map;
+            let lives = w.units.iter().any(|u| u.id != 0 && there(u.owner, u.y))
+                || w.cities
+                    .iter()
+                    .any(|c| c.city_id != 0 && there(c.owner as u8 & 15, c.y));
+            without += usize::from(!lives);
+        }
+    }
+    assert!(without <= 6, "{without} of 48 have none");
+}
+
+/// What these events ask for that the engine does not do. The manual lists it.
+#[test]
+fn what_the_events_of_the_kinds_lack() {
+    for (kind, lacks) in [
+        (Kind::Extended, 2),
+        (Kind::ScienceFiction, 2),
+        // The third is a word of its author: a people called ELVES, in the file's own @IF.
+        (Kind::Fantasy, 3),
+    ] {
+        let Some(events) = events(kind) else {
+            eprintln!("skipping: CIVTOT_HOME unset");
+            return;
+        };
+        let gaps = crate::scenario::event_gaps_on(&events.file, true);
+        assert_eq!(gaps.len(), lacks, "{kind:?}: {gaps:#?}");
+    }
 }

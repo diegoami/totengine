@@ -89,6 +89,26 @@
    {"civ": 3, "won": 0, "drawn": 7, "of": 8, "points": [null, 15, 20]}]},
   {"scenario": "Scenario/ALEXANDR/Alexandr.scn", "mark": "db84f93cf8473cae", "needed": 21, "difficulty": 2, "barbarians": 2, "seat": "person", "seeds": "1 to 8", "sides": [
    {"civ": 1, "won": 0, "drawn": 0, "of": 8, "points": [null, 7, 7]}]},
+  {"scenario": "Scenario/Colonialism/Colonialism.scn", "mark": "f9bb9ca7d1fa96a9", "difficulty": 2, "barbarians": 0, "seat": "computer", "build": "bcbf095c", "day": "1 January 2027", "seeds": "1 to 4", "turns": 273, "sides": [
+   {"civ": 1, "won": 0, "drawn": 0, "of": 4, "cities": [18, 53.2], "place": 1.2, "gone": 0},
+   {"civ": 2, "won": 0, "drawn": 0, "of": 4, "cities": [2, 1], "place": 7, "gone": 0},
+   {"civ": 3, "won": 0, "drawn": 0, "of": 4, "cities": [6, 14], "place": 4.8, "gone": 0},
+   {"civ": 4, "won": 0, "drawn": 0, "of": 4, "cities": [16, 30], "place": 2, "gone": 0},
+   {"civ": 5, "won": 0, "drawn": 0, "of": 4, "cities": [5, 5], "place": 5.8, "gone": 0},
+   {"civ": 6, "won": 0, "drawn": 0, "of": 4, "cities": [25, 26.5], "place": 2.8, "gone": 0},
+   {"civ": 7, "won": 0, "drawn": 0, "of": 4, "cities": [18, 22], "place": 4.5, "gone": 0}]},
+  {"scenario": "Scenario/ColonialismJ/Colonialism.scn", "mark": "cf4eebf0ad41ab9c", "difficulty": 2, "barbarians": 0, "seat": "computer", "build": "bcbf095c", "day": "1 January 2027", "seeds": "1 to 4", "turns": 600, "sides": [
+   {"civ": 1, "won": 0, "drawn": 0, "of": 4, "cities": [8, 85.2], "place": 1.2, "gone": 0},
+   {"civ": 2, "won": 0, "drawn": 0, "of": 4, "cities": [12, 0.2], "place": 3.8, "gone": 3},
+   {"civ": 3, "won": 0, "drawn": 0, "of": 4, "cities": [6, 0], "place": 4, "gone": 4},
+   {"civ": 4, "won": 0, "drawn": 0, "of": 4, "cities": [16, 41.2], "place": 2.2, "gone": 0},
+   {"civ": 5, "won": 0, "drawn": 0, "of": 4, "cities": [8, 3.8], "place": 3.5, "gone": 3},
+   {"civ": 6, "won": 0, "drawn": 0, "of": 4, "cities": [10, 17.8], "place": 3.2, "gone": 3},
+   {"civ": 7, "won": 0, "drawn": 0, "of": 4, "cities": [11, 3.5], "place": 3.2, "gone": 3}]},
+  {"scenario": "Scenario/Colonialism/Colonialism.scn", "mark": "f9bb9ca7d1fa96a9", "difficulty": 2, "barbarians": 0, "seat": "person", "build": "81904191", "day": "1 January 2027", "seeds": "1 to 4", "turns": 273, "of_sides": 7, "sides": [
+   {"civ": 1, "won": 0, "drawn": 0, "of": 4, "cities": [18, 40], "place": 2.8, "gone": 0}]},
+  {"scenario": "Scenario/ColonialismJ/Colonialism.scn", "mark": "cf4eebf0ad41ab9c", "difficulty": 2, "barbarians": 0, "seat": "person", "build": "81904191", "day": "1 January 2027", "seeds": "1 to 4", "turns": 540, "of_sides": 7, "sides": [
+   {"civ": 5, "won": 0, "drawn": 0, "of": 4, "cities": [8, 9.2], "place": 4.2, "gone": 1}]},
   {"scenario": "FallRome/ROMFALL.scn", "mark": "9a49ce5e4c112215", "needed": 37, "decides": 1, "difficulty": 2, "barbarians": 3, "seat": "computer", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 111, "sides": [
    {"civ": 1, "won": 0, "drawn": 0, "of": 4, "points": [17.5, 11, 26], "best": 26, "cities": [43, 14.5], "place": 3.5, "gone": 0},
    {"civ": 2, "won": 4, "drawn": 0, "of": 4, "points": [6.2, 3, 12], "best": 12, "cities": [6, 21], "place": 4.2, "gone": 0},
@@ -834,6 +854,6 @@
    {"civ": 1, "won": 0, "drawn": 0, "of": 4, "points": [7.5, 1, 15], "best": 15, "cities": [1, 18.8], "place": 5, "gone": 0}]},
   {"scenario": "Scenario/ToT_Constantine/Const.scn", "mark": "6e71212135e4b2b8", "needed": 12, "decides": 5, "difficulty": 2, "barbarians": 3, "seat": "person", "build": "100161cf", "day": "1 January 2027", "seeds": "1 to 4", "turns": 185, "of_sides": 7, "meant_by": "text", "sides": [
    {"civ": 5, "won": 4, "drawn": 0, "of": 4, "points": [17, 14, 18], "best": 18, "cities": [21, 21], "place": 3.8, "gone": 0, "idle": [8, 8]}]},
-  {"scenario": "Scenario/china/Warring States.scn", "difficulty": 2, "barbarians": 0, "seat": "computer", "fault": "A turn takes 2 to 4 seconds: its author's script goes over the whole world.", "sides": []}
+  {"scenario": "Scenario/china/Warring States.scn", "mark": "0f9a04161322a1cb", "difficulty": 2, "barbarians": 0, "seat": "computer", "fault": "A turn takes 2 to 4 seconds: its author's script goes over the whole world.", "sides": []}
  ]
 }

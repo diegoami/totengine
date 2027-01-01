@@ -121,3 +121,5 @@ Where no program of ours is a partner yet: by the share of the needed points tha
 | World War II -- Europe | `WWII/WWII.SCN` | Prince | 32 (Axis decide) | Axis 21 to 26, drew 4 of 4; Russians 21 to 26; Allies 17 to 18 | Axis: only set so in the file | Axis 16 to 20, drew 3 of 4 | – |
 | X-COM | `X-COM/X-COM.SCN` | Prince | – | Aliens place 1, 8.5 cities; X-COM Squad place 2, 0.5 cities, wiped out in 2 | X-COM Squad: its text says so | X-COM Squad place 2, 1 cities, wiped out in 2 | – |
 | ZEUS | `ZEUS/ZEUS.SCN` | Prince | 14 (Right Men decide) | Right Men 1, lost all 4; Cowards 9; The Followers 1 to 2 | HADES: only set so in the file | HADES 1, won 4 of 4 | HADES 4 of 4 (wins by itself: 8 of 8); OLYMPUS 4 of 4 (wins by itself: 8 of 8); Goody-goodies 4 of 4 (wins by itself: 8 of 8); The Followers 4 of 4 (wins by itself: 8 of 8); Cowards 4 of 4 (doing nothing 2 of 8); The Believers 4 of 4 (doing nothing 0 of 8) |
+
+Counted elsewhere, with the figures in [standard.json](standard.json): `Scenario/Colonialism/Colonialism.scn`, `Scenario/ColonialismJ/Colonialism.scn`.

@@ -151,7 +151,10 @@ impl ScenarioChoice {
             _ => self.own_ai,
         };
         if !self.level_by_hand && self.difficulty.filed.is_some() {
-            let measured = self.partner().and_then(|p| p.measured.first());
+            let measured = self
+                .program()
+                .filter(|p| p.is_partner() || p.better().is_some());
+            let measured = measured.and_then(|p| p.measured.first());
             self.difficulty.choose(measured.map(|m| m.difficulty));
         }
     }

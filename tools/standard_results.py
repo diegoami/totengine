@@ -165,7 +165,7 @@ FAULTS = [("cannot be read in this version", "Its scripts are written for a Lua 
 
 
 # What is known of a scenario whose games nobody has waited for.
-SLOW = {"Warring States.scn": "A turn takes 2 to 4 seconds: its author's script goes over the whole world."}
+SLOW = {"Warring States.scn": ("0f9a04161322a1cb", "A turn takes 2 to 4 seconds: its author's script goes over the whole world.")}
 
 
 def round1(x):
@@ -301,11 +301,14 @@ def table(a):
     for file in scenarios(a.home):
         if Path(file).name in SLOW and file not in about:
             about[file] = {"title": titles.get(file) or Path(file).stem, **ask(a.home, file, "names")}
-            new.append({"scenario": file, "difficulty": 2, "barbarians": 0, "seat": "computer", "fault": SLOW[Path(file).name], "sides": []})
+            new.append({"scenario": file, "mark": SLOW[Path(file).name][0], "difficulty": 2, "barbarians": 0, "seat": "computer", "fault": SLOW[Path(file).name][1], "sides": []})
     same = lambda e: (e["scenario"], e["difficulty"], e.get("seat", "computer"))
     old["scenarios"] = merged(old["scenarios"], new, same)
     TABLE.write_text(written(old))
-    PAGE.write_text(page(new, about))
+    # Counted where that scenario is at hand: its peoples' names are not known here.
+    others = sorted({e["scenario"] for e in old["scenarios"] if "seat" in e and e["scenario"] not in about})
+    more = "\nCounted elsewhere, with the figures in [standard.json](standard.json): " + ", ".join(f"`{o}`" for o in others) + ".\n" if others else ""
+    PAGE.write_text(page(new, about) + more)
     print(f"{len(new)} entries, {sum('fault' in e for e in new)} of them faults")
 
 

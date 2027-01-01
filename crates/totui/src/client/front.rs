@@ -385,6 +385,11 @@ impl ScenarioChoice {
         ))
     }
 
+    /// Something can sit beside the person though no partner can: a program that has not won, or the standard AI.
+    fn helped(&self) -> bool {
+        self.offers_original() || self.program().is_some_and(|p| p.better().is_some())
+    }
+
     /// How the standard AI fares with the side chosen.
     fn standard_said(&self) -> String {
         let civ = self.preflight.civs.get(self.civ).map(|c| c.civ);
@@ -398,7 +403,7 @@ impl ScenarioChoice {
 
     /// What a program without a victory is said to have done, where the page offers none.
     fn unproven(&self) -> Option<String> {
-        if self.partners().next().is_some() {
+        if self.partners().next().is_some() || self.knowers().iter().any(|p| p.better().is_some()) {
             return None;
         }
         let p = *self.knowers().first()?;
@@ -486,7 +491,7 @@ impl Client {
         let (mut x, mut narrow) = (EDGE, 0.);
         if partner.is_some() || other.is_some() {
             // With a card for the standard AI, which has more to say, all three have the same width.
-            let part = match partner.is_none() && choice.offers_original() {
+            let part = match partner.is_none() && choice.helped() {
                 true => 3.,
                 false => 2.,
             };
@@ -500,16 +505,20 @@ impl Client {
                     "It plays the {} with you: each turn it lists its moves, and you confirm, refuse or move yourself.",
                     p.side
                 );
+                let words = match p.won().is_some_and(|m| m.as_often_idle()) {
+                    true => format!("{words} The side wins as often without an order."),
+                    false => words,
+                };
                 let text = w - 2. * PAD - FIGURE_W - 10.;
                 s.card_words((x + PAD, top), &words, (text, room));
-                if let Some(m) = p.measured.first() {
+                if let Some(m) = p.won() {
                     let middle = x + w - PAD - FIGURE_W / 2.;
                     let figure = format!("{} of {}", m.won, m.of);
                     let size = size_for(&figure, &[FIGURE, 32], FIGURE_W);
                     let at = |words: &str, size| middle - style::letters_width(words, size) / 2.;
                     s.words(at(&figure, size), y + 10., &figure, size, style::gold());
                     let small = style::TYPE_SMALL;
-                    let said = lines_for(&choice.figure_said(m), small, FIGURE_W);
+                    let said = lines_for(&choice.figure_said(&m), small, FIGURE_W);
                     for (n, line) in said.iter().enumerate() {
                         let y = y + 58. + n as f64 * SMALL;
                         s.words(at(line, small), y, line, small, style::text());
@@ -535,7 +544,7 @@ impl Client {
         let gold = partner.is_none();
         let w = match narrow > 0. {
             true => narrow,
-            false if choice.offers_original() => ((inner - 2. * GAP) * 0.4).floor(),
+            false if choice.helped() => ((inner - 2. * GAP) * 0.4).floor(),
             false => ((inner - GAP) * 0.62).floor(),
         };
         s.card((x, y, w, h), gold);
@@ -559,26 +568,41 @@ impl Client {
         x += w + GAP;
 
         // Where no program is a partner the standard AI can sit there, and claims nothing but what was counted.
-        let helps = partner.is_none() && choice.offers_original();
+        // One that has reached more than that AI without winning stands between it and a partner.
+        let better = choice.program().and_then(|p| Some((p, p.better()?)));
+        let helps = partner.is_none() && choice.helped();
         if helps {
             let w = match other.is_some() {
                 true => stage - EDGE - x,
                 false => ((stage - EDGE - x - GAP) / 2.).floor(),
             };
             s.card((x, y, w, h), false);
-            let whole = "Play with the standard AI beside you";
-            let name = match wide(whole, style::TYPE_BODY) <= w - 2. * PAD {
-                true => whole,
-                false => "The standard AI beside you",
-            };
-            title(s, x, w, name, style::text_bright());
-            let words = format!("It proposes, you decide. {}.", choice.standard_said());
-            let more = format!("{words} It sees {SEES}.");
-            let lines = lines_for(&more, style::TYPE_SMALL, w - 2. * PAD).len() as f64;
-            let words = if lines * SMALL <= room { more } else { words };
-            s.card_words((x + PAD, top), &words, (w - 2. * PAD, room));
-            let action = Action::Begin(Way::Standard);
-            s.key(key(x, w), "Play with the standard AI", action, Look::Quiet);
+            if let Some((p, better)) = better {
+                // The standard AI itself may have such a row.
+                let (name, label) = match p.is_standard() {
+                    true => ("The standard AI beside you", "Play with the standard AI"),
+                    false => ("A partner knows this side", "Play together"),
+                };
+                title(s, x, w, name, style::text_bright());
+                let words = better.said();
+                s.card_words((x + PAD, top), &words, (w - 2. * PAD, room));
+                let action = Action::Begin(Way::Together);
+                s.key(key(x, w), label, action, Look::Quiet);
+            } else {
+                let whole = "Play with the standard AI beside you";
+                let name = match wide(whole, style::TYPE_BODY) <= w - 2. * PAD {
+                    true => whole,
+                    false => "The standard AI beside you",
+                };
+                title(s, x, w, name, style::text_bright());
+                let words = format!("It proposes, you decide. {}.", choice.standard_said());
+                let more = format!("{words} It sees {SEES}.");
+                let lines = lines_for(&more, style::TYPE_SMALL, w - 2. * PAD).len() as f64;
+                let words = if lines * SMALL <= room { more } else { words };
+                s.card_words((x + PAD, top), &words, (w - 2. * PAD, room));
+                let action = Action::Begin(Way::Standard);
+                s.key(key(x, w), "Play with the standard AI", action, Look::Quiet);
+            }
             x += w + GAP;
             if other.is_some() {
                 // To look on stands among the links then.
@@ -655,7 +679,8 @@ impl Client {
             s.words(place.0 + 8., place.1 + down, &words, size, color);
         }
         // Its figure stands on the standard AI's card, which may have no room for what it sees.
-        let counted = match choice.partner().is_none() && choice.offers_original() {
+        let quiet = choice.program().is_none_or(|p| p.better().is_none());
+        let counted = match choice.partner().is_none() && choice.offers_original() && quiet {
             true => format!("The standard AI beside you sees {SEES}"),
             false => String::new(),
         };
@@ -719,9 +744,7 @@ impl Client {
             links.push(("The standard AI's games".into(), page(Page::Standard)));
         }
         // With a partner the card shows that one, or there is no room for a card.
-        if choice.partner().is_some()
-            || choice.partners().next().is_some() && choice.offers_original()
-        {
+        if choice.partner().is_some() || choice.partners().next().is_some() && choice.helped() {
             let words = match choice.lineup().alike() {
                 Some(bot) => format!("Watch {} play every side", watch::bot_name(bot)),
                 None => "Watch each side with its own AI".into(),

@@ -61,6 +61,7 @@ impl Client {
             self.modal,
             Some(
                 Modal::Retire(_)
+                    | Modal::OtherEdition { .. }
                     | Modal::Switch { .. }
                     | Modal::LongMove { .. }
                     | Modal::Ransom { .. }
@@ -121,6 +122,7 @@ impl Client {
                 (&q.title, vec![words.join(" ")])
             }
             Modal::Retire(q)
+            | Modal::OtherEdition { question: q, .. }
             | Modal::Switch { question: q, .. }
             | Modal::LongMove { question: q, .. }
             | Modal::Envoy { question: q, .. }

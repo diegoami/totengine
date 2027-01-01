@@ -593,6 +593,11 @@ enum Modal {
         title: &'static str,
         lines: Vec<String>,
     },
+    /// A record of another edition of its scenario than the one here is to be watched, by these words of the command line.
+    OtherEdition {
+        question: ending::Question,
+        watch: Box<start::Watch>,
+    },
     /// A city lost or taken and the like, with a picture ([`great`]).
     Great(great::News),
     /// An author's words, by pages.
@@ -3871,6 +3876,7 @@ impl Client {
                     | Modal::Report { .. }
                     | Modal::Pedia { .. }
                     | Modal::Retire(_)
+                    | Modal::OtherEdition { .. }
                     | Modal::LongMove { .. }
                     | Modal::Ransom { .. }
                     | Modal::Emissary { .. }
@@ -5975,6 +5981,7 @@ impl Client {
                         | Modal::Talks
                         | Modal::ShipView(_)
                         | Modal::Retire(_)
+                        | Modal::OtherEdition { .. }
                         | Modal::Switch { .. }
                         | Modal::LongMove { .. }
                         | Modal::Ransom { .. }
@@ -6071,6 +6078,7 @@ impl Client {
                         | Modal::Talks
                         | Modal::ShipView(_)
                         | Modal::Retire(_)
+                        | Modal::OtherEdition { .. }
                         | Modal::Switch { .. }
                         | Modal::LongMove { .. }
                         | Modal::Ransom { .. }
@@ -6476,6 +6484,7 @@ impl Client {
                     Modal::Quit => "Close client? Save first if you want to resume.",
                     Modal::Wizard => &wizard_title,
                     Modal::Retire(question)
+                    | Modal::OtherEdition { question, .. }
                     | Modal::Switch { question, .. }
                     | Modal::LongMove { question, .. }
                     | Modal::Ransom { question, .. }

@@ -2,7 +2,7 @@
 //! for a side, a level or one of several starts ([`AuthorSet`]); and, for the start box, what ToTEngine does not do yet:
 //! Rules and events exchanged during the game, and events files that the original draws by lot. Names and numbers only; a
 //! scenario is known by files that stand in its folder.
-use super::{child, contained, fingerprint, read, Resources, ScenarioFiles, Source};
+use super::{child, contained, edition, fingerprint, read, Resources, ScenarioFiles, Source};
 use engine::file_sets::{End, Part};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -1579,6 +1579,7 @@ pub(super) fn before_the_game(
             relative: within(&p),
             bytes: data.len(),
             fingerprint: fingerprint(&data),
+            content: Some(edition::of_text(&data)),
         };
         Ok((data, source))
     };
@@ -1862,6 +1863,7 @@ pub(super) fn by_lot(root: &Path, dir: &Path) -> Result<Vec<AuthorSet>, String> 
                     relative: relative.replace('\\', "/"),
                     bytes: data.len(),
                     fingerprint: fingerprint(&data),
+                    content: Some(edition::of_text(&data)),
                 },
             },
             rules: None,

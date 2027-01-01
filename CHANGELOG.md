@@ -58,9 +58,19 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **Modpacks**: put a folder or a ZIP into "Mods" beside your saved games, and the page of a new game shows it with its name, its maker and what it
   changes. Your installation is never written to, and no program of a modpack is run. Saved games name their modpack.
 - **The Original game's own event**: late in the game the fifth future advance may win it, as in the original. In new games.
+- **A fourth AI partner: the Confederates of The American Civil War**, 24 of 24 test games won on Prince. It is the standard AI, corrected by three common
+  remedies: it guards the towns that count, spends its gold and keeps the towns calm. Where a partner was tested on another level than the author's, the
+  scenario's page opens on the partner's and says so.
+- **Partners and the AI's figures are found in a folder of any name**, by what the scenario is.
+- **The Rise of Rome is solved on Prince**: the Ptolemies, led by the standard AI with wonders, walls and guards, won 14 of 24 fresh games, the standard AI
+  alone none of them (`docs/play/rise-of-rome/prince-judged.md`). `tools/player/wonder_points.py` is for every scenario in which wonders are points.
+- Every game computes faster, and a program in a person's seat needs a third to a half less time; the play is the same.
 
 ### Fixed
 
+- A recorded game of a scenario with several starts can be shown again, also from a folder with another name. Long figures of units no longer lie on other
+  words in the list of what a city can build.
+- The partner no longer fails when a scenario asks for the first research before the first day.
 - The science panel and the Science Advisor name the same science a turn.
 - **The Game menu opens with the mouse while a question must be answered**, to save before the answer; only F10 did. A click beside such a question no
   longer promises that Esc puts it aside.

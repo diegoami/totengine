@@ -1394,6 +1394,16 @@ impl WorldState {
         self.observe_with(rules, civ, last, true, true)
     }
 
+    /// The same without what the civ's cities make.
+    pub(crate) fn observe_places(
+        &self,
+        rules: &Rules,
+        civ: u8,
+        last: Option<OrderResult>,
+    ) -> Observation {
+        self.observe_with(rules, civ, last, false, false)
+    }
+
     /// The same for the one who watches a game: a scenario's scripts are not asked what a city may build, because a script
     /// can take long over it and nobody here orders anything.
     pub(crate) fn observe_watched(

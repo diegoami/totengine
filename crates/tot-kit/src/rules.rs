@@ -59,16 +59,20 @@ pub struct Rules {
 pub struct RuleSections {
     sections: BTreeMap<String, Section>,
     wonder_expiries: OnceLock<Vec<Option<usize>>>,
-    kept: OnceLock<Arc<dyn Any + Send + Sync>>,
+    kept: [OnceLock<Arc<dyn Any + Send + Sync>>; 2],
 }
 
 impl RuleSections {
-    /// What `make` derives from these sections, made once and kept until a section changes. For one type only: another asked
+    /// What `make` derives from these sections, made once and kept until a section changes. For two types only: another asked
     /// for later is made anew each time.
     pub fn kept<T: Any + Send + Sync>(&self, make: impl Fn() -> T) -> Arc<T> {
-        let kept = self.kept.get_or_init(|| Arc::new(make()));
-        let same = Arc::clone(kept).downcast::<T>();
-        same.unwrap_or_else(|_| Arc::new(make()))
+        for place in &self.kept {
+            let kept = place.get_or_init(|| Arc::new(make()));
+            if let Ok(same) = Arc::clone(kept).downcast::<T>() {
+                return same;
+            }
+        }
+        Arc::new(make())
     }
 }
 
@@ -84,7 +88,7 @@ impl DerefMut for RuleSections {
     fn deref_mut(&mut self) -> &mut Self::Target {
         // A caller can edit either @CIVILIZE or @ENDWONDER through this map.
         self.wonder_expiries.take();
-        self.kept.take();
+        self.kept = Default::default();
         &mut self.sections
     }
 }
@@ -1050,7 +1054,23 @@ mod tests {
         };
         assert_eq!((count(&r), count(&r), made.get()), (5, 5, 1));
         assert_eq!((count(&r.clone()), made.get()), (5, 1));
-        assert_eq!(*r.sections.kept(|| "another type"), "another type");
+        // Each of two types is kept for itself; a third is right too, but made each time.
+        let others = std::cell::Cell::new(0);
+        for _ in 0..3 {
+            let other = || others.set(others.get() + 1);
+            let word = r.sections.kept(|| {
+                other();
+                "another type"
+            });
+            assert_eq!((*word, others.get()), ("another type", 1));
+        }
+        for n in 1..3 {
+            let third = r.sections.kept(|| {
+                others.set(others.get() + 1);
+                'c'
+            });
+            assert_eq!((*third, others.get()), ('c', 1 + n));
+        }
         r.sections.remove("COSMIC");
         assert_eq!((count(&r), made.get()), (4, 2));
         assert_eq!(r.sections, r.clone().sections);

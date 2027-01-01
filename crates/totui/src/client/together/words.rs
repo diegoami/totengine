@@ -134,6 +134,21 @@ pub(super) struct Words {
     /// How an attack is likely to end.
     pub(super) chance: Option<Forecast>,
     pub(super) matters: BTreeSet<Matter>,
+    /// The game's own AI orders it, and the program that it leads has nothing to add.
+    pub(super) standard: bool,
+}
+
+/// What a program says of an order that is the standard AI's alone (`tools/player/standard.py`). It is no reason, and most
+/// orders would say it: the list and the panel say it once.
+pub(super) const STANDARD: &str = "the standard AI would do this";
+
+/// Takes that sentence out of the reasons; whether it was there.
+pub(super) fn standard_alone(why: &mut String) -> bool {
+    let alone = why == STANDARD;
+    if alone {
+        why.clear();
+    }
+    alone
 }
 
 /// A sentence and no more, whatever a program says.

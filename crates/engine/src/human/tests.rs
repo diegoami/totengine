@@ -672,7 +672,7 @@ fn accepted_movement_replays_and_hidden_changes_do_not_enter_human_view() {
         .position(Option::is_none)
         .unwrap();
     s.game.world.map.terrain[hidden] = (s.game.world.map.terrain[hidden] + 1) % 11;
-    assert_eq!(s.build_view(), view);
+    assert_eq!(s.build_view(true), view);
     // Simulate slot reuse while retaining the old client entity reference.
     s.game.world.units[unit.slot].id += 1;
     let before = s.checkpoint("assets");
@@ -798,7 +798,7 @@ fn citizen_edits_are_immediate_atomic_and_replayable() {
         .city_citizens(&s.game.rules, 2, city.slot)
         .is_none());
     s.game.world.treasury[2] += 999;
-    assert_eq!(s.build_view().city_citizens, own);
+    assert_eq!(s.build_view(true).city_citizens, own);
 }
 
 #[test]
@@ -1234,7 +1234,7 @@ fn explored_tiles_and_foreign_cities_remember_last_sight_without_hidden_updates(
     s.game.world.cities.push(foreign);
     s.game.world.units[unit.slot].id = unit.id;
     s.remember();
-    let old = s.build_view();
+    let old = s.build_view(true);
     assert_eq!(old.observation.cities[0].name, "Last seen");
     let (x, y) = (s.game.world.cities[1].x, s.game.world.cities[1].y);
     let tile = s.game.world.map.stored_index(x, y).unwrap();
@@ -1250,24 +1250,24 @@ fn explored_tiles_and_foreign_cities_remember_last_sight_without_hidden_updates(
     hidden.owner = 3;
     s.game.world.map.road[tile] = !s.game.world.map.road[tile];
     s.remember();
-    let now = s.build_view();
+    let now = s.build_view(true);
     assert_eq!(now.observation.cities, old.observation.cities);
     assert_eq!(now.observation.seen, old.observation.seen);
     assert_eq!(now.known_cities, old.known_cities);
     // A reused slot outside sight must not change the remembered identity.
     s.game.world.cities[1].city_id += 1;
     s.remember();
-    assert_eq!(s.build_view().known_cities, old.known_cities);
+    assert_eq!(s.build_view(true).known_cities, old.known_cities);
     s.known_cities.clear();
     s.remember();
     assert!(
-        s.build_view().observation.cities.is_empty(),
+        s.build_view(true).observation.cities.is_empty(),
         "new city on an explored tile stays hidden"
     );
     // Re-establish actual sight and refresh both city and terrain memory.
     s.game.world.units[unit.slot].id = unit.id;
     s.remember();
-    let seen = s.build_view();
+    let seen = s.build_view(true);
     assert_eq!(seen.observation.cities[0].name, "Secret renamed city");
     assert_ne!(seen.observation.seen[tile], old.observation.seen[tile]);
     // Replacing a destroyed city at the same visible position removes its old slot.
@@ -1276,7 +1276,7 @@ fn explored_tiles_and_foreign_cities_remember_last_sight_without_hidden_updates(
     s.game.world.cities[1].city_id = 0;
     s.game.world.cities.push(replacement);
     s.remember();
-    let replaced = s.build_view();
+    let replaced = s.build_view(true);
     assert_eq!(replaced.observation.cities.len(), 1);
     assert_eq!(replaced.observation.cities[0].index, 2);
 }
@@ -3617,7 +3617,7 @@ fn an_order_takes_an_automated_unit_back() {
         Command::Sentry { unit },
     ] {
         s.game.world.units[unit.slot].automated = true;
-        assert_eq!(s.build_view().automated, [unit.slot]);
+        assert_eq!(s.build_view(true).automated, [unit.slot]);
         send(&mut s, command);
         assert!(s.view().automated.is_empty(), "{command:?}");
     }

@@ -2796,7 +2796,10 @@ impl Client {
         }
         let result = match self.stop_playing_on(&input) {
             true => Ok(()),
-            false => self.handle(input.clone(), id),
+            false => match self.hands_the_question_over(&input) {
+                Some(done) => done,
+                None => self.handle(input.clone(), id),
+            },
         };
         if !matches!(&input, Input::Tick | Input::Key { .. }) {
             self.tabbed = false;
@@ -3618,6 +3621,7 @@ impl Client {
                     let (path, all) = (choice.path.clone(), !choice.all_maps);
                     let page = choice.page;
                     let levels = (choice.difficulty.chosen, choice.barbarians.chosen);
+                    let by_hand = choice.level_by_hand;
                     let leader = choice.leader.clone();
                     let opponents = (choice.wants, choice.picked);
                     let seats = (choice.seats, choice.given);
@@ -3631,6 +3635,7 @@ impl Client {
                         choice.civ = same.unwrap_or(choice.civ);
                         // Choices of their own, which the maps do not touch.
                         (choice.difficulty.chosen, choice.barbarians.chosen) = levels;
+                        choice.level_by_hand = by_hand;
                         (choice.wants, choice.picked) = opponents;
                         choice.settle();
                         choice.seats = seats.0.filter(|_| choice.offers_original());
@@ -3648,7 +3653,7 @@ impl Client {
             }
             Action::NextDifficulty => {
                 if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
-                    choice.difficulty.next();
+                    choice.next_difficulty();
                 }
             }
             Action::OpenLeader => self.open_leader(),

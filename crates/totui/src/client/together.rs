@@ -7,7 +7,7 @@
 //! ([`crate::seat::order`]).
 use super::*;
 use crate::programs::{self, Program};
-use crate::seat::{self, voice::Voice, Asked};
+use crate::seat::{self, standard::Adviser, voice::Voice, Asked};
 use engine::player::OrderResult;
 use link::{Heard, Link};
 use serde_json::{json, Value};
@@ -87,6 +87,11 @@ pub(super) struct Together {
     program: &'static Program,
     link: Link,
     voice: Voice,
+    /// The game's own AI, for a program that is led by it; and as it was when the day of that turn began, for a day that begins again.
+    adviser: Adviser,
+    dawn: (Option<i16>, Adviser),
+    /// The turn in which it was last said that the standard AI orders what has no reason.
+    led: Option<i16>,
     mode: Mode,
     due: Due,
     told: Vec<Value>,
@@ -189,9 +194,11 @@ impl Client {
         if self.watching() {
             return None;
         }
-        let session = &self.loaded.as_ref()?.session;
+        let l = self.loaded.as_ref()?;
+        let session = &l.session;
         let origin = session.scenario_origin()?;
-        programs::beside(&origin.path, session.view().observation.civ)
+        let which = programs::Which::of(&origin.path, l.resources.known_by);
+        programs::beside(which, session.view().observation.civ)
     }
 
     /// A program sits beside the person and has the word: it proposes, or plays on.
@@ -313,6 +320,9 @@ impl Client {
             program,
             link,
             voice,
+            adviser: Adviser::default(),
+            dawn: Default::default(),
+            led: None,
             mode: Mode::Asks,
             due: Due::Turn,
             told: Vec::new(),
@@ -820,6 +830,7 @@ impl Client {
             .map_or(Vec::new(), |l| paid_today(&l.session));
         let Some(t) = &mut self.together else { return };
         t.begun += 1;
+        t.adviser = t.dawn.1.clone();
         t.link
             .say(&json!({"type": "again", "count": t.begun, "paid": paid}));
         t.stale = true;
@@ -958,6 +969,9 @@ impl Client {
             if let Some(asked) = seat::asked(&l.session).filter(|_| going) {
                 let mut q = asked.said(&t.voice, &l.session);
                 q["messages"] = json!(std::mem::take(&mut t.told));
+                if let Some(answer) = t.adviser.answer(&l.session) {
+                    q["standard"] = answer;
+                }
                 t.link.say(&q);
                 t.asked = Some(asked);
                 t.silent = Duration::ZERO;
@@ -1021,6 +1035,9 @@ impl Client {
         }
         t.silent = Duration::ZERO;
         let turn = l.session.view().observation.turn;
+        if t.dawn.0 != Some(turn) {
+            t.dawn = (Some(turn), t.adviser.clone());
+        }
         if t.plan.as_ref().is_some_and(|p| p.turn != turn) {
             t.plan = None;
         }
@@ -1054,7 +1071,7 @@ impl Client {
     fn program_says(&mut self, mut said: Value) -> bool {
         // For the person alone: neither the game nor the record hears of it.
         let why = said.as_object_mut().and_then(|o| o.remove("why"));
-        let why = words::reason(why.as_ref());
+        let mut why = words::reason(why.as_ref());
         let (Some(l), Some(t)) = (&self.loaded, &mut self.together) else {
             return false;
         };
@@ -1068,6 +1085,7 @@ impl Client {
         if t.drafting.is_some() {
             return self.draft_goes_on(&said, why);
         }
+        let standard = words::standard_alone(&mut why);
         if let Some(asked) = t.asked.take() {
             if !action.is_empty() {
                 t.asked = Some(asked);
@@ -1076,13 +1094,19 @@ impl Client {
                 return true;
             }
             let mut words = self.answer_words(&asked, &said);
-            words.why = why;
+            (words.why, words.standard) = (why, standard);
             return self.propose(said, Some(asked), words);
         }
         match action.as_str() {
             "state" => {
                 let state = t.voice.state(&l.session, "state");
                 t.link.say(&state);
+                return true;
+            }
+            // What the game's own AI would order. It is no order, and nobody is asked.
+            "standard" => {
+                let advice = t.adviser.hear(&l.session, &said);
+                t.link.say(&advice);
                 return true;
             }
             "price" => {
@@ -1124,7 +1148,7 @@ impl Client {
             return true;
         }
         let mut words = self.order_words(&said);
-        words.why = why;
+        (words.why, words.standard) = (why, standard);
         self.propose(said, None, words)
     }
 
@@ -1135,14 +1159,27 @@ impl Client {
         if let Some(t) = &mut self.together {
             t.untold = false;
         }
-        let Some(deed) = deed else { return false };
+        let Some(mut deed) = deed else { return false };
         if deed.worth == teller::Worth::Nothing {
             self.rests(deed);
         } else {
+            self.says_who_leads(&mut deed);
             self.tell(deed);
         }
         self.follow_the_program();
         true
+    }
+
+    /// That the standard AI orders what has no reason stands at one move of each turn, and not in a heap, whose words change.
+    fn says_who_leads(&mut self, deed: &mut teller::Deed) {
+        let turn = self.turn_now();
+        let Some(t) = &mut self.together else { return };
+        let its = t.waiting.as_ref().is_some_and(|p| p.words.standard);
+        if its && deed.heap.is_none() && t.led != Some(turn) {
+            t.led = Some(turn);
+            let words = "The standard AI orders this, and all that has no reason.";
+            deed.lines.push((words.into(), style::text_dim()));
+        }
     }
 
     fn turn_now(&self) -> i16 {
@@ -1239,7 +1276,7 @@ impl Client {
         let quick = self.plan().is_some_and(|p| p.doing && p.quick && !p.halted);
         let deed =
             (self.together.as_ref()).and_then(|t| t.waiting.as_ref().map(|p| self.deed_of(p)));
-        if let Some(deed) = deed.filter(|_| !quick) {
+        if let Some(mut deed) = deed.filter(|_| !quick) {
             let rests = deed.worth == teller::Worth::Nothing;
             let waits = plays && (!self.at_once() || self.teller.paused);
             if self.heaps(&deed) {
@@ -1257,6 +1294,7 @@ impl Client {
                 self.follow_the_program();
                 let heap = deed.heap.is_some();
                 if !self.goes_further(&deed) {
+                    self.says_who_leads(&mut deed);
                     self.tell(deed);
                 }
                 if waits && !heap {

@@ -5,7 +5,7 @@ use super::*;
 
 const PAD: f64 = 10.;
 const GAP: f64 = 6.;
-const HEAD: f64 = 52.;
+const HEADED: f64 = 52.;
 const GROUP: f64 = 26.;
 const LINE: f64 = 16.;
 const FOOT: f64 = 26.;
@@ -216,6 +216,12 @@ impl Client {
         w - 2. * PAD - INDENT - SCROLL
     }
 
+    /// The title, what there is, and who orders what has no reason.
+    fn plan_head(&self) -> f64 {
+        let led = self.plan().is_some_and(|p| p.standard);
+        HEADED + if led { LINE } else { 0. }
+    }
+
     /// The lines in sight, each with its top and height.
     fn plan_lines(&self) -> Vec<(Line, f64, f64)> {
         let (Some((_, y, _, h)), Some(plan)) = (self.plan_rect(), self.plan()) else {
@@ -225,7 +231,7 @@ impl Client {
             return Vec::new();
         }
         let room = self.plan_room();
-        let (mut at, end) = (y + HEAD, y + h - FOOT);
+        let (mut at, end) = (y + self.plan_head(), y + h - FOOT);
         let mut out = Vec::new();
         for line in plan.lines().into_iter().skip(plan.first) {
             let high = self.plan_height(plan, line, room);
@@ -244,7 +250,7 @@ impl Client {
             return 0;
         };
         let (room, lines) = (self.plan_room(), plan.lines());
-        let mut left = h - HEAD - FOOT;
+        let mut left = h - self.plan_head() - FOOT;
         for (n, &line) in lines.iter().enumerate().rev() {
             left -= self.plan_height(plan, line, room);
             if left < 0. {
@@ -282,7 +288,7 @@ impl Client {
         if end == 0 || !self.plan_open() {
             return None;
         }
-        let (top, track) = (y + HEAD, h - HEAD - FOOT);
+        let (top, track) = (y + self.plan_head(), h - self.plan_head() - FOOT);
         let first = self.plan()?.first as f64;
         let long = (track * track / (track + end as f64 * 40.)).max(24.);
         let from = top + (track - long) * (first / end as f64).min(1.);
@@ -425,12 +431,25 @@ impl Client {
             small,
             vec![Part::new(counts, style::text())],
         );
+        if plan.standard {
+            let words = "Without a reason: the standard AI orders it.";
+            let words = ledger::cut(words, small, room);
+            let words = vec![Part::new(words, style::text_dim())];
+            line(draws, x + PAD, y + 31. + LINE, room, small, words);
+        }
         if plan.lines().is_empty() {
             let words = vec![Part::new(
                 "Nothing in the plan has these letters.",
                 style::text(),
             )];
-            line(draws, x + PAD, y + HEAD + 6., room, small, words);
+            line(
+                draws,
+                x + PAD,
+                y + self.plan_head() + 6.,
+                room,
+                small,
+                words,
+            );
         }
         for (at, top, high) in self.plan_lines() {
             match at {

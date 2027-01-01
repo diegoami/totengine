@@ -147,8 +147,10 @@ pub(super) struct Deed {
 /// Orders to cities that are told as one.
 #[derive(Debug, Clone, PartialEq)]
 pub(super) struct Heap {
-    /// Sales; else what is built and bought.
+    /// Sales; else what is built and bought, or who works where.
     pub sale: bool,
+    /// Citizens are sent to other squares, or from them.
+    pub work: bool,
     pub cities: std::collections::BTreeSet<usize>,
     pub gold: i64,
     pub bought: bool,
@@ -162,6 +164,7 @@ impl Heap {
         let n = self.cities.len();
         let places = if n == 1 { "city" } else { "cities" };
         let verb = match (self.sale, self.bought) {
+            _ if self.work => "Other work for citizens",
             (true, _) => "Sells",
             (_, true) => "Builds and buys",
             _ => "New production",
@@ -416,7 +419,7 @@ impl Client {
 
     /// The last deed is a heap of orders that this one belongs to.
     pub(super) fn heaps(&self, deed: &Deed) -> bool {
-        let sale = |d: &Deed| d.heap.as_ref().map(|h| h.sale);
+        let sale = |d: &Deed| d.heap.as_ref().map(|h| (h.sale, h.work));
         let last = self.teller.deeds.back().filter(|d| d.turn == deed.turn);
         deed.heap.is_some() && last.is_some_and(|d| sale(d) == sale(deed))
     }
@@ -845,8 +848,34 @@ impl Client {
         }
     }
 
+    /// A question of the game stands open, and a program could answer it: the keys of the panel that give it the word do so, and
+    /// so do J and Shift+J. Nothing else gets through such a box.
+    pub(super) fn hands_the_question_over(&mut self, input: &Input) -> Option<Result<(), String>> {
+        let asked =
+            (self.loaded.as_ref()).is_some_and(|l| crate::seat::asked(&l.session).is_some());
+        let own = matches!(self.modal, Some(Modal::Together(_)) | None);
+        let here = self.together.is_some() || self.program_here().is_some();
+        if !asked || own || !here || !self.focused || self.menu.is_some() || self.watching() {
+            return None;
+        }
+        let what = match input {
+            Input::Click { x, y } => {
+                let hit = self.panel_keys().into_iter().find(|b| b.contains(*x, *y))?;
+                match hit.action {
+                    Action::Together(what @ (Do::GoOn | Do::Switch | Do::Autoplay)) => what,
+                    _ => return None,
+                }
+            }
+            Input::Key { key } if key == "j" => Do::Switch,
+            Input::Key { key } if key == "Shift+j" => Do::Autoplay,
+            _ => return None,
+        };
+        self.modal = None;
+        Some(self.together_does(what))
+    }
+
     /// Where they are, also behind an open box.
-    fn panel_keys(&self) -> Vec<Button> {
+    pub(super) fn panel_keys(&self) -> Vec<Button> {
         let Some(p) = self.panel_parts() else {
             return Vec::new();
         };

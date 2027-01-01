@@ -301,6 +301,7 @@ impl OriginalCapture {
         music.add(crate::sounds::Place::Installation, &root, &root);
         let resources = Resources {
             scripts_mark: None,
+            known_by: None,
             sounds,
             music,
             music_scripts: None,

@@ -64,7 +64,8 @@ since the engine finds some rows by theirs. The marks are FNV-1a (64 bits), agai
 `seat.py replay` and `resume`, `together.py`, `campaign_trace.py`, `campaign_checkpoints.py` and `advisor_replay.py` stop before the first order when the
 files here are of another edition, and say which part differs; `--anyway` goes on, and if the game then breaks, the message names that as the likely cause.
 Both clients say it and ask. For this `seat ... edition=JSON` takes the record's, and `hello` answers with `other_edition` (`said`, `cause`) if
-it is another. A record without `edition` is an older one: it plays as ever, and only when it breaks the message adds that it names none.
+it is another. Where there is no file at the record's path, `seat ... edition=JSON` and both clients look for one with its `scenario` mark
+in any folder. A record without `edition` is an older one: it plays as ever, and only when it breaks the message adds that it names none.
 
 **What the standard AI would order** (`standard`): see [below](#the-standard-ai-in-your-seat-and-a-file-of-tweaks).
 
@@ -208,7 +209,18 @@ same chooser. **It is not as strong**, since a person's side goes by a person's 
 So that this alone does not ruin a side, the engine keeps house by a person's rules: taxes that pay the upkeep, luxuries when cities riot, one turn's upkeep that is never spent, and of the purchases the AI wants
 those first that save a city, then those where a shield costs least.
 
-@@TABLE@@
+| Scenario, side | Games | Led in the seat: points, won | The computer's own side: points, won |
+| --- | ---: | ---: | ---: |
+| The Fall of Rome, West Romans (Deity) | 8 | 9.4, 0 | 25.5, 1 |
+| The Fall of Rome, Byzantines (Deity) * | 8 | 3.0, 8 | 37.8, 6 |
+| Constantine, Western Dyarchy (King) | 8 | 15.1, 7 | 17.1, 8 |
+| Hannibal, Carthaginians (Emperor) | 4 | 15.5, 0 | 19.2, 0 |
+| Bronze Age, Egyptians (Deity) | 8 | 6.6, 0 | 17.1, 0 |
+| Roman Civil Wars, Senate (Deity) | 4 | 14.0, 0 | 14.8, 0 |
+
+\* The West Romans' objectives decide that one, and the Byzantines win when those fall: their victories say nothing here, their points do.
+
+No tweak, the other sides the standard AI too, the author's level, the seeds from 1 on, mean points at the end.
 
 **It knows more than you see.** As in the original, the AI reads the whole board: every unit and city, and the plans of the other sides. `led(TWEAKS, sees="seat")` takes that away: it is then given a board without
 anything hidden. Whoever shows such a player must say which of the two it is. The tweaks never know more than the seat.

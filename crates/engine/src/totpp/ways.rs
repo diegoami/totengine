@@ -69,8 +69,12 @@ fn gcd(a: u32, b: u32) -> u32 {
     }
 }
 
-/// The movement these rules ask for; without a row that holds, the original's.
+/// The movement these rules ask for; without a row that holds, the original's. Every step asks, so it is kept with the rules.
 pub fn ways(rules: &Rules) -> Ways {
+    *rules.sections.kept(|| read(rules))
+}
+
+fn read(rules: &Rules) -> Ways {
     let (rates, road_steps) = (rates(rules), crate::movement::road_steps(rules));
     let parts = if rates.iter().all(Option::is_none) {
         road_steps

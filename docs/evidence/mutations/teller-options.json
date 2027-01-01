@@ -1,0 +1,3 @@
+[
+ ["the option for no pause is forgotten", "        let none = self.options.no_pause && self.together.is_none() && others;", "        let none = false && self.together.is_none() && others;"]
+]

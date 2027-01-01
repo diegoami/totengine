@@ -1,6 +1,7 @@
 //! The table of how the original's AI fares in the scenarios when it plays every side (`docs/play/standard.json`): what the
 //! start screen and a scenario's page say where no program of ours is a partner. Without a count nothing is said.
 
+use crate::programs::Which;
 use serde::Deserialize;
 #[cfg(not(test))]
 use std::sync::OnceLock;
@@ -33,6 +34,9 @@ impl Side {
 pub struct Counted {
     /// As the installation has it: `FallRome/ROMFALL.scn`.
     pub scenario: String,
+    /// What that is in any other folder ([`Which`]).
+    #[serde(default, deserialize_with = "crate::programs::hex")]
+    pub mark: Option<u64>,
     /// The points of a marginal victory.
     #[serde(default)]
     pub needed: Option<i32>,
@@ -77,11 +81,10 @@ pub(crate) fn made_up(text: &str) {
     ))));
 }
 
-/// The count of a scenario, which is known by its folder and file.
-pub fn of(path: &str) -> Option<&'static Counted> {
-    let here = crate::programs::tail(path);
-    let mut all = table().scenarios.iter();
-    all.find(|c| crate::programs::tail(&c.scenario) == here && !c.sides.is_empty())
+/// The count of a scenario.
+pub fn of<'a>(which: impl Into<Which<'a>>) -> Option<&'static Counted> {
+    let rows = (which.into()).rows(&table().scenarios, |c| (&c.scenario, c.mark));
+    rows.into_iter().find(|c| !c.sides.is_empty())
 }
 
 impl Counted {

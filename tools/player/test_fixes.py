@@ -372,6 +372,23 @@ class Fixes(unittest.TestCase):
         self.next_day(b)
         k.apply(b)
 
+    def test_a_scout_goes_to_a_town_with_points_that_nobody_has_seen(self):
+        b, k = Board(), Kit(["scouts"])
+        b.hello["scenario"]["objectives"] = [dict(x=14, y=4, points=1, city="Far")]
+        for i in (1, 2, 3):
+            b.unit(i, TOWER if i == 3 else FOOT, 8, 4, moves_left=6 if i == 3 else 3)
+        b.kinds[TOWER] = dict(b.kinds[TOWER], move=6)
+        b.squares = {p: q for p, q in b.squares.items() if p[0] <= 12}
+        b.look()
+        k.apply(b)
+        self.assertEqual({o["unit"] for o in b.given("move")}, {3})
+        u = next(u for u in b.state["units"] if u["index"] == 3)
+        self.assertGreater(u["x"], 8)
+        b.state["seen_cities"] = [dict(index=7, owner=2, name="Far", x=14, y=4, size=3, walled=False)]
+        b.look()
+        k.apply(b)
+        self.assertEqual(k.memory.armies, {})
+
     def test_no_army_sleeps_near_a_town_of_a_civ_that_would_send_it_home(self):
         from fixes.common import board, watched
         b, k, fix = self.muster()

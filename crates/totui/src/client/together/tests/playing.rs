@@ -939,6 +939,39 @@ fn nothing_that_is_pressed_moves() {
     assert!(heights.len() > 1, "the words do change: {heights:?}");
 }
 
+/// The card keeps the lines of a move in the dark scheme's colours and shows them in those of the scheme that is on.
+#[test]
+fn the_lines_of_a_move_can_be_read_in_a_light_scheme() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path(), 26234, true) else {
+        return;
+    };
+    c.enhancements.colours = "Parchment".into();
+    until_it_asks(&mut c);
+    let find = |c: &mut Client| {
+        let all = c.frame().draws.into_iter().filter_map(|d| match d {
+            Draw::Words { parts, .. } => Some(parts),
+            _ => None,
+        });
+        let mut all = all.flatten();
+        let left = all.find(|p| p.text.starts_with("Movement left"));
+        left.map(|p| p.color)
+    };
+    c.stage_w = 1366.;
+    (c.teller.hurry, c.stops.pace) = (false, teller::Pace::default());
+    let_play(&mut c, Span::Turn);
+    let mut ink = None;
+    while c.program_plays_on() && ink.is_none() {
+        ink = find(&mut c);
+        c.shown_move = None;
+        c.teller.hurry_up();
+        send(&mut c, Input::Tick);
+    }
+    let ink = ink.expect("a unit that moves");
+    let parchment = (crate::client::schemes::SCHEMES.iter()).find(|s| s.name == "Parchment");
+    assert_eq!(ink, parchment.unwrap().text_dim);
+}
+
 /// Under a tall card little is left for the list: then its newest entry is cut and says so, and a click opens it. As long as
 /// something has happened the list does not say that nothing has.
 #[test]

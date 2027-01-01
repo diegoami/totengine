@@ -86,6 +86,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- The buttons of the recorder and the answers of the panel stand still while the AI plays: they moved with every attack. The newest message is always there.
+- The partner's reasons and "Movement left" can be read in the light colour schemes.
 - The desktop window draws only when something changes: about a tenth of a processor core while nothing happens, half a core before.
 - A game no longer stops taking orders after 100,000 of them, which a long game led by an AI could reach.
 - A recorded game of a scenario with several starts can be shown again, also from a folder with another name. Long figures of units no longer lie on other

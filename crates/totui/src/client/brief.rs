@@ -52,6 +52,10 @@ const FOOT: f64 = 600.;
 const FOOT_H: f64 = 42.;
 /// So many start files on a screen of theirs.
 const STARTS: usize = 11;
+/// So many rows of pictures to choose from, each as high as the samples beside it.
+const PAINTS: usize = 5;
+const PAINT_ROW: f64 = 72.;
+const SAMPLES: (f64, f64) = (196., 62.);
 
 /// With a title picture the box is wider by this at each side: the picture has the room at the right.
 const WIDER: f64 = 152.;
@@ -505,7 +509,7 @@ impl ScenarioChoice {
             Page::Manual(n) => (n, self.manual_pages().len()),
             Page::Different(n) => (n, self.different_pages().len()),
             Page::Starts(n) => (n, self.files.len().div_ceil(STARTS)),
-            Page::Pictures(n) => (n, (self.paints.len() + 1).div_ceil(STARTS)),
+            Page::Pictures(n) => (n, (self.paints.len() + 1).div_ceil(PAINTS)),
             Page::Knowers(n) => (n, self.knowers().len()),
             Page::Plan(who, n) => (n, self.plan_pages(who).len()),
             Page::Front | Page::Options | Page::Leader | Page::Picture | Page::Standard => (0, 1),
@@ -812,11 +816,12 @@ impl Client {
                     }
                 }
                 if let Page::Pictures(n) = choice.page {
-                    for i in (0..=choice.paints.len()).skip(n * STARTS).take(STARTS) {
+                    for i in (0..=choice.paints.len()).skip(n * PAINTS).take(PAINTS) {
                         let mark = if i == choice.painted { "●" } else { "○" };
                         let label = format!("{mark} {}", choice.pictures_said(i));
-                        let y = TOP + (i % STARTS) as f64 * ROW;
-                        add(left, y, ROOM, 30., label, Action::ScenarioPictures(i));
+                        let y = TOP + (i % PAINTS) as f64 * PAINT_ROW;
+                        let room = ROOM - SAMPLES.0 - 8.;
+                        add(left, y, room, SAMPLES.1, label, Action::ScenarioPictures(i));
                     }
                 }
                 let (at, all) = choice.screens();
@@ -1021,7 +1026,13 @@ impl Client {
                 head(&paged(title.into()), draws);
                 small(150., &choice.title, style::text_dim(), draws);
             }
-            Page::Pictures(_) => {
+            Page::Pictures(n) => {
+                // Some of its units beside each, as on the page of the modpacks. Number 0 is the author.
+                for i in (1..=choice.paints.len()).filter(|i| i / PAINTS == n) {
+                    let y = TOP + (i % PAINTS) as f64 * PAINT_ROW;
+                    let pack = &choice.paints[i - 1];
+                    draws.extend(packs::samples(pack, (left + ROOM - SAMPLES.0, y), SAMPLES));
+                }
                 head(&paged("Whose pictures".into()), draws);
                 let only = "Pictures alone: the rules stay its author's.";
                 small(150., only, style::text_dim(), draws);
@@ -1081,14 +1092,16 @@ impl Client {
                     return;
                 };
                 let table = crate::standard::table();
-                let build = match table.seeds.is_empty() {
-                    true => format!("build {}", table.build),
-                    false => format!("seeds {}, build {}", table.seeds, table.build),
+                let seeds = counted.seeds.as_ref().unwrap_or(&table.seeds);
+                let made = counted.build.as_ref().unwrap_or(&table.build);
+                let build = match seeds.is_empty() {
+                    true => format!("build {made}"),
+                    false => format!("seeds {seeds}, build {made}"),
                 };
                 let about = format!(
                     "The original's AI played every side, on {}. {}, {build}.",
                     crate::programs::levels(counted.difficulty, counted.barbarians),
-                    table.day,
+                    counted.day.as_ref().unwrap_or(&table.day),
                 );
                 let about = format!("{about} {}", counted.footing());
                 let mut y = TOP + 4.;
@@ -1104,7 +1117,12 @@ impl Client {
                         draws.push(text(left + x, y, cell, style::TYPE_BODY, color));
                     }
                 };
-                let heads = ["Side", "Games", "Won", "Drawn", "Lost", "Best"];
+                // Where no points decide nobody wins: then the places by score and the cities are the result.
+                let heads =
+                    match needed.is_some() || counted.sides.iter().all(|s| s.place.is_none()) {
+                        true => ["Side", "Games", "Won", "Drawn", "Lost", "Best"],
+                        false => ["Side", "Games", "Place", "Cities", "", ""],
+                    };
                 row(y, heads.map(String::from), style::text_dim(), draws);
                 for c in &p.civs {
                     let Some(s) = counted.ended(c.civ, choice.decides) else {
@@ -1113,10 +1131,20 @@ impl Client {
                     y += 26.;
                     let name = saves::fit(c.name.trim(), style::TYPE_BODY, 200.);
                     let lost = s.of.saturating_sub(s.won + s.drawn);
-                    let best = s.best.map_or_else(|| "–".into(), |b| b.to_string());
+                    let best = s.most().map_or_else(|| "–".into(), |b| b.to_string());
                     let numbers = [s.of, s.won, s.drawn, lost].map(|n| n.to_string());
                     let [of, won, drawn, lost] = numbers;
-                    row(y, [name, of, won, drawn, lost, best], style::text(), draws);
+                    let cells = match heads[2] {
+                        "Won" => [name, of, won, drawn, lost, best],
+                        _ => {
+                            let place = s.place.map_or_else(|| "–".into(), |p| format!("{p:.1}"));
+                            let cities = s
+                                .cities
+                                .map_or_else(|| "–".into(), |c| format!("{:.0}", c[1]));
+                            [name, of, place, cities, String::new(), String::new()]
+                        }
+                    };
+                    row(y, cells, style::text(), draws);
                 }
                 y += 36.;
                 if let Some(needed) = needed {

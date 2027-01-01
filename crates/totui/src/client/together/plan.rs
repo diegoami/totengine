@@ -588,7 +588,8 @@ impl Client {
         }
         let before = drafting.day.orders.len();
         let mut words = self.on_the_copy(&mut drafting.day, |c| c.order_words(said));
-        words.standard = words::standard_alone(&mut why);
+        let corrected = (self.together.as_ref()).is_some_and(|t| !t.program.is_standard());
+        words.standard = words::standard_alone(&mut why) && corrected;
         let answer = drafting.day.hear(said, why);
         if drafting.day.orders.len() > before {
             let v = drafting.day.session().glance();

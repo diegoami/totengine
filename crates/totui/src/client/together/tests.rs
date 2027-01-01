@@ -5,6 +5,7 @@ use crate::seat::Recorded;
 
 mod led;
 mod playing;
+mod standard;
 
 const ROME: &str = "FallRome/ROMFALL.scn";
 

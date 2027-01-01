@@ -123,16 +123,16 @@ pub(super) fn partner_of(s: &Scenario) -> Option<&'static crate::programs::Progr
 }
 
 /// What the original's AI did in a card's scenario, where that has been counted.
-fn counted(s: &Scenario) -> Option<&'static crate::standard::Counted> {
-    (s.starts.iter()).find_map(|start| crate::standard::of(start.which()))
+fn counted(s: &Scenario) -> Option<crate::standard::Found> {
+    (s.starts.iter()).find_map(|start| crate::standard::judged(start.which(), s.decides, s.meant))
 }
 
-/// By what the cards are sorted: whether a partner is there, and the share of games won and drawn.
-fn what_wins(s: &Scenario) -> (bool, Option<(u32, u32)>) {
+/// By what the cards are sorted: whether a partner is there, and the share of games won and drawn, and of the points needed.
+fn what_wins(s: &Scenario) -> (bool, Option<(u32, u32, u32)>) {
     let measured = partner_of(s).and_then(|p| p.measured.first());
     match measured {
-        Some(m) => (true, Some((m.won * 1000 / m.of.max(1), 0))),
-        None => (false, counted(s).and_then(|c| c.share(s.decides, s.meant))),
+        Some(m) => (true, Some((m.won * 1000 / m.of.max(1), 0, 0))),
+        None => (false, counted(s).map(|f| f.share())),
     }
 }
 
@@ -147,28 +147,23 @@ pub(super) fn partner_line(m: &crate::programs::Measured, room: f64) -> String {
     }
 }
 
-/// The quiet line on a card without a partner. Without the room the name of its side is left out, not cut.
+/// The quiet line on a card without a partner: a result. Without the room the name of its side is left out, then whose result
+/// it is; nothing is cut.
 fn standard_line(s: &Scenario, room: f64) -> Option<String> {
-    let counted = counted(s)?;
     let named = |civ| {
         let at = s.civs.iter().position(|&c| c == civ)?;
         s.sides.get(at).map(|n| n.trim().to_string())
     };
-    let whole = counted.card(s.decides, s.meant, named)?;
-    let line = match fit(&whole, style::TYPE_FINE, room) == whole {
-        true => whole,
-        false => counted.card(s.decides, s.meant, |_| None)?,
+    let Some(found) = counted(s) else {
+        let fault = s
+            .starts
+            .iter()
+            .find_map(|t| crate::standard::fault(t.which()));
+        return fault.map(|_| "The standard AI cannot play it".into());
     };
-    // A program of ours may have won it without being a partner.
-    let programs = s
-        .starts
-        .iter()
-        .flat_map(|t| crate::programs::about(t.which()));
-    let won = programs.flat_map(|p| &p.measured).any(|m| m.won > 0);
-    Some(match line.starts_with("No AI") && won {
-        true => "Standard AI · never wins".into(),
-        false => line,
-    })
+    let lines = found.card(s.decides, named);
+    let fits = |l: &&String| fit(l, style::TYPE_FINE, room) == **l;
+    lines.iter().find(fits).or(lines.last()).cloned()
 }
 
 /// The names of these pictures: what for, whose, and for which room.

@@ -16,7 +16,23 @@ fn plays_until(c: &mut Client, enough: impl Fn(&Client) -> bool) {
         c.teller.hurry_up();
         send(c, Input::Tick);
     }
-    panic!("it never ends: {}", c.status);
+    let t = c.together.as_ref().map(|t| {
+        (
+            t.mode,
+            t.auto,
+            t.untold,
+            t.asked.is_some(),
+            t.waiting.is_some(),
+        )
+    });
+    let keys: Vec<_> = c.buttons().into_iter().map(|b| b.label).collect();
+    panic!(
+        "it never ends: {}; turn {}, {t:?}, a box: {}, a city: {}, {keys:?}",
+        c.status,
+        turn(c),
+        c.modal.is_some(),
+        c.city_open
+    );
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -959,5 +975,51 @@ fn how_long_turns_last() {
             .map(|(t, o)| format!("{} s ({} ours)", t / 1000, o / 1000))
             .collect();
         eprintln!("{}: {}", teller::Pace::from(n).name(), all.join(", "));
+    }
+}
+
+/// How the standard AI fares in a standard game when it sees the whole board and when it sees what the person sees. It proves
+/// nothing and prints: TOTENGINE_TURNS=150 cargo test --release -p totui --lib -- --ignored --nocapture with_the_seats_sight
+#[test]
+#[ignore = "a measurement, many minutes"]
+fn how_it_fares_with_the_seats_sight() {
+    let turns: i16 = std::env::var("TOTENGINE_TURNS").map_or(150, |n| n.parse().unwrap());
+    let only: Option<u64> = std::env::var("TOTENGINE_SEED")
+        .ok()
+        .map(|n| n.parse().unwrap());
+    for seed in only.map_or(vec![1, 2], |n| vec![n]) {
+        for blind in [true, false] {
+            let scratch = tempfile::tempdir().unwrap();
+            let home = home().expect("CIVTOT_HOME");
+            let mut c = Client::with_fallback(home, scratch.path().join("saves"), None);
+            (c.seed, c.opponents) = (seed.to_string(), AiPolicy::OriginalUnits1);
+            c.action(Action::Start).unwrap();
+            c.stops.pace = teller::Pace::AT_ONCE;
+            // Such a box goes after some seconds, and none pass here.
+            c.options.set_great(crate::client::options::GreatNews::Not);
+            c.modal = None;
+            c.together_does(Do::Switch).unwrap();
+            assert!(c.status.contains("only what you see"), "{}", c.status);
+            if !blind {
+                let t = c.together.as_mut().unwrap();
+                (t.adviser, t.dawn.1) = Default::default();
+            }
+            let_play(&mut c, Span::Always);
+            let since = Instant::now();
+            plays_until(&mut c, |c| {
+                turn(c) >= turns || c.view().unwrap().phase == Phase::GameOver
+            });
+            let v = c.view().unwrap();
+            let o = &v.observation;
+            let own = o.cities.iter().filter(|k| k.owner == o.civ);
+            let (cities, people): (Vec<_>, Vec<_>) = own.map(|k| ((), u32::from(k.size))).unzip();
+            let units = o.units.iter().filter(|u| u.owner == o.civ).count();
+            let wise: u32 = o.techs.iter().map(|b| b.count_ones()).sum();
+            eprintln!(
+                "seed {seed}, {}: turn {}, {} cities of {} citizens, {wise} advances, {units} units, {} gold, {} s",
+                if blind { "the seat's sight" } else { "the whole board" },
+                o.turn, cities.len(), people.iter().sum::<u32>(), o.treasury, since.elapsed().as_secs()
+            );
+        }
     }
 }

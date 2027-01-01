@@ -71,7 +71,8 @@ fn a_tired_unit_and_a_treaty_ask_as_the_original_does() {
             x: at, y, w: wide, ..
         } = d
         {
-            if (x..x + w).contains(&at) && (rect.1..rect.1 + rect.3).contains(&y) {
+            let inside = (x..x + w).contains(&at) && (rect.1..rect.1 + rect.3).contains(&y);
+            if inside && !c.on_the_panel(at, y) {
                 assert!(at + wide <= x + w);
             }
         }

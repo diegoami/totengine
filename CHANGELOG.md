@@ -7,6 +7,13 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **The standard AI beside you, in every game**: "Play with the standard AI beside you" on a scenario's page where no partner is known, "Begin with the
+  standard AI beside you" on the page of a new game, and the switch "AI plays for me" and the plan of the day in every game of your own. In standard games it
+  sees only what you see.
+- **Results on the cards of the scenarios**, also where nobody wins: points reached of the points needed, victories, draws and defeats, from your own seat
+  where that was counted.
+- Sample units in the list "Whose pictures". A new common fix, `finish_wonders`, and two pages on the points that are missing in World War II and The
+  American Revolution (`docs/play/missing-points/`).
 - **A fifth AI partner: the Ptolemaic Greeks of The Rise of Rome**, 14 of 24 test games won on Prince. Its plan to read says too how it fails.
 - **A modpack's pictures for a scenario**: "Pictures" on the scenario's page. The rules, the game and its records stay the author's.
 - An attack that the partner makes although defeat is almost certain is called a sacrifice, and "About the partner" gives the figures with and without.

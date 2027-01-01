@@ -32,6 +32,16 @@ impl Keeper {
         }
     }
 
+    #[cfg(test)]
+    pub(in crate::client) fn text_for_tests(&self, session: &HumanSession) -> String {
+        self.record.text(session)
+    }
+
+    #[cfg(test)]
+    pub(in crate::client) fn game_for_tests(&self) -> Game {
+        self.record.game.clone()
+    }
+
     fn write(&mut self, session: &HumanSession) -> Result<(), String> {
         self.record.write(session, &self.path)?;
         (self.written, self.since) = (self.record.size(), Instant::now());
@@ -167,7 +177,8 @@ impl Client {
             return;
         };
         let path = Record::free_path(&game, &folder(&self.saves));
-        let mut record = Record::new(game);
+        let edition = self.loaded.as_ref().map(|l| l.resources.edition());
+        let mut record = Record::new(game, edition);
         if let Some(l) = &self.loaded {
             record.person(&l.session);
         }
@@ -214,7 +225,9 @@ impl Client {
             Some((record, _, 0, path)) => (record, path),
             Some((record, ..)) => (record, Record::free_path(&game, &folder)),
             None => {
-                let mut record = Record::new(game.clone());
+                // A save is bound to the files it began with, so these are still the same.
+                let edition = self.loaded.as_ref().map(|l| l.resources.edition());
+                let mut record = Record::new(game.clone(), edition);
                 record.person(session);
                 (record, Record::free_path(&game, &folder))
             }

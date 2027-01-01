@@ -2,9 +2,9 @@ use super::*;
 use image::{DynamicImage, Rgba};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-struct Fixture(PathBuf);
+pub(super) struct Fixture(pub(super) PathBuf);
 impl Fixture {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         let path = std::env::temp_dir().join(format!(
             "totengine-resources-{}-{}",
@@ -24,7 +24,7 @@ impl Drop for Fixture {
         fs::remove_dir_all(&self.0).unwrap();
     }
 }
-fn encoded(format: ImageFormat) -> Vec<u8> {
+pub(super) fn encoded(format: ImageFormat) -> Vec<u8> {
     let image = DynamicImage::ImageRgba8(RgbaImage::from_fn(4, 4, |x, y| {
         Rgba([(x * 50) as u8, (y * 50) as u8, 0, 255])
     }));

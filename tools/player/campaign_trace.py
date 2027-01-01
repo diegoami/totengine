@@ -207,7 +207,7 @@ def indicators(events, samples):
                 peak_cohort_stack=max((c["count"] for s in samples for c in s["cohort"]), default=0))
 
 
-def analyse(path, points=(), start=None, observe=False):
+def analyse(path, points=(), start=None, observe=False, anyway=False):
     with open(path) as f:
         game = json.load(f)
     data = {k: game.get(k) for k in ("scenario", "seed", "commit", "difficulty", "barbarian_level", "board")}
@@ -216,7 +216,7 @@ def analyse(path, points=(), start=None, observe=False):
             raise ValueError("only stock play records are supported")
         trace = Trace(points)
         try:
-            replay(path, trace.observe, initial=trace.initial)
+            replay(path, trace.observe, initial=trace.initial, anyway=anyway)
             data["replay"] = trace.report(game)
             start = trace.start
         finally:
@@ -265,8 +265,9 @@ def main():
     mode.add_argument("--start", type=int, help="known initial turn for offline records")
     mode.add_argument("--replay", action="store_true", help="observe a fresh stock replay")
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--anyway", action="store_true", help="replay also with another edition of the scenario than the record's")
     args = parser.parse_args()
-    data = analyse(args.record, args.points, args.start, args.replay)
+    data = analyse(args.record, args.points, args.start, args.replay, args.anyway)
     print(json.dumps(data) if args.json else "\n".join(human(data)))
 
 

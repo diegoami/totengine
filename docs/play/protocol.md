@@ -44,6 +44,28 @@ is shown again: as a result by `replay`, and on the map by both clients with `--
 order, and an answer stands before the order that brought the question. `crates/totui/src/seat.rs` reads them for all.
 `hand.py` is a prompt for a person.
 
+**The edition of the scenario** (`edition`, also in `hello`): an installation can have other files under the same path, as the Scenario
+League's Ancient Empires and Test of Time's, and then the orders soon fit no more. So a record has a mark of 16 hex digits for each part that
+decides the game, never a word of the files or where they lie:
+
+| Key | What it is made of |
+| --- | --- |
+| `scenario` | the scenario's file, byte for byte. A copy staged with other levels in its header is another file |
+| `rules` | the `Rules.txt` that is read: the scenario's own, the one its author made for this side or level, the folder's above, or the installation's. With a scenario of an older edition of the game also the `Rules.txt` it is completed from |
+| `events` | the events file of this side, level or lot, and the files that its author puts in place during the game |
+| `scripts` | the Lua files, and of the texts beside them those that one of them names; only where the game runs scripts |
+| `names` | the `City.txt` that new cities are named from: they play the same with another, but a board counts their names |
+
+A part that the scenario does not have is left out, and one that nobody knows is `null`, which fits everything: a game saved from a converted
+file of an older edition has the converted one alone. Pictures, sounds, `Game.txt`, `Labels.txt` and the Civilopedia are in no mark. In a
+text it makes no difference whether its lines end as on Windows (CR LF) or as on Unix, nor what blanks follow the last line; a remark in `Rules.txt` does make one,
+since the engine finds some rows by theirs. The marks are FNV-1a (64 bits), against mistakes and not against deceit.
+
+`seat.py replay` and `resume`, `together.py`, `campaign_trace.py`, `campaign_checkpoints.py` and `advisor_replay.py` stop before the first order when the
+files here are of another edition, and say which part differs; `--anyway` goes on, and if the game then breaks, the message names that as the likely cause.
+Both clients say it and ask. For this `seat ... edition=JSON` takes the record's, and `hello` answers with `other_edition` (`said`, `cause`) if
+it is another. A record without `edition` is an older one: it plays as ever, and only when it breaks the message adds that it names none.
+
 The others: POLICY is one for all of them, or with exceptions by civilization number, as `original-units-1,6=character-1` or
 `original-units-1,2=builtin-2`. Characters are those ToTEngine ships for the scenario. A record names the line-up (`policy`) and, if a
 character plays, the mark of its settings (`characters`, 16 hex digits; also in `hello`). `replay` and both clients refuse a record

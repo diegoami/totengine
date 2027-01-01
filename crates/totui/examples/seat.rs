@@ -14,6 +14,7 @@ use serde_json::{json, Value};
 use std::io::{BufRead, Write};
 use std::path::Path;
 use tot_kit::Rules;
+use totui::resources::edition::Edition;
 use totui::resources::{Resources, ScenarioFiles};
 use totui::seat::{self, voice::Voice};
 
@@ -239,7 +240,7 @@ fn main() -> Result<(), String> {
     let seed: u64 = seed.parse().map_err(|_| "SEED is a number")?;
     let opponents = LineUp::parse(rest.first().map_or("original-units-1", String::as_str))?;
     let mut f = Files::load(path, civ)?;
-    let (mut again, mut characters) = (false, None);
+    let (mut again, mut characters, mut recorded) = (false, None, None);
     for word in rest.iter().skip(1) {
         // What a person had chosen besides, as a record of their game has it.
         if let Some(text) = word.strip_prefix("settings=") {
@@ -249,6 +250,12 @@ fn main() -> Result<(), String> {
         if let Some(mark) = word.strip_prefix("characters=") {
             let mark = u64::from_str_radix(mark, 16);
             characters = Some(mark.map_err(|_| "characters=MARK, as a recorded game has it")?);
+            continue;
+        }
+        // The edition of the scenario that a record was made with: `hello` says if it is another here.
+        if let Some(text) = word.strip_prefix("edition=") {
+            let named = serde_json::from_str(text).map_err(|e| e.to_string())?;
+            recorded = Edition::parse(&named)?;
             continue;
         }
         if word == "again" {
@@ -271,9 +278,16 @@ fn main() -> Result<(), String> {
             },
         }
     }
-    seat::refuses(opponents, &f.resources, &f.files, civ)?;
-    let s = f.start(civ, opponents, seed)?;
-    seat::same_characters(&s, characters.or(s.sheet_mark()))?;
+    let edition = f.resources.edition();
+    let other = recorded.and_then(|r: Edition| r.against(&edition));
+    // What does not even begin may be refused for that.
+    let known = |why: String| match &other {
+        Some(other) => format!("{} {why}", other.said),
+        None => why,
+    };
+    seat::refuses(opponents, &f.resources, &f.files, civ).map_err(known)?;
+    let s = f.start(civ, opponents, seed).map_err(known)?;
+    seat::same_characters(&s, characters.or(s.sheet_mark())).map_err(known)?;
     let voice = Voice::new(&f.resources, &f.files.path, &f.files.bytes, civ)?;
     let mut seat = Seat {
         f,
@@ -283,7 +297,11 @@ fn main() -> Result<(), String> {
         again,
     };
     let mut lines = Lines(std::io::stdin().lock());
-    let hello = seat.voice.hello(&seat.s);
+    let mut hello = seat.voice.hello(&seat.s);
+    hello["edition"] = edition.words();
+    if let Some(other) = other {
+        hello["other_edition"] = json!({"said": other.said, "cause": other.cause});
+    }
     seat.say(&hello);
     let run = |seat: &mut Seat, lines: &mut Lines| -> Result<(), String> {
         let told = seat.settle(lines)?;

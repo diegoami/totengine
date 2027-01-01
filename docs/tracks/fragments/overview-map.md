@@ -39,6 +39,8 @@ on the main map. `no_switch_shows_what_is_not_known` goes through all 128 choice
 It is one picture with a pixel to a unit. Its name is a hash of what it shows, so an adapter asks for it when the known world changes and
 never else; the host keeps the last eight. Measured in a release build with The Fall of Rome (9,000 squares): the whole small map takes
 about 0.13 ms of a frame's 3.3, a changed ground 0.06 ms, and 0.5 with every switch on; 40 KB of a frame's 427 in the browser.
+In both real clients at 2000x1170 no difference to the folded map shows above the noise: Chromium draws the page in 14.3 to 15.6 ms with the
+map and 13.6 to 14.6 without, and the desktop window takes 89 % of a core either way, for it paints the whole window again and again.
 `cargo test --release -p totui --lib what_it_costs -- --ignored --nocapture` prints it.
 
 ## Decisions

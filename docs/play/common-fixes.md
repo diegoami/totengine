@@ -217,7 +217,8 @@ Of 60 towns with one man in them that evening 8 were lost within five turns; of 
 
 - **Where wonders can be built for the whole game they decide it.** The Rise of Rome has 250 turns. World War II has 46, and only two wonders can be begun.
 - **More fixes are not better.** In The Rise of Rome each addition took something away. Gold is one reason that suggests itself (`spend_gold` and `guard_objectives` pay for guards what the last shields of a wonder would cost); it has not been measured.
-- Nothing here is judged. The partner for the Ptolemies ([14 of 24](rise-of-rome/prince.md)) won 8 of 8 on the same eight seeds, so `finish_wonders` alone is not shown to be better than it. With the wonders told to that partner it won 5 of 8: it stays as it is.
+- **`finish_wonders` alone, judged for the Ptolemies: a miss.** 10 of 24 fresh games, where the partner of today won 20 of the same 24. Ten of its games ended in ruin: it builds and does not guard. [The page](rise-of-rome/judged-wonders.md).
+  The seven of eight above were luck to a good part. With the wonders told to that partner it won 5 of 8 in practice, against 8 of 8 without: it stays as it is.
 
 ### Roman Civil Wars, Senate (Prince, practice, seeds 1 to 8, 1 January 2027)
 

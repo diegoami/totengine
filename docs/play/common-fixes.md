@@ -119,4 +119,6 @@ The base alone: 3.25 points a game (0 to 5), 9 are a victory. **No game was won 
 | `walk_in` | -0.50 ± 0.76 | 1 / 5 / 2 | 2.75 | 144 |  |
 
 **With targets.** The same base told to take Antioch and Seleucia (`Targets(["Antioch", "Seleucia"], treaties=False, reach=30)`) fell to 2.50 points: three of its eight games ended before the deadline, which counts as no points.
-`use_idle` and `spend_gold` together bring +1.75 ± 0.77 on top of it, with `last_days` and `walk_in` +1.88 ± 0.74. That is about what the targets had cost: an attack needs its guards first.
+`use_idle` and `spend_gold` together bring +1.75 ± 0.77 on top of it, with `last_days` and `walk_in` +1.88 ± 0.74. That is about what the targets had cost.
+
+**Bundles without targets** on the same seeds: `use_idle` and `spend_gold` +1.12 ± 0.67 (4 / 3 / 1), with `last_days` and `walk_in` the same. Less than `guard_objectives` alone.

@@ -110,6 +110,26 @@ fn cards(c: &Client) -> Vec<String> {
     all.filter(card).map(|b| b.label).collect()
 }
 
+/// All cards by their places in the catalogue, in the order in which one comes to them by scrolling down.
+fn whole_list(c: &mut Client) -> Vec<usize> {
+    let mut out = Vec::new();
+    c.scroll_cards(0);
+    loop {
+        for b in c.buttons() {
+            match b.action {
+                Action::Gallery(Go::Card(n)) if b.y > 380. && !out.contains(&n) => out.push(n),
+                _ => {}
+            }
+        }
+        let row = c.card_row;
+        c.scroll_cards(row + 1);
+        if c.card_row == row {
+            c.scroll_cards(0);
+            return out;
+        }
+    }
+}
+
 fn focused(c: &Client) -> String {
     labels(c).swap_remove(c.focus_button)
 }
@@ -609,7 +629,10 @@ fn every_installed_scenario_has_a_card_a_page_and_a_place_as_the_last_game() {
     let mut c = seeded_client(home.clone(), saves.clone());
     laid_out(&mut c, "the installation");
     let all = c.catalogue();
-    assert_eq!(cards(&c).len(), all.scenarios.len().min(10));
+    // However many there are, each has its card.
+    let mut listed = whole_list(&mut c);
+    listed.sort_unstable();
+    assert!(listed.into_iter().eq(0..all.scenarios.len()));
     for (n, s) in all.scenarios.iter().enumerate() {
         c.go(Go::Card(n)).unwrap();
         let Some(Modal::ScenarioStart(choice)) = &c.modal else {
@@ -655,7 +678,7 @@ fn every_installed_scenario_has_a_card_a_page_and_a_place_as_the_last_game() {
         } else {
             all.scenarios.iter().filter(with).count()
         };
-        assert_eq!(cards(&c)[at], s.title);
+        assert_eq!(whole_list(&mut c)[at], n, "{}", s.title);
     }
 }
 

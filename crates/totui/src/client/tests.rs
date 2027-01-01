@@ -4,6 +4,7 @@ mod bars;
 mod battles;
 mod by_name;
 mod city_window;
+mod edition;
 mod emissary;
 mod facts;
 mod front;

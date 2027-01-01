@@ -391,7 +391,9 @@ fn what_cannot_be_shown_is_refused_before_it_starts() {
         scratch.path().join("no.orders"),
         scratch.path().to_path_buf(),
     ] {
-        assert!(c.start_replay(&file.display().to_string(), None).is_err());
+        assert!(c
+            .start_replay(&file.display().to_string(), None, false)
+            .is_err());
         assert!(c.loaded.is_none());
     }
 }

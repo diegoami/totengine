@@ -160,9 +160,9 @@ pub(crate) fn generate(
         let map = n + 1;
         let made = further_maps::make(&setting, recipe, map, &grounds[0], &first_lands, &mut rng)?;
         grounds.push(match made {
-            Some((tiles, way)) => {
-                ways.extend(way);
-                tiles
+            Some(made) => {
+                ways.extend(made.way);
+                made.terrain
             }
             None => drawn(WorldConfig {
                 seed: another(w.seed, map),

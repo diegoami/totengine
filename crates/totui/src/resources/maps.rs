@@ -90,6 +90,7 @@ impl Resources {
                     relative: relative.to_string_lossy().replace('\\', "/"),
                     bytes: data.len(),
                     fingerprint: fingerprint(&data),
+                    content: Some(edition::of_text(&data)),
                 },
             );
             all.kind_events = sets::events_of(&data, false);
@@ -126,6 +127,7 @@ impl Resources {
             relative: relative.to_string_lossy().replace('\\', "/"),
             bytes: bytes.len(),
             fingerprint: fingerprint(&bytes),
+            content: None,
         };
         self.missing.retain(|m| m != key);
         self.sources.insert(key.into(), source);
@@ -259,6 +261,7 @@ impl Resources {
             music_scripts: None,
             scripts: self.scripts,
             parts: self.parts,
+            scripts_mark: self.scripts_mark,
         }
     }
 }

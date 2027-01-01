@@ -848,6 +848,11 @@ impl Wizard {
             Step::Titles => &["Choose a government to change its title."],
             Step::Title(_) => &["Up to 23 characters; leave it empty for the usual title."],
             Step::LeaderName => &["Up to 23 characters; leave it empty for the tribe's own."],
+            Step::Competition if self.kind == Kind::ScienceFiction => &[
+                "ToTEngine's own AI builds no ways between the worlds and stays on Funestis. The",
+                "original's AI goes to all four; a later version may not continue a game saved",
+                "against it.",
+            ],
             Step::Competition => &[
                 "The original's AI plays by the original's own rules: it makes treaties and wars, sends",
                 "emissaries and may see the whole map. For a new world it is never chosen for you, and",

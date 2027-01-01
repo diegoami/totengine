@@ -2,6 +2,7 @@
 //! read back from its orders (`*.orders`). `examples/seat.rs` takes the orders from another program, the clients from a
 //! recorded game to show it again. The words are in `docs/play/protocol.md`.
 
+use crate::resources::edition::{self, Edition, Other};
 use crate::resources::{Resources, ScenarioFiles};
 use engine::human::{
     Command, Decision, Entity, HumanSession, Phase, Request, ScenarioInput, TalksReply,
@@ -646,6 +647,10 @@ pub struct Recorded {
     pub barbarians: Option<u8>,
     /// What a person has chosen of the scenario besides, if anything.
     pub settings: Settings,
+    /// The edition of the scenario it was made with ([`crate::resources::edition`]); older files do not name it.
+    pub edition: Option<Edition>,
+    /// The files it is played again with are of another edition.
+    pub other_edition: Option<Other>,
     /// A person has played it, alone or with a program beside them.
     pub by_person: bool,
     /// Where the record stops before the scenario does: the checksum of the board there.
@@ -744,6 +749,8 @@ impl Recorded {
             difficulty,
             barbarians,
             settings: Settings::parse(&v["settings"])?,
+            edition: Edition::parse(&v["edition"])?,
+            other_edition: None,
             by_person: v["together"].is_object(),
             stops: match &v["position"] {
                 Value::Null => None,
@@ -754,6 +761,21 @@ impl Recorded {
             answers,
             given: 0,
         })
+    }
+
+    /// Takes note of the files it is going to be played again with: of the edition it was made with, or of another.
+    pub fn compare(&mut self, resources: &Resources) {
+        let made_with = self.edition.as_ref();
+        self.other_edition = made_with.and_then(|e| e.against(&resources.edition()));
+    }
+
+    /// Why it may not play here as it was recorded, as far as the scenario's files go.
+    pub fn likely_cause(&self) -> Option<&str> {
+        match (&self.edition, &self.other_edition) {
+            (_, Some(other)) => Some(&other.cause),
+            (None, None) => Some(edition::UNNAMED),
+            (Some(_), None) => None,
+        }
     }
 
     /// The game at its beginning, against the opponents it was played against and no others.

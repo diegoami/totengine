@@ -74,7 +74,55 @@ The first map of every kind comes from our generator, as in the Original game.
 * `Chosen` holds every choice. A setting keeps a copy before its first box: Esc out of it brings back all of it, OK leads to the page.
 * Where the old boxes went: the custom features stand under Rules, but for the choice of opponents, which is beside their number, and the accelerated start, which is the setting "Begins in". "Customize World" is a link that asks for the five boxes of land and climate.
 * Changed on purpose: the land and climate chosen last hold for the next game too, now that the page shows them. "All as usual" brings the original's defaults back. Before, "New game…" had the usual world and kept the others for "Customize World…".
-* As long as there is one kind, no card is shown: a card that is the only one chooses nothing.
+* Where there is one kind (the open demo, or an installation without the other folders), no card is shown: a card that is the only one chooses nothing.
 * The setup line is what it was for the same choices; the tests of the boxes compare the same lines as before.
 
+> `client-new-page.json` (`crates/totui/src/client/setup.rs`, filters `new_game` and `kinds`, target `-p totui --lib`, needs the installation): 7.
+>
 > CHANGELOG, Changed: **New Game is one page** with every setting and its value, and one button that begins. A click on a setting opens the original's box for it.
+
+## Slices 2 to 4: the three other kinds (2027-01-01)
+
+**What a player sees.** Extended Original, Science Fiction and Fantasy begin from the page, each with its own rules, peoples, pictures, sounds, events and worlds. They are played, saved and loaded in both clients, against ToTEngine's own AI or the original's.
+
+**Native** (`tools/further_maps_check.py`): the whole of `0x405cf6` in the unpatched program on 240 first maps of our making, 484 further maps of all five kinds. `engine::further_maps` makes the same: every terrain, landmass number and fertility, the way up from the underworld, and the state of the lot at the end. Replaced in the probe: Windows' memory, the pictures, the message loop and the coarse regions of the Go To. Two native quirks are kept and named in the module: two routines look at twenty squares by a table of eight and read on into the next one, and a river draws numbers for the woods about its spring and writes nothing.
+
+**Static:** who begins where and with what (`engine::kinds`); the giant; that the starts are balanced on the map of the civ placed last, so that an Extended game with an alien people helps nobody on the Earth; that the events of turn 1 run at the start and SCENARIOLOADED does not (`0x4638e8`; the installed first turn has the three advances of turn 1). All maps have one resource seed (that save).
+
+**Engine runs**, seven computers, world Small, every level of difficulty and barbarians: see the table. No fault, no refused production, and whichever game was played twice had the same order log.
+
+GAMES
+
+**The Original game is what it was**: 30 games of 120 turns with all settings of the setup line, by the build before this branch and by this one, have the same order logs to the byte, with the sum of the world at the start; saves of three games by the one load in the other.
+
+**What is different from the original**
+
+* The first map, and Centaurus, come from our generator. The lot of the further maps is a stream of its own.
+* `builtin-1` builds no ways between maps: in Science Fiction, where none is there at the start, it stays on Funestis. In the other two it goes where ships and passages lead. `original-units-1` lives on all maps of each kind.
+* No accelerated start for Science Fiction and Fantasy: `0x48a428` has lists of its own for them, not ported. The page does not offer it there.
+* Videos and the original's end screens are not shown; nothing else in the three event files is left out (`what_the_events_of_the_kinds_lack`).
+* The Original game's own `Events.txt`, a victory by the fifth future advance at one chance in three, is still not run. It would change the Original game and needs a correction bit: the orchestrator's question.
+* Lua files in these folders (`Scifi/events.lua`, from ToTPP) are not run, as by the unpatched original.
+* Watching such a game is not offered by the clients; `kind_games` plays them.
+
+**No correction bit:** these games did not exist, and the word `kind=` marks them.
+
+### Custom rules: a judgement
+
+Technically near: `Resources::load_kind` takes a folder, and `Kind::check` refuses rules that lack what a start reads. All files go through the readers that community scenarios already go through, with their bounds. What is missing: a folder to choose on the page (a list of the folders in the installation with a `Rules.txt` and no scenario), the folder's name in the setup line and the saves, a refusal in words for each way that rules can be unfit for a generated world (more than 80 unit types, no settler for a people, terrains in another order), and tests with broken files. That is more than a day with its tests. Proposed as a slice of its own; nothing is built.
+
+## Texts for the shared registries
+
+**docs/evidence/README.md**
+
+> [`further-maps.json`](further-maps.json) and [`further-maps-vectors.txt`](further-maps-vectors.txt) (`tools/further_maps_check.py`): the further maps of a new game, 240 worlds of up to four maps; replayed by `native_further_maps`.
+
+**docs/evidence/mutations/README.md**
+
+> `further-maps.json` (`crates/engine/src/further_maps.rs`, filter `native_further_maps`): 25; `kinds.json` (`kinds.rs`, filter `kinds::`, needs the installation): 7; `client-new-page.json`: 7.
+
+**Makefile**, the list of `py_compile`: `tools/further_maps_check.py`
+
+**CHANGELOG.md**, Added
+
+> **The other three games of Test of Time can be begun**: Extended Original, Science Fiction and Fantasy, each on its two or four worlds, with its peoples, events and victories.

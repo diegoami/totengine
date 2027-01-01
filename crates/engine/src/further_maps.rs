@@ -928,8 +928,14 @@ impl Map<'_> {
     }
 }
 
-/// The terrain bytes of map `number`, which `recipe` makes of the first map, and the way up from it if there is one. `None`
-/// for an ordinary map, kind 6.
+/// A map that was made: its terrain bytes, and the way up from it if there is one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Made {
+    pub terrain: Vec<u8>,
+    pub way: Option<Passage>,
+}
+
+/// Map `number`, which `recipe` makes of the first map; `None` for an ordinary map, kind 6.
 pub fn make(
     setting: &Setting,
     recipe: &Recipe,
@@ -937,7 +943,7 @@ pub fn make(
     first: &[u8],
     first_lands: &Lands,
     rng: &mut CrtRand,
-) -> Result<Option<(Vec<u8>, Option<Passage>)>, &'static str> {
+) -> Result<Option<Made>, &'static str> {
     let mut map = Map {
         s: setting,
         r: recipe,
@@ -957,7 +963,10 @@ pub fn make(
         5 => map.gas_giant()?,
         _ => return Ok(None),
     }
-    Ok(Some((map.t, way)))
+    Ok(Some(Made {
+        terrain: map.t,
+        way,
+    }))
 }
 
 #[cfg(test)]

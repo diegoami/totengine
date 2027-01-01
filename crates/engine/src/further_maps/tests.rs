@@ -110,7 +110,7 @@ fn native_further_maps() {
         for (n, row) in rows.iter().enumerate() {
             kinds[row[0] as usize] += 1;
             let made = make(&setting, &recipe(row), n + 1, &first, &of_first, &mut rng);
-            let (terrain, way) = made.unwrap().unwrap();
+            let Made { terrain, way } = made.unwrap().unwrap();
             maps.push(terrain);
             ways.extend(way.map(|p| format!("{},{},{},0,{}", p.at.0, p.at.1, p.map, p.kind)));
         }

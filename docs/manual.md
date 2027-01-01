@@ -161,8 +161,7 @@ Two programs are shipped:
   "Varied", and one time in three the land form that goes with your land mass
   (Small: Archipelago; Large: Continents). With a Normal land mass it always
   gives "Varied".
-- Not offered: the Extended, Fantasy and Science Fiction games, custom rules,
-  and ready-made maps.
+- Not offered: custom rules and ready-made maps.
 - **Custom** in the box of the tribes gives your people a name of their own: what
   they are called ("Romans"), what is theirs ("Roman") and, behind **Titles**, how
   their leader is addressed under each government. Up to 23 characters each; an
@@ -183,6 +182,31 @@ Two programs are shipped:
 
 Both clients scale the 1024×768 picture to any window size. Full screen
 is **Alt+Enter** or **View > Full screen**.
+
+
+### The other kinds of game
+
+Where the installation has their folders, the page of a new game shows a card for each of the original's four games. They have
+their own advances, units, peoples, pictures and events, and more than one world. Each further world is as large as the first.
+
+| | Worlds | You win |
+| --- | --- | --- |
+| **Original** | the Earth | with the first spaceship at Alpha Centauri, or when no other civilization is left |
+| **Extended Original** | Earth, Centaurus | with Transcendence, the last advance. A spaceship that arrives does not end the game: it lands Colonists and Marines on Centaurus |
+| **Science Fiction** | Funestis, its Orbit, Naumachia, Nona | with the first ship home, or with the EarthGate |
+| **Fantasy** | Surface, Undersea World, Underworld, Cloud World | with a siege engine against the fortress of Loki; rarely, late in the game, by the rainbow bridge |
+
+- In the Extended game the Gazpichi, Brr'til and Treg live on Centaurus; whoever plays one of them begins there. All others, in
+  all kinds, begin on the first world. In the Fantasy game Goblins, Stygians, Merfolk and Buteos get a second settler on a world
+  of their own on turn 2. On a small world there may be no room for it at the places its author named.
+- How to look at another world and how units go there is told below, where Midgard's four worlds are.
+  In the Science Fiction game your settlers learn to build ways between the worlds with three advances; the game tells you.
+- The further worlds of the Science Fiction and the Fantasy game are made exactly as the original makes them. The first
+  world, and Centaurus, come from ToTEngine's own generator, as in the Original game.
+- Against **ToTEngine's own AI** in the Science Fiction game your opponents stay on Funestis, for it builds no ways between
+  the worlds. The original's AI goes everywhere.
+- Not there: the accelerated start of the Science Fiction and the Fantasy game, the videos, and the original's own pictures for
+  the end of the game. To watch a game of these kinds play itself is not offered yet.
 
 ### Playing against the original's AI
 
@@ -1339,6 +1363,10 @@ to the plan has the mark ▲. At the end the result says how it did, and whether
 the board is the recorded one. A recording belongs to the build it was made
 with: another may play the game otherwise, and then says so. `docs/play` has the
 recorded games, each beside the plan it follows.
+
+A recorded game knows which edition of the scenario it was made with. If you have another one under the same
+name, both clients say which part differs, such as its rules or events, and ask whether to show the game all
+the same; it may then go another way. Older records do not name their edition.
 
 #### What you see
 

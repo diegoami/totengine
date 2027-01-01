@@ -1,0 +1,37 @@
+[
+ [
+  "Esc keeps what was chosen",
+  "if let Some((chosen, _)) = before.filter(|_| !keep) {",
+  "if let Some((chosen, _)) = before.filter(|_| false && !keep) {"
+ ],
+ [
+  "the focus is lost",
+  "        self.focus_button = focus;\n        Ok(())",
+  "        let _ = focus;\n        Ok(())"
+ ],
+ [
+  "the year is forgotten",
+  "            start: self.chosen.start,\n",
+  "            start: 0,\n"
+ ],
+ [
+  "the events of the kind are left out",
+  "let events = w.resources.kind_events();",
+  "let events = w.resources.kind_events().filter(|_| false);"
+ ],
+ [
+  "the kind is not remembered",
+  "kind: (w.kind != Kind::Original).then(|| w.kind.word().into()),",
+  "kind: None,"
+ ],
+ [
+  "the peoples of the kind before",
+  "        w.tribes = tribes;\n        let c",
+  "        let _ = tribes;\n        let c"
+ ],
+ [
+  "Bloodlust in the extended game",
+  "            Step::Rules if self.kind == Kind::Extended => &[SIMPLE, FLAT, NO_RESTART],\n",
+  ""
+ ]
+]

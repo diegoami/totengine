@@ -9,8 +9,8 @@
 
 | | Won | Decisive | Federals' points, mean | from | to |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| with the three fixes | 24 of 24 | 15 | 33.0 | 30 | 40 |
-| the standard AI alone | 7 of 24 | 2 | 40.3 | 30 | 43 |
+| with the three fixes | 24 of 24 | 15 | 32.9 | 30 | 40 |
+| the standard AI alone | 7 of 24 | 2 | 40.2 | 30 | 43 |
 
 Seed by seed the fixes were better in 22 games, the same in one and worse in one; 7.3 ± 0.8 points fewer for the Federals. In practice, on other seeds, it had been 10.3: the best of many tries looks better than it is.
 

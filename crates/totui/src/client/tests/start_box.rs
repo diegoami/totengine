@@ -5,7 +5,7 @@ use crate::client::brief::Page;
 const HANNIBAL: &str = "Scenario/Hannibal/Hannibal.scn";
 const MIDGARD: &str = "Midgard/Midgard.SCN";
 
-fn box_of(saves: &Path, path: &str) -> Option<Client> {
+pub(super) fn box_of(saves: &Path, path: &str) -> Option<Client> {
     let home = std::env::var("CIVTOT_HOME").ok()?;
     if !Path::new(&home).join(path).is_file() {
         return None;
@@ -15,7 +15,7 @@ fn box_of(saves: &Path, path: &str) -> Option<Client> {
     Some(c)
 }
 
-fn choice(c: &Client) -> &scenario::ScenarioChoice {
+pub(super) fn choice(c: &Client) -> &scenario::ScenarioChoice {
     match &c.modal {
         Some(Modal::ScenarioStart(choice)) => choice,
         _ => panic!("no start box: {}", c.status),
@@ -36,12 +36,90 @@ fn words(c: &Client) -> Vec<(f64, f64, String, u32)> {
     words.filter(|w| !labels.contains(&w.2)).collect()
 }
 
-fn says(c: &Client, what: &str) -> bool {
+pub(super) fn says(c: &Client, what: &str) -> bool {
     words(c).iter().any(|w| w.2.contains(what))
 }
 
+/// On the first page, in windows of every shape: no words on others or outside their frame, nothing under the status line.
+pub(super) fn assert_front(c: &Client, screen: &str) {
+    // 1024 x 768, 1366 x 768, 1600 x 900, 1882 x 1063 and the widest.
+    for (w, h) in [
+        (1024, 768),
+        (1366, 768),
+        (1600, 900),
+        (1882, 1063),
+        (2560, 1080),
+    ] {
+        let screen = format!("{screen} at {w} x {h}");
+        let stage = f64::from(stage_width(w, h));
+        let sheet = c.front(choice(c), stage);
+        let frames: Vec<(f64, f64, f64, f64)> = (sheet.draws.iter())
+            .filter_map(|d| match d {
+                Draw::Rect { x, y, w, h, .. } if *h >= 16. => Some((*x, *y, *w, *h)),
+                _ => None,
+            })
+            .collect();
+        let mut words: Vec<(f64, f64, f64, f64, &str)> = Vec::new();
+        for d in &sheet.draws {
+            match d {
+                Draw::Text {
+                    x, y, text, size, ..
+                } => {
+                    let wide = style::letters_width(text, *size) * 1.06;
+                    words.push((*x, *y, wide, f64::from(*size), text));
+                }
+                Draw::Sprite { x, w, sprite, .. } => {
+                    assert!(c.picture(sprite).is_some(), "{screen}: {sprite}");
+                    for t in &words {
+                        assert!(t.0 + t.2 <= x + w, "{screen}");
+                    }
+                }
+                _ => {}
+            }
+        }
+        for (n, t) in words.iter().enumerate() {
+            let inside = |f: &&(f64, f64, f64, f64)| {
+                f.0 <= t.0 && t.0 < f.0 + f.2 && f.1 <= t.1 && t.1 < f.1 + f.3
+            };
+            let least = |a: &&(f64, f64, f64, f64), b: &&(f64, f64, f64, f64)| {
+                (a.2 * a.3).total_cmp(&(b.2 * b.3))
+            };
+            let f = frames.iter().filter(inside).min_by(least).unwrap();
+            assert!(
+                t.0 + t.2 <= f.0 + f.2 && t.1 + t.3 <= f.1 + f.3 && t.1 + t.3 <= 740.,
+                "{screen}: {} leaves its frame",
+                t.4
+            );
+            for q in &words[n + 1..] {
+                let apart = t.0 + t.2 <= q.0 || q.0 + q.2 <= t.0;
+                let apart = apart || t.1 + t.3 <= q.1 || q.1 + q.3 <= t.1;
+                assert!(apart, "{screen}: {} on {}", t.4, q.4);
+            }
+        }
+        for (n, b) in sheet.buttons.iter().enumerate() {
+            assert!(b.x >= 0. && b.x + b.w <= stage && b.y + b.h <= 740.);
+            for q in &sheet.buttons[n + 1..] {
+                let apart = b.x + b.w <= q.x || q.x + q.w <= b.x;
+                let apart = apart || b.y + b.h <= q.y || q.y + q.h <= b.y;
+                assert!(apart, "{screen}: {} on {}", b.label, q.label);
+            }
+            // Words that are not its own do not stand on it.
+            for t in &words {
+                let apart = t.0 + t.2 <= b.x || b.x + b.w <= t.0;
+                let apart = apart || t.1 + t.3 <= b.y || b.y + b.h <= t.1;
+                let own = t.0 >= b.x && t.0 + t.2 <= b.x + b.w + 1.;
+                let own = own && t.1 >= b.y && t.1 + t.3 <= b.y + b.h;
+                assert!(apart || own, "{screen}: {} on {}", t.4, b.label);
+            }
+        }
+    }
+}
+
 /// Nothing of the box stands on another part of it or outside.
-fn assert_room(c: &Client, screen: &str) {
+pub(super) fn assert_room(c: &Client, screen: &str) {
+    if choice(c).page == Page::Front {
+        return assert_front(c, screen);
+    }
     assert_no_overlaps(c, screen);
     let (left, wide) = choice(c).across();
     let (left, wide) = (left + 32., wide - 64.);
@@ -84,7 +162,6 @@ fn the_scenario_its_authors_words_and_the_button_come_first() {
     assert_eq!(choice(&c).title, "Hannibal");
     for what in [
         "Hannibal",
-        "OVER THE ALPS",
         "the greatest general in all of history",
         "its author made it for this side",
         "Take the cities in the order",
@@ -101,7 +178,7 @@ fn the_scenario_its_authors_words_and_the_button_come_first() {
         assert!(!says(&c, what), "{what}");
     }
     let framed = c.buttons().swap_remove(c.focus_button);
-    assert_eq!(framed.label, "Begin [Enter]");
+    assert_eq!(framed.label, "Play together [Enter]");
     // Another side: whom it was made for is still said.
     c.action(Action::ScenarioCiv(0)).unwrap();
     assert!(says(&c, "made it to be played as: Carthaginians"));
@@ -117,7 +194,11 @@ fn the_scenario_its_authors_words_and_the_button_come_first() {
     key(&mut c, "Enter");
     assert_eq!(choice(&c).page, Page::Front);
     assert!(c.loaded.is_none());
-    key(&mut c, "Enter");
+    // What the author wrote as a heading stands with the whole text.
+    button(&mut c, "Read more");
+    assert!(says(&c, "OVER THE ALPS"));
+    key(&mut c, "Escape");
+    button(&mut c, "Play alone");
     assert!(c.loaded.is_some() && c.status.starts_with("Hannibal: you play the Carthaginians"));
 }
 
@@ -136,7 +217,7 @@ fn a_long_introduction_is_read_to_its_end_and_again_in_the_game() {
     );
     let last = "Don't rename your capital city";
     assert!(says(&c, "Volsang was frozen") && !says(&c, last));
-    button(&mut c, "… more");
+    button(&mut c, "Read more");
     let mut seen = says(&c, last);
     while !matches!(choice(&c).page, Page::Front) {
         seen |= says(&c, last);
@@ -226,23 +307,24 @@ fn the_title_picture_is_shown_while_the_box_is_open() {
         found.next()
     };
     let (w, h, name) = shown(&c).unwrap();
-    assert!((w - 288.).abs() < 1. && h < 288.5, "{w} x {h}");
+    // The right 45 of a hundred of the head, which is a third of the window.
+    assert_eq!((w, h), ((c.stage_w * 0.45).floor(), 256.));
     let small = c.picture(&name).unwrap().w;
     button(&mut c, "Larger");
     let (w, h, large) = shown(&c).unwrap();
     assert_eq!((w, h), (451., 437.));
-    assert!(large != name && c.picture(&large).unwrap().w >= small);
+    assert!(large != name && small >= 460 && c.picture(&large).unwrap().w >= 451);
     key(&mut c, "Enter");
     assert_eq!(choice(&c).page, Page::Front);
     // Another scenario's has another name, and one without a picture has none.
     if Path::new(&c.home).join(MIDGARD).is_file() {
         c.pick_scenario(MIDGARD).unwrap();
-        assert!(shown(&c).is_none() && c.picture(&name).is_none());
+        assert!(shown(&c).is_none() && c.picture(&large).is_none());
         c.pick_scenario(HANNIBAL).unwrap();
     }
-    assert!(c.picture(&name).is_some() && c.picture("title-x").is_none());
-    key(&mut c, "Enter");
-    assert!(c.loaded.is_some() && c.picture(&name).is_none());
+    assert!(c.picture(&large).is_some() && c.picture("title-x").is_none());
+    button(&mut c, "Play alone");
+    assert!(c.loaded.is_some() && c.picture(&large).is_none());
 }
 
 /// What the person has chosen is not said to be drawn by lot.
@@ -398,14 +480,14 @@ fn a_readme_is_read_in_the_start_box_and_during_the_game() {
     if c.pick_scenario("FallRome/ROMFALL.scn").is_err() || choice(&c).manual.is_empty() {
         return;
     }
-    button(&mut c, "Its author's ReadMe");
+    button(&mut c, "The author's ReadMe");
     assert_eq!(choice(&c).page, Page::Manual(0));
     assert!(says(&c, "readme.txt, page 1 of") && says(&c, "ToTEngine needs nothing"));
     key(&mut c, "Enter");
     assert_eq!(choice(&c).page, Page::Manual(1));
     key(&mut c, "Escape");
     assert_eq!(choice(&c).page, Page::Front);
-    key(&mut c, "Enter");
+    button(&mut c, "Play alone");
     assert!(c.status.contains("and Read Me"), "{}", c.status);
     c.action(Action::ReadMe).unwrap();
     assert!(matches!(&c.modal, Some(Modal::Reading(r)) if r.first() && !r.last()));
@@ -437,15 +519,22 @@ fn the_difficulty_is_chosen_on_the_first_page() {
     let names = choice(&c).difficulty.names.clone();
     let name = |d: u8| names[usize::from(d % 6)].clone();
     assert_eq!((name(0).as_str(), name(5).as_str()), ("Chieftain", "Deity"));
-    let as_made = format!("Difficulty: {} (as the author made it) ▸", name(filed));
+    let as_made = format!("Difficulty: {}", name(filed));
     assert!(labels(&c).contains(&as_made), "{:?}", labels(&c));
+    assert!(says(&c, "Settings, as the author made them"));
     assert_room(&c, "difficulty");
     for step in 1..6 {
         button(&mut c, "Difficulty: ");
         assert_eq!(choice(&c).difficulty.chosen, Some((filed + step) % 6));
         let (now, his) = (name(filed + step), name(filed));
-        let label = format!("Difficulty: {now} (the author's is {his}) ▸");
+        let label = format!("Difficulty: {now}");
         assert!(labels(&c).contains(&label), "{:?}", labels(&c));
+        assert!(says(&c, &format!("the author's: difficulty {his}")));
+        // And the figure of the partner does not hold for it.
+        let said = words(&c).into_iter().map(|w| w.2).collect::<Vec<_>>();
+        assert!(said
+            .join(" ")
+            .contains(&format!("won on {his}; not measured on {now}")));
         assert_room(&c, "another difficulty");
     }
     button(&mut c, "Difficulty: ");
@@ -469,7 +558,7 @@ fn the_difficulty_is_chosen_on_the_first_page() {
     assert_ne!(choice(&c).level, level);
     assert_eq!(choice(&c).difficulty.chosen, Some(chosen));
     c.start_box_page(Page::Front);
-    button(&mut c, "Begin");
+    button(&mut c, "Play alone");
     let session = &c.loaded.as_ref().unwrap().session;
     assert_eq!(session.difficulty(), chosen);
     let word = format!("difficulty {}", name(chosen));
@@ -504,7 +593,7 @@ fn a_scenario_is_watched_at_the_chosen_difficulty() {
     };
     button(&mut c, "Difficulty: ");
     let chosen = choice(&c).difficulty.chosen.unwrap();
-    button(&mut c, "Watch");
+    button(&mut c, "Watch the original's AI play every side");
     assert_eq!(c.loaded.as_ref().unwrap().session.difficulty(), chosen);
     c.begin_again().unwrap();
     assert_eq!(c.loaded.as_ref().unwrap().session.difficulty(), chosen);
@@ -549,12 +638,14 @@ fn the_barbarians_are_chosen_and_the_game_says_both() {
     let names = choice(&c).barbarians.names.clone();
     assert_eq!(names[3], "Raging Hordes");
     let of = |d: u8| names[usize::from(d % 4)].clone();
-    let as_made = format!("Barbarians: {} (as the author made it) ▸", of(filed));
+    let as_made = format!("Barbarians: {}", of(filed));
     assert!(labels(&c).contains(&as_made), "{:?}", labels(&c));
     for step in 1..4 {
         button(&mut c, "Barbarians: ");
         let chosen = Some((filed + step) % 4);
         assert_eq!(choice(&c).barbarians.chosen, chosen);
+        let his = format!("the author's: barbarians {}", of(filed));
+        assert!(says(&c, &his), "{his}");
         assert_room(&c, "other barbarians");
     }
     button(&mut c, "Barbarians: ");
@@ -563,7 +654,7 @@ fn the_barbarians_are_chosen_and_the_game_says_both() {
 
     // As the author made it.
     let mut plain = box_of(scratch.path(), HANNIBAL).unwrap();
-    key(&mut plain, "Enter");
+    button(&mut plain, "Play alone");
     let as_made = format!(
         "Difficulty {hard}, barbarians {}, as its author made it.",
         of(filed)
@@ -571,7 +662,7 @@ fn the_barbarians_are_chosen_and_the_game_says_both() {
     assert_eq!(plain.played_at(), Some(as_made));
 
     button(&mut c, "Barbarians: ");
-    button(&mut c, "Begin");
+    button(&mut c, "Play alone");
     let session = &c.loaded.as_ref().unwrap().session;
     assert_eq!(session.barbarian_level(), (filed + 1) % 4);
     assert!(c
@@ -583,11 +674,7 @@ fn the_barbarians_are_chosen_and_the_game_says_both() {
         of(filed)
     );
     assert_eq!(c.played_at(), Some(said));
-    // The longest names have room beside "You play" and on the last screen.
-    let long = "Barbarians: Restless Tribes (the author's is Raging Hordes) ▸";
-    assert!(style::letters_width(long, style::TYPE_SMALL) <= 360.);
-    let long = "Difficulty: Chieftain (the author means it for this too) ▸";
-    assert!(style::letters_width(long, style::TYPE_SMALL) <= 360.);
+    // The longest names have room on the last screen.
     let long = "Difficulty Chieftain, barbarians Restless Tribes (its author's: Chieftain, Raging Hordes).";
     assert!(style::letters_width(long, style::TYPE_SMALL) <= 600.);
     c.modal = None;
@@ -606,20 +693,18 @@ fn the_levels_an_author_means_are_told() {
     let level =
         |meant| crate::client::levels::Level::of("Difficulty", names(), Some(3)).meant_for(meant);
     let mut l = level(Some(0b01_1000));
-    assert_eq!(
-        l.button().unwrap(),
-        "Difficulty: King (as the author made it) ▸"
-    );
+    assert_eq!((l.now(), l.his()), (Some("King"), None));
     l.next();
-    assert!(l.button().unwrap().contains("means it for this too"));
+    let too = "difficulty King, and it is meant for this too";
+    assert_eq!((l.now(), l.his()), (Some("Emperor"), Some(too.into())));
     l.next();
-    assert!(l.button().unwrap().contains("the author's is King"));
+    assert_eq!(l.his().unwrap(), "difficulty King");
     assert!(l.meant_said().unwrap().contains("King, Emperor;"));
     assert_eq!(level(None).meant_said(), None);
     // A saved game is not asked.
     let mut save = crate::client::levels::Level::of("Difficulty", names(), None);
     save.next();
-    assert_eq!((save.button(), save.chosen), (None, None));
+    assert_eq!((save.now(), save.his(), save.chosen), (None, None, None));
 }
 
 /// The leader has a page of its own: a man or a woman and the name, the file's beforehand. The title goes with it, in the
@@ -631,11 +716,11 @@ fn the_leader_is_chosen_on_a_page_of_its_own() {
         return;
     };
     assert!(
-        labels(&c).contains(&"as Hannibal (male) ▸".to_string()),
+        labels(&c).contains(&"You are: Hannibal (male)".to_string()),
         "{:?}",
         labels(&c)
     );
-    button(&mut c, "as Hannibal");
+    button(&mut c, "You are: ");
     assert_eq!(choice(&c).page, Page::Leader);
     assert_eq!(c.entry, "Hannibal");
     assert_room(&c, "leader");
@@ -647,9 +732,9 @@ fn the_leader_is_chosen_on_a_page_of_its_own() {
     let called = called.expect("title and name").2;
     // Escape leaves it as it was.
     key(&mut c, "Escape");
-    assert!(labels(&c).contains(&"as Hannibal (male) ▸".to_string()));
+    assert!(labels(&c).contains(&"You are: Hannibal (male)".to_string()));
 
-    button(&mut c, "as Hannibal");
+    button(&mut c, "You are: ");
     edit(&mut c, "a name that is far too long for it");
     key(&mut c, "Enter");
     assert_eq!(choice(&c).page, Page::Leader, "{}", c.status);
@@ -658,19 +743,19 @@ fn the_leader_is_chosen_on_a_page_of_its_own() {
     edit(&mut c, "Sophonisba");
     c.focus_the_answer();
     key(&mut c, "Enter");
-    assert!(labels(&c).contains(&"as Sophonisba (female) ▸".to_string()));
+    assert!(labels(&c).contains(&"You are: Sophonisba (female)".to_string()));
     assert_room(&c, "another leader");
     // Another side has its own; the way back begins with the file's again.
     let side = choice(&c).civ;
     c.action(Action::ScenarioCiv(0)).unwrap();
     assert!(!labels(&c).join("|").contains("Sophonisba"));
     c.action(Action::ScenarioCiv(side)).unwrap();
-    button(&mut c, "as Hannibal");
+    button(&mut c, "You are: ");
     button(&mut c, "Female");
     edit(&mut c, "Sophonisba");
     c.focus_the_answer();
     key(&mut c, "Enter");
-    button(&mut c, "Begin");
+    button(&mut c, "Play alone");
     let ruler = called;
     let check = |c: &mut Client| {
         while c.modal.is_some() {
@@ -715,7 +800,7 @@ fn the_maps_leave_the_other_choices() {
     };
     button(&mut c, "Difficulty: ");
     button(&mut c, "Barbarians: ");
-    button(&mut c, "as ");
+    button(&mut c, "You are: ");
     edit(&mut c, "Ann");
     c.focus_the_answer();
     key(&mut c, "Enter");
@@ -745,7 +830,7 @@ fn a_woman_has_a_womans_title() {
     assert_ne!(man, woman);
     c.focus_the_answer();
     key(&mut c, "Enter");
-    button(&mut c, "Begin");
+    button(&mut c, "Play alone");
     let title = woman.strip_suffix(" Ann").unwrap();
     assert_eq!(c.ruler_title(&c.view().unwrap()), title);
 }
@@ -762,7 +847,7 @@ fn a_long_name_has_room_over_the_reports() {
     c.focus_the_answer();
     key(&mut c, "Enter");
     assert_room(&c, "a wide name");
-    button(&mut c, "Begin");
+    button(&mut c, "Play alone");
     ready(&mut c);
     c.modal = None;
     c.action(Action::Report(ReportFamily::CityStatus)).unwrap();

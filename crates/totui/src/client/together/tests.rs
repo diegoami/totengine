@@ -3,6 +3,8 @@ use crate::resources::Resources;
 use crate::seat::draft::{Answer, Day, Drafted};
 use crate::seat::Recorded;
 
+mod playing;
+
 const ROME: &str = "FallRome/ROMFALL.scn";
 
 fn home() -> Option<String> {
@@ -64,7 +66,6 @@ fn game_of(
         .position(|c| c.civ == civ)
         .unwrap();
     assert!(!choice.companion, "nobody, until the person chooses");
-    choice.next_companion();
     assert_eq!(choice.policy, AiPolicy::OriginalUnits1);
     choice.companion = companion;
     choice.seats = others.map(|o| engine::lineup::LineUp::parse(o).unwrap());
@@ -92,15 +93,36 @@ fn until_it_asks(c: &mut Client) {
     panic!("nothing comes: {}", c.status);
 }
 
-/// The words that the program's card has.
+/// The words that the panel has, its list aside.
 fn card(c: &Client) -> Vec<String> {
     let mut draws = Vec::new();
-    c.program_draw(&mut draws);
+    c.teller_draw(&mut draws);
     let words = draws.into_iter().filter_map(|d| match d {
         Draw::Words { parts, .. } => Some(parts.into_iter().map(|p| p.text).collect()),
+        Draw::Text { text, .. } => Some(text),
         _ => None,
     });
     words.collect()
+}
+
+/// As the person does it: how far, in the box, and the key of the switch.
+fn let_play(c: &mut Client, span: Span) {
+    c.together_does(Do::Configure).unwrap();
+    press(c, span.name());
+    key(c, "Escape");
+    assert!(c.modal.is_none() && !c.program_plays_on(), "{}", c.status);
+    key(c, "Shift+j");
+}
+
+/// A click on a key, by the beginning of its words.
+fn press(c: &mut Client, label: &str) {
+    let button = c.buttons().into_iter().find(|b| b.label.starts_with(label));
+    let button = button.unwrap_or_else(|| panic!("no {label}"));
+    let (x, y) = (button.x + 5., button.y + 5.);
+    if let Some(p) = c.together.as_mut().and_then(|t| t.waiting.as_mut()) {
+        p.since -= Duration::from_secs(1);
+    }
+    send(c, Input::Click { x, y });
 }
 
 fn waiting(c: &Client) -> &Proposal {
@@ -331,6 +353,7 @@ fn a_proposal_says_why() {
 
 /// The same to the scenario's end, against the record that `judge.py --orders` has written of the program's own game:
 /// TOTENGINE_OWN_GAME=rome-26104.orders cargo test --release -p totui --lib -- --ignored a_whole_game
+/// With TOTENGINE_LET_PLAY=1 it is let play "until I stop it" from the first proposal on, and nobody is asked.
 #[test]
 #[ignore = "minutes, and needs a record of the program's own game"]
 fn a_whole_game_of_proposals_is_the_programs_own() {
@@ -343,6 +366,13 @@ fn a_whole_game_of_proposals_is_the_programs_own() {
     );
     let seed = own["seed"].as_u64().unwrap();
     let mut c = game_of(scratch.path(), seat, seed, true, None).unwrap();
+    let plays = std::env::var("TOTENGINE_LET_PLAY").is_ok();
+    if plays {
+        // Or nobody is asked at all.
+        c.stops.pace = teller::Pace::AT_ONCE;
+        until_it_asks(&mut c);
+        let_play(&mut c, Span::Always);
+    }
     // Asked at every order, as if the person said yes each time; the boxes that only tell are closed.
     let mut asked = 0;
     while session(&c).deadline().is_none() && session(&c).phase() != Phase::GameOver {
@@ -373,7 +403,7 @@ fn a_whole_game_of_proposals_is_the_programs_own() {
         assert_eq!(same, theirs.len(), "{which}");
     }
     assert_eq!(record["board"], own["board"]);
-    assert_eq!(asked, mine.len());
+    assert_eq!(asked, if plays { 0 } else { mine.len() });
     // It has been written, and its place is told once the last boxes are read.
     let path = c.keeper.as_ref().unwrap().path.clone();
     let written: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
@@ -605,9 +635,15 @@ fn it_plays_on_until_something_matters() {
     let Some(mut c) = rome(scratch.path(), 26203, true) else {
         return;
     };
+    // Everything stops it, as the person has it in the box.
+    for m in Matter::ALL {
+        if !c.stops.stops(m) {
+            c.stops.flip(m);
+        }
+    }
     until_it_asks(&mut c);
     let day = turn(&c);
-    key(&mut c, "Shift+j");
+    let_play(&mut c, Span::Important);
     until_it_asks(&mut c);
     // It has stopped on its first day already, for what stands there now.
     let matters: Vec<_> = waiting(&c).words.matters.iter().copied().collect();
@@ -621,7 +657,7 @@ fn it_plays_on_until_something_matters() {
         }
     }
     let day = turn(&c);
-    key(&mut c, "Shift+j");
+    let_play(&mut c, Span::Important);
     for _ in 0..100_000 {
         if turn(&c) > day {
             break;
@@ -647,22 +683,24 @@ fn it_plays_on_until_something_matters() {
     assert_eq!(session(&c).inputs(), inputs, "the key has only stopped it");
 }
 
-/// Nobody has chosen anything: each turn's end is the person's. A choice of a form from before that is not taken up.
+/// Who has the end of the turn stop it is asked at each. Nobody has to choose: from the start the fate of the cities, war and
+/// peace are important. Of the form before that only the other choices are taken up, and of an older one nothing.
 #[test]
 fn the_end_of_the_turn_stops_it() {
     let scratch = tempfile::tempdir().unwrap();
     let Some(mut c) = rome(scratch.path(), 26208, true) else {
         return;
     };
+    let important = [Matter::Treaty, Matter::Danger, Matter::CityLost];
     for m in Matter::ALL {
-        assert!(c.stops.stops(m), "{m:?}");
-        if m != Matter::EndOfTurn {
+        assert_eq!(c.stops.stops(m), important.contains(&m), "{m:?}");
+        if c.stops.stops(m) != (m == Matter::EndOfTurn) {
             c.stops.flip(m);
         }
     }
     until_it_asks(&mut c);
     let day = turn(&c);
-    key(&mut c, "Shift+j");
+    let_play(&mut c, Span::Important);
     until_it_asks(&mut c);
     assert!(c.proposes_the_end() && !c.program_plays_on());
     assert_eq!(turn(&c), day);
@@ -675,12 +713,21 @@ fn the_end_of_the_turn_stops_it() {
         std::fs::write(saves.join("together.json"), v.to_string()).unwrap();
         Client::with_fallback(home().unwrap(), saves, None).stops
     };
-    assert!(!read(&kept).stops(Matter::Attack));
+    assert!(read(&kept).stops(Matter::EndOfTurn) && !read(&kept).stops(Matter::Treaty));
     let mut old = kept;
-    old["form"] = json!(1);
-    assert!(read(&old).stops(Matter::Attack));
-    old.as_object_mut().unwrap().remove("form");
-    assert!(read(&old).stops(Matter::Attack));
+    old["form"] = json!(2);
+    old["never_sell"] = json!(true);
+    for key in ["span", "speed"] {
+        old.as_object_mut().unwrap().remove(key);
+    }
+    let before = read(&old);
+    assert!(!before.stops(Matter::EndOfTurn) && before.stops(Matter::Treaty));
+    assert!(before.never_sell && before.span == Span::Important);
+    for form in [json!(1), Value::Null] {
+        old["form"] = form;
+        let none = read(&old);
+        assert!(!none.never_sell && none.stops(Matter::Treaty));
+    }
 }
 
 /// One yes for all sales of the turn: for no other sort, and not after a No nor on the next turn.
@@ -966,10 +1013,7 @@ fn the_file_has_everything_at_any_time() {
         c.shown_move = None;
         send(&mut c, Input::Tick);
     }
-    for m in Matter::ALL {
-        c.stops.flip(m);
-    }
-    key(&mut c, "Shift+j");
+    let_play(&mut c, Span::Always);
     let (mut last, mut writes, begun) = (filed(&c), 0, Instant::now());
     while begun.elapsed() < Duration::from_secs(4) {
         if c.modal.is_some() {
@@ -1458,7 +1502,7 @@ fn a_plan_is_for_its_turn_only() {
     let orders: Vec<_> = orders.filter(|o| o["action"].is_string()).collect();
     assert_eq!(orders.len(), 1, "only the person's end of the turn");
     // One by one instead, and by hand.
-    key(&mut c, "Escape");
+    c.together_does(Do::OneByOne).unwrap();
     assert!(!until_the_plan(&mut c), "no second list by itself");
     key(&mut c, "Shift+l");
     assert!(until_the_plan(&mut c), "but when it is asked for");
@@ -1771,7 +1815,7 @@ fn who_knows_the_scenario_can_be_read_asked_and_watched() {
         let (x, y) = (button.x + 5., button.y + 5.);
         send(c, Input::Click { x, y });
     };
-    press(&mut c, "Who knows");
+    press(&mut c, "About the partner");
     press(&mut c, "Read its plan");
     let mut pages = 0;
     while c.buttons().iter().any(|b| b.label.starts_with("Next")) {
@@ -1805,7 +1849,7 @@ fn who_knows_the_scenario_can_be_read_asked_and_watched() {
         c.shown_move = None;
         send(&mut c, Input::Tick);
     }
-    key(&mut c, " ");
+    key(&mut c, "v");
     assert!(!c.program_plays_on() && c.program_leads());
     until_the_plan(&mut c);
     let orders = record(&c);
@@ -1866,16 +1910,25 @@ fn an_attack_says_against_whom() {
             let p = t.waiting.as_mut().unwrap();
             p.words.lines[0] = "Horse Archer (veteran), Grassland, shield beside Sirmium".into();
             let whom = p.words.lines[1].clone();
-            assert!(whom.starts_with("attacks "), "{whom}");
-            assert!(card(&c).contains(&whom), "{:?}", card(&c));
+            let whom = whom
+                .strip_prefix("attacks ")
+                .expect("whom")
+                .replace(": ", " ");
+            let said = card(&c).join(" ");
+            assert!(said.contains(&whom), "{whom}: {said}");
+            assert!(said.contains(" %"), "the chance: {said}");
+            let now = c.panel_parts().unwrap().now;
             let mut draws = Vec::new();
-            c.program_draw(&mut draws);
+            c.teller_draw(&mut draws);
             let lowest = draws.iter().filter_map(|d| match d {
                 Draw::Words { y, size, .. } => Some(y + f64::from(*size)),
                 _ => None,
             });
-            let keys = c.card_buttons().into_iter().map(|b| b.y);
-            let (lowest, keys) = (lowest.fold(0., f64::max), keys.fold(f64::MAX, f64::min));
+            let within = now.1..now.1 + now.3;
+            let keys = c.teller_buttons().into_iter().map(|b| b.y);
+            let keys = keys.filter(|y| within.contains(y)).fold(f64::MAX, f64::min);
+            assert!(keys < f64::MAX, "the answers");
+            let lowest = lowest.filter(|y| within.contains(y)).fold(0., f64::max);
             assert!(lowest <= keys, "{lowest} under {keys}");
         }
         if !c.proposes_the_end() {

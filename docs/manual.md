@@ -84,14 +84,25 @@ Two programs are shipped:
   side, the date and the objectives you hold. **Continue** (Enter) goes on where it
   was saved last, by you or by itself at the beginning of a turn; **Begin anew**
   opens the scenario's page again. Before your first game a scenario stands there
-  with **Play**.
-- **Below stand your scenarios as cards**, those you played last first, then by
-  name. Type a part of a name or of a side, as `rome` or `huns`, to see only those
-  that have it; Esc shows all again. The arrows go from card to card, Page Up and
-  Page Down or the mouse wheel turn the pages, Enter opens a scenario's page. A
-  scenario without a picture has its first letters. Where a scenario has several
-  files to begin from, as The Fall of Rome, it has one card, and **Start 1 of 8:
-  change** on its page shows them all.
+  with **Play**, if possible one with an AI partner.
+- **Below stand your scenarios as cards**. First come those that you can **play with an
+  AI partner**, a program that knows the scenario; a gold line on the card says how often
+  it has won. In each group those you played last stand first, then the others by name. Type
+  a part of a name or of a side, as `rome` or `huns`, to see only those that have it; Esc
+  shows all again. The arrows go from card to card, and Enter opens a scenario's page. The
+  mouse wheel, Page Up and Page Down, or the scroll bar at the right, show the others. A
+  scenario without a picture has its first letters. Where a scenario has several files to
+  begin from, as The Fall of Rome, it has one card, and **Start** on its page shows them all.
+  Two with the same name say in which folder they lie. Three or more that also begin in the same year share a card, as
+  "8 versions": **Version** on the page chooses among them, and the one you played last opens first.
+- **Where no partner knows a scenario**, a quiet line says how the standard AI fares in it, the original's, when it plays
+  every side: how many games it wins or draws, or that no AI wins it yet. Where each side is judged by itself it is the best side's.
+  Scenarios that nobody has counted have no such line.
+- **Sort** at the right over the cards: **last played** is the order above, **by date** the time in which a
+  scenario plays, with the oldest first, a second click the other way round, **by name**, and **what the AI
+  wins**: first those with a partner, then those that the standard AI wins most often. Those whose calendar is
+  none of this world, as Midgard's, stand at the end under **No date**. Warring States counts
+  from 116 B.C. in its file, though its script writes 351 BC, and stands there. Your choice is kept.
 - **New Game** (Ctrl+N) asks the original's questions, **Load** (Ctrl+L) shows your
   saved games, **Watch** lets the computer play every side, and **Options** (Ctrl+O)
   has everything else: the folder of your installation, the settings of a quick game
@@ -251,8 +262,8 @@ game on a usual map, a second or two on the largest one.
 
 The map screen follows the original's frame: a **menu bar** along the
 top, then a stone **top bar** with your realm, the unit in hand, the ground, the units of the square,
-the key that ends the turn and the **circular overview** of the known
-world, with the map below and the list of events at its right.
+and the key that ends the turn, with the map below. At the right stands a column with the **small map** of the
+known world at its top and the list of events below it.
 
 **The top bar** tells, from the left to the right:
 
@@ -271,6 +282,31 @@ world, with the map below and the list of events at its right.
 - **End turn**, always there. It says how many units still wait, and asks before it ends the turn while they do. When a
   choice waits for you, the same key leads to it.
 
+**The small map**, at the top of the column at the right, shows the whole world as far as your side knows it, and nothing
+else. A city is one square in its owner's colour, your capital a little larger; a city that the scenario counts has a bright
+line above it. Your unit in hand blinks. The white line is around what the large map shows, and a round world turns so that this
+is in the middle. Below it is a row of switches; rest the pointer on one for its name. What you choose is kept:
+
+| Sign | Shows or hides | At first |
+|---|---|---|
+| Two houses | the cities | shown |
+| A shield | land units, as small dots | hidden |
+| A ship | ships, as small triangles, and aircraft, as small crosses | shown |
+| A star | the cities that the scenario counts; only in scenarios that have them | shown |
+| A divided field | the land around each known city, in its owner's colour | hidden |
+| A road | roads and railroads | hidden |
+| A cut stone | resources | hidden |
+
+Of several units on a square one is shown. One at war with you has a white ring. At the row's right end, **minus** and
+**plus** (or the wheel over the map) make the world smaller and larger, the **two arrows** open the map large, and the last
+sign folds the map away. Drag the line below the map to give it more or less room. In a game on several maps the row also has
+the key for the next map. On a narrow window the small map stands at the right end of the top bar, with the two arrows alone.
+
+**The large map**: **Shift+W**, **World > World Map** or the two arrows. It lies over the map, with the same switches and with
+the cities' names where they have room, a star before those that the scenario counts. It begins with what you know of the
+world, as large as it fits; minus shows the whole world. Rest the pointer on a mark for its name and owner. The wheel enlarges the place under
+the pointer, the arrow keys move what is shown. A click shows that place and closes it; **Esc** or **Shift+W** only closes it.
+
 In **Viewing** (**V**) the bar tells of the marked square and the unit on top of it, a foreign one as well: its strengths, but
 never its order or home, and not whether it is fortified, which cannot be seen. What a line has no room for is told whole
 when the pointer rests on its panel. A click on the name of the unit or of the ground opens its page of the Civilopedia.
@@ -279,14 +315,14 @@ Every map command is in the menu bar with its key: **Game** (save, load,
 new game, Settings, Keys, Close client), **Kingdom** (rates, revolution,
 Cities), **View** (Moving/Viewing, center, zoom, full screen), **Orders**
 (found city, wait, skip, activate, end turn), **Advisors** (reports and
-science), **World** (world reports, Messages) and **Civilopedia**. An
+science), **World** (world reports, the large map, Messages) and **Civilopedia**. An
 entry that cannot run right now is greyed out and says why. **F10** opens
 the menu bar from the keyboard; the arrow keys move in it, and the underlined
 letter of an entry picks it. The words are Test of Time's own where it has the
 entry. The line at the right end says whose game it is, the date, the turn, and
 in a scenario with a last turn how many there are.
 
-![ToTEngine today — the map screen after founding a city: menu bar, the top band with the realm on the left, the unit, its ground and the key for the end of the turn in the middle, the circular overview on the right, and the map full width below](manual/screenshots/map.png)
+![ToTEngine today — the map screen after founding a city: menu bar, the top band with the realm on the left, the unit, its ground and the key for the end of the turn in the middle, an earlier round overview on the right, and the map full width below](manual/screenshots/map.png)
 
 **Sound.** Both clients play the sounds of your installation and of the
 scenario: steps, fights, cities, wonders and what a scenario's author has
@@ -310,12 +346,16 @@ the music on and off, and Game Options has a volume of its own for it.
 The start screen has the original's loop until a game begins; **Shift+S**
 switches all sounds off.
 
+**The panel at the right of the map** says what happens, and the map shows it without words: on top what happens now, whose move it is and what came of it; below the keys of a recorder (the move before, play or pause,
+the next move) with a slider for how long each move stands; then one list of moves and messages with a scroll bar. A click on a line shows its place. While the others move the space bar pauses and then goes on move by
+move, Enter plays on, Backspace looks back, and 1 to 6 set the pace.
+
 **Game Options** (menu Game) has the original's choices; the line below them tells what the framed one does, and both
 clients keep them for you. Without **Always wait at end of turn** a turn ends by itself after your last unit has moved.
 **Show enemy moves** takes the map to each foreign unit that moves in your sight while the others play, and frames its
-square; **No pause after enemy moves** and **Fast piece slide** make that quicker, and the latter your own units and the
-battles too. Four are
-ours: without **Show battles blow by blow** a battle is only told at its square, **Show the odds before an attack** has the
+square. How long each move stands is set with the slider in the panel at the right; **No pause after enemy moves** takes that time away, and **Fast piece slide** makes your own units and the
+battles quicker too. Four are
+ours: without **Show battles blow by blow** a battle is only told in the panel, **Show the odds before an attack** has the
 panel beside an enemy, **Ask before every attack** asks where the original does not, and **Pictures for great news** has the
 boxes of the list of events below. **Tutorial help** gives a beginner a
 lesson when it is of use, each once in a game. **Civilopedia for Advances** opens the page of each advance you gain. Not
@@ -341,7 +381,7 @@ come once in one box, before your first choice: Enter or the right arrow turns
 the page, the left arrow goes back, Esc closes it. **Great news** has a box with a
 picture from your installation, once in a turn for each kind: cities lost or
 taken, a wonder finished, a civil war, a people destroyed; **Show the place**
-leads there. **Game Options > Pictures for great news** turns these boxes off.
+leads there. They go by themselves after a moment, unless you choose otherwise in **Configure autoplay**; "Do not show these again" on the box and **Game Options > Pictures for great news** turn them off.
 Nothing else opens a box unless it asks you something. **View > Hide the list
 of events** gives the room to the map; then the messages open as boxes, as in
 the original, and on wide windows the latest ones stand in their own column:
@@ -639,9 +679,8 @@ that waits for its order; the city window has them all.
   Whether an enemy is fortified cannot be seen, so a second figure says what it would change. Nobody knows who stands in a
   foreign city: there it gives no figure. **Game Options** turns the panel off.
 - **Watching a battle**: your own attacks, attacks on you and battles in your sight are shown round by round, as they were
-  fought: the bar over the shield of whoever is hit grows shorter. Then it stands at the square for some seconds who won,
-  how many hit points the winner has left, what fell with the loser and whether the winner is a veteran now. The messages
-  of the turn keep it, and the words stay a while longer under the pointer. A click, **Esc**, **Enter** or the space bar skips the battle and is no order; any other key ends it
+  fought: the bar over the shield of whoever is hit grows shorter. Who won, how many hit points the winner has left, what fell with the loser and whether the winner is a
+  veteran now stands in the panel at the right of the map, and its list keeps it. A click, **Esc**, **Enter** or the space bar skips the battle and is no order; any other key ends it
   and does what it always does. If something else has opened meanwhile, every key only skips. The others wait until a battle
   in their turn is over, whether or not **Show enemy moves** is on.
 - **What changes a battle**, as in the original:
@@ -888,7 +927,8 @@ game asks it again.
 | Shift and the wheel, or two fingers to the side | moves the map to the side | the same |
 | Alt and the wheel | moves the map up and down | the same |
 | Click or drag in the scroll bars at the map's edges | shows that part of the world | the same |
-| Click or drag on the round overview | takes the view there | the same |
+| Click or drag on the small map | takes the view there | the same |
+| Wheel over the small map | makes the world on it larger or smaller | the same |
 
 A drag is never a click: nothing steps, opens or is chosen by it. A round world goes
 round, a flat one stops at its edges. All of it works beside an open box too, but for
@@ -905,7 +945,7 @@ the wheel make it larger.
 
 Drag the border between the top bar and the map, or between the map and the side bar,
 to make a bar larger or smaller; a double click on the border gives it its usual size
-back. A larger top bar has a larger overview, more lines and room for more units of a square; a
+back. The line below the small map is one as well. A larger top bar has more lines and room for more units of a square; a
 low one keeps the most important of each panel, the unit's figures always. The sizes are kept
 beside the saves, for both clients. The city window lies over the usual bar.
 
@@ -962,29 +1002,50 @@ checkpoints or recordings.
 A card on the start screen opens a scenario's page before anything starts. **Open
 scenario (experimental)** under Options lists the single `.scn` and `.sav` files of
 your installation instead, and **Game > Open scenario…** during a game the scenarios
-by their names. First stands what the scenario is called and what its author tells
-about it, as in the original: the words come from the text file beside the scenario. **… more** shows the rest of a
-long text. The author's title picture stands beside them, if there is one; **Larger** shows it large. What you must know before you begin stands in orange below it. Choose your side at **You play**, then
-**Begin** (Enter). **Difficulty** and **Barbarians** stand beside your side
-with the levels the author made the scenario for; a click, or Tab and Enter, takes the next one, for playing and for
-watching. The original asks the difficulty too. It never asks the barbarians' level in a scenario: that choice is an
-addition of ToTEngine's. A saved game goes on at its own levels and has no such choice. The button under **You
-play** names your leader; it opens a page for another name, up to 23 characters, and for a man or a woman. The ruler's
-title goes with it (King or Queen), and your reports carry both. **Game > About This Scenario** and
-the last screen say at which levels a game is played, and which were its author's. Some authors also made files of their own for harder or easier games: these are **Its
-author's level** among the options, and either choice leaves the other as it is. **Options** has the author's levels, the maps, ToTPP's rules and the opponents, as far as the
-scenario has such choices; **What is different here** says what is not as in the original. During the game
-**Game > About This Scenario** shows the author's words again.
+by their names.
 
-**Its author's ReadMe** opens the ReadMe files that lie beside the scenario: whom to play, the house rules and how it
+The page fills the window. Above stands what the scenario is called, when it plays and the first lines of what its author
+tells, as in the original from the text file beside the scenario. **Read more** shows the whole text, **Larger picture** the
+author's title picture, if there is one. What you must know before you begin stands in orange below.
+
+Then choose how you want to play. Each button begins at once:
+
+- **Play together** (Enter), where an AI partner knows the side you have chosen: it lists its moves each turn, and you confirm, refuse
+  or move yourself ([below](#playing-with-a-program-that-knows-the-scenario)). The large number says how many of its own test games it has won, and at which difficulty. If you change a
+  setting, it says that it was not measured so.
+- **Play alone** (Enter in all other cases): you give every order yourself.
+- **Watch**: the partner plays its side and you look on, until a key or a click gives you the word. Without a partner the original's AI
+  plays every side; beside a partner **Watch the original's AI play every side** below does that.
+
+**Your side** has all civilizations, and ♦ marks the one that a partner knows; the page opens with it. Elsewhere it
+chooses a side that the author means a person to play. The line below says which those are, and you may take any other. Where it was counted it says too how often the standard AI wins with that side; **The standard AI's games** at the foot has the whole count. With a side that no partner knows, one
+button brings you back to the one it does.
+
+**Settings** begin as the author made them, and a click, or Tab and Enter, takes the next value; what you have changed is gold, and the author's stands in the line above.
+
+- **Difficulty** and **Barbarians** hold for playing and for
+  watching. The original asks the difficulty too. It never asks the barbarians' level in a scenario: that choice is an
+  addition of ToTEngine's. A saved game goes on at its own levels and has no such choice.
+- **You are** names your leader; it opens a page for another name, up to 23 characters, and for a man or a woman. The ruler's
+  title goes with it (King or Queen), and your reports carry both.
+- **Opponents** and, where a scenario has several files to begin from, **Start**.
+- **More options** has the author's levels, the maps, ToTPP's rules and who plays whom, as far as the
+  scenario has such choices. Some authors made files of their own for harder or easier games: these are **Its
+  author's level**, and it leaves the difficulty as it is.
+
+**Game > About This Scenario** shows the author's words again during the game. It and the last screen say at which levels a game is played, and which were its author's.
+
+At the foot stand **About the partner and its plan**, with all its measurements and their conditions, the author's ReadMe, and **What is different here**, which says what is not as in the original. A program
+that has never won is no partner: it has a page there too, and its record is said on the card for watching.
+
+**The author's ReadMe** opens the ReadMe files that lie beside the scenario: whom to play, the house rules and how it
 is won often stand only there. **Next file** goes to the next one, and **Game > Read Me** opens them during the game.
 Texts, web pages, `.rtf` and old Word's `.doc` are shown; of a PDF or `.docx` you read the name. What a ReadMe asks
-you to copy, install or run is not needed in ToTEngine. At **You play** the box chooses a side that the author means a
-person to play and says which those are; you may take any other.
+you to copy, install or run is not needed in ToTEngine.
 
-**Opponents: the original's AI** plays the others when you begin a scenario. A click on it among the options changes
-to **built-in**, ToTEngine's own; the next scenario then begins with your last choice, and **Begin anew** on the start
-screen takes the opponents of the game it repeats. The button of the options names them. Of the installed scenarios the original's AI can play the Fall of Rome, Hannibal, Roman Civil Wars, AE 1200 BC,
+**Opponents: the original's AI** plays the others when you begin a scenario. A click on it changes
+to ToTEngine's own; the next scenario then begins with your last choice, and **Begin anew** on the start
+screen takes the opponents of the game it repeats. Of the installed scenarios the original's AI can play the Fall of Rome, Hannibal, Roman Civil Wars, AE 1200 BC,
 Constantine, Warring States and Midgard on all its maps. The computer civilizations then begin with the plans that are stored in the
 scenario's file. They keep off terrain its rules close to units, and do not speak to those its events forbid them to.
 Where it cannot play, as in Midgard on its first map alone, ToTEngine's own takes its place and the page says why. Nobody has compared its play on several maps with the original. A round of the others takes about 0.3 seconds in the Fall of Rome and three in Warring States, the largest here, on the machine where this was measured; it is no slower than against ToTEngine's own. A save the original made of such a scenario (`.sav`) can go on against it too, from the seat of the player who made it.
@@ -1173,14 +1234,18 @@ says so. Only cities you know are marked, as you last saw them.
 ### Playing with a program that knows the scenario
 
 For a few sides a program has been written that has won the scenario by itself. You can play **with** three of them: the West
-Romans of The Fall of Rome, the British of the Falklands War and the Carthaginians of Hannibal. In the scenario's box a click on **Play with: nobody** chooses it; below stands how often it has won and under which
+Romans of The Fall of Rome, the British of the Falklands War and the Carthaginians of Hannibal. On the scenario's page **Play together** begins with it; beside the button stands how often it has won. **About the partner and its plan** has the
 conditions. It needs Python 3.
 
 Each turn begins with **the plan of the day**: a list of all that the program would do, and of the units that stay. Take away the ticks you do not
-want, click a row to see it on the map, click it again to give the order yourself; **Enter** does what is ticked. **Shift+L** makes a new list, **Esc** goes on without.
+want, click a row to see it on the map, click it again to give the order yourself; **Enter** does what is ticked. **Shift+L** makes a new list. Its
+left edge can be dragged, **»** makes it a narrow strip, and **×** or **Esc** closes it: nothing is done then, and **Plan of the day** brings it back.
+
+**AI plays for me** (**Shift+J**), the switch in the panel at the right of the map, lets the program play by itself: this turn, until something important comes, or until you switch it off.
+**Configure autoplay**, behind the gear, chooses how far, what is important, and how long each move stands.
 
 Then, or without the list, the program proposes its orders one by one in the panel at the right of the map, with an arrow on the map and the chance of an attack.
-**Enter** does it, **N** says no, **Esc** lets you play, **J** gives the word back, **Shift+J** has it play on until something matters, and **Y**
+**Enter** does it, **N** says no, **Esc** lets you play, **J** gives the word back, and **Y**
 writes a remark. Your ordinary orders work at any time. Enter never ends the turn while a program sits beside you; Ctrl+N does.
 
 Every game of a scenario is recorded, with a program or without. **Game > Save the Record of This Game** shows the file. It has no

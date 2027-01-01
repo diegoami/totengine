@@ -94,7 +94,14 @@ impl Client {
             Some(path) => self.scenario_title(path),
             None => "A world of its own".into(),
         };
-        let date = self.date_label(&v.observation);
+        let mut date = self.date_label(&v.observation);
+        // Outside the game the era is said too, unless a script has words of its own.
+        if let Some(d) = v.observation.date {
+            let labels = l.resources.labels.as_ref();
+            if date.as_ref() == Some(&engine::calendar::date_text(d.0, d.1, labels)) {
+                date = Some(crate::resources::dates::told(d, labels));
+            }
+        }
         let standing = scenario.as_ref().map(|_| {
             let rule = result::installed_rule(&self.home);
             l.session.standing(rule).objectives

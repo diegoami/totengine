@@ -1,6 +1,6 @@
 //! The start screen, saving and loading: every state of them in its room, and what they do.
 use super::*;
-use crate::client::gallery::{Go, Stage};
+use crate::client::gallery::{Go, Sort, Stage};
 
 const ROME: &str = "FallRome/ROMFALL.scn";
 const WIDTHS: [u32; 3] = [1024, 1365, 1792];
@@ -86,8 +86,12 @@ fn laid_out(c: &mut Client, what: &str) {
         // No button's words are missing, and each picture is there when it is asked for.
         for d in &frame.draws {
             if let Draw::Sprite { sprite, w, h, .. } = d {
-                let ours = ["title-card-", "title-hero-", "title-back-", "title-box-"];
-                if width == WIDTHS[0] && ours.iter().any(|o| sprite.starts_with(o)) {
+                let ours = ["card", "hero", "head", "back", "box"];
+                if width == WIDTHS[0]
+                    && ours
+                        .iter()
+                        .any(|o| sprite.starts_with(&format!("title-{o}-")))
+                {
                     let picture = c.picture(sprite).unwrap_or_else(|| panic!("{sprite}"));
                     assert!(f64::from(picture.w) <= w * 1.51 && f64::from(picture.h) <= h * 1.51);
                 }
@@ -202,31 +206,120 @@ fn an_installation_without_scenarios_offers_a_new_world() {
     assert!(c.in_gallery());
 }
 
+/// The bar beside the cards as an adapter sees it.
+fn bar(c: &Client) -> Option<crate::client::bars::Bar> {
+    c.frame().hand.and_then(|h| h.bars[1])
+}
+
+fn at_top(c: &Client) -> String {
+    cards(c).swap_remove(0)
+}
+
 #[test]
-fn a_long_list_has_pages_and_a_search() {
+fn a_long_list_has_a_scroll_bar_and_a_search() {
+    use crate::client::hand::{Drag, Grip};
     let f = Fixture::new();
     many(&f, 123);
     let mut c = f.client();
     assert_eq!(cards(&c).len(), 10);
-    assert!(shows(&c, "1 to 10 of 123"));
-    laid_out(&mut c, "the first page");
-    // The wheel, the keys and the arrows turn the pages; at the ends they stay.
+    laid_out(&mut c, "the first rows");
+    // The wheel goes by one row, the keys by as many as are seen; at the ends they stay.
     let wheel = |c: &mut Client, delta| {
         let (x, y) = (300., 500.);
         input(c, Input::Wheel { x, y, delta });
     };
     wheel(&mut c, 1);
-    assert_eq!(cards(&c)[0], "Quest010");
+    assert_eq!(at_top(&c), "Quest005");
+    key(&mut c, "PageDown");
+    assert_eq!(at_top(&c), "Quest015");
     key(&mut c, "PageUp");
     key(&mut c, "PageUp");
-    assert_eq!(cards(&c)[0], "Quest000");
+    assert_eq!(at_top(&c), "Quest000");
+    key(&mut c, "PageUp");
+    wheel(&mut c, -1);
+    assert_eq!(at_top(&c), "Quest000");
     for _ in 0..20 {
         key(&mut c, "PageDown");
     }
-    assert_eq!(cards(&c), ["Quest120", "Quest121", "Quest122"]);
-    laid_out(&mut c, "the last page");
+    let last = ["Quest115", "Quest116", "Quest117", "Quest118", "Quest119"];
+    let last = last.into_iter().chain(["Quest120", "Quest121", "Quest122"]);
+    assert_eq!(cards(&c), last.collect::<Vec<_>>());
+    laid_out(&mut c, "the last rows");
+    // Turned on at the end it has nothing to take back.
+    for _ in 0..3 {
+        wheel(&mut c, 1);
+    }
+    assert_eq!((at_top(&c).as_str(), c.card_row), ("Quest115", 23));
+    wheel(&mut c, -1);
+    assert_eq!(at_top(&c), "Quest110");
+    wheel(&mut c, 1);
+
+    // The thumb stands at the end now. Dragged to the top it shows the first again, and the middle in between.
+    let end = bar(&c).unwrap();
+    let (x, y, _, h) = end.place;
+    assert!((end.from + end.long - y - h).abs() < 1. && end.long >= 28.);
+    let drag = |c: &mut Client, to: f64| {
+        let hand = c.frame().hand.unwrap();
+        let held = hand.bars[1].unwrap();
+        assert_eq!(hand.at(x + 3., held.from + 4.), Some(Grip::Down));
+        let mut d = Drag::begin(&hand, true, x + 3., held.from + 4.).unwrap();
+        let look = d.to(&hand, x + 3., to + 4., false).unwrap();
+        input(c, look);
+    };
+    drag(&mut c, y - 50.);
+    assert_eq!(at_top(&c), "Quest000");
+    assert_eq!(bar(&c).unwrap().from, y);
+    drag(&mut c, y + (h - end.long) / 2.);
+    // 25 rows, of which two are seen: 23 steps.
+    assert_eq!(at_top(&c), "Quest060");
+    // Beside the bar and the cards nothing is held.
+    assert_eq!(c.frame().hand.unwrap().at(600., 200.), None);
+
+    // By the arrows: from the end of a row to the next, and the rows come along.
     key(&mut c, "Escape");
-    assert_eq!((focused(&c).as_str(), c.card_page), ("Play", 0));
+    assert_eq!((focused(&c).as_str(), c.card_row), ("Play", 0));
+    while focused(&c) != "Quest009" {
+        let way = if focused(&c) == "Play" {
+            "ArrowDown"
+        } else {
+            "ArrowRight"
+        };
+        key(&mut c, way);
+    }
+    key(&mut c, "ArrowRight");
+    assert_eq!(
+        (focused(&c).as_str(), at_top(&c).as_str()),
+        ("Quest010", "Quest005")
+    );
+    key(&mut c, "ArrowDown");
+    assert_eq!(
+        (focused(&c).as_str(), at_top(&c).as_str()),
+        ("Quest015", "Quest010")
+    );
+    key(&mut c, "ArrowLeft");
+    assert_eq!(
+        (focused(&c).as_str(), at_top(&c).as_str()),
+        ("Quest014", "Quest010")
+    );
+    for _ in 0..2 {
+        key(&mut c, "ArrowUp");
+    }
+    assert_eq!(
+        (focused(&c).as_str(), at_top(&c).as_str()),
+        ("Quest004", "Quest000")
+    );
+    key(&mut c, "ArrowUp");
+    assert!(!focused(&c).starts_with("Quest"), "out of the cards");
+    // The frame stays on its card while that is seen.
+    typed(&mut c, "quest");
+    key(&mut c, "ArrowDown");
+    key(&mut c, "ArrowRight");
+    wheel(&mut c, 1);
+    let now = |c: &Client| (focused(c), at_top(c));
+    assert_eq!(now(&c), ("Quest006".into(), "Quest005".into()));
+    wheel(&mut c, 1);
+    assert_eq!(now(&c), ("Quest010".into(), "Quest010".into()));
+    key(&mut c, "Escape");
     // A search by typing, in any case, by digits too; Enter opens what it finds.
     typed(&mut c, "quest");
     assert_eq!(cards(&c).len(), 10);
@@ -531,10 +624,15 @@ fn every_installed_scenario_has_a_card_a_page_and_a_place_as_the_last_game() {
             s.title,
             s.sides
         );
-        let dates = s.dates.as_ref().map(|(from, to)| format!("{from} to {to}"));
+        let dates = s.dates.as_ref().map(|(_, span)| span.clone());
         assert_eq!(choice.date, dates, "{}", s.title);
         assert!(shows(&c, &s.title) || s.title.len() > 40, "{}", s.title);
-        assert_eq!(focused(&c), "Begin [Enter]");
+        let partner = crate::programs::partner(s.path()).is_some();
+        let first = match partner {
+            true => "Play together [Enter]",
+            false => "Play alone [Enter]",
+        };
+        assert_eq!(focused(&c), first, "{}", s.title);
         key(&mut c, "Escape");
         // As the last game, without a save, with one, and with objectives held.
         let about = storage::About {
@@ -549,9 +647,255 @@ fn every_installed_scenario_has_a_card_a_page_and_a_place_as_the_last_game() {
         c.last = Some(storage::remember_game(&saves, about, None).unwrap());
         laid_out(&mut c, &format!("{} as the last game", s.title));
         assert!(shows(&c, "12 of 30 objectives held"));
-        // Played last, its card comes first.
-        assert_eq!(cards(&c)[0], s.title);
+        // Played last, its card comes first in its group; those with a partner stand before the others.
+        let with =
+            |s: &&crate::resources::gallery::Scenario| crate::programs::partner(s.path()).is_some();
+        let at = if partner {
+            0
+        } else {
+            all.scenarios.iter().filter(with).count()
+        };
+        assert_eq!(cards(&c)[at], s.title);
     }
+}
+
+/// The scenarios that one can play beside a program stand first, in a group of their own, and say how often it has won.
+#[test]
+fn the_cards_with_a_partner_are_a_group() {
+    let Some(home) = home() else { return };
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = seeded_client(home, scratch.path().join("saves"));
+    let all = c.catalogue();
+    let partner = |title: &String| {
+        let s = all.scenarios.iter().find(|s| s.title == *title).unwrap();
+        crate::programs::partner(s.path())
+    };
+    let shown = cards(&c);
+    let first = shown.iter().take_while(|t| partner(t).is_some()).count();
+    assert!(first > 0 && first < shown.len());
+    assert!(shown[first..].iter().all(|t| partner(t).is_none()));
+    let badges = |c: &Client| {
+        let words = texts_of(c).into_iter();
+        words.filter(|w| w.starts_with("♦ ")).collect::<Vec<_>>()
+    };
+    let won = |title: &String| {
+        let m = &partner(title).unwrap().measured[0];
+        format!("♦ AI partner · won {} of {}", m.won, m.of)
+    };
+    let expected: Vec<String> = shown[..first].iter().map(won).collect();
+    assert_eq!(badges(&c), expected);
+    assert!(shows(&c, "Play with an AI partner") && shows(&c, "Other scenarios"));
+    // Of the others alone there is one group, as before.
+    typed(&mut c, &shown[first].to_lowercase());
+    assert_eq!(badges(&c), [""; 0]);
+    assert!(shows(&c, "Scenarios") && !shows(&c, "Play with an AI partner"));
+}
+
+/// Several versions have one card: it opens the one played last, and the page has all of them under Version.
+#[test]
+fn versions_are_chosen_on_the_page() {
+    let f = Fixture::new();
+    let mut save = engine::tests_support::synthetic_save_bytes();
+    save[660] = 0x50;
+    save.extend([0; 1453 + 60 + 100]);
+    for folder in ["Seeds Assyrians", "Seeds Hittites", "Seeds Roving"] {
+        let to = f.rules_root().join("Scenario").join(folder);
+        fs::create_dir_all(&to).unwrap();
+        fs::write(to.join("Seeds.scn"), &save).unwrap();
+        fs::write(to.join("note.txt"), folder).unwrap();
+    }
+    let mut c = f.client();
+    assert_eq!(cards(&c), ["Seeds"]);
+    assert!(shows(&c, " · 3 versions"));
+    laid_out(&mut c, "versions");
+    let path = |c: &Client| match &c.modal {
+        Some(Modal::ScenarioStart(choice)) => choice.path.clone(),
+        _ => panic!("{}", c.status),
+    };
+    typed(&mut c, "hittites");
+    key(&mut c, "Enter");
+    assert_eq!(
+        path(&c),
+        "Scenario/Seeds Assyrians/Seeds.scn",
+        "the first by its folder"
+    );
+    button(&mut c, "Version: Assyrians");
+    laid_out(&mut c, "the versions");
+    button(&mut c, "Hittites");
+    assert_eq!(path(&c), "Scenario/Seeds Hittites/Seeds.scn");
+    assert!(labels(&c)
+        .iter()
+        .any(|l| l.starts_with("Version: Hittites")));
+    button(&mut c, "Play alone");
+    assert!(c.loaded.is_some(), "{}", c.status);
+    // Next time it is the first.
+    let mut d = f.client();
+    typed(&mut d, "seeds");
+    key(&mut d, "Enter");
+    assert_eq!(path(&d), "Scenario/Seeds Hittites/Seeds.scn");
+}
+
+/// What the original's AI won, where it was counted: quiet on the card, and an order of the cards.
+#[test]
+fn the_cards_say_what_the_standard_ai_wins() {
+    let f = Fixture::new();
+    let mut save = engine::tests_support::synthetic_save_bytes();
+    save[660] = 0x50;
+    save.extend([0; 1453 + 60 + 100]);
+    for name in ["Draws", "Never", "Uncounted", "Wins"] {
+        let to = f.rules_root().join("Scenario").join(name);
+        fs::create_dir_all(&to).unwrap();
+        fs::write(to.join(format!("{name}.scn")), &save).unwrap();
+        fs::write(to.join("note.txt"), name.repeat(2)).unwrap();
+    }
+    let counted = |name: &str, won: u8, drawn: u8| {
+        format!(
+            r#"{{"scenario":"Scenario/{name}/{name}.scn","needed":32,"difficulty":5,"barbarians":3,
+            "sides":[{{"civ":1,"won":{won},"drawn":{drawn},"of":12,"best":24}},{{"civ":2,"won":0,"drawn":0,"of":12,"best":3}}]}}"#
+        )
+    };
+    let all = [
+        counted("Draws", 0, 3),
+        counted("Never", 0, 0),
+        counted("Wins", 11, 1),
+    ];
+    let table = format!(
+        r#"{{"build":"abc","day":"today","against":"original-units-1","scenarios":[{}]}}"#,
+        all.join(",")
+    );
+    let mut c = f.client();
+    assert!(
+        !texts_of(&c).join("|").contains("Standard AI"),
+        "nothing was counted"
+    );
+    crate::standard::made_up(&table);
+    // In a narrow window the name of the best side has no room.
+    assert!(shows(&c, "Standard AI · wins 11 of 12") && !shows(&c, " as "));
+    c.stage_w = 1365.;
+    for line in [
+        "Standard AI · wins 11 of 12 as Testers",
+        "Standard AI · draws 3 of 12 as Testers",
+        "No AI wins this yet",
+    ] {
+        assert!(shows(&c, line), "{line}: {:?}", texts_of(&c));
+    }
+    let gold = |d: &Draw| matches!(d, Draw::Rect { y, h, color, .. } if *y > 392. && *h == 24. && color == style::PRIMARY);
+    assert!(!c.frame().draws.iter().any(gold), "gold is for partners");
+    laid_out(&mut c, "the standard AI on the cards");
+    button(&mut c, "what the AI wins");
+    assert_eq!(cards(&c), ["Wins", "Draws", "Never", "Uncounted"]);
+    assert_eq!(f.client().card_sort, Sort::Wins, "kept");
+    // With partners: they stand before all others.
+    let Some(home) = home() else { return };
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = seeded_client(home, scratch.path().join("saves"));
+    button(&mut c, "what the AI wins");
+    laid_out(&mut c, "by what the AI wins");
+    let all = c.catalogue();
+    let partner = |t: &String| {
+        let s = all.scenarios.iter().find(|s| s.title == *t).unwrap();
+        crate::programs::partner(s.path()).is_some()
+    };
+    let shown: Vec<bool> = cards(&c).iter().map(partner).collect();
+    assert!(shown[0] && shown.is_sorted_by_key(|with| !with));
+}
+
+/// By the time in which they play, and by name: kept for the next time, and no group of partners.
+#[test]
+fn the_scenarios_are_sorted_by_date_and_by_name() {
+    let Some(home) = home() else { return };
+    let scratch = tempfile::tempdir().unwrap();
+    let saves = scratch.path().join("saves");
+    let mut c = seeded_client(home.clone(), saves.clone());
+    // Before the first game one with a partner stands above.
+    assert!(shows(&c, "Scenario") && labels(&c)[0] == "Play");
+    let first = cards(&c);
+    assert!(shows(&c, "Play with an AI partner") && shows(&c, "Sort:"));
+    button(&mut c, "by date");
+    assert!(focused(&c) == "by date, oldest first" && !shows(&c, "Play with an AI partner"));
+    laid_out(&mut c, "by date");
+    let all = c.catalogue();
+    let order = |c: &mut Client| {
+        // From the first to the last, by the arrows.
+        let mut out = vec![at_top(c)];
+        c.focus_button = c.buttons().iter().position(|b| b.y >= 392.).unwrap();
+        loop {
+            let now = focused(c);
+            if out.last() != Some(&now) {
+                out.push(now);
+            }
+            let row = c.card_row;
+            key(c, "ArrowRight");
+            if out.last() == Some(&focused(c)) && row == c.card_row {
+                return out;
+            }
+        }
+    };
+    let dated = order(&mut c);
+    assert_eq!(dated.len(), all.scenarios.len());
+    let when = |title: &String| {
+        all.scenarios
+            .iter()
+            .find(|s| s.title == *title)
+            .unwrap()
+            .when
+    };
+    let (known, none): (Vec<_>, Vec<_>) = dated.iter().partition(|t| when(t).is_some());
+    assert_eq!(
+        [known.clone(), none.clone()].concat(),
+        dated.iter().collect::<Vec<_>>()
+    );
+    assert!(known.is_sorted_by_key(|t| when(t)));
+    let place = |t: &str| dated.iter().position(|d| d == t);
+    assert!(place("Hannibal") < place("Fall of the Roman Empire"));
+    // Hel, Bor and the other months of Midgard are none of this world.
+    if let Some(midgard) = place("Midgard Scenario") {
+        assert!(none.contains(&&dated[midgard]));
+        key(&mut c, "PageDown");
+        assert!(shows(&c, "No date"));
+    }
+    // Once more, the other way round; who has no date stays at the end.
+    button(&mut c, "by date");
+    assert_eq!(c.card_sort.name(), Some("date-back"));
+    assert!(labels(&c).contains(&"by date, newest first".to_string()));
+    let back = order(&mut c);
+    assert!(back[..known.len()].iter().rev().is_sorted_by_key(when));
+    assert!(back[known.len()..].iter().eq(none.iter().copied()));
+    // The next client begins so, and a search stays in it.
+    let mut d = seeded_client(home.clone(), saves.clone());
+    assert_eq!(at_top(&d), back[0]);
+    button(&mut d, "by name");
+    typed(&mut d, "rom");
+    let found = cards(&d);
+    assert!(
+        found.len() > 1 && found.is_sorted_by_key(|t| t.to_lowercase()),
+        "{found:?}"
+    );
+    laid_out(&mut d, "by name");
+    let mut e = seeded_client(home, saves);
+    assert_eq!(e.card_sort, Sort::Name);
+    button(&mut e, "last played");
+    assert_eq!(cards(&e), first);
+}
+
+/// Before Christ a calendar of months says so, on the card and on the page; the game has it as the original.
+#[test]
+fn the_cards_say_before_christ() {
+    let Some(home) = home() else { return };
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = seeded_client(home, scratch.path().join("saves"));
+    c.stage_w = 1365.;
+    typed(&mut c, "hannibal");
+    if cards(&c).is_empty() {
+        return;
+    }
+    assert!(shows(&c, "Oct 219 to Sept 202 B.C."));
+    key(&mut c, "Enter");
+    assert!(shows(&c, "Oct 219 to Sept 202 B.C."));
+    button(&mut c, "Play alone");
+    let v = c.view().unwrap();
+    assert_eq!(c.date_label(&v.observation).as_deref(), Some("Oct 219"));
+    assert_eq!(c.about_this_game().unwrap().date, "Oct 219 B.C.");
 }
 
 #[test]
@@ -564,7 +908,7 @@ fn a_scenario_begins_from_one_of_its_files_and_goes_on() {
     typed(&mut c, " fall");
     assert_eq!(cards(&c), ["Fall of the Roman Empire"]);
     key(&mut c, "Enter");
-    button(&mut c, "Start 1 of 8");
+    button(&mut c, "Start: ");
     laid_out(&mut c, "the starts of a scenario");
     button(&mut c, "Huns (SCN/ROMFALL_HUN)");
     let Some(Modal::ScenarioStart(choice)) = &c.modal else {
@@ -638,8 +982,8 @@ fn a_scenario_begins_against_the_originals_ai_unless_chosen_otherwise() {
     let mut c = client();
     rome(&mut c);
     assert_eq!(shown(&c), OriginalUnits1);
-    assert!(shows_label(&c, "opponents the original's AI"));
-    key(&mut c, "Enter");
+    assert!(shows_label(&c, "Opponents: The original's AI"));
+    button(&mut c, "Play alone");
     assert_eq!(played(&c), OriginalUnits1, "{}", c.status);
     // Nothing was chosen, so nothing is remembered; a new world keeps the built-in ones.
     assert_eq!(client().scenario_opponents, None);
@@ -647,7 +991,8 @@ fn a_scenario_begins_against_the_originals_ai_unless_chosen_otherwise() {
     // The other choice, on another side too, holds for this game and the next.
     let mut c = client();
     rome(&mut c);
-    button(&mut c, "Opponents: the original's AI");
+    button(&mut c, "Opponents: The original's AI");
+    assert!(shows_label(&c, "Opponents: ToTEngine's own AI"));
     c.action(Action::ScenarioCiv(3)).unwrap();
     assert_eq!(shown(&c), BuiltIn1);
     // Looked at only: nothing is remembered yet.
@@ -661,9 +1006,9 @@ fn a_scenario_begins_against_the_originals_ai_unless_chosen_otherwise() {
     key(&mut c, "Enter");
     assert_eq!(shown(&c), BuiltIn1);
     // Back to the original's for this one, by hand.
-    button(&mut c, "Opponents: built-in");
-    c.start_box_page(brief::Page::Front);
-    key(&mut c, "Enter");
+    button(&mut c, "Opponents: ToTEngine's own AI");
+    assert!(shows_label(&c, "Opponents: The original's AI"));
+    button(&mut c, "Play alone");
     assert_eq!(played(&c), OriginalUnits1, "{}", c.status);
     // Begin anew goes by the game, not by what was chosen last.
     let mut c = client();
@@ -676,9 +1021,9 @@ fn a_scenario_begins_against_the_originals_ai_unless_chosen_otherwise() {
     let mut c = client();
     c.scenario_opponents = Some(BuiltIn1);
     rome(&mut c);
-    assert!(labels(&c)
-        .iter()
-        .any(|l| l == "Watch: the original's AI plays every civ"));
+    assert!(shows_label(&c, "Watch the original's AI play every side"));
+    c.action(Action::ScenarioCiv(3)).unwrap();
+    assert!(shows(&c, "The standard AI (the"));
 }
 
 /// Where the original's AI cannot play, the page says so by itself, and only while it is wanted.

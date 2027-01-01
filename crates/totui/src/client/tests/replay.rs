@@ -527,7 +527,7 @@ fn a_persons_game_is_recorded_and_shown_again() {
     let Some(Modal::ScenarioStart(mut choice)) = c.modal.take() else {
         panic!("no start box");
     };
-    choice.next_companion();
+    choice.companion = true;
     c.start_scenario_with(&choice, Some(26207)).unwrap();
     let (mut middle, mut boxes, mut taken) = (None, Vec::new(), 0);
     let (mut path, mut whole) = (PathBuf::new(), Value::Null);
@@ -561,7 +561,7 @@ fn a_persons_game_is_recorded_and_shown_again() {
         }
         if c.plan_open() {
             // One by one, for this game is written down in the middle of a turn.
-            key(&mut c, "Escape");
+            c.together_does(together::Do::OneByOne).unwrap();
             continue;
         }
         let v = c.view().unwrap();

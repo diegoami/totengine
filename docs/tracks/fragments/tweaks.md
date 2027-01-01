@@ -10,7 +10,7 @@
 
 ## For docs/evidence/mutations/README.md
 
-- `standard.json`: `crates/engine/src/native_ai/lent.rs`, filter `standard`, `-p engine --lib`, @@MUT@@
+- `standard-seat.json`: `crates/engine/src/native_ai/lent.rs`, filter `standard`, `-p engine --lib`, @@MUT@@
 
 ## For the Makefile
 

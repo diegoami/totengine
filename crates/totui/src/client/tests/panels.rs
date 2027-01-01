@@ -47,13 +47,14 @@ fn assert_sound(c: &Client, whose: &str) {
         unit,
         ground,
         crowd,
-        overview,
     } = c.panels();
-    let panels = [realm, unit, ground, crowd, overview];
+    let panels = [realm, unit, ground, crowd];
+    let overview = c.overview_rect();
     for (i, p) in panels.iter().enumerate() {
         assert!(p.0 >= 0. && p.0 + p.2 <= c.stage_w && p.2 > 40., "{whose}");
         assert!(p.1 + p.3 < chrome::MENU_H + c.band(), "{whose}");
         assert!(panels[i + 1..].iter().all(|q| apart(*p, *q)), "{whose}");
+        assert!(apart(*p, overview) && p.0 + p.2 <= c.band_end(), "{whose}");
     }
     let mut things: Vec<(Place, String)> = Vec::new();
     for d in draws_of(c) {

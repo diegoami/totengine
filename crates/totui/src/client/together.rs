@@ -11,7 +11,7 @@ use crate::seat::{self, voice::Voice, Asked};
 use engine::player::OrderResult;
 use link::{Heard, Link};
 use serde_json::{json, Value};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
 mod draw;
@@ -19,24 +19,29 @@ mod keeper;
 mod link;
 mod plan;
 mod plan_draw;
+mod play;
 #[cfg(test)]
 mod tests;
 mod words;
 
+pub(super) use draw::Ask;
 pub(super) use keeper::{Keeper, Stops};
-use plan::{Drafting, Plan, Verdict};
+use plan::{Drafting, Plan, Verdict, View};
+pub(super) use play::Span;
 pub(super) use words::Matter;
 use words::{Sort, Words};
 
 /// A program that says nothing for so long has lost its way.
 const PATIENCE: Duration = Duration::from_secs(60);
-/// So long a box stands open before one who only looks on.
-const READ: Duration = Duration::from_secs(5);
+/// A city in danger is no news again before so many turns without.
+const CALM: i16 = 5;
 /// So long may one tick work for a program that plays on.
 const WORK: Duration = Duration::from_millis(40);
 const MOMENT: Duration = Duration::from_millis(15);
 /// A key that is pressed as a proposal comes was not meant for it.
 const SEEN: Duration = Duration::from_millis(150);
+const PLAN_WAITS: &str =
+    "The plan of the day waits, and nothing of it is done. Shift+L brings it back.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Mode {
@@ -88,6 +93,10 @@ pub(super) struct Together {
     /// The question that the program has been given and has yet to answer.
     asked: Option<Asked>,
     waiting: Option<Proposal>,
+    /// What waits is not asked: it is shown for the time of the pace and then done.
+    auto: bool,
+    /// It has not even been shown: something else still stands there.
+    untold: bool,
     /// How long it has had the word and said nothing, counted by ticks: while a box stands open nobody listens.
     silent: Duration,
     ticked: Instant,
@@ -103,10 +112,16 @@ pub(super) struct Together {
     today: BTreeSet<(i16, Sort)>,
     /// The same, ended by a No or an order by hand, until it is told.
     ended: BTreeSet<(i16, Sort)>,
-    /// The person only looks on: nothing stops it but a key or a click, and boxes that tell something close by themselves.
-    alone: bool,
-    /// Since when such a box stands open.
+    /// How far it goes while it plays on.
+    span: Span,
+    /// Since when a box stands open that only tells something: while it plays on such a box closes by itself.
     boxed: Option<Instant>,
+    /// When the person has moved the map last.
+    looked: Option<Instant>,
+    /// The turn whose talks the person has left to it.
+    talks: Option<i16>,
+    /// The cities that have been in danger, by slot, and on which turn last.
+    danger: BTreeMap<usize, i16>,
     /// Why it has stopped playing on.
     stopped: Option<String>,
     /// Its day on a copy, as long as that goes on, and the list that came of it.
@@ -129,9 +144,16 @@ pub(super) enum Do {
     No,
     ByHand,
     GoOn,
-    PlayOn,
+    /// The switch: the program plays by itself, or the person does.
+    Autoplay,
+    /// The box about it, and its rows.
+    Configure,
+    Far(Span),
+    Usual,
+    Great(super::options::GreatNews),
+    /// The box behind "More".
+    More,
     Remark,
-    Stops,
     Stop(Matter),
     WholeWay,
     /// Whether each turn begins with the plan of the day.
@@ -141,8 +163,11 @@ pub(super) enum Do {
     /// The city that is looked at in the list is the person's from now on, or the program's again.
     LeaveCity,
     SaveRecord,
-    /// The plan of the day.
+    /// The plan of the day: the one that waits out of sight, or a new one.
     Plan,
+    /// Out of sight, or a narrow strip and back: nothing is done, and the program waits.
+    Close,
+    Strip,
     Ticked,
     /// The rest of it, without showing each step.
     AtOnce,
@@ -154,7 +179,8 @@ pub(super) enum Do {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Sheet {
     Remark,
-    Stops,
+    Configure,
+    More,
 }
 
 impl Client {
@@ -180,14 +206,14 @@ impl Client {
         let Some(t) = &self.together else {
             return false;
         };
-        if t.alone && t.mode == Mode::PlaysOn && self.box_that_tells() {
+        if t.mode == Mode::PlaysOn && self.box_that_tells() {
             return true;
         }
         let human = self.view().is_some_and(|v| v.phase != Phase::Opponents);
         human
-            && t.waiting.is_none()
+            && (t.waiting.is_none() || t.auto)
             && t.mode != Mode::ByHand
-            && !self.plan_open()
+            && !self.plan_waits()
             && self.modal.is_none()
             && !self.city_open
             && self.menu.is_none()
@@ -196,7 +222,10 @@ impl Client {
     /// The program plays its side, and the person looks on.
     pub(super) fn look_on_as_it_plays(&mut self) {
         if let Some(t) = &mut self.together {
-            (t.alone, t.mode) = (true, Mode::PlaysOn);
+            (t.span, t.mode) = (Span::Always, Mode::PlaysOn);
+        }
+        if let (Some(k), Some(l)) = (&mut self.keeper, &self.loaded) {
+            k.record.plays_on(&l.session, "watched");
         }
         self.status = "The program plays, and you look on. Any key or click stops it.".into();
     }
@@ -205,17 +234,24 @@ impl Client {
     fn box_that_tells(&self) -> bool {
         let asked = self.view().is_none_or(|v| v.decision.is_some());
         let over = (self.loaded.as_ref()).is_none_or(|l| l.session.deadline().is_some());
-        self.modal.is_some() && !asked && !over && self.long_move().is_none()
+        let own = matches!(self.modal, Some(Modal::Together(_)));
+        self.modal.is_some() && !own && !asked && !over && self.long_move().is_none()
     }
 
-    /// For one who looks on such a box goes after a time to read it.
+    /// While the program plays on such a box goes after a time to read it.
     fn turn_the_page(&mut self) -> bool {
         let tells = self.box_that_tells();
-        let Some(t) = self.together.as_mut().filter(|t| t.alone && tells) else {
+        let read = self.reading_time();
+        let plays = |t: &&mut Box<Together>| t.mode == Mode::PlaysOn;
+        let Some(t) = self.together.as_mut().filter(plays) else {
             return false;
         };
+        if !tells {
+            t.boxed = None;
+            return false;
+        }
         let since = *t.boxed.get_or_insert_with(Instant::now);
-        if since.elapsed() >= READ {
+        if since.elapsed() >= read {
             t.boxed = None;
             if let Err(why) = self.action(Action::Cancel) {
                 self.status = why;
@@ -239,7 +275,9 @@ impl Client {
         let waits = self.program_ticks()
             && !self.program_drafts()
             && self.together.as_deref().is_some_and(thinks);
-        if waits {
+        if self.together.as_ref().is_some_and(|t| t.auto) {
+            self.teller_wait()
+        } else if waits {
             30
         } else {
             0
@@ -290,14 +328,20 @@ impl Client {
             today: BTreeSet::new(),
             ended: BTreeSet::new(),
             stopped: None,
-            alone: false,
+            span: self.stops.span,
             boxed: None,
+            looked: None,
+            auto: false,
+            untold: false,
+            talks: None,
+            danger: BTreeMap::new(),
             drafting: None,
             plan: None,
             listed: None,
             mine: BTreeSet::new(),
         }));
         self.look_out();
+        self.know_the_dangers();
     }
 
     pub(super) fn program_off(&mut self, why: String) {
@@ -333,6 +377,7 @@ impl Client {
                 Some(_) => self.together_does(Do::ByHand),
             },
             Do::Off => {
+                self.modal = None;
                 self.refuse("by hand");
                 self.program_off("You play alone.".into());
                 Ok(())
@@ -357,30 +402,29 @@ impl Client {
                 self.go_on(Mode::Asks);
                 Ok(())
             }
-            Do::PlayOn => {
-                match self.together.as_ref().map(|t| t.mode) {
-                    None => {
-                        self.program_on()?;
-                        if let Some(t) = &mut self.together {
-                            t.mode = Mode::PlaysOn;
-                        }
-                    }
-                    Some(Mode::ByHand) => self.go_on(Mode::PlaysOn),
-                    Some(_) => {
-                        // What stands there now is taken with it.
-                        if let Some(t) = &mut self.together {
-                            t.mode = Mode::PlaysOn;
-                            t.stopped = None;
-                        }
-                        if self.together.as_ref().is_some_and(|t| t.waiting.is_some()) {
-                            self.take_it()?;
-                        }
-                    }
-                }
-                self.status = "The program plays on. Any key or click stops it.".into();
+            Do::Autoplay if self.program_plays_on() => {
+                self.i_play();
                 Ok(())
             }
-            Do::Remark | Do::Stops => {
+            Do::Autoplay => self.let_it_play(self.stops.span),
+            Do::Far(span) => {
+                self.stops.span = span;
+                if let Some(t) = &mut self.together {
+                    t.span = span;
+                }
+                self.keep_stops();
+                Ok(())
+            }
+            Do::Usual => {
+                self.stops.usual();
+                self.keep_stops();
+                Ok(())
+            }
+            Do::Great(how) => {
+                self.options.set_great(how);
+                self.options.save(&self.saves)
+            }
+            Do::Remark | Do::Configure | Do::More => {
                 if self.loaded.is_none() {
                     return Err("Start a game first".into());
                 }
@@ -389,7 +433,8 @@ impl Client {
                 }
                 self.open(Modal::Together(match what {
                     Do::Remark => Sheet::Remark,
-                    _ => Sheet::Stops,
+                    Do::More => Sheet::More,
+                    _ => Sheet::Configure,
                 }));
                 Ok(())
             }
@@ -414,10 +459,23 @@ impl Client {
                 Ok(())
             }
             Do::LeaveCity => {
+                self.modal = None;
                 self.leave_the_city();
                 Ok(())
             }
             Do::SaveRecord => self.save_record(),
+            Do::Close => {
+                self.show_the_plan(View::Away);
+                Ok(())
+            }
+            Do::Strip => {
+                self.show_the_plan(View::Strip);
+                Ok(())
+            }
+            Do::Plan if self.plan_waits() && !self.plan_in_full() => {
+                self.show_the_plan(View::Full);
+                Ok(())
+            }
             Do::Plan => {
                 if self.together.is_none() {
                     self.program_on()?;
@@ -454,6 +512,12 @@ impl Client {
         if !self.map_surface() || self.watching() {
             return None;
         }
+        if self.recorder_key(key) {
+            return Some(Ok(()));
+        }
+        if key == "Escape" && self.program_plays_on() {
+            return Some(self.together_does(Do::Autoplay));
+        }
         let here = self.together.is_some() || self.program_here().is_some();
         // Letters of a search come before all that letters mean otherwise.
         if self.plan_typing() && self.plan_types(key) {
@@ -461,7 +525,7 @@ impl Client {
         }
         match key {
             "j" if here => return Some(self.together_does(Do::Switch)),
-            "Shift+j" if here => return Some(self.together_does(Do::PlayOn)),
+            "Shift+j" if here => return Some(self.together_does(Do::Autoplay)),
             "Shift+l" if here => return Some(self.together_does(Do::Plan)),
             "y" if self.keeper.is_some() => return Some(self.together_does(Do::Remark)),
             _ => {}
@@ -472,13 +536,24 @@ impl Client {
             }
             match key {
                 "Enter" if !self.tabbed => return Some(self.together_does(Do::Ticked)),
-                "Escape" if !self.moving => return Some(self.together_does(Do::OneByOne)),
+                "Escape" if !self.moving => return Some(self.together_does(Do::Close)),
                 _ if self.plan_key(key) => return Some(Ok(())),
                 _ => {}
             }
         }
+        if self.plan_waits() {
+            match key {
+                // A unit in hand is put down first.
+                "Escape" if self.moving => return None,
+                "Enter" | "Escape" if !self.tabbed && !self.plan_open() => {
+                    self.status = PLAN_WAITS.into();
+                    return Some(Ok(()));
+                }
+                _ => {}
+            }
+        }
         let t = self.together.as_ref()?;
-        let waits = t.waiting.is_some();
+        let waits = t.waiting.is_some() && !t.auto;
         match key {
             // Enter never ends a turn as long as a program sits here, whoever plays.
             "Enter" => {
@@ -520,6 +595,7 @@ impl Client {
             Some(_) => return self.together_does(Do::Yes),
             None if t.mode == Mode::ByHand => self.status = end.into(),
             None if self.plan_goes_on() => return self.together_does(Do::AtOnce),
+            None if self.plan_open() => return self.together_does(Do::Ticked),
             None => {}
         }
         Ok(())
@@ -530,29 +606,6 @@ impl Client {
         let t = self.together.as_ref();
         t.and_then(|t| t.waiting.as_ref())
             .is_some_and(Proposal::ends_the_turn)
-    }
-
-    /// Any key or click stops a program that plays on, and does nothing else. Whether it did.
-    pub(super) fn stop_playing_on(&mut self, input: &Input) -> bool {
-        let meant = matches!(
-            input,
-            Input::Click { .. }
-                | Input::DoubleClick { .. }
-                | Input::Drag { .. }
-                | Input::RightClick { .. }
-                | Input::Key { .. }
-        );
-        // A box that has opened in between is answered as ever.
-        let boxed = self.modal.is_some() || self.city_open || self.menu.is_some();
-        match &mut self.together {
-            Some(t) if meant && !boxed && t.mode == Mode::PlaysOn => {
-                (t.mode, t.alone) = (Mode::Asks, false);
-                t.stopped = Some("You have stopped it.".into());
-                self.status = "The program asks again before each order.".into();
-                true
-            }
-            _ => false,
-        }
     }
 
     fn say_yes(&mut self) -> Result<(), String> {
@@ -578,7 +631,7 @@ impl Client {
         let Some(p) = t.waiting.take() else {
             return Ok(());
         };
-        t.stopped = None;
+        (t.stopped, t.auto) = (None, false);
         t.silent = Duration::ZERO;
         let given = match &p.asked {
             None => self.give(&p),
@@ -679,7 +732,7 @@ impl Client {
         let t = self.together.as_mut()?;
         t.going = None;
         t.ended.append(&mut t.today);
-        t.stopped = None;
+        (t.stopped, t.auto) = (None, false);
         let p = t.waiting.take()?;
         if let Some(k) = &mut self.keeper {
             k.record.refused(&p.about, p.number, &p.order, how);
@@ -773,12 +826,13 @@ impl Client {
         t.mode = mode;
         t.due = Due::Turn;
         t.asked = None;
-        t.waiting = None;
+        (t.waiting, t.auto) = (None, false);
         t.going = None;
         t.stopped = None;
         t.silent = Duration::ZERO;
         self.moving = false;
         self.look_out();
+        self.know_the_dangers();
         self.status = "The program looks at the board and begins its day anew.".into();
     }
 
@@ -797,7 +851,7 @@ impl Client {
             )
         });
         let new: Vec<_> = l.session.given(k.record.taken_up()).collect();
-        if ordered && self.plan_open() {
+        if ordered && self.plan_waits() {
             if new.contains(&Some(Command::EndTurn)) {
                 self.plan_away();
                 self.go_on(Mode::Asks);
@@ -815,8 +869,12 @@ impl Client {
             }
             self.status = format!("{} You play now; J gives the word back.", self.status);
         }
+        let plays = self.program_plays_on();
         if let (Some(k), Some(l)) = (&mut self.keeper, &self.loaded) {
             k.record.person(&l.session);
+            if !plays {
+                k.record.plays_no_more(&l.session);
+            }
         }
         self.keep_the_record();
         self.write_what_is_new();
@@ -833,14 +891,20 @@ impl Client {
             return;
         }
         let begun = Instant::now();
-        let quick = self.plan().is_some_and(|p| p.doing && p.quick);
+        let unseen = self.pace() == teller::Pace::AT_ONCE && self.something_plays();
+        let quick = unseen || (self.plan()).is_some_and(|p| p.doing && p.quick && !p.halted);
         while self.program_ticks() && (quick || !self.shows_a_move()) {
+            // While orders of one kind come in a row the next is heard at once.
+            let heaps = self.heap_is_open() && self.together.as_ref().is_some_and(|t| !t.auto);
+            if !self.may_go_on() && !heaps {
+                return;
+            }
             // One step at a time, so that each can be seen.
             let more = self.program_goes();
-            if quick {
+            if quick && !unseen {
                 self.show_nothing_of_it();
             }
-            if self.shows_an_order() || begun.elapsed() > WORK {
+            if !unseen && self.shows_an_order() || begun.elapsed() > WORK {
                 return;
             }
             if !more {
@@ -867,6 +931,16 @@ impl Client {
 
     /// One thing between the program and the game. Whether there may be more at once.
     fn program_goes(&mut self) -> bool {
+        if self.together.as_ref().is_some_and(|t| t.auto && t.untold) {
+            return self.tell_what_waits();
+        }
+        if self.together.as_ref().is_some_and(|t| t.auto) {
+            // It has been looked at.
+            if let Err(why) = self.take_it() {
+                self.status = why;
+            }
+            return true;
+        }
         let (Some(l), Some(t)) = (&mut self.loaded, &mut self.together) else {
             return false;
         };
@@ -950,20 +1024,28 @@ impl Client {
         if t.plan.as_ref().is_some_and(|p| p.turn != turn) {
             t.plan = None;
         }
-        let first = self.stops.list_first && t.mode == Mode::Asks && t.listed != Some(turn);
-        if first && over.is_none() {
-            t.listed = Some(turn);
-            if self.draft_the_day() {
-                return true;
-            }
-        }
         if over.is_some() {
             self.together = None;
             self.status = "The game is over.".into();
             return false;
         }
-        if let Some(lost) = lost {
-            self.stop_for(Matter::Loss, &lost);
+        if let Some((matter, lost)) = lost {
+            self.stop_for(matter, &lost);
+        }
+        let Some(t) = &mut self.together else {
+            return false;
+        };
+        if self.stops.list_first && t.mode == Mode::Asks && t.listed != Some(turn) {
+            t.listed = Some(turn);
+            // Why it has stopped stands beside the list.
+            let why = t.stopped.take();
+            let drafts = self.draft_the_day();
+            if let Some(t) = &mut self.together {
+                t.stopped = why;
+            }
+            if drafts {
+                return true;
+            }
         }
         true
     }
@@ -1046,6 +1128,23 @@ impl Client {
         self.propose(said, None, words)
     }
 
+    /// What has come after a heap of orders has its turn now.
+    fn tell_what_waits(&mut self) -> bool {
+        let deed =
+            (self.together.as_ref()).and_then(|t| t.waiting.as_ref().map(|p| self.deed_of(p)));
+        if let Some(t) = &mut self.together {
+            t.untold = false;
+        }
+        let Some(deed) = deed else { return false };
+        if deed.worth == teller::Worth::Nothing {
+            self.rests(deed);
+        } else {
+            self.tell(deed);
+        }
+        self.follow_the_program();
+        true
+    }
+
     fn turn_now(&self) -> i16 {
         self.view().map_or(0, |v| v.observation.turn)
     }
@@ -1062,8 +1161,8 @@ impl Client {
         let sort = Sort::of(&order, asked.as_ref()).filter(|_| words.may_pass());
         let passes = (self.together.as_ref())
             .is_some_and(|t| sort.is_some_and(|sort| t.today.contains(&(turn, sort))));
-        let passes = passes || self.together.as_ref().is_some_and(|t| t.alone);
-        let stop = (words.matters.iter().copied()).find(|m| !passes && self.stops.stops(*m));
+        let span = self.together.as_ref().map_or(Span::Always, |t| t.span);
+        let stop = self.what_stops(span, &words).filter(|_| !passes);
         let about = self.loaded.as_ref().map_or_else(Default::default, |l| {
             crate::seat::record::whereabouts(&l.session, &order)
         });
@@ -1075,7 +1174,9 @@ impl Client {
         let mut taken = false;
         if let Some(plan) = plan.filter(|_| order["action"] != "end_turn") {
             match plan.verdict(&order, words.matters.is_empty()) {
-                Verdict::Take => taken = true,
+                Verdict::Take => taken = !plan.halted,
+                // Whether it plays on is another matter, and why it has stopped is said already.
+                Verdict::Ask if on || plan.halted => {}
                 Verdict::Ask => {
                     let why = plan.surprise.take();
                     t.stopped = Some(why.unwrap_or_else(|| "This is not in the plan.".into()));
@@ -1097,10 +1198,21 @@ impl Client {
             false => !taken && !passes && (!same || !words.matters.is_empty()),
         };
         if on && waits {
-            t.mode = Mode::Asks;
-            t.stopped = stop.map(|m| format!("Stopped: {}.", m.name()));
-            self.status = "The program asks again.".into();
+            let why = match (span, stop) {
+                (Span::Turn, _) | (_, None) => {
+                    "All of this turn is done. Only its end is left.".into()
+                }
+                (_, Some(m)) => format!("Stopped: {}.", m.name()),
+            };
+            self.it_stops(&why);
+            self.status = match span {
+                Span::Turn => why,
+                _ => "The program asks again.".into(),
+            };
         }
+        let Some(t) = &mut self.together else {
+            return false;
+        };
         if waits {
             t.going = None;
             if let Some(sort) = sort.filter(|s| t.ended.remove(&(turn, *s))) {
@@ -1122,7 +1234,41 @@ impl Client {
             self.show_proposal();
             return false;
         }
-        self.follow_the_program();
+        // What plays by itself is told before it is done. A single yes that goes on to the rest of a way is not.
+        let plays = self.something_plays();
+        let quick = self.plan().is_some_and(|p| p.doing && p.quick && !p.halted);
+        let deed =
+            (self.together.as_ref()).and_then(|t| t.waiting.as_ref().map(|p| self.deed_of(p)));
+        if let Some(deed) = deed.filter(|_| !quick) {
+            let rests = deed.worth == teller::Worth::Nothing;
+            let waits = plays && (!self.at_once() || self.teller.paused);
+            if self.heaps(&deed) {
+                // One more of its kind: done at once, and the heap stands for them all.
+                self.heap(deed);
+            } else if waits && self.heap_is_open() && !self.may_go_on() {
+                // The heap is to be read first; this one is told after it.
+                if let Some(t) = &mut self.together {
+                    (t.auto, t.untold) = (true, true);
+                }
+                return false;
+            } else if rests {
+                self.rests(deed);
+            } else {
+                self.follow_the_program();
+                let heap = deed.heap.is_some();
+                if !self.goes_further(&deed) {
+                    self.tell(deed);
+                }
+                if waits && !heap {
+                    if let Some(t) = &mut self.together {
+                        (t.auto, t.untold) = (true, false);
+                    }
+                    return false;
+                }
+            }
+        } else {
+            self.follow_the_program();
+        }
         if let Err(why) = self.take_it() {
             self.status = why;
         }
@@ -1150,6 +1296,9 @@ impl Client {
 
     /// While it plays on the map follows what can be seen moving.
     fn follow_the_program(&mut self) {
+        if self.looks_around() || self.pace() == teller::Pace::AT_ONCE || self.looks_back() {
+            return;
+        }
         let Some(p) = self.together.as_ref().and_then(|t| t.waiting.as_ref()) else {
             return;
         };
@@ -1160,7 +1309,7 @@ impl Client {
         }
     }
 
-    fn bring_into_sight(&mut self, at: (u16, u16)) {
+    pub(super) fn bring_into_sight(&mut self, at: (u16, u16)) {
         let (map, _) = engine::several_maps::split(at);
         let (x, y) = self.middle(at);
         let (mx, my, mw, mh) = self.map_rect();
@@ -1168,7 +1317,7 @@ impl Client {
         let well = (mx + edge..mx + mw - edge).contains(&x)
             && (my + edge..my + mh - edge).contains(&y)
             && map == self.map_shown
-            && !self.on_the_card(x, y);
+            && !self.on_the_panel(x, y);
         if !well {
             let (x, y) = self.show_map_of(at);
             self.center_on(x, y);
@@ -1193,6 +1342,16 @@ impl Client {
         (k.path.clone(), record)
     }
 
+    /// What the person can see for themselves as they give the word is no news.
+    fn know_the_dangers(&mut self) {
+        let Some(v) = self.whole_view() else { return };
+        let danger = self.in_danger(&v).into_iter();
+        if let Some(t) = &mut self.together {
+            t.danger
+                .extend(danger.map(|slot| (slot, v.observation.turn)));
+        }
+    }
+
     /// Whom one sees now is known.
     fn look_out(&mut self) {
         let Some(v) = self.whole_view() else { return };
@@ -1209,11 +1368,14 @@ impl Client {
         let Some(v) = self.whole_view() else { return };
         let Some(t) = &self.together else { return };
         let o = &v.observation;
-        let new = o.units.iter().find(|u| {
+        let strange = |u: &&engine::player::UnitView| {
             u.owner != o.civ
                 && Self::at_war_with(&v, u.owner)
                 && !t.known.contains(&(u.index, u.owner, u.type_id))
-        });
+        };
+        let new = o.units.iter().find(strange);
+        let mut near = o.units.iter().filter(strange);
+        let near = near.find(|u| self.beside_a_city(&v, (u.x, u.y)));
         if let Some(u) = new {
             let whose = self.civ_words(u.owner).1;
             let name = self.item_name(u.type_id as i8);
@@ -1222,6 +1384,33 @@ impl Client {
                 Matter::Enemy,
                 &format!("An enemy comes into sight: {whose} {name}, {place}."),
             );
+        }
+        if let Some(u) = near {
+            let whose = self.civ_words(u.owner).1;
+            let name = self.item_name(u.type_id as i8);
+            let place = self.place_words(&v, (u.x, u.y));
+            self.stop_for(
+                Matter::Threat,
+                &format!("An enemy comes near a city: {whose} {name}, {place}."),
+            );
+        }
+        // Said once, and not again before the city has had some turns of calm.
+        let (danger, turn) = (self.in_danger(&v), o.turn);
+        let mut city = None;
+        if let Some(t) = &mut self.together {
+            for slot in danger {
+                let before = t.danger.insert(slot, turn);
+                if before.is_none_or(|last| turn > last.saturating_add(CALM)) {
+                    city = city.or(Some(slot));
+                }
+            }
+        }
+        if let Some(c) = city.and_then(|n| o.cities.iter().find(|c| c.index == n)) {
+            let why = format!(
+                "{} is in danger: more enemies are near than it has guards.",
+                c.name
+            );
+            self.stop_for(Matter::Danger, &why);
         }
         self.look_out();
     }
@@ -1241,11 +1430,19 @@ impl Client {
 
     fn stop_for(&mut self, matter: Matter, why: &str) {
         let stops = self.stops.stops(matter);
-        if let Some(t) = self.together.as_mut().filter(|t| stops && !t.alone) {
-            if t.mode == Mode::PlaysOn {
-                t.mode = Mode::Asks;
-                t.stopped = Some(why.into());
+        if self.program_plays_on() {
+            if stops
+                && self
+                    .together
+                    .as_ref()
+                    .is_some_and(|t| t.span == Span::Important)
+            {
+                self.it_stops(why);
             }
+            return;
+        }
+        // To the plan of the day, and to a way taken with its first step, anything of this is a surprise.
+        if let Some(t) = &mut self.together {
             t.going = None;
             if let Some(plan) = t.plan.as_mut().filter(|p| p.doing) {
                 plan.surprise = Some(why.into());
@@ -1283,21 +1480,24 @@ fn refusal(order: &Value, why: &str, person: bool) -> Value {
 }
 
 /// What the news say of own losses.
-fn lost_in(told: &[Value]) -> Option<String> {
-    told.iter().find_map(|m| {
+fn lost_in(told: &[Value]) -> Option<(Matter, String)> {
+    let lost = told.iter().filter_map(|m| {
         let units = m["lost"].as_array().filter(|l| !l.is_empty());
         match m["section"].as_str() {
-            Some("CITYCAPTURE") => Some(format!(
-                "{} is lost.",
-                m["city"].as_str().unwrap_or("A city")
+            Some("CITYCAPTURE" | "CIVILWAR") => Some((
+                Matter::CityLost,
+                format!("{} is lost.", m["city"].as_str().unwrap_or("A city")),
             )),
             Some("ATTACKED") => {
                 let names: Vec<&str> = units?.iter().filter_map(Value::as_str).collect();
-                Some(format!("Lost in an attack on us: {}.", names.join(", ")))
+                let why = format!("Lost in an attack on us: {}.", names.join(", "));
+                Some((Matter::Loss, why))
             }
             _ => None,
         }
-    })
+    });
+    // A city is told of before a unit.
+    lost.min_by_key(|l| l.0 != Matter::CityLost)
 }
 
 fn capital(words: &str) -> String {

@@ -401,6 +401,9 @@ pub struct SetupMemory {
     /// Who played whom in the scenarios played last, by the file's name: the last one first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub scenario_seats: Vec<(String, String)>,
+    /// How the start screen sorts the scenarios, if not by their age ([`super::gallery::Sort`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scenario_sort: Option<String>,
     /// The last choices of the new-game boxes (#567); absent in older files.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub new_game: Option<NewGameMemory>,
@@ -547,6 +550,18 @@ pub struct Enhancements {
     pub band: u16,
     #[serde(default)]
     pub side: u16,
+    /// The width of the plan of the day; 0 the usual one.
+    #[serde(default)]
+    pub list: u16,
+    /// The small map of the world: its height, 0 the usual one; folded; its scale; and which of its marks are not as usual.
+    #[serde(default)]
+    pub overview_high: u16,
+    #[serde(default)]
+    pub overview_folded: bool,
+    #[serde(default)]
+    pub overview_scale: u8,
+    #[serde(default)]
+    pub overview_marks: u16,
 }
 
 pub const ENHANCEMENTS_FORMAT: &str = "totengine-enhancements 1";

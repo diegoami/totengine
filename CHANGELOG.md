@@ -32,6 +32,22 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **Settlers and Engineers can join a city**, as in the original: **B** in it, or Orders > Join City. The city has one citizen more and the unit is gone. It works only below the size that needs an aqueduct (8 in the usual rules). A city that is not yours takes them too, after a question. Programs that play a seat have it as `join_city`.
 - **A recorded game names the edition of its scenario.** If you watch a record and have other files under the same name, ToTEngine says which part
   differs, the rules or the events for example, and asks whether to show it all the same. Before, such a game just broke off somewhere.
+- **A larger map of the world** at the top of the right column, in place of the small disc. Each town is one square in its owner's colour; small signs
+  below show or hide towns, armies, fleets, objectives, lands, roads and resources. Drag its lower edge, fold it, or open it large with the names
+  of the towns (**Shift+W**); a click takes you there.
+- **Why the standard AI does not win**: `tools/player/why_lost.py` prints for a scenario and a side which objectives were lost, when and to whom, which
+  were never attacked, and how many soldiers and how much gold lay idle ([how to read it](docs/play/why-lost.md)).
+- **The page of a scenario** is new and fills the window: play together with an AI partner that knows the scenario, with the number of test games it
+  has won, play alone, or watch. Each button begins at once. Your side and the settings stand below with the author's values.
+- **The start screen has a scroll bar** and sorts the scenarios by when they were played last, by the time in which they play, or by name. Those with
+  an AI partner come first and say how often it has won. Dates before Christ say so, and several versions of one scenario share a card.
+- **What the standard AI achieves** stands on each counted scenario's card and page: how many of 12 games it won or drew with the side the scenario is
+  made for, and with the others too. The start screen can sort by it.
+- **The program plays by itself**: beside a program that knows the scenario, the switch "AI plays for me" lets it play this turn, until something
+  important, or until you stop it. "Configure autoplay" says what it stops for. The plan of the day can be closed, made a strip and sized.
+- **The panel at the right says what happens**, in every game: our moves and the others' with the odds before a fight and its result, the keys of a
+  recorder with one pace for both sides, and one list with a scroll bar. The map has no words on it any more.
+- **Pictures for great news** can be shown for a moment only, or not at all.
 
 ### Fixed
 

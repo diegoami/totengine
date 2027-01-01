@@ -358,7 +358,8 @@ impl Client {
                     self.start_box_page(next);
                     return Ok(Some(false));
                 } else {
-                    self.start_scenario(choice)?;
+                    self.action(Action::Begin(choice.first_way()))?;
+                    return Ok(Some(false));
                 }
                 Ok(Some(true))
             }
@@ -646,10 +647,7 @@ impl Client {
             }
             Modal::Options => b.extend(self.option_buttons()),
             Modal::Messages => {
-                if self.notice_log.len() > super::MESSAGE_ROWS {
-                    add(212., 529., 120., 28., "Newer".into(), Action::Page(-1));
-                    add(342., 529., 120., 28., "Older".into(), Action::Page(1));
-                }
+                // The bar at its right goes through them ([`teller`]).
             }
             Modal::Science => {
                 for sb in self.science_buttons() {
@@ -752,11 +750,10 @@ impl Client {
             ));
             return;
         }
-        let pages = self.notice_log.len().div_ceil(rows);
         draws.push(text(
-            700.,
+            600.,
             132.,
-            &format!("page {}/{}", self.page + 1, pages),
+            &format!("{} messages, the newest first", self.notice_log.len()),
             style::TYPE_SMALL,
             style::TEXT,
         ));
@@ -764,7 +761,7 @@ impl Client {
             .notice_log
             .iter()
             .rev()
-            .skip(self.page * rows)
+            .skip(self.page)
             .take(rows)
             .enumerate()
         {
@@ -781,10 +778,13 @@ impl Client {
         draws.push(text(
             212.,
             570.,
-            "Kept for this session only; checkpoints do not store messages.",
+            "Kept for this session only; saved games do not store messages.",
             style::TYPE_SMALL,
             style::TEXT_DIM,
         ));
+        if let Some(((x, y, w, h), from, long)) = self.messages_bar() {
+            teller::bar_draw(draws, (x - self.dx(), y, w, h), from, long);
+        }
     }
 
     pub(super) fn revolution_lines(&self) -> Vec<String> {
@@ -1032,7 +1032,7 @@ pub(super) const HELP: [&[(&str, &str)]; 2] = [
         ("Ctrl+Z", "Max zoom in"),
         ("Shift+X / Ctrl+X", "Medium / max zoom out"),
         ("Ctrl+G", "Show / hide the map grid"),
-        ("Shift+H", "The map alone, and back"),
+        ("Shift+H / W", "Map alone / world map"),
         ("t", "Show hidden terrain"),
         ("Shift+C", "Find City"),
         ("Ctrl+N", "End turn"),
@@ -1043,7 +1043,7 @@ pub(super) const HELP: [&[(&str, &str)]; 2] = [
         ("", ""),
         ("With a program", ""),
         ("Enter / n", "Do it / no"),
-        ("Shift+L / j", "Plan of the day / go on"),
+        ("Shift+J / L", "Autoplay / plan of the day"),
     ],
     &[
         ("Advisors", ""),
@@ -1076,8 +1076,7 @@ pub(super) const HELP: [&[(&str, &str)]; 2] = [
         ("", ""),
         ("City window", ""),
         ("PgUp / PgDn", "Previous / next city"),
-        ("Arrows", "Pick a tile"),
-        ("Space", "Toggle its worker"),
+        ("Arrows, Space", "Pick a tile, its worker"),
         ("Esc", "Back to the map"),
     ],
 ];

@@ -1,0 +1,7 @@
+[
+ ["it can be as narrow as one likes", "                wide.clamp(LEAST, self.plan_most()).floor() + GAP", "                wide.min(self.plan_most()).floor() + GAP"],
+ ["the map has what is left", "        most.max(LEAST)", "        most.max(LEAST) + 400."],
+ ["a strip is as wide as the list", "            Some(View::Strip) => STRIP + GAP,\n            _ => 0.,\n        }\n    }\n\n    /// How", "            Some(View::Strip) => 400.,\n            _ => 0.,\n        }\n    }\n\n    /// How"],
+ ["the cross makes a strip", "key(x + w - KEY.0 - 6., \"×\", Do::Close)", "key(x + w - KEY.0 - 6., \"×\", Do::OneByOne)"],
+ ["the edge is not there", "        self.plan_open().then_some((x - GAP, y, GAP + 3., h))", "        false.then_some((x - GAP, y, GAP + 3., h))"]
+]

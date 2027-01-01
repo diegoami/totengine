@@ -42,7 +42,7 @@ Today a save holds every order of the person's game, but no client writes an `*.
 
 ## Who knows this scenario
 
-The scenario's page has a list **Who knows this scenario**, made from one checked-in table (`docs/play/players.json`), best first.
+The scenario's page has a list, **About the partner and its plan**, made from one checked-in table (`docs/play/players.json`), best first.
 
 | Kind | Examples | Watch | Plays for me | Advises me | Read or see |
 | --- | --- | --- | --- | --- | --- |

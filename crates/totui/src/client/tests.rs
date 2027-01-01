@@ -7,6 +7,7 @@ mod city_window;
 mod edition;
 mod emissary;
 mod facts;
+mod front;
 mod gallery;
 mod great;
 mod hand;
@@ -19,6 +20,7 @@ mod objectives;
 mod odds;
 mod on_the_ground;
 mod options;
+mod overview;
 mod own_list;
 mod panels;
 mod pedia;
@@ -670,7 +672,8 @@ fn map_count(c: &Client, such: impl Fn(&Draw) -> bool) -> usize {
 /// The tips of the map; those of the top bar are always there.
 fn on_the_map(c: &Client) -> Vec<Tip> {
     let tips = c.frame().tips.into_iter();
-    tips.filter(|t| t.y >= c.frame_top()).collect()
+    tips.filter(|t| t.y >= c.frame_top() && !c.on_the_panel(t.x, t.y))
+        .collect()
 }
 /// What the box with great news says that is open.
 fn great_lines(c: &Client) -> &[String] {
@@ -4162,16 +4165,20 @@ fn turn_feedback_banner_and_title_round() {
     // An open box has the place of the strip.
     c.modal = None;
     c.stage_w = stage;
-    // While the opponents run, a framed strip explains the wait (#283).
+    // While the opponents run, the panel explains the wait (#283), and nothing lies on the map.
     c.advancing = true;
     let has = |c: &Client, s: &str| {
-        c.frame()
-            .draws
-            .iter()
-            .any(|d| matches!(d, Draw::Text{text,..} if text.starts_with(s)))
+        let words = |d: &Draw| match d {
+            Draw::Words { parts, .. } => parts.iter().any(|p| p.text.starts_with(s)),
+            Draw::Text { text, .. } => text.starts_with(s),
+            _ => false,
+        };
+        c.frame().draws.iter().any(words)
     };
-    assert!(has(&c, "Opponents are moving"));
-    c.advancing = false;
+    let mut c = f.client();
+    start(&mut c);
+    c.order(Command::EndTurn).unwrap();
+    assert!(has(&c, "The others move"), "{:?}", c.panel_parts());
     assert!(!has(&c, "Opponents are moving"));
 }
 
@@ -5691,10 +5698,10 @@ fn map_screen_menus_and_band_reach_every_command_and_never_touch_the_game() {
         .buttons()
         .iter()
         .any(|b| matches!(b.action, Action::End) && b.x >= c.panels().crowd.0));
-    // A click on the circular overview only scrolls.
+    // A click on the small map only scrolls.
     let pan = c.pan;
     let (ox, oy, _) = {
-        let (x, y, w, h) = c.panels().overview;
+        let (x, y, w, h) = c.small_chart(&c.view().unwrap()).unwrap().place();
         (x + w / 2., y + h / 2., 0.)
     };
     input(&mut c, Input::Click { x: ox, y: oy });
@@ -6144,7 +6151,7 @@ fn multi_map_scenario_starts_on_its_first_map() {
         let mut c = seeded_client(home.clone(), scratch.path().join("saves"));
         button(&mut c, "Open scenario (experimental)");
         c.pick_scenario(path).unwrap();
-        button(&mut c, "Begin");
+        button(&mut c, "Play alone");
         assert!(c.loaded.is_some(), "{path}: {}", c.status);
         let frame = c.frame();
         assert!(
@@ -6173,7 +6180,7 @@ fn the_barbarians_ask_a_ransom_for_eburacum_and_lindum() {
     let scratch = tempfile::tempdir().unwrap();
     let mut c = seeded_client(home, scratch.path().join("saves"));
     c.pick_scenario("FallRome/ROMFALL.scn").unwrap();
-    button(&mut c, "Begin");
+    button(&mut c, "Play alone");
     let ask = |c: &mut Client, city: &str, tribe: &str, wanted: i32| {
         for _ in 0..4000 {
             if c.modal.is_some() || !c.advancing {
@@ -6316,7 +6323,7 @@ fn experimental_scenario_entry_lists_preflights_starts_and_reloads() {
     key(&mut c, "Escape");
     assert!(matches!(c.modal, Some(Modal::Scenarios)));
     c.pick_scenario("FallRome/ROMFALL.scn").unwrap();
-    button(&mut c, "Begin");
+    button(&mut c, "Play alone");
     assert!(
         c.modal
             .as_ref()

@@ -102,7 +102,7 @@ fn enemy_moves_are_shown_one_after_the_other() {
     if c.pick_scenario("FallRome/ROMFALL.scn").is_err() {
         return;
     }
-    key(&mut c, "Enter");
+    button(&mut c, "Play alone");
     while c.modal.is_some() {
         match c.modal {
             Some(Modal::Research) => research(&mut c),
@@ -162,26 +162,25 @@ fn enemy_moves_are_shown_one_after_the_other() {
 
 #[test]
 fn a_shown_unit_slides_and_rests_as_chosen() {
-    let f = Fixture::new();
+    let f = super::battles::fixture();
     for (fast, no_pause) in [(false, false), (true, false), (false, true), (true, true)] {
         let mut c = f.client();
-        start(&mut c);
-        founding(&mut c);
+        let (at, _) = super::battles::scene(&mut c, &[5], &[3]);
         (
             c.options.show_enemies,
             c.options.fast_slide,
             c.options.no_pause,
         ) = (true, fast, no_pause);
         let v = c.view().unwrap();
-        let me = v.observation.cities[0].clone();
-        let near = (me.x + 4, me.y);
-        c.show_a_move_for_tests(0, near, (me.x + 2, me.y));
+        let other = v.observation.units.iter().find(|u| u.owner == 2).unwrap();
+        c.show_a_move_for_tests(other.index, (at.0 + 4, at.1), (at.0 + 2, at.1));
         assert_eq!(c.move_wait(), 30, "it slides");
         let (_, (dx, dy)) = c.sliding().unwrap();
         assert!(dx > 0. && dx <= 64. && dy == 0.);
-        let (slide, rest) = c.shown_lengths_for_tests();
+        // How long it stands is the pace's; the original's row "No pause" takes that away.
+        let (slide, _) = c.shown_lengths_for_tests();
         assert_eq!(slide.as_millis() < 100, fast);
-        assert_eq!(rest.is_zero(), no_pause);
+        assert_eq!(c.told_for_tests().0.is_zero(), no_pause);
         assert!(c.shows_a_move());
         c.hurry_move();
         assert!(!c.shows_a_move());

@@ -11,6 +11,8 @@ pub(super) const BAND: (f64, f64) = (80., 260.);
 /// The least width of the side bar, and of the map beside it.
 pub(super) const SIDE_LEAST: f64 = 180.;
 pub(super) const MAP_LEAST: f64 = 420.;
+/// The least width of the top bar beside the small map.
+const BAND_LEAST: f64 = 720.;
 /// The line below the map, where the map is alone.
 const EDGE: f64 = 738.;
 
@@ -37,6 +39,53 @@ impl Bar {
             self.long / 2.
         }
     }
+
+    /// The part `seen` of `of` rows from the row `first` on, at this place; none where all are seen.
+    pub(super) fn of_rows(
+        place: (f64, f64, f64, f64),
+        first: usize,
+        seen: usize,
+        of: usize,
+    ) -> Option<Self> {
+        let most = of.checked_sub(seen).filter(|&most| most > 0)?;
+        let long = (place.3 * seen as f64 / of as f64).max(THUMB);
+        let from = place.1 + first.min(most) as f64 / most as f64 * (place.3 - long);
+        let round = false;
+        Some(Self {
+            place,
+            from,
+            long,
+            round,
+        })
+    }
+
+    /// The first row when the thumb begins at `to`.
+    pub(super) fn row_at(&self, to: f64, seen: usize, of: usize) -> usize {
+        let way = (self.place.3 - self.long).max(1.);
+        let share = ((to - self.place.1) / way).clamp(0., 1.);
+        (share * of.saturating_sub(seen) as f64).round() as usize
+    }
+
+    /// Across (0) or down (1).
+    pub(super) fn draw(&self, axis: usize, draws: &mut Vec<Draw>) {
+        let (x, y, w, h) = self.place;
+        draws.push(rect(x, y, w, h, style::INSET));
+        draws.push(rect(x + 1., y + 1., w - 2., h - 2., style::STATUS_BG));
+        let (start, track) = if axis == 0 { (x, w) } else { (y, h) };
+        let end = start + track;
+        let mut parts = vec![(self.from, self.long.min(end - self.from))];
+        if self.from + self.long > end {
+            parts.push((start, self.from + self.long - end));
+        }
+        for (from, long) in parts {
+            let (x, y, w, h) = match axis {
+                0 => (from, y + 2., long, h - 4.),
+                _ => (x + 2., from, w - 4., long),
+            };
+            draws.push(rect(x, y, w, h, style::BAND_KEY));
+            draws.push(rect(x, y, w, 1., style::BAND_LIGHT));
+        }
+    }
 }
 
 impl Client {
@@ -58,7 +107,12 @@ impl Client {
         }
         // In a watched game the list of the civs has a width of its own.
         let least = if self.watching() { usual } else { SIDE_LEAST };
-        let most = self.stage_w - MAP_LEAST - 60.;
+        // Where the small map stands in it, the top bar beside it needs room for its panels too.
+        let beside = match !self.watching() && self.stage_w >= chrome::WIDE_MIN {
+            true => BAND_LEAST,
+            false => MAP_LEAST + 44.,
+        };
+        let most = self.stage_w - beside - 16. - self.plan_least();
         own.clamp(least, most.max(least))
     }
 
@@ -73,8 +127,14 @@ impl Client {
             return [None, None];
         }
         let top = self.frame_top();
-        let band = (!self.watching()).then_some((0., top - 8., self.stage_w, 10.));
-        let side = self.side().map(|(x, _)| (x - 8., top + 2., 9., 736. - top));
+        let band = (!self.watching()).then_some((0., top - 8., self.band_end(), 10.));
+        // Beside the small map as well, which reaches up to the menus.
+        let up = if self.divide().is_some() {
+            overview::TOP
+        } else {
+            top + 2.
+        };
+        let side = self.side().map(|(x, _)| (x - 8., up, 8., 738. - up));
         [band, side]
     }
 
@@ -97,6 +157,22 @@ impl Client {
             // Best effort, as with the other switches.
             if let Err(why) = storage::save_enhancements(&self.saves, &self.enhancements) {
                 self.status = format!("The size is not kept: {why}.");
+            }
+        }
+    }
+
+    /// The left edge of the plan of the day dragged to this place, or put back where it usually is.
+    pub(super) fn move_list_edge(&mut self, to: Option<f64>, done: bool) {
+        let before = self.anchor();
+        self.enhancements.list = match to {
+            Some(x) => self.plan_wide_from(x),
+            None => 0,
+        };
+        self.keep_the_middle(before);
+        self.keep_near();
+        if done {
+            if let Err(why) = storage::save_enhancements(&self.saves, &self.enhancements) {
+                self.status = format!("The width is not kept: {why}.");
             }
         }
     }
@@ -193,23 +269,7 @@ impl Client {
     pub(super) fn bars_draw(&self, draws: &mut Vec<Draw>, v: &HumanView) {
         for (axis, bar) in self.scroll_bars(&v.observation).into_iter().enumerate() {
             let Some(bar) = bar else { continue };
-            let (x, y, w, h) = bar.place;
-            draws.push(rect(x, y, w, h, style::INSET));
-            draws.push(rect(x + 1., y + 1., w - 2., h - 2., style::STATUS_BG));
-            let (start, track) = if axis == 0 { (x, w) } else { (y, h) };
-            let end = start + track;
-            let mut parts = vec![(bar.from, bar.long.min(end - bar.from))];
-            if bar.from + bar.long > end {
-                parts.push((start, bar.from + bar.long - end));
-            }
-            for (from, long) in parts {
-                let (x, y, w, h) = match axis {
-                    0 => (from, y + 2., long, h - 4.),
-                    _ => (x + 2., from, w - 4., long),
-                };
-                draws.push(rect(x, y, w, h, style::BAND_KEY));
-                draws.push(rect(x, y, w, 1., style::BAND_LIGHT));
-            }
+            bar.draw(axis, draws);
         }
         // Where the two meet.
         let (x, y, w, h) = self.map_rect();
@@ -291,7 +351,8 @@ impl Client {
         let y = EDGE + 8.;
         let words = ledger::cut(&self.edge_words(v), size, half);
         draws.push(text(12., y, &words, size, style::TEXT_BRIGHT));
-        let told = ledger::cut(&self.feedback(), size, half);
+        let told = self.deed_in_a_line().unwrap_or_else(|| self.feedback());
+        let told = ledger::cut(&told, size, half);
         draws.push(text(24. + half, y, &told, size, style::GOLD));
     }
 }

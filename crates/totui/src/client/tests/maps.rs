@@ -62,14 +62,15 @@ fn has(c: &Client, words: &str) -> bool {
     texts(c).iter().any(|t| t.contains(words))
 }
 
-/// The pictures that the frame names and the atlas lacks. A tile's layers may be left out ([`atlas::Atlas::picture`]).
+/// The pictures that the frame names and the client lacks. A tile's layers may be left out ([`atlas::Atlas::picture`]).
 fn lacking(c: &Client) -> Vec<String> {
-    let atlas = c.atlas().unwrap();
     let names = c.frame().draws.into_iter().filter_map(|d| match d {
-        Draw::Sprite { sprite, .. } | Draw::Tile { sprite, .. } => Some(sprite),
+        Draw::Sprite { sprite, .. } | Draw::Tile { sprite, .. } | Draw::Piece { sprite, .. } => {
+            Some(sprite)
+        }
         _ => None,
     });
-    names.filter(|n| atlas.picture(n).is_none()).collect()
+    names.filter(|n| c.picture(n).is_none()).collect()
 }
 
 /// Every civ begins where it lives, with the pictures of the fantasy game and of that map; one key goes round the maps.
@@ -394,11 +395,11 @@ fn the_start_box_offers_all_maps() {
     button(&mut c, "Maps: only the first of 4");
     assert_eq!(civs(&c), (7, 2));
     // Who lives elsewhere is not there on the first map.
-    button(&mut c, "○ Merfolk");
+    button(&mut c, "Merfolk");
     assert_eq!(civs(&c).1, 5);
     button(&mut c, "Maps: all 4");
     assert_eq!(civs(&c).0, 3);
-    button(&mut c, "Begin");
+    button(&mut c, "Play alone");
     quiet(&mut c);
     assert_eq!(c.maps(), 1);
     // A scenario whose people live on one map has no such choice.

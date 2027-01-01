@@ -38,6 +38,8 @@ pub struct Record {
     turns: Vec<Value>,
     /// The plans of the day that the person has had carried out.
     plans: Vec<Value>,
+    /// Where the program played on by itself, without asking: from which order on, and up to which.
+    alone: Vec<Value>,
     /// Numbers of the proposals so far.
     pub proposals: u64,
     /// The proposal that the person's next order comes instead of.
@@ -65,6 +67,7 @@ impl Record {
             remarks: Vec::new(),
             turns: Vec::new(),
             plans: Vec::new(),
+            alone: Vec::new(),
             proposals: 0,
             instead_of: None,
         }
@@ -79,7 +82,7 @@ impl Record {
     pub fn size(&self) -> (usize, usize) {
         (
             self.orders.len(),
-            self.refused.len() + self.remarks.len() + self.plans.len(),
+            self.refused.len() + self.remarks.len() + self.plans.len() + self.alone.len(),
         )
     }
 
@@ -198,6 +201,24 @@ impl Record {
         self.plans.push(plan);
     }
 
+    /// The program plays on by itself from here. `how` far: "this turn", "until something important", "until stopped", or
+    /// "watched" where the person only looks on. Its orders in between had nobody's yes.
+    pub fn plays_on(&mut self, s: &HumanSession, how: &str) {
+        self.plays_no_more(s);
+        let turn = s.view().observation.turn;
+        let orders = self.len();
+        (self.alone).push(json!({"how": how, "from_turn": turn, "from_order": orders}));
+    }
+
+    /// It asks again, or the person plays.
+    pub fn plays_no_more(&mut self, s: &HumanSession) {
+        let orders = self.orders.len();
+        if let Some(last) = self.alone.last_mut().filter(|l| l["to_order"].is_null()) {
+            last["to_turn"] = json!(s.view().observation.turn);
+            last["to_order"] = json!(orders);
+        }
+    }
+
     pub fn remarks(&self) -> usize {
         self.remarks.len()
     }
@@ -256,6 +277,9 @@ impl Record {
         if !self.plans.is_empty() {
             out["together"]["plans"] = json!(self.plans);
         }
+        if !self.alone.is_empty() {
+            out["together"]["plays_on"] = json!(self.alone);
+        }
         out.to_string()
     }
 
@@ -300,6 +324,13 @@ impl Record {
         out.remarks = before(list("remarks"), "after_order");
         out.turns = before(list("turns"), "after_order");
         out.plans = before(list("plans"), "after_order");
+        out.alone = before(list("plays_on"), "from_order");
+        for played in &mut out.alone {
+            // It went on after this, on another way.
+            if played["to_order"].as_u64().is_none_or(|n| n > kept as u64) {
+                played["to_order"] = json!(kept);
+            }
+        }
         out.proposals = t.get("proposals").and_then(Value::as_u64).unwrap_or(0);
         // What the file has not, or not yet: a game that was gone on with elsewhere.
         out.person(s);

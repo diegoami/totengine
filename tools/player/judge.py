@@ -1,7 +1,7 @@
 """Plays a scenario's program straight through on many seeds and counts what came of it.
 
-judge.py MODULE SEEDS [OUT.jsonl] [--orders DIR] [--difficulty 0..5] [--barbarians 0..3] [--idle] [--log]     SEEDS as 1-8,20
---idle only ends its turns: what the seat is worth without a player.
+judge.py MODULE SEEDS [OUT.jsonl] [--orders DIR] [--difficulty 0..5] [--barbarians 0..3] [--idle] [--log] [--use FIXES]     SEEDS as 1-8,20
+--idle only ends its turns: what the seat is worth without a player. --use puts common fixes into the program (`fixes/`), a list as in a tweak file: --use '["rehome"]'.
 """
 import importlib
 import json
@@ -23,13 +23,17 @@ def seeds(text):
 
 
 def game(job):
-    module, seed, orders, levels, idle, log = job
+    module, seed, orders, levels, idle, log, use = job
     began = time.time()
     m = importlib.import_module(module)
     lines = []
     out = {"seed": seed}
     try:
-        p = m.PLAYER(m.SCENARIO, m.CIV, seed, log=lines.append if log else None, **levels)
+        player = m.PLAYER
+        if use:
+            from fixes import fixed
+            player = fixed(player, use)
+        p = player(m.SCENARIO, m.CIV, seed, log=lines.append if log else None, **levels)
         out.update({k: p.hello.get(k) for k in ("difficulty", "barbarian_level")})
         if idle:
             while not p.over:
@@ -41,6 +45,8 @@ def game(job):
         if getattr(p, "began", None):
             out["parts"] = p.began
         out.update({k: end.get(k) for k in ("verdict", "won", "own", "deciding", "total", "turn", "reason", "board")})
+        if use:
+            out["fixes"] = p.kit.report()
         if orders:
             with open(f"{orders}/{module}-{seed}.orders", "w") as f:
                 json.dump(p.recorded(), f)
@@ -63,8 +69,13 @@ def main():
             level = sys.argv[sys.argv.index(f"--{name}") + 1]
             words.remove(level)
             levels[name] = int(level)
+    use = None
+    if "--use" in sys.argv:
+        text = sys.argv[sys.argv.index("--use") + 1]
+        words.remove(text)
+        use = json.loads(text)
     idle, log = "--idle" in sys.argv, "--log" in sys.argv
-    jobs = [(words[0], s, orders, levels, idle, log) for s in seeds(words[1])]
+    jobs = [(words[0], s, orders, levels, idle, log, use) for s in seeds(words[1])]
     results = []
     with ProcessPoolExecutor(int(os.environ.get("JOBS", os.cpu_count() or 1))) as pool:
         for out, lines in pool.map(game, jobs):

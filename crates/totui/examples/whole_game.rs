@@ -25,17 +25,32 @@ fn bond(pact: Standing) -> &'static str {
     }
 }
 
-fn board(w: &WorldState) -> Value {
+fn board(w: &WorldState, rules: &tot_kit::Rules) -> Value {
     let points: Vec<i32> = (0..8)
         .map(|c| objective_score(w, c, RULE).map_or(0, |o| o.own))
         .collect();
     let cities = w.cities.iter().enumerate().filter(|(_, c)| c.city_id != 0);
     let cities: Vec<Value> = cities
-        .map(|(slot, c)| json!([slot, c.owner & 15, c.x, c.y, c.size, c.building]))
+        .map(|(slot, c)| {
+            let riots = u8::from(c.flags & 1 != 0);
+            let food = c.food_box as i16;
+            let spare = i32::from(c.gross_shields) - w.unit_support(rules, slot);
+            json!([
+                slot,
+                c.owner & 15,
+                c.x,
+                c.y,
+                c.size,
+                c.building,
+                riots,
+                food,
+                spare
+            ])
+        })
         .collect();
     let units = w.units.iter().enumerate().filter(|(_, u)| u.id != 0);
     let units: Vec<Value> = units
-        .map(|(slot, u)| json!([u.id, u.owner, u.type_id, u.x, u.y, slot]))
+        .map(|(slot, u)| json!([u.id, u.owner, u.type_id, u.x, u.y, slot, u.home]))
         .collect();
     json!({"turn": w.turn, "points": points, "gold": w.treasury, "cities": cities, "units": units})
 }
@@ -65,7 +80,8 @@ fn main() -> Result<(), String> {
     let kinds: Vec<Value> = (0..rules.unit_types())
         .map(|k| {
             json!({"name": names.get(k), "attack": rules.unit_attack(k), "defense": rules.unit_defense(k),
-                "domain": rules.unit_domain(k), "role": rules.unit_role(k)})
+                "domain": rules.unit_domain(k), "role": rules.unit_role(k),
+                "hp": rules.unit_hits(k), "firepower": rules.unit_firepower(k)})
         })
         .collect();
     let w = s.watched_board().ok_or("nobody watches")?;
@@ -94,9 +110,10 @@ fn main() -> Result<(), String> {
         "{}",
         json!({"lineup": lineup, "seed": seed, "width": 2 * w.map.stored_w, "flat": w.game_flags & 0x8000 != 0, "civs": civs, "kinds": kinds,
             "cities": cities, "objectives": objectives, "thresholds": set, "bonds": bonds,
-            "difficulty": s.difficulty(), "barbarian_level": s.barbarian_level(), "begins": board(w)})
+            "difficulty": s.difficulty(), "barbarian_level": s.barbarian_level(), "begins": board(w, rules)})
     );
     let (mut rounds, mut taken, mut fights, mut pacts) = (0, Vec::new(), Vec::new(), Vec::new());
+    let mut gone = Vec::new();
     while rounds < LONGEST {
         let Some(step) = s.watch_step() else { break };
         for sight in step.sights {
@@ -114,6 +131,13 @@ fn main() -> Result<(), String> {
                 Sight::City { name, at, from, to } => {
                     taken.push(json!([name, at.0, at.1, from, to, step.civ]))
                 }
+                Sight::Gone {
+                    kind,
+                    owner,
+                    at,
+                    by,
+                    ..
+                } => gone.push(json!([owner, kind, at.0, at.1, by])),
                 Sight::Pact { by, with, now } => pacts.push(json!([by, with, bond(now)])),
                 _ => {}
             }
@@ -126,9 +150,10 @@ fn main() -> Result<(), String> {
         let Some(w) = over.as_deref().or(s.watched_board()) else {
             break;
         };
-        let mut line = board(w);
+        let mut line = board(w, rules);
         line["taken"] = std::mem::take(&mut taken).into();
         line["fights"] = std::mem::take(&mut fights).into();
+        line["gone"] = std::mem::take(&mut gone).into();
         line["pacts"] = std::mem::take(&mut pacts).into();
         println!("{line}");
         if over.is_some() {

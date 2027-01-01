@@ -24,7 +24,7 @@ The Crusades are no open case: the English Normans win 8 of 8 decisively, for th
 
 **The standard AI stays the base. We correct only where it goes wrong**: a city it leaves empty, an objective it never attacks, troops that stand idle, gold it does not spend. No whole new program, and no change of the engine or of the computer sides' play.
 
-1. Play 8 games of it in the person's seat (`tools/player/standard.py`) and write one page: what costs the victory. [`why_lost.py`](why-lost.md) helps with the map and the targets.
+1. Play 8 games of it in the person's seat (`tools/player/standard.py`) and write one page: what costs the victory. [`why_lost.py`](why-lost.md) helps with the map and the targets, and ends with the names of the [common fixes](common-fixes.md) to try; `try_fixes.py` plays them on the same seeds.
 2. Choose the two or three corrections that bring the missing points.
 3. Write them as a short file of tweaks (`docs/play/protocol.md`), with the common fixes where they fit. One change at a time, on the same seeds.
 4. Judge: criterion written first, a frozen commit, at least 24 fresh seeds, the AI without tweaks on the same seeds beside it. Write down a miss as a miss.

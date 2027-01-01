@@ -245,6 +245,18 @@ pub fn objective_score(
     })
 }
 
+/// The cities that count, for tools that see the whole board; none where the scenario does not decide by objectives.
+pub fn city_objectives(world: &WorldState) -> Vec<CityObjective> {
+    let all = (0..world.cities.len())
+        .filter(|&slot| by_objectives(world) && world.cities[slot].city_id != 0);
+    let all = all.map(|slot| CityObjective {
+        city: slot,
+        worth: worth(&world.cities[slot]),
+        wonders: counted_wonders(world, slot),
+    });
+    all.filter(|o| o.worth != 0 || o.wonders != 0).collect()
+}
+
 /// What the city counts for as an objective: 1, 3 for a major one as ToTPP has it, else 0.
 pub(crate) fn worth(city: &crate::City) -> i32 {
     match city.flags {

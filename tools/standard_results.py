@@ -2,6 +2,7 @@
 """How the standard AI fares in every scenario: plays them and makes docs/play/standard.json and docs/play/standard.md of it.
 
 standard_results.py play HOME GAMES [--seat computer|person] [--level 2] [--seeds 1-4] [--jobs 4] [--only WORD] [--not WORD]
+standard_results.py sides HOME GAMES [--idle] [--seeds 1-4] [--at-least 2] [--jobs 4] [--only WORD] [--not WORD]
 standard_results.py table HOME GAMES
 
 HOME is an installation of Test of Time with the scenarios in it (docs/scenarios.md). GAMES is a folder outside the repository: a file of lines a
@@ -46,21 +47,21 @@ def scenarios(home):
     return out
 
 
-def file_of(games, seat, level, scenario):
+def file_of(games, seat, level, scenario, side=None):
     name = "".join(c if c.isalnum() or c in "-_." else "_" for c in scenario)
-    return Path(games) / f"{seat}-{level}" / f"{name}.jsonl"
+    return Path(games) / f"{seat}-{level}" / (name + (f"@{side}" if side else "") + ".jsonl")
 
 
 def load(path):
     return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
 
 
-def one(home, scenario, seat, level, seed):
+def one(home, scenario, seat, level, seed, side=None):
     began = time.time()
     program = os.environ.get("RESULTS", str(ROOT / "target/release/examples/results"))
     command = [program, str(Path(home) / scenario), "original-units-1", str(seed), f"difficulty={level}"]
-    if seat == "person":
-        command.append("seat=person")
+    if seat != "computer":
+        command += [f"seat={seat}"] + ([f"civ={side}"] if side else [])
     env = {**os.environ, "CIVTOT_HOME": str(home), "RESULTS_SECONDS": str(MOST)}
     try:
         done = subprocess.run(command, capture_output=True, text=True, env=env, timeout=MOST + 900)
@@ -78,18 +79,21 @@ def one(home, scenario, seat, level, seed):
     return {"scenario": scenario, "seed": seed, "fault": fault[-400:], "seconds": round(time.time() - began)}
 
 
-def play(a):
-    todo = [s for s in scenarios(a.home) if (not a.only or a.only.lower() in s.lower()) and not any(w.lower() in s.lower() for w in a.without)]
-    print(f"{len(todo)} scenarios", flush=True)
+def chosen(a):
+    return [s for s in scenarios(a.home) if (not a.only or a.only.lower() in s.lower()) and not any(w.lower() in s.lower() for w in a.without)]
+
+
+def run(a, seat, jobs):
+    """Plays the (scenario, side) of `jobs`, the first seed of all before the second of any."""
     commit = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short=8", "HEAD"], capture_output=True, text=True).stdout.strip()
 
     def game(job):
-        scenario, seed = job
-        path = file_of(a.games, a.seat, a.level, scenario)
+        (scenario, who), seed = job
+        path = file_of(a.games, seat, a.level, scenario, who)
         there = load(path)
         if any(g["seed"] == seed or g.get("fault") for g in there) or len(there) >= 2 and there[0]["seconds"] > LONG:
             return
-        g = one(a.home, scenario, a.seat, a.level, seed)
+        g = one(a.home, scenario, seat, a.level, seed, who)
         if g is None:
             return
         g["build"] = commit
@@ -97,10 +101,31 @@ def play(a):
         with open(path, "a") as f:
             f.write(json.dumps(g) + "\n")
         said = g.get("fault") or f"{g['ended']} on turn {g['turn']}, " + " ".join(f"{s['civ']}:{s['points'] if s['points'] is not None else s['cities'][1]}" for s in g["sides"])
-        print(f"{scenario} {seed}: {g['seconds']:.0f} s, {said}"[:230], flush=True)
+        print(f"{scenario} {f'side {who} ' if who else ''}{seed}: {g['seconds']:.0f} s, {said}"[:230], flush=True)
 
+    print(f"{len(jobs)} to play, {seat}", flush=True)
     with ThreadPoolExecutor(a.jobs) as pool:
-        list(pool.map(game, [(s, seed) for seed in seeds_of(a.seeds) for s in todo]))
+        list(pool.map(game, [(job, seed) for seed in seeds_of(a.seeds) for job in jobs]))
+
+
+def play(a):
+    run(a, a.seat, [(s, None) for s in chosen(a)])
+
+
+def sides_of(a):
+    """The sides that won at least so many of the games in which the computer played them all: each goes into the person's seat, or
+    with --idle those that have won there sit still."""
+    jobs = []
+    for s in chosen(a):
+        e = entry(file_of(a.games, "computer", a.level, s), "computer", a.level)
+        for side_ in (e or {}).get("sides", []):
+            n = side_["won"]
+            if a.idle:
+                seated_ = entry(file_of(a.games, "person", a.level, s, side_["civ"]), "person", a.level)
+                n = seated_["sides"][0]["won"] if seated_ and seated_["sides"] else 0
+            if n >= a.at_least:
+                jobs.append((s, side_["civ"]))
+    run(a, "idle" if a.idle else "person", jobs)
 
 
 # What a person is told of a game that could not be played, by a word of what the engine says.
@@ -110,6 +135,10 @@ FAULTS = [("cannot be read in this version", "Its scripts are written for a Lua 
           ("no civilization has", "Nobody has a unit or a city in it."),
           ("panicked", "ToTEngine breaks off in it: a fault of ours."),
           ("no answer", "A game takes longer than an hour.")]
+
+
+# What is known of a scenario whose games nobody has waited for.
+SLOW = {"Warring States.scn": "A turn takes 2 to 4 seconds: its author's script goes over the whole world."}
 
 
 def round1(x):
@@ -178,26 +207,76 @@ def written(table):
     return "{\n" + head + ',\n "scenarios": [\n' + ",\n".join(rows) + "\n ]\n}\n"
 
 
+def by_scenario(folder):
+    """The files of games in a folder by the scenario they are of: in the person's seat there is one for each side."""
+    out = {}
+    for path in sorted(folder.glob("*.jsonl")) if folder.is_dir() else ():
+        games = load(path)
+        if games:
+            out.setdefault(games[0]["scenario"], []).append(path)
+    return out
+
+
+def together(entries):
+    """The entries of the sides of one scenario as one; the side that its author means comes first, as its file does."""
+    good = [e for e in entries if e and e["sides"]]
+    if not good:
+        return next((e for e in entries if e), None)
+    sides = {}
+    for e in good:
+        for s in e["sides"]:
+            # A side may have been played twice, as the author's and by its number.
+            if s["civ"] not in sides or sides[s["civ"]]["of"] < s["of"]:
+                sides[s["civ"]] = s
+    return {**good[0], "sides": list(sides.values())}
+
+
+def merged(old, new, same):
+    """The older rows and then the new. Of two counts of one side at one level and seat the one with more games stays, the new one if they have
+    as many."""
+    fresh = {}
+    for e in new:
+        fresh.setdefault(same(e), {}).update({s["civ"]: s["of"] for s in e["sides"]})
+    kept, held = [], set()
+    for e in old:
+        if same(e) not in fresh:
+            kept.append(e)
+            continue
+        more = [s for s in e["sides"] if s["of"] > fresh[same(e)].get(s["civ"], 0)]
+        if more:
+            kept.append({**e, "sides": more})
+            held |= {(same(e), s["civ"]) for s in more}
+    out = [{**e, "sides": [s for s in e["sides"] if (same(e), s["civ"]) not in held]} for e in new]
+    return kept + [e for e in out if e["sides"] or "fault" in e]
+
+
 def table(a):
     old = json.loads(TABLE.read_text())
     new, about = [], {}
     titles = ask(a.home, scenarios(a.home)[0], "titles")
     for folder in sorted(Path(a.games).iterdir()):
         seat, level = folder.name.split("-")
-        for path in sorted(folder.glob("*.jsonl")):
-            e = entry(path, seat, int(level))
+        if seat == "idle":
+            continue  # it stands beside the side that it is compared with
+        for file, paths in sorted(by_scenario(folder).items()):
+            e = together([entry(p, seat, int(level)) for p in paths])
             if not e:
                 continue
-            file = load(path)[0]["scenario"]
+            for side_ in e["sides"] if seat == "person" else ():
+                still = [g for p in by_scenario(Path(a.games) / f"idle-{level}").get(file, []) for g in load(p) if g.get("person") == side_["civ"]]
+                if still:
+                    side_["idle"] = [side(side_["civ"], still)["won"], len(still)]
             if e["scenario"] not in about:
                 about[e["scenario"]] = {"title": titles.get(file) or Path(file).stem, **ask(a.home, file, "names")}
             if seat == "person" and "why" in about[e["scenario"]]:
                 e["meant_by"] = about[e["scenario"]]["why"]
             new.append(e)
+    for file in scenarios(a.home):
+        if Path(file).name in SLOW and file not in about:
+            about[file] = {"title": titles.get(file) or Path(file).stem, **ask(a.home, file, "names")}
+            new.append({"scenario": file, "difficulty": 2, "barbarians": 0, "seat": "computer", "fault": SLOW[Path(file).name], "sides": []})
     same = lambda e: (e["scenario"], e["difficulty"], e.get("seat", "computer"))
-    fresh = {same(e) for e in new}
-    # Rows of other levels and older counts stay; the newest stand last.
-    old["scenarios"] = [e for e in old["scenarios"] if same(e) not in fresh] + new
+    old["scenarios"] = merged(old["scenarios"], new, same)
     TABLE.write_text(written(old))
     PAGE.write_text(page(new, about))
     print(f"{len(new)} entries, {sum('fault' in e for e in new)} of them faults")
@@ -236,13 +315,21 @@ def page(entries, about):
     sheets = {}
     for e in entries:
         sheets.setdefault(e["scenario"], {})[e["seat"]] = e
-    title = lambda path: about[path]["title"]
+    known = [v["title"] for v in about.values()]
+
+    def title(path):
+        """As the start page has it, with the file where several have that one; a title without a letter is an ornament."""
+        name = about[path]["title"]
+        if not any(c.isalpha() for c in name):
+            return Path(path).parent.name.replace("_", " ")
+        return name if known.count(name) == 1 else f"{name} ({Path(path).stem})"
+
     call_in = lambda path: (lambda c, names=dict(map(tuple, about[path].get("names", []))): names.get(c, f"side {c}"))
     out = ["# How the standard AI fares in every scenario", "", "*Made by `tools/standard_results.py`; do not edit by hand.*", "",
            "The standard AI is the original's (`original-units-1`). **Computer's seat**: it plays every side. **Person's seat**: it leads the side that the author means to be played, by a person's rules, against itself; "
            "that is the harder seat ([why](levels.md)). Each at the level that stands there and the author's barbarians, four games if nothing else is said. The figures of all sides: [standard.json](standard.json).", "",
-           "Where one side's points decide for everybody, the others win when it loses, so only their points are given. \"Place\" is by score, where no points decide.", "", "@@NEAREST@@", "## All scenarios", "",
-           "| Scenario | File | Level | Needed | Computer's seat: the best sides | The author's side | Person's seat |", "| --- | --- | --- | ---: | --- | --- | --- |"]
+           "Where one side's points decide for everybody, the others win when it loses, so only their points are given. In \"Who wins there\" the other sides have been led too; \"doing nothing\" is a seat that only ends its turns: where that wins as often, the AI has added nothing. \"Place\" is by score, where no points decide.", "", "@@NEAREST@@", "## All scenarios", "",
+           "| Scenario | File | Level | Needed | Computer's seat: the best sides | The author's side | Person's seat, that side | Who wins there |", "| --- | --- | --- | ---: | --- | --- | --- | --- |"]
     near = []
     partners = {(p["scenario"].split("/")[-1].lower(), p["civ"]) for p in json.loads((ROOT / "docs/play/players.json").read_text())["programs"] if "plays_with_me" in p["uses"]}
     for path, sheet in sorted(sheets.items(), key=lambda s: (title(s[0]).lower(), s[0])):
@@ -251,10 +338,13 @@ def page(entries, about):
         decides = f" ({call(e['decides'])} decide)" if e.get("decides") else ""
         side = about[path].get("meant")
         meant = f"{call(side)}: {WHY[about[path]['why']]}" if side else "–"
-        out.append(f"| {title(path)} | `{path.removeprefix('Scenario/')}` | {LEVELS[e['difficulty']]} | {e.get('needed', '–')}{decides} | {sides_said(sheet.get('computer'), call, 3)} | {meant} | {sides_said(person, call, 1)} |")
+        own = person and {**person, "sides": [s for s in person["sides"] if s["civ"] == side] or person["sides"][:1]}
+        winners = [f"{call(s['civ'])} {s['won']} of {s['of']}" + (f" (doing nothing {s['idle'][0]} of {s['idle'][1]})" if "idle" in s else "")
+                   for s in (person or {}).get("sides", ()) if s["won"]]
+        out.append(f"| {title(path)} | `{path.removeprefix('Scenario/')}` | {LEVELS[e['difficulty']]} | {e.get('needed', '–')}{decides} | {sides_said(sheet.get('computer'), call, 3)} | {meant} | {sides_said(own, call, 1)} | {"; ".join(winners) or "–"} |")
         if not person or not person["sides"] or "needed" not in person or (path.split("/")[-1].lower(), side) in partners:
             continue
-        s = person["sides"][0]
+        s = own["sides"][0]
         if person.get("decides") in (None, side) and person["needed"]:
             near.append((s["points"][0] / person["needed"], s["won"] / s["of"], title(path), call(side), f"{said(s)} of {person['needed']} points", s, WHY[about[path]["why"]]))
         else:
@@ -280,11 +370,21 @@ def main():
     q.add_argument("--jobs", type=int, default=4)
     q.add_argument("--only")
     q.add_argument("--not", dest="without", action="append", default=[])
+    q = does.add_parser("sides", help=sides_of.__doc__)
+    q.add_argument("home")
+    q.add_argument("games")
+    q.add_argument("--idle", action="store_true")
+    q.add_argument("--level", type=int, default=2)
+    q.add_argument("--seeds", default="1-4")
+    q.add_argument("--at-least", type=int, default=2, dest="at_least")
+    q.add_argument("--jobs", type=int, default=4)
+    q.add_argument("--only")
+    q.add_argument("--not", dest="without", action="append", default=[])
     q = does.add_parser("table")
     q.add_argument("home")
     q.add_argument("games")
     a = p.parse_args()
-    play(a) if a.does == "play" else table(a)
+    {"play": play, "sides": sides_of, "table": table}[a.does](a)
 
 
 if __name__ == "__main__":

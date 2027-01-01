@@ -1,0 +1,3 @@
+[
+ ["the lines of a move stay as they were kept", "(l.clone(), style::ink_of_dark(ink))", "(l.clone(), *ink)"]
+]

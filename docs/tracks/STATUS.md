@@ -453,6 +453,8 @@ Pull request 1050 merged: the Ptolemies of The Rise of Rome are the fifth AI par
 
 Pull request 1051 merged: the standard AI can sit beside a person in every game, and the scenarios' cards say what it reaches. Gate at 22ec191b: Rust 2379 passed, 0 failed, 37 ignored; desktop 796 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Looked at in the real desktop window; both tweak partners play their judged games order for order.
 
+Pull request 1054 merged: every scenario has a result of the standard AI on its card; the panel's controls stand still; the French of The American Revolution are a partner. Gate at 4096fbb8: Rust 2385 passed, 0 failed, 37 ignored; desktop 803 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Looked at in the real desktop window; both tweak partners play their judged games order for order.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

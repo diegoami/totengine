@@ -464,16 +464,19 @@ mod tests {
             agrees(w);
         }
         assert!(region_water_sets(&one) != region_water_sets(&other));
-        // The sea takes a square of land by the shore, and then it is another water's.
+        // The sea takes every third square of land, which keeps its number; then the regions alone are numbered anew.
         let water = region_water_sets(&one);
-        let shore = (0..one.map.terrain.len()).filter(|&t| one.map.terrain[t] != OCEAN_TERRAIN);
-        for tile in shore.collect::<Vec<_>>() {
+        let land = (0..one.map.terrain.len()).filter(|&t| one.map.terrain[t] != OCEAN_TERRAIN);
+        for tile in land.step_by(3).collect::<Vec<_>>() {
             one.map.terrain[tile] = OCEAN_TERRAIN;
-            one.map.landmass[tile] = 200;
         }
         agrees(&one);
-        assert!(region_water_sets(&one) != water);
-        one.map.landmass.fill(3);
+        let flooded = region_water_sets(&one);
+        assert!(flooded != water);
+        for region in &mut one.map.landmass {
+            *region = region.wrapping_add(9);
+        }
         agrees(&one);
+        assert!(region_water_sets(&one) != flooded);
     }
 }

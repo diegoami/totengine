@@ -328,6 +328,9 @@ fn a_scenario_is_shown_with_the_pictures_chosen_for_it() {
     };
     sheet("aaa/units.bmp", 700);
     sheet("mine/units.bmp", 700);
+    sheet("kings/units.bmp", 700);
+    let kings = "Pictures for the scenario of the four kings\n";
+    fs::write(mods.join("kings/readme.txt"), kings).unwrap();
     fs::write(
         mods.join("mine/readme.txt"),
         "New figures for the Hannibal scenario\n",
@@ -373,6 +376,7 @@ fn a_scenario_is_shown_with_the_pictures_chosen_for_it() {
         "● As its author made them",
         "○ Mine, made for this scenario",
         "○ Aaa",
+        "○ Kings",
     ] {
         assert!(labels.iter().any(|l| l == label), "{labels:?}");
     }

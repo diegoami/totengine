@@ -1061,7 +1061,7 @@ mod tests {
     #[test]
     fn the_numbers_of_the_units_follow_their_rows() {
         let mut r = parse_rules(
-            "@UNITS\nA, nil, 2, 3.,4, 5a,6d, 7h,8f, 9,10, 11, nil, 000000000000011\nB,,,,,x,-1d\n",
+            "@UNITS\nA, nil, 2, 3.,4, 5a,6d, 7h,8f, 9,10, 11, nil, 000000000000011\nB,,,,,x,-1d\nC,,,,,,,,,,,,, \n",
         );
         let all = |r: &Rules, id| {
             let plain = [
@@ -1093,7 +1093,7 @@ mod tests {
             Some(3),
         );
         assert_eq!(all(&r, 0), first);
-        for none in [1, 2] {
+        for none in [1, 2, 3] {
             assert_eq!(all(&r, none), (None, [None; 4], [None; 4], None, None));
         }
         let copy = r.clone();

@@ -167,7 +167,8 @@ at most **2.20**. Before, by the same build side by side with the new one while 
 and the whole game on the largest Science Fiction world.
 
 > `units.json` (`crates/engine/src/units.rs`, filter `units::tests`): 4; `unit-numbers.json` (`crates/tot-kit/src/rules.rs`, filter `rules::`, target `-p tot-kit --lib`): 5;
-> `kept-water.json` (`crates/engine/src/native_ai/run/naval.rs`, filter `the_kept_water`): 2.
+> `kept-water.json` (`crates/engine/src/native_ai/run/naval.rs`, filter `the_kept_water`): 2. `scenario-pictures.json` (`crates/totui/src/client/scenario.rs`) 4 and
+> `scenario-pictures-packs.json` (`resources/packs.rs`) 2, both with filter `a_scenario_is_shown`, target `-p totui --lib`, and the installation.
 
 > CHANGELOG, Changed: **The original's AI plays against you in a new game** unless you choose ToTEngine's own, as in a scenario.
 >

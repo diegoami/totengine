@@ -292,7 +292,8 @@ sign folds the map away. Drag the line below the map to give it more or less roo
 the key for the next map. On a narrow window the small map stands at the right end of the top bar, with the two arrows alone.
 
 **The large map**: **Shift+W**, **World > World Map** or the two arrows. It lies over the map, with the same switches and with
-the cities' names where they have room. Rest the pointer on a mark for its name and owner. The wheel enlarges the place under
+the cities' names where they have room, a star before those that the scenario counts. It begins with what you know of the
+world, as large as it fits; minus shows the whole world. Rest the pointer on a mark for its name and owner. The wheel enlarges the place under
 the pointer, the arrow keys move what is shown. A click shows that place and closes it; **Esc** or **Shift+W** only closes it.
 
 In **Viewing** (**V**) the bar tells of the marked square and the unit on top of it, a foreign one as well: its strengths, but

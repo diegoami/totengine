@@ -6661,18 +6661,27 @@ impl Client {
             }
         }
         let buttons = self.buttons();
+        // Beside the large map the keys stay as they are, though it has to be closed first.
+        let large = matches!(self.modal, Some(Modal::Chart));
+        let mut behind = Vec::new();
+        if let (true, Some(v)) = (large, &view) {
+            behind = self.band_buttons(v);
+            // The panel below the small map draws its own in any case ([`teller`]).
+            let (x, y, w, h) = self.large_rect();
+            behind.retain(|b| b.x >= x + w || b.x + b.w <= x || b.y >= y + h || b.y + b.h <= y);
+        }
         // One label size per button row (#283): if any label in a row would
         // clip at body size, the whole row uses the small step, so a toolbar
         // never mixes two sizes.
         let row_size = |y: f64| {
-            buttons
-                .iter()
+            (behind.iter().chain(&buttons))
                 .filter(|o| (o.y - y).abs() < 1. && !matches!(o.action, Action::QuickStart))
                 .map(|o| style::button_label_size(&o.label, o.w))
                 .min()
                 .unwrap_or(style::TYPE_BODY)
         };
-        for (i, b) in buttons.iter().enumerate() {
+        let behind = behind.iter().map(|b| (usize::MAX, b));
+        for (i, b) in behind.chain(buttons.iter().enumerate()) {
             if matches!(b.action, Action::Menu(_) | Action::MenuItem(..)) || self.in_gallery() {
                 continue;
             }
@@ -6700,7 +6709,7 @@ impl Client {
             // original's frame. Dialogs keep their own buttons: several sit
             // inside the band's y range (Save game, Civilopedia).
             if map_screen
-                && self.modal.is_none()
+                && (self.modal.is_none() || large)
                 && !self.city_open
                 && !self.watching_map()
                 && b.y >= chrome::MENU_H

@@ -50,7 +50,11 @@ map and 13.6 to 14.6 without, and the desktop window takes 89 % of a core either
 - The top bar beside it keeps at least 720 pixels of the stage; the column cannot be dragged wider than that leaves.
 - A stage without the column has the map at the right end of the top bar, with the way to the large one and no switches. A watched
   game keeps its place beside the list of the civs and shows the cities alone.
-- An objective is a line over its city, not a star: a star has no room in six pixels by three.
+- An objective is a line over its city, not a star: a star has no room in six pixels by three. On the large map a star stands
+  before the name as well.
+- The large map begins with the known part (`known_part`, across the seam of a round world); one step of minus is the whole world. Where the
+  known part is higher than wide for the window, as in The Fall of Rome, dark stays at its sides.
+- Nothing in the top bar is cut at 1366x768 and 2000x1170: a line of the realm that is too long loses words ("Tax 70 · lux 0 · sci 30 %").
 
 ## Checked
 

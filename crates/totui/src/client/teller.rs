@@ -910,7 +910,7 @@ impl Client {
         );
         add((x + 96., y + 9., 32., 34.), "The next move", key(Key::Next));
         let (x, y, _, h) = p.links;
-        let mut at = x + 4.;
+        let mut at = x + 6.;
         let links = self.links();
         let wide = |l: &(String, Action)| ledger::width(&l.0, style::TYPE_SMALL) + 10.;
         // In a narrow column without the one that stands behind "More" as well.

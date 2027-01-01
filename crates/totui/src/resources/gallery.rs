@@ -506,11 +506,11 @@ pub fn beside_words(picture: &RgbaImage, room: (u32, u32), dark: [u8; 3]) -> Rgb
     out
 }
 
-/// The picture as a ground for a box in front of it.
-pub fn dim(picture: &RgbaImage, dark: [u8; 3]) -> RgbaImage {
+/// The picture as a ground for a box in front of it, so much of the way to this colour.
+pub fn dim(picture: &RgbaImage, dark: [u8; 3], part: f64) -> RgbaImage {
     let mut out = imageops::blur(picture, 1.2);
     for p in out.pixels_mut() {
-        toward(p, dark, 0.5);
+        toward(p, dark, part);
     }
     out
 }

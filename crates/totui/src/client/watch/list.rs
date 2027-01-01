@@ -248,7 +248,7 @@ pub(super) fn of(civ: u8, text: impl Into<String>) -> Part {
 
 /// The words between.
 pub(super) fn plain(text: impl Into<String>) -> Part {
-    Part::new(text, style::TEXT)
+    Part::new(text, style::text())
 }
 
 /// An author's words, with the names of civs and cities in their colours. `names` are the names and their owners.
@@ -290,7 +290,12 @@ pub(in crate::client) type Texts = (String, Vec<String>, usize);
 
 /// An entry's words as lines, and whether some are left out. `more` says so where a click opens all of them.
 fn entry_lines(parts: &[Part], room: f64, more: bool) -> (Vec<Vec<Part>>, bool) {
-    let mut lines = style::wrap_parts(parts, SIZE, room);
+    let here = |p: &Part| Part {
+        color: style::of_dark(&p.color),
+        ..p.clone()
+    };
+    let parts: Vec<_> = parts.iter().map(here).collect();
+    let mut lines = style::wrap_parts(&parts, SIZE, room);
     if lines.len() <= MOST_LINES {
         return (lines, false);
     }
@@ -304,7 +309,7 @@ fn entry_lines(parts: &[Part], room: f64, more: bool) -> (Vec<Vec<Part>>, bool) 
         }
         return (lines, true);
     }
-    let end = [plain("… "), Part::new("more", style::GOLD)];
+    let end = [plain("… "), Part::new("more", style::gold())];
     let width = |parts: &[Part]| -> f64 {
         let widths = parts.iter().map(|p| style::letters_width(&p.text, SIZE));
         widths.sum::<f64>() * 1.06
@@ -447,31 +452,37 @@ impl Client {
         let list = &self.chronicle;
         if self.filming() {
             if let Some(from) = rows.last().map(|r| r.y) {
-                let ground = super::draw::LIST_GLASS;
+                let ground = style::fixed::LIST_GLASS;
                 draws.push(rect(x, from - 2., wide, top + high - from + 2., ground));
             }
         } else if rows.is_empty() {
             let words = "Nothing has happened yet.";
-            draws.push(text(x + 10., top + 6., words, SIZE, style::TEXT_DIM));
+            draws.push(text(x + 10., top + 6., words, SIZE, style::text_dim()));
         }
         for row in &rows {
             let Some((n, entry)) = row.entry else {
                 let (y, line) = (row.y + 3., row.y + HEADING / 2.);
                 let long = style::letters_width(row.turn, SIZE) * 1.06;
-                draws.push(text(x + 8., y, row.turn, SIZE, style::GOLD));
+                draws.push(text(x + 8., y, row.turn, SIZE, style::gold()));
                 let from = x + 16. + long;
-                draws.push(rect(from, line, x + wide - 8. - from, 1., style::GOLD_DIM));
+                draws.push(rect(
+                    from,
+                    line,
+                    x + wide - 8. - from,
+                    1.,
+                    style::gold_dim(),
+                ));
                 continue;
             };
             if list.looked.is_some_and(|l| l.0 == n) {
                 let h = row.h - GAP + 4.;
-                draws.push(rect(x + 3., row.y - 1., wide - 6., h, style::BUTTON));
+                draws.push(rect(x + 3., row.y - 1., wide - 6., h, style::quiet_key()));
             }
             if self.watching() {
                 sign_draw(draws, x + 7., row.y, &entry.item);
             } else {
                 // Whose it is, and no more.
-                let ground = entry.item.civ.map_or("#6b6f62", color);
+                let ground = entry.item.civ.map_or(style::fixed::SIGN_LINE, color);
                 draws.push(rect(x + 8., row.y + 1., 3., row.h - GAP, ground));
             }
             let indent = self.list_indent();
@@ -489,8 +500,8 @@ impl Client {
         if list.back > 0 && self.watching() {
             let words = format!("▼ {} newer", list.back);
             let y = top + high - LINE - 2.;
-            draws.push(rect(x + 3., y, wide - 6., LINE, style::BUTTON));
-            draws.push(text(x + INDENT, y + 1., &words, SIZE, style::TEXT_BRIGHT));
+            draws.push(rect(x + 3., y, wide - 6., LINE, style::quiet_key()));
+            draws.push(text(x + INDENT, y + 1., &words, SIZE, style::text_bright()));
         }
     }
 
@@ -583,9 +594,9 @@ impl Client {
 
 /// A small sign for the kind of thing, on the colour of the civ it is about.
 fn sign_draw(draws: &mut Vec<Draw>, x: f64, y: f64, item: &Item) {
-    let ground = item.civ.map_or("#4a4a42", color);
-    let ink = item.civ.map_or("#ffffff", super::draw::ink);
-    draws.push(rect(x - 1., y - 1., 19., 19., "#c8c8c8"));
+    let ground = item.civ.map_or(style::fixed::SIGN[0], color);
+    let ink = item.civ.map_or(style::fixed::SIGN[1], super::draw::ink);
+    draws.push(rect(x - 1., y - 1., 19., 19., style::fixed::SIGN[2]));
     draws.push(rect(x, y, 17., 17., ground));
     // In squares, not lines: a line has gaps where the desktop client enlarges it.
     let mut line = |x1: f64, y1: f64, x2: f64, y2: f64| {

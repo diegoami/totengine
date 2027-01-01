@@ -110,7 +110,7 @@ impl Client {
                     y: a.1,
                     x2: b.0,
                     y2: b.1,
-                    color: style::INSET.into(),
+                    color: style::fixed::INSET.into(),
                     width: 1.,
                 });
             }
@@ -171,7 +171,7 @@ impl Client {
                 y: py,
                 x2: px + 12. * zx,
                 y2: py,
-                color: style::LINK.into(),
+                color: style::fixed::RIVER.into(),
                 width: 2. * zx,
             });
         }
@@ -211,9 +211,9 @@ impl Client {
             0x0c if original_art => draws.push(cell("farmland")),
             0x04 | 0x0c => {
                 let color = if imp & 0x0c == 0x0c {
-                    "#c9a64a"
+                    style::fixed::FIELDS[0]
                 } else {
-                    "#5f9fd6"
+                    style::fixed::FIELDS[1]
                 };
                 for k in 0..3 {
                     draws.push(mark(-10. + 7. * f64::from(k), -6., 5., 1.5, color));
@@ -242,20 +242,25 @@ impl Client {
                 y: py + 3. * zy,
                 x2: px + 8. * zx,
                 y2: py + 3. * zy,
-                color: if tile.rail { "#deded0" } else { "#ba9b6e" }.into(),
+                color: if tile.rail {
+                    style::fixed::ROADS[1]
+                } else {
+                    style::fixed::ROADS[0]
+                }
+                .into(),
                 width: if tile.rail { 3. } else { 2. } * zx,
             });
         }
         if imp & 0x0c == 0x08 {
             draws.push(match original_art {
                 true => cell("mine"),
-                false => mark(-3., -8., 6., 5., "#3b3127"),
+                false => mark(-3., -8., 6., 5., style::fixed::MINE),
             });
         }
         if imp & 0x82 == 0x80 {
             draws.push(match original_art {
                 true => cell("pollution"),
-                false => mark(6., -10., 4., 4., "#4a3a2a"),
+                false => mark(6., -10., 4., 4., style::fixed::POLLUTION),
             });
         }
         if find.village && buildings && !bare {
@@ -269,8 +274,8 @@ impl Client {
                 let used = ground.air_tiles.contains(&(x, y));
                 draws.push(tall(format!("airbase-{}", u8::from(used))));
             }
-            0x40 => draws.push(mark(-12., 6., 24., 1.5, "#8b7d62")),
-            0x42 => draws.push(mark(-12., 6., 24., 1.5, "#b8c4cc")),
+            0x40 => draws.push(mark(-12., 6., 24., 1.5, style::fixed::FORTRESS)),
+            0x42 => draws.push(mark(-12., 6., 24., 1.5, style::fixed::AIRBASE)),
             _ => {}
         }
         if let Some(n) = find.transporter.filter(|_| buildings && !bare) {
@@ -279,7 +284,7 @@ impl Client {
             // A scenario's own sheet may end before the pictures.
             draws.push(match there {
                 true => tall(name),
-                false => mark(-6., -8., 12., 12., "#7a5cc0"),
+                false => mark(-6., -8., 12., 12., style::fixed::TRANSPORTER),
             });
         }
         // Over everything on the tile.

@@ -19,6 +19,13 @@ struct Envelope {
     id: u64,
     input: Input,
 }
+/// The page's own colours as its styles have them, until the first picture says others.
+fn page_colours() -> String {
+    let all = super::colours::of_the_page(&super::schemes::SCHEMES[0]);
+    all.iter()
+        .map(|(name, color)| format!("{name}:{color};"))
+        .collect()
+}
 fn response(stream: &mut TcpStream, status: &str, kind: &str, bytes: &[u8]) -> std::io::Result<()> {
     write!(stream,"HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nCross-Origin-Resource-Policy: same-origin\r\nContent-Security-Policy: default-src 'self'; media-src 'self' blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'\r\nConnection: close\r\n\r\n",bytes.len())?;
     stream.write_all(bytes)
@@ -147,6 +154,7 @@ fn connection(
             "text/html; charset=utf-8",
             HTML.replace("__TOKEN__", token)
                 .replace("__BUILD__", BUILD)
+                .replace("__COLOURS__", &page_colours())
                 .as_bytes(),
         ),
         ("GET", "/play.js") => response(

@@ -30,7 +30,6 @@ pub(super) const INFO_PANE: (f64, f64, f64, f64) = (688., 250., 310., 292.);
 /// Food Storage panel at the bottom right.
 pub(super) const FOOD: (f64, f64, f64, f64) = (688., 548., 310., 190.);
 /// What lies over the map while the window is open.
-pub(super) const VEIL: &str = "#00000099";
 /// How much wider the window is on a wide stage, and the least stage for that: an ordinary 16:9 screen has it.
 const COLUMN: f64 = 316.;
 const WIDE_FROM: f64 = WINDOW.2 + COLUMN + 24.;
@@ -409,8 +408,8 @@ impl Client {
 
     /// A gold serif section heading, as the original's city panels use.
     fn heading(&self, draws: &mut Vec<Draw>, x: f64, y: f64, label: &str) {
-        draws.push(text(x, y, label, style::TYPE_BODY, style::GOLD));
-        draws.push(rect(x, y + 20., 40., 1., style::GOLD_DIM));
+        draws.push(text(x, y, label, style::TYPE_BODY, style::gold()));
+        draws.push(rect(x, y + 20., 40., 1., style::gold_dim()));
     }
 
     pub(super) fn city_draw(&self, draws: &mut Vec<Draw>, v: &HumanView) {
@@ -428,7 +427,7 @@ impl Client {
         };
         // The ground of the window, so that the map behind it does not run into its words.
         let (x, y, w, h) = self.city_window();
-        draws.push(rect(x, y, w, h, style::INSET));
+        draws.push(rect(x, y, w, h, style::inset()));
         style::frame_line(draws, (x, y, w, h));
         self.title_draw(draws, v, c);
         // City Resources: rows of icons, as the original draws them.
@@ -453,7 +452,7 @@ impl Client {
             .filter(|&&k| detail.radius[k].terrain.is_none())
         {
             let (x, y) = spot(k);
-            draws.push(rect(x - 42., y - 17., 84., 34., style::INSET));
+            draws.push(rect(x - 42., y - 17., 84., 34., style::inset()));
         }
         for k in tiles {
             let t = &detail.radius[k];
@@ -476,7 +475,13 @@ impl Client {
                 });
             }
             if !t.available && k != 20 {
-                draws.push(text(x - 22., y - 18., "×", style::TYPE_TITLE, style::WARN));
+                draws.push(text(
+                    x - 22.,
+                    y - 18.,
+                    "×",
+                    style::TYPE_TITLE,
+                    style::warn(),
+                ));
             }
             if self.city_tile as usize == k {
                 for (a, b, cc, dd) in [
@@ -490,7 +495,7 @@ impl Client {
                         y: b,
                         x2: cc,
                         y2: dd,
-                        color: style::GOLD.into(),
+                        color: style::gold().into(),
                         width: 2.,
                     });
                 }
@@ -511,7 +516,7 @@ impl Client {
         if v.decision.is_some() {
             let words = "Something waits for your answer first.";
             let at = (262., SQUARE_Y + 78.);
-            draws.push(text(at.0, at.1, words, style::TYPE_SMALL, style::WARN));
+            draws.push(text(at.0, at.1, words, style::TYPE_SMALL, style::warn()));
         }
     }
 
@@ -521,7 +526,13 @@ impl Client {
         let (x, y, w, _) = TITLE;
         let room = w - 28.;
         let name = ledger::cut(&c.name, style::TYPE_TITLE, room);
-        draws.push(text(x + 14., y + 7., &name, style::TYPE_TITLE, style::GOLD));
+        draws.push(text(
+            x + 14.,
+            y + 7.,
+            &name,
+            style::TYPE_TITLE,
+            style::gold(),
+        ));
         let population = group_digits(style::city_population(c.size));
         let population = format!("Population {population}");
         let small = style::TYPE_SMALL;
@@ -530,14 +541,14 @@ impl Client {
             y + 37.,
             &population,
             small,
-            style::TEXT_BRIGHT,
+            style::text_bright(),
         ));
         if let Some(words) = self.objective_words(v, c.index) {
             let at = x + w - 14. - ledger::width(&words, style::TYPE_BODY);
-            draws.push(text(at, y + 34., &words, style::TYPE_BODY, style::GOLD));
+            draws.push(text(at, y + 34., &words, style::TYPE_BODY, style::gold()));
         }
         let treasury = format!("Treasury: {} Gold", v.observation.treasury);
-        draws.push(text(x + 14., y + 60., &treasury, small, style::TEXT));
+        draws.push(text(x + 14., y + 60., &treasury, small, style::text()));
     }
 
     /// Build: the item with its picture, the box of shields, how long it takes and the price.
@@ -547,12 +558,12 @@ impl Client {
         self.heading(draws, x, y + 7., "Build");
         let small = style::TYPE_SMALL;
         let words = "Currently producing:";
-        draws.push(text(x, y + 33., words, small, style::TEXT_DIM));
+        draws.push(text(x, y + 33., words, small, style::text_dim()));
         let item = c.building.map(|id| self.item_name(id));
         let item = item.unwrap_or_else(|| "Unavailable".into());
         let size = ledger::fitting(&item, style::TYPE_BODY, w);
         let item = ledger::cut(&item, size, w);
-        draws.push(text(x, y + 49., &item, size, style::WHITE));
+        draws.push(text(x, y + 49., &item, size, style::white()));
         if let Some(id) = c.building {
             self.item_picture(draws, id, (x, y + 72., 72., 48.));
         }
@@ -562,12 +573,12 @@ impl Client {
             || format!("Shields: {}", p.stored),
             |cost| format!("Shields: {} / {cost}", p.stored),
         );
-        draws.push(text(x + 80., y + 80., &shields, small, style::TEXT));
+        draws.push(text(x + 80., y + 80., &shields, small, style::text()));
         let again = self.cities_work_again();
         let turns = p.turns.filter(|_| again);
         let turns = turns.map(|n| format!("~{}", figures::turns(n)));
         if let Some(turns) = &turns {
-            draws.push(text(x + 80., y + 98., turns, small, style::TEXT));
+            draws.push(text(x + 80., y + 98., turns, small, style::text()));
         }
         if let Some(cost) = p.required.filter(|c| *c > 0) {
             let (columns, lines, each) = city_rows::shield_box(cost.into());
@@ -582,11 +593,11 @@ impl Client {
             (Some(n), None) => format!("{n} more, and none come in"),
             _ => "Goes on without an end".into(),
         };
-        draws.push(text(x, y + 206., &estimate, small, style::TEXT));
+        draws.push(text(x, y + 206., &estimate, small, style::text()));
         if let Ok(q) = &p.hurry {
             let price = ledger::cut(&format!("{} gold", q.price), small, w - 118.);
             let at = (x + 116., y + h - 61.);
-            draws.push(text(at.0, at.1, &price, small, style::TEXT_BRIGHT));
+            draws.push(text(at.0, at.1, &price, small, style::text_bright()));
         }
     }
 
@@ -641,7 +652,7 @@ impl Client {
             detail.food_box, detail.growth_threshold
         );
         let small = style::TYPE_SMALL;
-        draws.push(text(x, y + 150., &store, small, style::TEXT));
+        draws.push(text(x, y + 150., &store, small, style::text()));
         let surplus = economy.map_or(0, |e| e.food_surplus);
         let blocked = economy.is_some_and(|e| e.growth_block.is_some());
         let (next, warn) = growth_text(
@@ -650,7 +661,7 @@ impl Client {
             detail.growth_threshold,
             blocked,
         );
-        let color = if warn { style::WARN } else { style::GOLD };
+        let color = if warn { style::warn() } else { style::gold() };
         draws.push(text(x, y + 167., &next, small, color));
     }
 
@@ -697,7 +708,7 @@ impl Client {
             STRIP.1 + 8.,
             &words,
             style::TYPE_SMALL,
-            style::TEXT_BRIGHT,
+            style::text_bright(),
         ));
     }
 
@@ -718,11 +729,11 @@ impl Client {
             x += ledger::width(words, small) + 7.;
         };
         let Some(position) = t.position else {
-            say("Beyond the edge of the map", style::GOLD);
+            say("Beyond the edge of the map", style::gold());
             return;
         };
         let Some(terrain) = &t.terrain else {
-            say("A square you have not seen", style::GOLD);
+            say("A square you have not seen", style::gold());
             return;
         };
         let names = self.loaded.as_ref();
@@ -733,15 +744,15 @@ impl Client {
             true => "The city itself".into(),
             false => name.unwrap_or_default(),
         };
-        say(&ledger::cut(&name, small, 110.), style::GOLD);
+        say(&ledger::cut(&name, small, 110.), style::gold());
         // Its own text: the client route checks look for it.
         let (px, py) = (position.0, engine::several_maps::without_map(position.1));
-        say(&format!("({px}, {py})"), style::TEXT);
+        say(&format!("({px}, {py})"), style::text());
         let [food, shields, trade] = t.yields;
         let words = format!("food {food}, shields {shields}, trade {trade}, {state}");
-        say(&words, style::TEXT_BRIGHT);
+        say(&words, style::text_bright());
         let help = "Arrow keys choose a square; a click sends a citizen there or away.";
-        draws.push(text(262., SQUARE_Y + 18., help, small, style::TEXT_DIM));
+        draws.push(text(262., SQUARE_Y + 18., help, small, style::text_dim()));
     }
 }
 

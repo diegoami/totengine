@@ -33,13 +33,6 @@ const PICTURE: f64 = 46.;
 /// Of what happened so much can be looked through again.
 const KEPT: usize = 300;
 
-const GROUND: &str = "#1b1d19";
-const SEAM: &str = "#383b33";
-const KEY: &str = "#2f332b";
-const LIT: &str = "#454a3e";
-const LINK: &str = "#d9c98f";
-const DIM: &str = "#a8a68f";
-
 /// How long each move stands: the steps of the slider, from the slowest to "at once".
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(from = "u8", into = "u8")]
@@ -577,7 +570,7 @@ impl Client {
         };
         let mut lines = Vec::new();
         if let Some(city) = near.as_ref().filter(|_| war) {
-            lines.push((format!("An enemy near {city}."), style::WARN));
+            lines.push((format!("An enemy near {city}."), style::warn()));
         }
         let deed = Deed {
             civ: u.owner,
@@ -994,9 +987,9 @@ impl Client {
                 diamond: false,
                 brief: true,
                 draws: vec![
-                    rect(at.0 - 1., at.1 - 1., wide + 2., 24., SEAM),
-                    rect(at.0, at.1, wide, 22., GROUND),
-                    text(at.0 + 7., at.1 + 4., line, small, style::TEXT_BRIGHT),
+                    rect(at.0 - 1., at.1 - 1., wide + 2., 24., style::seam()),
+                    rect(at.0, at.1, wide, 22., style::board()),
+                    text(at.0 + 7., at.1 + 4., line, small, style::text_bright()),
                 ],
                 route: None,
             }
@@ -1045,7 +1038,7 @@ impl Client {
             state: state.into(),
             what: what.into(),
             way: String::new(),
-            lines: vec![(line.to_string(), style::TEXT)],
+            lines: vec![(line.to_string(), style::text())],
         };
         let of = |d: &Deed, state: String| {
             let mut lines = Vec::new();
@@ -1058,7 +1051,7 @@ impl Client {
                 .into_iter();
             lines.extend(odds.next());
             if !(open && last) {
-                lines.extend(d.came.iter().map(|l| (l.clone(), style::TEXT_BRIGHT)));
+                lines.extend(d.came.iter().map(|l| (l.clone(), style::text_bright())));
             }
             lines.extend(odds);
             lines.extend(d.lines.iter().cloned());
@@ -1080,7 +1073,7 @@ impl Client {
             return match ask {
                 Ask::Order(mut d, why) => {
                     if let Some(why) = why {
-                        d.lines.insert(0, (why, style::WARN));
+                        d.lines.insert(0, (why, style::warn()));
                     }
                     of(&d, "Shall I?".into())
                 }
@@ -1122,11 +1115,11 @@ impl Client {
             };
             out.push((
                 format!("We have {}", side(&o.attacker, &o.modifiers.attack)),
-                style::TEXT,
+                style::text(),
             ));
             out.push((
                 format!("They have {}", side(&o.defender, &o.modifiers.defense)),
-                style::TEXT,
+                style::text(),
             ));
         }
         out
@@ -1135,12 +1128,12 @@ impl Client {
     pub(super) fn teller_draw(&self, draws: &mut Vec<Draw>) {
         let Some(p) = self.panel_parts() else { return };
         let (x, y, w, h) = p.whole;
-        draws.push(rect(x, y, w, h, GROUND));
+        style::ground(draws, (x, y, w, h), style::board());
         for seam in [Some(p.now), Some(p.keys), p.list, Some(p.links)]
             .into_iter()
             .flatten()
         {
-            draws.push(rect(x, seam.1, w, 1., SEAM));
+            draws.push(rect(x, seam.1, w, 1., style::seam()));
         }
         let small = style::TYPE_SMALL;
         let line = |draws: &mut Vec<Draw>, x: f64, y: f64, w: f64, size, part: Part| {
@@ -1158,12 +1151,16 @@ impl Client {
         if let Some((x, y, w, _)) = p.switch {
             let on = self.program_plays_on();
             let (shape, ground) = if on {
-                (Shape::On, style::PRIMARY)
+                (Shape::On, style::primary())
             } else {
-                (Shape::Off, "#6b6f62")
+                (Shape::Off, style::switch_off())
             };
             self.shape(draws, shape, (x + 10., y + 8., 36., 19.), ground);
-            let ink = if on { style::TEXT_BRIGHT } else { style::TEXT };
+            let ink = if on {
+                style::text_bright()
+            } else {
+                style::text()
+            };
             line(
                 draws,
                 x + 56.,
@@ -1172,7 +1169,12 @@ impl Client {
                 15,
                 Part::new("AI plays for me", ink).bold(),
             );
-            self.shape(draws, Shape::Gear, (x + w - 27., y + 14., 16., 16.), DIM);
+            self.shape(
+                draws,
+                Shape::Gear,
+                (x + w - 27., y + 14., 16., 16.),
+                style::soft(),
+            );
         }
         // What happens now.
         let (nx, ny, nw, nh) = p.now;
@@ -1200,7 +1202,7 @@ impl Client {
         let room = nw - PAD * 2. - 4.;
         let mut at = ny + 6.;
         let civ = view.civ.map_or_else(String::new, |c| self.civ_words(c).0);
-        let ink = view.civ.map_or(DIM, letters);
+        let ink = view.civ.map_or(style::soft(), letters);
         let state = ledger::width(&view.state, small);
         line(
             draws,
@@ -1217,7 +1219,7 @@ impl Client {
                 at,
                 state + 2.,
                 small,
-                Part::new(view.state.clone(), DIM),
+                Part::new(view.state.clone(), style::soft()),
             );
         }
         at += LINE;
@@ -1228,7 +1230,7 @@ impl Client {
             at,
             room - beside,
             style::TYPE_BODY,
-            Part::new(what, style::TEXT_BRIGHT).bold(),
+            Part::new(what, style::text_bright()).bold(),
         );
         at += 21.;
         at = at.max(ny + ABOVE - 1.);
@@ -1244,7 +1246,7 @@ impl Client {
         let plays = self.something_plays() && !self.stands_still() && !self.looks_back();
         let ahead = self.looks_back() || self.something_plays();
         let back = self.teller.back + 1 < self.teller.deeds.len();
-        let ink = |there: bool| if there { "#e4dfc4" } else { "#5d6055" };
+        let ink = |there: bool| if there { style::spoken() } else { style::off() };
         self.shape(
             draws,
             Shape::Back,
@@ -1253,7 +1255,7 @@ impl Client {
         );
         let key = if plays { Shape::Pause } else { Shape::Play };
         let can = self.something_plays() || self.looks_back() || p.switch.is_some();
-        let gold = if can { style::PRIMARY } else { "#5d6055" };
+        let gold = if can { style::primary() } else { style::off() };
         self.shape(draws, key, (kx + 52., ky + 8., 36., 36.), gold);
         self.shape(
             draws,
@@ -1276,10 +1278,10 @@ impl Client {
                 Action::Together(Do::Configure) => {
                     if b.w > 27. {
                         let words = ledger::cut(&b.label, small, b.w);
-                        draws.push(text(b.x + 4., b.y + 1., &words, small, DIM));
+                        draws.push(text(b.x + 4., b.y + 1., &words, small, style::soft()));
                     }
                 }
-                _ if b.y >= p.links.1 => text_at(draws, LINK),
+                _ if b.y >= p.links.1 => text_at(draws, style::cream()),
                 _ => {
                     let first = matches!(b.action, Action::Together(Do::Yes | Do::Ticked));
                     draws.push(rect(
@@ -1287,14 +1289,18 @@ impl Client {
                         b.y,
                         b.w,
                         b.h,
-                        if first { style::PRIMARY } else { KEY },
+                        if first {
+                            style::primary()
+                        } else {
+                            style::board_key()
+                        },
                     ));
                     text_at(
                         draws,
                         if first {
-                            style::ON_PRIMARY
+                            style::on_primary()
                         } else {
-                            style::TEXT
+                            style::text()
                         },
                     );
                 }
@@ -1313,22 +1319,22 @@ impl Client {
         };
         let middle = y + h / 2.;
         let at = x + w * pace.part();
-        draws.push(rect(x, middle - 1.5, w, 3., "#4b4f44"));
-        draws.push(rect(x, middle - 1.5, at - x, 3., style::PRIMARY));
+        draws.push(rect(x, middle - 1.5, w, 3., style::track()));
+        draws.push(rect(x, middle - 1.5, at - x, 3., style::primary()));
         for i in 0..PACES.len() {
             let x = x + w * i as f64 / (PACES.len() - 1) as f64;
-            draws.push(rect(x - 0.5, middle + 5., 1., 3., "#6b6f62"));
+            draws.push(rect(x - 0.5, middle + 5., 1., 3., style::board_rim()));
         }
         self.shape(
             draws,
             Shape::Knob,
             (at - 7., middle - 7., 14., 14.),
-            "#f1ead0",
+            style::knob(),
         );
         let name = pace.name();
         let wide = ledger::width(name, size);
         let from = (at - wide / 2.).clamp(x - 6., x + w - wide + 6.);
-        draws.push(text(from, y + h + 2., name, size, DIM));
+        draws.push(text(from, y + h + 2., name, size, style::soft()));
     }
 
     /// The wheel over the recorder: the pace.
@@ -1382,7 +1388,7 @@ pub(super) fn verb(name: &str, does: &str) -> String {
 
 /// The lines below the title, each as long as there is room.
 fn now_lines(view: &View, room: f64) -> Vec<(String, &'static str)> {
-    let way = (!view.way.is_empty()).then(|| (view.way.clone(), style::TEXT));
+    let way = (!view.way.is_empty()).then(|| (view.way.clone(), style::text()));
     let mut out = Vec::new();
     for (words, ink) in way.into_iter().chain(view.lines.iter().cloned()) {
         for parts in style::wrap_parts(&[Part::new(words, ink)], style::TYPE_SMALL, room * 0.97) {
@@ -1395,9 +1401,9 @@ fn now_lines(view: &View, room: f64) -> Vec<(String, &'static str)> {
 
 /// A scroll bar: the track, and the part of it that is in sight.
 pub(super) fn bar_draw(draws: &mut Vec<Draw>, (x, y, w, h): Area, from: f64, long: f64) {
-    draws.push(rect(x, y, w, h, "#24271f"));
-    draws.push(rect(x + 1., from, w - 2., long, LIT));
-    draws.push(rect(x + 2., from + 1., w - 4., long - 2., "#8d8a72"));
+    draws.push(rect(x, y, w, h, style::board_bar()));
+    draws.push(rect(x + 1., from, w - 2., long, style::board_lit()));
+    draws.push(rect(x + 2., from + 1., w - 4., long - 2., style::thumb()));
 }
 
 #[cfg(test)]

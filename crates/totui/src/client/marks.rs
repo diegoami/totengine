@@ -69,13 +69,13 @@ fn shield_draw(draws: &mut Vec<Draw>, x: f64, y: f64, m: f64, shield: &Shield) {
     body(draws, x, y, 0., color(shield.civ));
     if let Some(health) = shield.health {
         let bar = 5. * m;
-        draws.push(rect(x, y, w, bar, style::INSET));
+        draws.push(rect(x, y, w, bar, style::fixed::INSET));
         let colour = if health > 0.6 {
-            style::MOVE_OK
+            style::on_map().move_ok
         } else if health > 0.3 {
-            style::MOVE_SOME
+            style::on_map().move_some
         } else {
-            style::MOVE_NONE
+            style::on_map().move_none
         };
         let full = (w - 2.) * health.clamp(0., 1.);
         draws.push(rect(x + 1., y + 1., full, bar - 2., colour));
@@ -91,9 +91,15 @@ fn shield_draw(draws: &mut Vec<Draw>, x: f64, y: f64, m: f64, shield: &Shield) {
 fn sign_draw(draws: &mut Vec<Draw>, x: f64, y: f64, words: &str, sign: &str, size: u32) {
     let (left, top, w, h) = super::watch::plate_of(x, y, words, size);
     let (x, wide) = (left + w + 1., style::letters_width(sign, size) * 1.08 + 4.);
-    draws.push(rect(x, top - 1., wide + 1., h + 2., style::INSET));
-    draws.push(rect(x, top, wide, h, style::GOLD));
-    draws.push(text(x + 2., top + 1., sign, size, style::ON_PRIMARY));
+    draws.push(rect(x, top - 1., wide + 1., h + 2., style::fixed::INSET));
+    draws.push(rect(x, top, wide, h, style::on_map().gold));
+    draws.push(text(
+        x + 2.,
+        top + 1.,
+        sign,
+        size,
+        style::on_map().on_primary,
+    ));
 }
 
 impl Client {
@@ -156,7 +162,7 @@ impl Client {
                     y,
                     w: 64. * z,
                     h: 32. * z,
-                    color: style::GOLD.into(),
+                    color: style::on_map().gold.into(),
                     blink: false,
                 });
             }

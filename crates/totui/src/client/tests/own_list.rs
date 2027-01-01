@@ -466,7 +466,7 @@ fn a_cut_entry_says_that_there_is_more() {
     let last = parts.last().unwrap();
     assert_eq!(
         (last.text.as_str(), last.color.as_str()),
-        ("more", style::GOLD)
+        ("more", style::gold())
     );
     let long: f64 = (parts.iter())
         .map(|p| style::letters_width(&p.text, 15))

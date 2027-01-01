@@ -117,18 +117,18 @@ impl Client {
         let (x, room) = (ledger::LEFT + 10., ledger::WIDE - 20.);
         let (body, small) = (style::TYPE_BODY, style::TYPE_SMALL);
         if let Some(words) = self.standing() {
-            ledger::say_centred(draws, 194., &words, body, style::TEXT_BRIGHT);
+            ledger::say_centred(draws, 194., &words, body, style::text_bright());
         }
         if let Some(who) = self.who_plays_them() {
-            ledger::say(draws, (x, 624.), &who, small, style::TEXT_DIM, room);
+            ledger::say(draws, (x, 624.), &who, small, style::text_dim(), room);
         }
         if let Some(why) = self.no_emissary(v) {
-            ledger::say(draws, (x, 644.), why, small, style::TEXT_DIM, room);
+            ledger::say(draws, (x, 644.), why, small, style::text_dim(), room);
         }
         if v.contacts.is_empty() {
             let none = self.game_box("NOFOREIGN").map(|b| b.text.join(" "));
             let none = none.unwrap_or_else(|| "No known contacts.".into());
-            ledger::say_centred(draws, TOP + 8., &none, body, style::TEXT);
+            ledger::say_centred(draws, TOP + 8., &none, body, style::text());
         }
         for (row, contact) in v.contacts.iter().enumerate() {
             let y = TOP + row as f64 * ROW;
@@ -155,7 +155,7 @@ impl Client {
                 None => (),
             }
             let words = words.join(" · ");
-            ledger::say(draws, (x, y + 22.), &words, small, style::TEXT, room);
+            ledger::say(draws, (x, y + 22.), &words, small, style::text(), room);
         }
     }
 

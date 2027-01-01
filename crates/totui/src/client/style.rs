@@ -12,31 +12,7 @@
 //! unit health-bar backing.
 use super::{Draw, Part};
 
-// Backgrounds and surfaces
-/// App background: the map surround and the setup screen.
-pub const BG: &str = "#20251f";
-/// Behind the start screen and what its pictures fade into.
-pub const NIGHT: &str = "#121510";
-/// A scenario's card and the quiet buttons beside it.
-pub const CARD: &str = "#262b23";
-/// Editable field background (text inputs).
-pub const FIELD: &str = "#121811";
-/// Modal and panel fill.
-pub const PANEL: &str = "#53564a";
-/// Un-emphasized button fill.
-pub const BUTTON: &str = "#41483b";
-/// Focused buttons and selected table rows.
-pub const SELECT: &str = "#6b7057";
-
-// Accents
-/// Primary (call-to-action) button fill.
-pub const PRIMARY: &str = "#d9b85a";
-/// Focused primary button fill.
-pub const PRIMARY_FOCUS: &str = "#f4d46c";
-/// Text on primary (gold) buttons.
-pub const ON_PRIMARY: &str = "#172015";
-/// Borders, dividers, markers and accent text; consolidates the gold family.
-pub const GOLD: &str = "#e8c85a";
+pub use super::schemes::*;
 
 // Type ladder (#283): every text size is one of these five steps. Body copy
 // is 16 at the 1024x768 logical stage; each step is a clear visual change,
@@ -64,62 +40,6 @@ pub fn button_label_size(label: &str, w: f64) -> u32 {
         TYPE_SMALL
     }
 }
-
-// Text
-/// Primary text.
-pub const TEXT: &str = "#eee8d4";
-/// Secondary, dimmed text.
-pub const TEXT_DIM: &str = "#ddd9bd";
-/// Emphasized text and titles.
-pub const TEXT_BRIGHT: &str = "#fff0b5";
-/// Text inside editable fields.
-pub const TEXT_FIELD: &str = "#f4eedb";
-
-// States and roles
-/// Warnings (disorder rows), errors and destructive hints.
-pub const WARN: &str = "#ffba8a";
-/// Reference links (Civilopedia entries).
-pub const LINK: &str = "#4e9ac4";
-/// The same on a dark picture.
-pub const LINK_BRIGHT: &str = "#9fd2f2";
-/// The bottom status bar.
-pub const STATUS_BG: &str = "#3b4034";
-/// Near-black inset surfaces (map surround frames, city tile badges).
-pub const INSET: &str = "#090d08";
-/// Movement-points indicators: full, partial, spent.
-pub const MOVE_OK: &str = "#81cd59";
-pub const MOVE_SOME: &str = "#edd35a";
-pub const MOVE_NONE: &str = "#e57660";
-pub const WHITE: &str = "#ffffff";
-
-// Top band (decision 0009, #439): the original's dark stone band and light
-// menu bar over a full-width map.
-/// Highlight edge of the raised band stone.
-pub const BAND_LIGHT: &str = "#d8d6cc";
-/// Shadow edge of a sunken band panel.
-pub const BAND_EDGE: &str = "#8f9188";
-/// Fill of the small raised stone keys in the info panel.
-pub const BAND_KEY: &str = "#b9b7ab";
-
-// Menu bar (layout B, #310): the original's light bar with dark text.
-/// Menu bar fill.
-pub const MENU_BAR: &str = "#f2f0e6";
-/// Open dropdown fill.
-pub const MENU_DROP: &str = "#e6e2cb";
-/// Menu bar and dropdown edges.
-pub const MENU_EDGE: &str = "#6b6956";
-/// Menu text.
-pub const MENU_TEXT: &str = "#1b1b16";
-/// Unavailable menu entries (still readable: about 4:1 on the dropdown).
-pub const MENU_DISABLED: &str = "#66644f";
-/// The open title and the highlighted entry.
-pub const MENU_SELECT: &str = "#2e3a5c";
-/// Text on the highlight.
-pub const MENU_SELECT_TEXT: &str = "#f4f0d8";
-/// Drop shadow under an open menu.
-pub const SHADOW: &str = "#050704";
-/// Dim gold dividers and hairlines.
-pub const GOLD_DIM: &str = "#6f6440";
 
 /// Widths of the letters from the space on in thousandths of the size, those of Times New Roman and Liberation Serif.
 const LETTERS: [u16; 95] = [
@@ -197,30 +117,53 @@ fn rect(x: f64, y: f64, w: f64, h: f64, color: &str) -> Draw {
     }
 }
 
+/// A colour as its red, green and blue.
+pub fn rgb(color: &str) -> [u8; 3] {
+    let at = |i: usize| u8::from_str_radix(color.get(i..i + 2).unwrap_or("0"), 16).unwrap_or(0);
+    [at(1), at(3), at(5)]
+}
+
+/// A panel's ground: the stone of this name, or the scheme's colour for it.
+pub fn stone((x, y, w, h): (f64, f64, f64, f64), name: &str) -> Draw {
+    if now().stone {
+        let sprite = name.into();
+        return Draw::Tile { x, y, w, h, sprite };
+    }
+    let color = match name {
+        "band" => raised(),
+        "chrome" => quiet_key(),
+        _ => plate(),
+    };
+    rect(x, y, w, h, color)
+}
+
+/// A large ground that is flat in every scheme but the one with stone everywhere.
+pub fn ground(draws: &mut Vec<Draw>, place: (f64, f64, f64, f64), color: &str) {
+    draws.push(rect(place.0, place.1, place.2, place.3, color));
+    if now().all_stone {
+        draws.push(stone(place, "panel-mid"));
+    }
+}
+
 /// A line around a place, light above and dark below.
 pub fn frame_line(draws: &mut Vec<Draw>, (x, y, w, h): (f64, f64, f64, f64)) {
-    draws.push(rect(x, y, w, 1., BAND_EDGE));
-    draws.push(rect(x, y, 1., h, BAND_EDGE));
-    draws.push(rect(x, y + h - 1., w, 1., GOLD_DIM));
-    draws.push(rect(x + w - 1., y, 1., h, GOLD_DIM));
+    draws.push(rect(x, y, w, 1., band_edge()));
+    draws.push(rect(x, y, 1., h, band_edge()));
+    draws.push(rect(x, y + h - 1., w, 1., gold_dim()));
+    draws.push(rect(x + w - 1., y, 1., h, gold_dim()));
 }
 
 /// A raised (`band` texture) or sunken (`panel-mid` texture) stone frame,
 /// shared by the top band, the city panels and the dialogs (#439).
 pub fn panel_frame(draws: &mut Vec<Draw>, x: f64, y: f64, w: f64, h: f64, raised: bool) {
-    draws.push(rect(x, y, w, h, INSET));
-    draws.push(Draw::Tile {
-        x: x + 2.,
-        y: y + 2.,
-        w: w - 4.,
-        h: h - 4.,
-        sprite: if raised { "band" } else { "panel-mid" }.into(),
-    });
-    let light = if raised { BAND_LIGHT } else { BAND_EDGE };
+    draws.push(rect(x, y, w, h, rim()));
+    let place = (x + 2., y + 2., w - 4., h - 4.);
+    draws.push(stone(place, if raised { "band" } else { "panel-mid" }));
+    let light = if raised { band_light() } else { band_edge() };
     draws.push(rect(x + 2., y + 2., w - 4., 1., light));
     draws.push(rect(x + 2., y + 2., 1., h - 4., light));
-    draws.push(rect(x + 2., y + h - 3., w - 4., 1., SHADOW));
-    draws.push(rect(x + w - 3., y + 2., 1., h - 4., SHADOW));
+    draws.push(rect(x + 2., y + h - 3., w - 4., 1., shadow()));
+    draws.push(rect(x + w - 3., y + 2., 1., h - 4., shadow()));
 }
 
 /// The shared modal frame (#282, #439): with a game loaded, the original's
@@ -230,8 +173,8 @@ pub fn modal(draws: &mut Vec<Draw>, x: f64, y: f64, w: f64, h: f64, stone: bool)
     if stone {
         panel_frame(draws, x, y, w, h, true);
     } else {
-        draws.push(rect(x, y, w, h, GOLD));
-        draws.push(rect(x + 2., y + 2., w - 4., h - 4., PANEL));
+        draws.push(rect(x, y, w, h, gold()));
+        ground(draws, (x + 2., y + 2., w - 4., h - 4.), panel());
     }
 }
 
@@ -249,7 +192,7 @@ pub fn city_population(size: u16) -> u64 {
 /// alongside the fill change (#282); unfocused buttons keep the flat fill.
 pub fn button(draws: &mut Vec<Draw>, x: f64, y: f64, w: f64, h: f64, fill: &str, focused: bool) {
     if focused {
-        draws.push(rect(x, y, w, h, GOLD));
+        draws.push(rect(x, y, w, h, gold()));
         draws.push(rect(x + 1., y + 1., w - 2., h - 2., fill));
     } else {
         draws.push(rect(x, y, w, h, fill));

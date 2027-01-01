@@ -267,7 +267,7 @@ impl Client {
         let shown = asked.lines.iter().skip(asked.top).take(asked.room());
         for (i, line) in shown.enumerate() {
             let y = asked.below() + LINE * i as f64;
-            draws.push(text(212., y, line, style::TYPE_SMALL, style::TEXT));
+            draws.push(text(212., y, line, style::TYPE_SMALL, style::text()));
         }
     }
 

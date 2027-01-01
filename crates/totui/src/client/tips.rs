@@ -116,8 +116,8 @@ impl Client {
             (py - 30. - h).max(my + 4.)
         };
         let mut draws = vec![
-            rect(x - 1., y - 1., w + 2., h + 2., style::GOLD),
-            rect(x, y, w, h, style::INSET),
+            rect(x - 1., y - 1., w + 2., h + 2., style::gold()),
+            rect(x, y, w, h, style::tip()),
         ];
         for (i, line) in lines.iter().enumerate() {
             draws.push(text(
@@ -126,9 +126,9 @@ impl Client {
                 line,
                 style::TYPE_SMALL,
                 if i == 0 {
-                    style::TEXT_BRIGHT
+                    style::text_bright()
                 } else {
-                    style::TEXT
+                    style::text()
                 },
             ));
         }

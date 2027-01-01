@@ -54,7 +54,7 @@ pub fn place((n, style): Date, own: Option<&Labels>, installed: Option<&Labels>)
         let letters = w.chars().filter(|c| c.is_alphanumeric());
         letters.flat_map(char::to_lowercase).collect::<String>()
     };
-    let word = |labels: Option<&Labels>, at: usize| labels.and_then(|l| l.get(at)).map(&plain);
+    let word = |labels: Option<&Labels>, at: usize| labels.and_then(|l| l.get(at)).map(plain);
     let (at, known): (usize, Vec<&str>) = match style {
         DateStyle::Months => {
             let month = if n > 0 { n % 12 } else { 11 + n % 12 } as usize;

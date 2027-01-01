@@ -1,7 +1,7 @@
 //! The map of the whole known world: what of it is drawn and what is not, where a click lands, and its place.
 use super::super::hand::{Drag, Grip};
+use super::super::overview::WAR;
 use super::super::overview::{Chart, Key, Mark, EDGE, GAP, GOAL, GROUND, MARKS, ROW, TOP};
-use super::super::overview::{UNKNOWN, WAR};
 use super::hand::{flat, hand, look};
 use super::*;
 use engine::player::{CityView, TileView, UnitView};
@@ -268,7 +268,7 @@ fn no_switch_shows_what_is_not_known() {
             let (x, y) = (i % (w2 / 2) * 2 + i / (w2 / 2) % 2, i / (w2 / 2));
             for half in [x, (x + 1) % w2] {
                 let at = 4 * (y * w2 + half);
-                let unknown = sprite.rgba[at..at + 3] == UNKNOWN;
+                let unknown = sprite.rgba[at..at + 3] == style::rgb(style::unknown());
                 assert_eq!(unknown, tile.is_none(), "{switches}: {x},{y}");
             }
         }
@@ -356,7 +356,7 @@ fn units_are_there_when_asked_for_and_never_larger_than_a_city() {
             };
             let all = all
                 .filter(inside)
-                .filter(|d| d.4 != style::WHITE || d.2 < 10.);
+                .filter(|d| d.4 != style::white() || d.2 < 10.);
             all.collect::<Vec<_>>()
         };
         only(&mut c, &[]);
@@ -402,7 +402,7 @@ fn the_unit_in_hand_blinks_whatever_is_off() {
             all.into_iter().filter(|d| d.5).collect::<Vec<_>>()
         };
         let all = blinks(&c);
-        assert_eq!(of_color(&all, style::WHITE).len(), 1);
+        assert_eq!(of_color(&all, style::white()).len(), 1);
         assert_eq!(of_color(&all, EDGE).len(), 1);
         let active = c.active.take();
         assert!(blinks(&c).is_empty());

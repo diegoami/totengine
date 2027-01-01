@@ -318,7 +318,7 @@ impl Client {
             y + 11.,
             &asking.title,
             style::TYPE_TITLE,
-            style::TEXT_BRIGHT,
+            style::text_bright(),
         ));
         let mut top = y + TITLE_H;
         if let Some(sprite) = asking.picture {
@@ -356,7 +356,7 @@ impl Client {
                 under + 1.,
                 w - 2. * EDGE,
                 1.,
-                style::GOLD_DIM,
+                style::gold_dim(),
             ));
             self.forecast_draw(draws, f, (x + 4., under, w - 8.));
         }

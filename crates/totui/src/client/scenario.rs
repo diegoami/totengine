@@ -1068,15 +1068,21 @@ impl Client {
                         self.page + 1
                     ),
                     style::TYPE_SMALL,
-                    style::TEXT_DIM,
+                    style::text_dim(),
                 ));
             }
             Modal::OriginalSaveReport { path, lines } => {
-                draws.push(text(212., 150., path, style::TYPE_BODY, style::TEXT_BRIGHT));
+                draws.push(text(
+                    212.,
+                    150.,
+                    path,
+                    style::TYPE_BODY,
+                    style::text_bright(),
+                ));
                 let mut y = 198.;
                 for paragraph in lines {
                     for line in pedia::wrap(paragraph, 70) {
-                        draws.push(text(212., y, &line, style::TYPE_SMALL, style::TEXT));
+                        draws.push(text(212., y, &line, style::TYPE_SMALL, style::text()));
                         y += 21.;
                     }
                     y += 12.;

@@ -878,6 +878,10 @@ async function paint(next) {
   }
   document.body.classList.toggle("film", !!next.film);
   document.body.classList.toggle("alone", !!next.alone);
+  // The page around the picture has the scheme's colours; without them its own, which are the dark one's.
+  const own = document.documentElement.style;
+  for (const name of [...own]) if (name.startsWith("--") && !next.page?.[name]) own.removeProperty(name);
+  for (const [name, color] of Object.entries(next.page || {})) own.setProperty(name, color);
   if (assets !== next.assets) {
     assets = next.assets;
     sprites.clear();

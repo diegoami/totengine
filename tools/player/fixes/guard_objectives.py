@@ -10,8 +10,8 @@ class GuardObjectives(Fix):
     symptom = "towns with points fall with one land unit or none in them"
     does = ("A town that counts for the victory keeps `guards` defenders, `front` when an enemy can be there tomorrow: the base may not take them "
             "away, spare men come from up to `days` turns' march, and where an enemy is near a guard or walls are bought. `everywhere`: every town so. `others`: so many men in each town without "
-            "points, sent and not bought.")
-    numbers = {"guards": 2, "front": 3, "days": 6, "spend": 150, "reserve": 50, "walls": True, "everywhere": False, "others": 0}
+            "points, sent and not bought. `give_up`: as long as a town with points lacks men, towns without points near an enemy send theirs, and may fall.")
+    numbers = {"guards": 2, "front": 3, "days": 6, "spend": 150, "reserve": 50, "walls": True, "everywhere": False, "others": 0, "give_up": False}
     costs = "Men who do not attack: `guards` for each point town. Up to `spend` gold a turn, only for towns in danger."
     harm = "An army that is already too small to take what is missing."
 
@@ -48,6 +48,8 @@ class GuardObjectives(Fix):
         view = board(seat)
         needs = {p: want[p] - len(infantry(view, p)) for p in places if p in view.home}
         needs = dict(sorted(((p, n) for p, n in needs.items() if n > 0), key=lambda x: (x[0] not in danger, -view.points.get(x[0], 0), x[0])))
+        if self.give_up and needs:
+            floors.update({p: 0 for p in view.home if p not in view.points and approached(view, p)})
         call_up(seat, self, needs, spare_guards(view, floors, self.kit.memory), self.days)
 
 

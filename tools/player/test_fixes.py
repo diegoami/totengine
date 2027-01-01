@@ -312,6 +312,17 @@ class Fixes(unittest.TestCase):
         fix.goes(b, army)
         self.assertEqual(len(days), 2)
 
+    def test_a_town_without_points_is_given_up_for_one_with_points(self):
+        for give_up, gone in ((False, False), (True, True)):
+            b, k = Board(), Kit([{"guard_objectives": {"give_up": give_up, "walls": False, "spend": 0}}])
+            b.hello["scenario"]["objectives"] = [dict(x=8, y=4, points=1)]
+            b.unit(1, FOOT, 4, 4), b.unit(2, FOOT, 8, 4)
+            b.foe(5, FOOT, 5, 5)
+            b.look()
+            k.apply(b)
+            u = next(u for u in b.state["units"] if u["index"] == 1)
+            self.assertEqual((u["x"], u["y"]) != (4, 4), gone)
+
     def test_no_army_sleeps_near_a_town_of_a_civ_that_would_send_it_home(self):
         from fixes.common import board, watched
         b, k, fix = self.muster()

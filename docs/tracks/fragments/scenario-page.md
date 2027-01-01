@@ -15,7 +15,7 @@ Owner, 2027-01-01, before the Fall of the Roman Empire: the page did not tell th
 - The settings show their value; what the person has changed is gold, and the line above names the author's. "More options" has what has no place of its own.
 - The start screen: those with a partner first (`Client::cards`), with a heading over each group, in one row. The words of the search stand beside the name of the game now. The list during a game keeps its order.
 - If the program cannot be started, the sentence about it stays on the screen; before, Enter closed it at once.
-- Tests: `client/tests/front.rs`, and `start_box.rs` (`assert_front` at 1024 x 768, 1366 x 768, 1600 x 900, 1882 x 1063 and 2560 x 1080 for every installed scenario). Mutations: `scenario-page.json`, `start-screen.json`, `start-box.json`.
+- Tests: `client/tests/front.rs`, and `start_box.rs` (`assert_front` at 1024 x 768, 1366 x 768, 1600 x 900, 1882 x 1063 and 2560 x 1080 for every installed scenario). Mutations: `scenario-page.json`, `scenario-partner.json`, `start-screen.json`, `start-box.json`.
 - Not seen: the page of the Falklands, which is a download and not installed where this was made.
 
 ## Registry texts

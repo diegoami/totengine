@@ -522,7 +522,8 @@ when a later fix added breakages.
 | `autosave.json` | `crates/totui/src/client/autosave.rs` | `reports_and_saves` (`-p totui --lib`) | 2 |
 | `autosave-files.json` | `crates/totui/src/client/storage.rs` | `reports_and_saves` (`-p totui --lib`) | 4 |
 | `start-screen.json` | `crates/totui/src/client/gallery.rs` | `tests::gallery` (`-p totui --lib`) | 10 |
-| `scenario-page.json` | `crates/totui/src/client/front.rs` | `tests::front` (`-p totui --lib`) | 12 |
+| `scenario-page.json` | `crates/totui/src/client/front.rs` | `tests::front` (`-p totui --lib`) | 11 |
+| `scenario-partner.json` | `crates/totui/src/programs.rs` | `tests::front` (`-p totui --lib`) | 2 |
 | `saves.json` | `crates/totui/src/client/saves.rs` | `tests::gallery` (`-p totui --lib`) | 5 |
 | `city-reports.json` | `crates/totui/src/client/city_reports.rs` | `reports_and_saves` (`-p totui --lib`) | 4 |
 | `city-fetch.json` | `crates/engine/src/original_production/effects.rs` | `native_city_fetch` | 8 |

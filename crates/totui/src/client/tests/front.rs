@@ -121,6 +121,7 @@ fn the_figure_says_what_it_does_not_hold_for() {
     };
     button(&mut c, "Opponents: ");
     assert!(told(&c).contains("won on Deity; not measured against these opponents"));
+    assert_front(&c, "the longest words on the cards");
     button(&mut c, "Opponents: ");
     assert!(told(&c).contains("test games won on Deity"));
     button(&mut c, "Barbarians: ");
@@ -244,4 +245,30 @@ fn the_arrows_reach_every_button_of_the_page() {
         }
     }
     assert_eq!(seen.len(), many);
+}
+
+/// Two lines of the author's words; the way to the rest is there when there is a rest.
+#[test]
+fn a_long_text_goes_on_behind_read_more() {
+    use crate::resources::intro::Paragraph;
+    let f = Fixture::new();
+    let mut c = named_as(&f, "Scenario/Own/Own.scn");
+    let mut tells = |words: &str| {
+        let Some(Modal::ScenarioStart(choice)) = &mut c.modal else {
+            panic!("no page");
+        };
+        choice.intro = vec![Paragraph {
+            text: words.into(),
+            centred: false,
+        }];
+        (told(&c), has(&c, "Read more"))
+    };
+    let (page, more) = tells("A short tale.");
+    assert!(page.contains("A short tale.") && !more, "{page}");
+    let (page, more) = tells(&format!(
+        "It begins, {} and ends.",
+        "and goes on, ".repeat(60)
+    ));
+    assert!(more && page.contains("It begins, and goes on,"));
+    assert!(page.contains(" …") && !page.contains("and ends."), "{page}");
 }

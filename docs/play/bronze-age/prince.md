@@ -25,6 +25,29 @@ mean and kept at least its opening 13 points in all eight games. The
 all-computer table measures the computer’s rules. The player-seat comparisons
 below control for the different production, upkeep and diplomacy rules.
 
+### Restless Tribes compared with Raging Hordes
+
+I repeated the same eight all-computer games on `ea8ce885` with Restless
+Tribes (2). Prince, the scenario rules, and the line-up stayed the same.
+Each setting produced zero wins. Egypt's mean moved from 16.125 to 16.25
+points. Assyria's best final score moved from 26 to 25. Barbarians took
+45 cities under Raging Hordes and 44 under Restless Tribes, including 28
+and 27 objective captures respectively. These counts include recaptures.
+
+In both sets, the Sea Peoples took Gaza and Askelon on turn 2 and Canopus
+on turn 13 in every game. Barbarians took one Egyptian objective in each
+set, Damascus in seed 1. They took the Hittite objectives Ancyra and
+Hattusas on turns 7 and 9 respectively in every game under both settings.
+On Prince, the ordinary arrival phase becomes eligible on turn 90 with
+Raging Hordes and turn 99 with Restless Tribes. The early losses precede
+both arrival checks. [Arrival rules](../../../crates/engine/src/barbarians.rs)
+
+I also repeated Egyptian seed 1 with the untouched, seat-visible AI in the
+player's seat. Observations matched through turn 92. At turn 100 the seat
+held 7 points under Raging Hordes and 9 under Restless Tribes. Both games
+finished with 9 points at turn 150. The Restless Tribes final board was
+`35eb762700a4a4b7`.
+
 ## Backtracking from the Egyptian opening
 
 On seed 1, the untouched player seat lost Gaza and Askelon in the opening

@@ -2903,7 +2903,7 @@ impl Client {
                     // A click that lands on nothing while a required choice is
                     // pending gets the same visible reason the keys give
                     // (#283/#284: no silent dead zones during acceptance).
-                    self.status = "Resolve the required choice first; Esc returns to inspection, Advisors > Research reopens it.".into();
+                    self.status = self.waits_first().into();
                     Ok(())
                 } else {
                     Ok(())
@@ -3187,7 +3187,7 @@ impl Client {
                     if self.view().is_some_and(|v| v.decision.is_some())
                         && (key.starts_with('F') || key.len() == 1)
                     {
-                        self.status = "Resolve the required choice first; Esc returns to inspection, Advisors > Research reopens it.".into();
+                        self.status = self.waits_first().into();
                     }
                     Ok(())
                 }
@@ -4648,7 +4648,7 @@ impl Client {
             Action::Menu(m) => {
                 if self.menu == Some(m) {
                     self.menu = None;
-                } else if self.map_surface() {
+                } else if self.map_surface() || m == 0 && self.menu_over_question() {
                     self.menu = Some(m);
                 }
                 self.menu_row = None;
@@ -7069,6 +7069,7 @@ impl Client {
             "revolution-started" => "The old government has fallen. Anarchy has begun.".into(),
             "ended" => "Your turn has ended; the others move.".into(),
             "skipped" => "The unit stays where it is this turn.".into(),
+            "envoy-sent-home" => "Their envoy is sent home.".into(),
             s if s.starts_with("joined-city ") => {
                 let mut f = s
                     .split_whitespace()

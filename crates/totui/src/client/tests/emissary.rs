@@ -456,17 +456,56 @@ fn a_war_is_not_declared_with_escape() {
     let f = Fixture::new();
     let mut c = small(&f, "5");
     let civ = other(&c);
-    c.open_emissary(7, civ, "VIOLATOR", 0, About::default());
+    if matches!(c.modal, Some(Modal::Research)) {
+        research(&mut c);
+    }
+    let unit = c.view().unwrap().units[0];
+    founding(&mut c);
+    let session = &c.loaded.as_ref().unwrap().session;
+    let city = (0..40).find(|&k| session.city_place(k).is_some());
+    let city = city.expect("a city");
+    let at = session.city_place(city).unwrap();
+    let about = About {
+        city: Some(city as u16),
+        ..About::default()
+    };
+    c.pan = (-9000., -9000.);
+    c.open_emissary(7, civ, "VIOLATOR", 0, about);
+    // The map shows the city, and the box does not lie on it.
+    let (x, y) = engine::several_maps::split(at).1;
+    let (x, y) = (
+        c.pan.0 + f64::from(x) * 32. * c.zoom,
+        c.pan.1 + f64::from(y) * 16. * c.zoom,
+    );
+    let (left, top, wide, high) = c.asked_rect().unwrap();
+    assert!(c.in_sight(x, y), "{x} {y}");
+    assert!(!((left..left + wide).contains(&x) && (top..top + high).contains(&y)));
+    // The Game menu, with which one saves before the answer, opens with the mouse too.
+    let game = c
+        .buttons()
+        .into_iter()
+        .find(|b| matches!(b.action, Action::Menu(0)));
+    let game = game.unwrap();
+    for open in [Some(0), None] {
+        input(
+            &mut c,
+            Input::Click {
+                x: game.x + 5.,
+                y: game.y + 5.,
+            },
+        );
+        assert_eq!(c.menu, open);
+    }
     let labels = |c: &Client| -> Vec<String> { c.buttons().into_iter().map(|b| b.label).collect() };
     let shown = labels(&c);
     let at = |word: &str| shown.iter().position(|l| l.contains(word));
     assert!(at("Withdraw").unwrap() < at("War").unwrap(), "{shown:?}");
     assert!(has_text(&c, "If you withdraw them"));
+    assert!(!c.waits_first().contains("Esc"));
     key(&mut c, "Escape");
     assert!(matches!(c.modal, Some(Modal::Emissary { war: true, .. })));
     assert!(c.status.contains("it is war"), "{}", c.status);
 
-    let unit = c.view().unwrap().units[0];
     c.modal = Some(Modal::Envoy {
         unit,
         to: (1, 1),
@@ -485,6 +524,8 @@ fn a_war_is_not_declared_with_escape() {
     assert_no_overlaps(&c, "envoy");
     key(&mut c, "Escape");
     assert!(c.modal.is_none());
+    c.status = engine::player::OrderResult::EnvoySentHome.to_string();
+    assert_eq!(c.feedback(), "Their envoy is sent home.");
 }
 
 #[test]

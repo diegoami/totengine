@@ -29,6 +29,8 @@ pub enum Grip {
     /// The border of the top bar, and that of the side bar.
     Band,
     Side,
+    /// The left edge of the plan of the day.
+    List,
 }
 
 /// Where the map can be taken hold of. Only while it is on the screen.
@@ -57,6 +59,8 @@ pub struct Hand {
     pub bars: [Option<Bar>; 2],
     /// The borders to drag, below the top bar and beside the side bar.
     pub borders: [Option<Area>; 2],
+    /// The left edge of the plan of the day, where that stands beside the map.
+    pub list_edge: Option<Area>,
     /// Changes with everything that is done, but not with these inputs.
     pub scene: u64,
 }
@@ -83,6 +87,9 @@ impl Hand {
             if border.is_some_and(|b| within(&b, x, y)) {
                 return Some(grip);
             }
+        }
+        if self.list_edge.is_some_and(|b| within(&b, x, y)) {
+            return Some(Grip::List);
         }
         if !within(&self.map, x, y) {
             return None;
@@ -149,6 +156,7 @@ impl Drag {
             Grip::Down => hand.bars[1].map_or(0., |b| b.grab(y, b.place.3)),
             Grip::Band => hand.borders[0].map_or(0., |b| y - b.1 - 8.),
             Grip::Side => hand.borders[1].map_or(0., |b| x - b.0 - 8.),
+            Grip::List => hand.list_edge.map_or(0., |b| x - b.0 - 6.),
             _ => 0.,
         };
         Some(Self {
@@ -190,6 +198,10 @@ impl Drag {
                 let to = Some(if side { x } else { y } - self.off);
                 return Some(Input::Border { side, to, done });
             }
+            Grip::List => {
+                let to = Some(x - self.off);
+                return Some(Input::ListEdge { to, done });
+            }
             Grip::Map | Grip::Unit => {}
         }
         Some(Input::Pan {
@@ -220,7 +232,7 @@ impl Client {
             Input::Pan { dx, dy, .. } => [dx, dy],
             Input::Zoom { x, y, .. } | Input::Overview { x, y } => [x, y],
             Input::Scroll { to, .. } => [to, 0.],
-            Input::Border { to, .. } => [to.unwrap_or(0.), 0.],
+            Input::Border { to, .. } | Input::ListEdge { to, .. } => [to.unwrap_or(0.), 0.],
             _ => {
                 // Any other hand on the game: an adapter that went away left the map held.
                 if matches!(input, Input::Click { .. } | Input::Key { .. }) {
@@ -274,6 +286,12 @@ impl Client {
                 if hand.borders[usize::from(*side)].is_some() {
                     self.move_border(*side, *to, *done);
                     self.hand_moved_the_camera();
+                }
+            }
+            (Input::ListEdge { to, done }, Some(hand)) => {
+                self.end_the_play();
+                if hand.list_edge.is_some() {
+                    self.move_list_edge(*to, *done);
                 }
             }
             _ => self.holding.held = false,
@@ -362,6 +380,7 @@ impl Client {
 
     /// The camera is where the hand has put it.
     fn hand_moved_the_camera(&mut self) {
+        self.has_looked();
         self.keep_near();
         self.stay_here();
     }
@@ -449,6 +468,7 @@ impl Client {
             moved: self.holding.moved,
             bars: self.scroll_bars(o),
             borders: self.borders(),
+            list_edge: self.list_edge(),
             wheel: self.modal.is_none() || !self.wheel_pages(),
             scene: self.revision - self.holding.looks.min(self.revision),
         })

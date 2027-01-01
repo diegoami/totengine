@@ -1252,7 +1252,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
                         drag = None;
                     }
                     // A press on a border is no click.
-                    if matches!(grip, Some(Grip::Band | Grip::Side)) {
+                    if matches!(grip, Some(Grip::Band | Grip::Side | Grip::List)) {
                         press = None;
                     }
                     // A double click on a border gives the bar its usual size back.
@@ -1261,6 +1261,13 @@ pub fn run(mut client: Client) -> Result<(), String> {
                         drag = None;
                         looks.push(Input::Border {
                             side: grip == Some(Grip::Side),
+                            to: None,
+                            done: true,
+                        });
+                    }
+                    if clicks == 2 && !press_skips && grip == Some(Grip::List) {
+                        drag = None;
+                        looks.push(Input::ListEdge {
                             to: None,
                             done: true,
                         });
@@ -1495,7 +1502,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
         }
         let shape = match going.or(under) {
             Some(Grip::Band) => 2,
-            Some(Grip::Side) => 3,
+            Some(Grip::Side | Grip::List) => 3,
             Some(Grip::Map | Grip::Overview) if going.is_some() => 1,
             _ => 0,
         };

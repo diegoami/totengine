@@ -18,14 +18,17 @@ pub(in crate::client) enum Matter {
     Realm,
     UsedUp,
     Unguarded,
+    /// An enemy near a city of ours who was not in sight before.
+    Threat,
     Enemy,
+    CityLost,
     Loss,
     Question,
     EndOfTurn,
 }
 
 impl Matter {
-    pub(super) const ALL: [Self; 12] = [
+    pub(super) const ALL: [Self; 14] = [
         Self::Attack,
         Self::Purchase,
         Self::Sale,
@@ -34,7 +37,9 @@ impl Matter {
         Self::Realm,
         Self::UsedUp,
         Self::Unguarded,
+        Self::Threat,
         Self::Enemy,
+        Self::CityLost,
         Self::Loss,
         Self::Question,
         Self::EndOfTurn,
@@ -50,8 +55,10 @@ impl Matter {
             Self::Realm => "research, taxes or government",
             Self::UsedUp => "a unit that is used up",
             Self::Unguarded => "a city left without a guard",
-            Self::Enemy => "an enemy comes into sight",
-            Self::Loss => "a unit or a city is lost",
+            Self::Threat => "an enemy comes near a city of yours",
+            Self::Enemy => "an enemy comes into sight anywhere",
+            Self::CityLost => "a city of yours is lost",
+            Self::Loss => "a unit of yours is lost",
             Self::Question => "the game asks something",
             Self::EndOfTurn => "the end of each turn",
         }
@@ -99,6 +106,12 @@ impl Sort {
 }
 
 impl Words {
+    /// What is done, and by whom, while the program plays on.
+    pub(super) fn in_short(&self) -> Vec<String> {
+        let first = self.lines.iter().take(2).cloned();
+        std::iter::once(self.what.clone()).chain(first).collect()
+    }
+
     /// Whether nothing about it is more than the sale, the purchase or the question that it is.
     pub(super) fn may_pass(&self) -> bool {
         use Matter::{Purchase, Question, Realm, Sale};

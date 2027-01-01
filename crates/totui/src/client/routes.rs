@@ -1033,6 +1033,7 @@ pub(super) const HELP: [&[(&str, &str)]; 2] = [
         ("", ""),
         ("With a program", ""),
         ("Enter / n", "Do it / no"),
+        ("Shift+J", "Let the AI play"),
         ("Shift+L / j", "Plan of the day / go on"),
     ],
     &[

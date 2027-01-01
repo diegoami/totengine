@@ -58,7 +58,7 @@ impl Client {
         }
         // In a watched game the list of the civs has a width of its own.
         let least = if self.watching() { usual } else { SIDE_LEAST };
-        let most = self.stage_w - MAP_LEAST - 60.;
+        let most = self.stage_w - MAP_LEAST - 60. - self.plan_least();
         own.clamp(least, most.max(least))
     }
 
@@ -97,6 +97,22 @@ impl Client {
             // Best effort, as with the other switches.
             if let Err(why) = storage::save_enhancements(&self.saves, &self.enhancements) {
                 self.status = format!("The size is not kept: {why}.");
+            }
+        }
+    }
+
+    /// The left edge of the plan of the day dragged to this place, or put back where it usually is.
+    pub(super) fn move_list_edge(&mut self, to: Option<f64>, done: bool) {
+        let before = self.anchor();
+        self.enhancements.list = match to {
+            Some(x) => self.plan_wide_from(x),
+            None => 0,
+        };
+        self.keep_the_middle(before);
+        self.keep_near();
+        if done {
+            if let Err(why) = storage::save_enhancements(&self.saves, &self.enhancements) {
+                self.status = format!("The width is not kept: {why}.");
             }
         }
     }

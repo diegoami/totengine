@@ -203,6 +203,11 @@ pub enum Input {
         to: Option<f64>,
         done: bool,
     },
+    /// The left edge of the plan of the day, in the same way.
+    ListEdge {
+        to: Option<f64>,
+        done: bool,
+    },
     /// The map over the place of the overview to which a drag there has come.
     Overview {
         x: f64,
@@ -2923,6 +2928,7 @@ impl Client {
             | Input::Zoom { .. }
             | Input::Scroll { .. }
             | Input::Border { .. }
+            | Input::ListEdge { .. }
             | Input::Overview { .. } => Ok(()),
             Input::Wheel { x, y, delta } => {
                 if !x.is_finite() || !y.is_finite() {
@@ -3082,6 +3088,7 @@ impl Client {
                             | Action::PickMusic(_)
                             | Action::PediaFor
                             | Action::GreatPlace
+                            | Action::Together(together::Do::Play(_))
                     ) || matches!(self.modal, Some(Modal::Square { .. }))
                     {
                         return self.action(b.action.clone());
@@ -3854,6 +3861,7 @@ impl Client {
                     Modal::GoToTurn => return self.accept_turn(),
                     Modal::Together(together::Sheet::Remark) => return self.keep_the_remark(),
                     Modal::Together(together::Sheet::Stops) => self.modal = None,
+                    Modal::Together(together::Sheet::Play) => return self.play_as_last(),
                     Modal::Rename { city } => {
                         // The original's dialog turns leading blanks into
                         // underscores (`0x4f695b`); trailing ones are dropped.
@@ -6094,7 +6102,9 @@ impl Client {
                     }
                 }
             }
-            return self.asking_buttons(b);
+            let mut b = self.asking_buttons(b);
+            b.extend(self.stop_over_a_box());
+            return b;
         }
         if self.city_open {
             return self.city_buttons();
@@ -6616,6 +6626,9 @@ impl Client {
                 if i == self.focus_button {
                     ledger::outline(&mut draws, (b.x, b.y, b.w, b.h), style::GOLD);
                 }
+                continue;
+            }
+            if self.large_key_draw(&mut draws, b, i == self.focus_button) {
                 continue;
             }
             let begin = matches!(b.action, Action::Accept)

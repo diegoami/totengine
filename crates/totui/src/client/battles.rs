@@ -265,10 +265,13 @@ impl Client {
         let Some(l) = &mut self.loaded else { return };
         let mut fights = l.session.take_fights();
         if fights.is_empty() {
-            if let Some(step) = step {
+            if let Some(step) = step.filter(|_| !self.shows_no_steps()) {
                 self.show_own_step(step);
             }
             return;
+        }
+        if self.shows_no_steps() {
+            return self.log_battles(&fights);
         }
         let all = fights.clone();
         fights.drain(..fights.len().saturating_sub(MOST));
@@ -616,7 +619,7 @@ impl Client {
         let Some(v) = self.whole_view() else {
             return Vec::new();
         };
-        let pace = if self.options.fast_slide { 2 } else { 1 };
+        let pace = if self.slides_fast() { 2 } else { 1 };
         let (from, there) = self.way(f);
         let on_the_way = |part: f64| {
             (
@@ -852,11 +855,7 @@ impl Client {
         let (w, h) = (32. * self.zoom, 16. * self.zoom);
         let dx = self.across(from, to) * w;
         let dy = (f64::from(split(from).1 .1) - f64::from(to.1)) * h;
-        let whole = if self.options.fast_slide {
-            FAST_STEP
-        } else {
-            STEP
-        };
+        let whole = if self.slides_fast() { FAST_STEP } else { STEP };
         let steps = whole / PICTURE.min(whole / 3);
         let pictures = (0..steps).map(|i| {
             let left = 1. - f64::from(i) / f64::from(steps);

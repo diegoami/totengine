@@ -547,6 +547,9 @@ pub struct Enhancements {
     pub band: u16,
     #[serde(default)]
     pub side: u16,
+    /// The width of the plan of the day; 0 the usual one.
+    #[serde(default)]
+    pub list: u16,
 }
 
 pub const ENHANCEMENTS_FORMAT: &str = "totengine-enhancements 1";

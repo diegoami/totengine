@@ -71,10 +71,10 @@ impl Client {
 
     /// Lets the others play `items` of their work, but no further than a move that is to be shown.
     pub(super) fn advance_to_a_move(&mut self, items: usize) {
+        let shows = self.options.show_enemies && !self.shows_no_steps();
         let Some(l) = self.loaded.as_mut() else {
             return;
         };
-        let shows = self.options.show_enemies;
         let look = |s: &HumanSession| match shows {
             true => stands(s),
             false => Stands::new(),
@@ -110,11 +110,11 @@ impl Client {
     }
 
     fn show_move(&mut self, slot: usize, from: Option<(u16, u16)>, to: (u16, u16)) {
-        if !self.held() && !self.comfortably_in_view(to, true) {
+        if !self.held() && !self.looks_around() && !self.comfortably_in_view(to, true) {
             let (x, y) = self.show_map_of(to);
             self.center_on(x, y);
         }
-        let slide = if self.options.fast_slide { FAST } else { SLIDE };
+        let slide = if self.slides_fast() { FAST } else { SLIDE };
         let near = from.filter(|&from| self.slides(from, to));
         self.shown_move = Some(Shown {
             slot,
@@ -122,7 +122,7 @@ impl Client {
             to,
             begun: Instant::now(),
             slide: near.map_or(Duration::ZERO, |_| slide),
-            rest: match self.options.no_pause {
+            rest: match self.options.no_pause || self.pace() == Some(watch::Speed::Fast) {
                 true => Duration::ZERO,
                 false => REST,
             },

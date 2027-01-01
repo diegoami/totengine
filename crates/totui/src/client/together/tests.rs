@@ -3,6 +3,7 @@ use crate::resources::Resources;
 use crate::seat::draft::{Answer, Day, Drafted};
 use crate::seat::Recorded;
 
+mod inks;
 mod led;
 mod playing;
 mod standard;

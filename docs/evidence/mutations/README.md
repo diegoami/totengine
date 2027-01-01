@@ -530,6 +530,9 @@ when a later fix added breakages.
 | `partner-better-page.json` | `crates/totui/src/client/front.rs` | `tests::front` (`-p totui --lib`) | 1 |
 | `panel-still.json` | `crates/totui/src/client/teller.rs` | `tests::playing` (`-p totui --lib`) | 5 |
 | `panel-list.json` | `crates/totui/src/client/watch/list.rs` | `tests::playing` (`-p totui --lib`) | 2 |
+| `inks-battle.json` | `crates/totui/src/client/battles.rs` | `tests::inks` (`-p totui --lib`) | 1 |
+| `inks-roles.json` | `crates/totui/src/client/schemes.rs` | `tests::inks` (`-p totui --lib`) | 1 |
+| `inks-card.json` | `crates/totui/src/client/teller.rs` | `tests::inks` (`-p totui --lib`) | 1 |
 | `partner-sum.json` | `crates/totui/src/programs.rs` | `programs::` (`-p totui --lib`) | 2 |
 | `standard-beside.json` | `crates/totui/src/client/together.rs` | `tests::standard` (`-p totui --lib`) | 2 |
 | `standard-beside-panel.json` | `crates/totui/src/client/teller.rs` | `tests::standard` (`-p totui --lib`) | 1 |

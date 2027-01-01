@@ -1011,7 +1011,7 @@ impl Game {
             return Err("game over");
         }
         // Already done in a session; a replay has no order to begin the turn with.
-        if self.world.has_scripts() && !self.world.turn_has_begun(civ) {
+        if self.world.works_cities_first() && !self.world.turn_has_begun(civ) {
             self.begin_turn(civ);
         }
         self.world.begin_civ_turn(&self.rules, civ);

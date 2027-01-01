@@ -3972,7 +3972,9 @@ fn a_new_game_asks_for_the_corrections_its_rules_need() {
     let mut plain = start(rules());
     plain.ask_corrections().unwrap();
     // The help for a late first city (4) is for all rules; these need no other.
-    assert!(plain.checkpoint("x").contains(" corrections 48321921044\n"));
+    assert!(plain
+        .checkpoint("x")
+        .contains(" corrections 1147833548820\n"));
     let spending = || {
         let mut rules = rules();
         let land = (0..rules.sections["UNITS"].rows.len())
@@ -4000,18 +4002,18 @@ fn a_new_game_asks_for_the_corrections_its_rules_need() {
     choose(&mut s);
     send(&mut s, Command::EndTurn);
     let text = s.checkpoint("x");
-    assert_eq!(text.matches(" corrections 48321921045\n").count(), 1);
+    assert_eq!(text.matches(" corrections 1147833548821\n").count(), 1);
     let loaded = HumanSession::restore_with(spending(), "x", &text, Some((&save, None))).unwrap();
     assert!(loaded.game.world.corrected(crate::air::SPENT_ATTACKERS));
     // A later build's save asks for one that nobody knows here: it is refused, not played by the lower half.
     let later = (1u64 << 40) + 1077280789;
     let later = text.replace(
-        " corrections 48321921045\n",
+        " corrections 1147833548821\n",
         &format!(" corrections {later}\n"),
     );
     assert!(HumanSession::restore_with(spending(), "x", &later, Some((&save, None))).is_err());
     assert_eq!((loaded.view(), loaded.checkpoint("x")), (s.view(), text));
-    assert!(s.game.log().contains(" 1 corrections 48321921045\n"));
+    assert!(s.game.log().contains(" 1 corrections 1147833548821\n"));
     // Too late: a game that has begun without goes on without.
     let mut late = start(spending());
     choose(&mut late);
@@ -4429,6 +4431,7 @@ fn a_new_game_follows_the_rules_its_scenario_asks_totpp_for() {
         |rules| HumanSession::scenario("test.sav", &save, rules, None, 1, policy, 9).unwrap();
     // Every new game asks for these.
     const PLAIN: u64 = 20
+        | crate::scripts::CITIES_FIRST
         | crate::production::UNIT_ENDS_SHIELDS
         | crate::native_ai::EVERY_LAND_ROLE
         | crate::losses::SHIP_TAKES_ALL
@@ -4508,7 +4511,7 @@ fn a_remark_of_the_file_is_no_unit() {
         if asks {
             s = HumanSession::generated(config(), with_remark(), 1).unwrap();
             s.ask_corrections().unwrap();
-            assert!(s.checkpoint("x").contains(" corrections 117041397788\n"));
+            assert!(s.checkpoint("x").contains(" corrections 1216553025564\n"));
             while s.view().phase == Phase::Opponents {
                 s.advance(256);
             }
@@ -4575,16 +4578,16 @@ fn the_files_own_groups_of_advances_hold() {
     for same in [file(&|_| ()), file(&|g| g[3][5] = 1)] {
         assert!(asked(&same)
             .checkpoint("x")
-            .contains(" corrections 48321921044\n"));
+            .contains(" corrections 1147833548820\n"));
     }
     let who = leader(&asked(&plain));
     assert!(asked(&file(&|g| g[who][3] = 0))
         .checkpoint("x")
-        .contains(" corrections 48321986580\n"));
+        .contains(" corrections 1147833614356\n"));
     let other = file(&|g| (g[who][3], g[who][0]) = (0, 1));
     let s = asked(&other);
     let text = s.checkpoint("x");
-    assert!(text.contains(&format!(" corrections {}\n", 48321921044u64 + 65536)));
+    assert!(text.contains(&format!(" corrections {}\n", 1147833548820u64 + 65536)));
     assert_eq!((flag(&s, 0), flag(&s, 1)), (0, 1));
     let source = Some((other.as_slice(), None));
     let again = HumanSession::restore_with(with_groups(), "x", &text, source).unwrap();

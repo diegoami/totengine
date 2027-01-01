@@ -7,6 +7,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **The last choices of a new game**, as in the original. "Custom" in the box of the tribes makes a tribe of your own: its people, its adjective and its
+  leaders' titles. "Select Computer Opponents" lets you choose each opponent's tribe. "Accelerated Startup" begins on turn 21 or 41, with cities,
+  advances, units and worked ground.
 - **Keep your armies off your neighbours' land.** In new games the original's AI notices your troops near its cities while you are at peace: it warns
   you, then demands that they leave. Yes sends them to your nearest city, no means war. The box says which unit would go where.
 - **A neighbour's lone Diplomat or Spy** near a city of yours can be sent home, instead of attacked. In new games.
@@ -30,6 +33,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- The science panel and the Science Advisor name the same science a turn.
 - **The Game menu opens with the mouse while a question must be answered**, to save before the answer; only F10 did. A click beside such a question no
   longer promises that Esc puts it aside.
 - **A crash in scenarios of objectives**: when a foreign city you had seen was destroyed and stood last in the game's list of cities, the program
@@ -45,6 +49,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Changed
 
+- **Each civilization's cities are worked as its turn begins**, as in the original, and no longer all at the round's end. A scenario therefore begins with
+  your cities already worked once, and what you buy in its last turn is not built any more; the game says so. In new games.
+- **A city without open water builds no ships**, as in the original. In new games.
+- **The West Roman program is better**: 21 of 24 fresh games won, 19 of them decisively, where the older one won 14. It keeps its soldiers off its
+  neighbours' land, goes into empty cities that are in danger, buys more cities back, and has a new plan for the last twenty turns.
 - The plan of the day stands sooner late in Hannibal: the programs remember the ways they have searched, about 40% less thinking. They play the same games.
 - The turns of large scenarios are faster again: what every unit sees costs 5% where it cost 21% (measured in The Fall of Rome).
 - **The Civilopedia has pictures and links.** Every page shows its unit, improvement, wonder, advance or ground from your installation. What a thing needs, allows, replaces or becomes are links, by click or by Tab and Enter, and Esc comes back page by page. A unit's page says what it can do and until when it is built. The window is as wide as the reports, with 42 names at once instead of 12, in alphabetical order or as in the rules (O). The menu opens each of its seven parts, as in the original.

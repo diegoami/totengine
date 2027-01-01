@@ -213,7 +213,10 @@ impl Client {
                 right(&format!("{cost} shields"), COST, style::TEXT);
             }
             let turns = l.session.production_turns(city, item, own.net_shields);
-            let turns = turns.map_or_else(|| "no end".into(), figures::turns);
+            let turns = match l.session.cities_work_again() {
+                true => turns.map_or_else(|| "no end".into(), figures::turns),
+                false => "too late".into(),
+            };
             right(&turns, WIDE - 8., style::TEXT);
         }
     }
@@ -242,6 +245,10 @@ impl Client {
             n => format!("The {n} shields lost by the last change come back: {then} in the box."),
         };
         draws.push(text(LEFT, CHOICE_Y + 16., &words, small, style::TEXT));
+        if !l.session.cities_work_again() {
+            let words = "This is the last turn: nothing more is built.";
+            draws.push(text(LEFT, CHOICE_Y + 32., words, small, style::WARN));
+        }
     }
 
     /// The Civilopedia's page of the chosen thing; closing it comes back to the list.

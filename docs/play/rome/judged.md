@@ -153,3 +153,114 @@ Lines per game: `judged-26101.jsonl`. Twelve games are few: this fits any true r
 
 Beginning anew does it no harm that these few games show. Refusals without a better order of one's own do. Two games are missing: the engine stopped in both by a fault
 of its own, a remembered city that is no more (`a_remembered_objective_may_be_gone`), mended since.
+
+# The first city turn: does the program need a change?
+
+Written before the first of these games, 2026-12-31. New games work each civilization's cities as its turn begins (correction
+1099511627776, 2^40); all figures above hold for the older order. This is a comparison, not a new judgement of the program.
+
+- **Games:** seeds 27201 to 27224, never used before, each played twice by the same build: with the correction and without.
+  `rome.py` in seat 1, `original-units-1` in the others, ToTPP's rules as the scenario asks.
+- **Measure:** the objectives of West Rome at the deadline, by the paired sign-flip test on the 24 pairs (`character_judge.chance`,
+  two-sided). Under 0.05 the program is said to do worse, or better, in the new order. Wins and decisive wins are given as counts.
+- **Not mixed in:** the 12 pairs that raised the question, seeds 27101 to 27112: 9 wins without and 8 with it, 7 and 1 of them
+  decisive, 40.5 and 38.6 objectives, chance 0.58.
+
+## Result, 2026-12-31
+
+| 24 pairs, 27201 to 27224 | Objectives | Won | Decisive |
+|---|---:|---:|---:|
+| Without the correction (the old order) | 42.29 | 22 | 11 |
+| With it | 39.29 | 15 | 9 |
+
+**The criterion is not met:** 3.0 objectives fewer, chance alone 0.097. By the rule above the program is not said to do worse.
+
+Not planned, seen afterwards: seven seeds were won only without the correction and none only with it (exact paired test, 0.016).
+Together with the 12 earlier pairs, which also ended lower on average, this makes a real loss likely, and it is no proof.
+
+**Where it falls behind** (means of the same games, read afterwards):
+
+| As the turn begins | Points, old / new | Cities | Gold | Envoys |
+|---|---|---|---|---|
+| 5 | 36.4 / 36.7 | 37.8 / 37.2 | 6,658 / 8,230 | 13.1 / 13.2 |
+| 15 | 38.4 / 38.4 | 41.2 / 40.1 | 1,482 / 1,763 | 14.5 / 14.5 |
+| 45 | 38.4 / 37.5 | 40.7 / 38.6 | 1,033 / 1,178 | 14.1 / 14.4 |
+| 75 | 37.6 / 35.9 | 37.7 / 34.3 | 3,393 / 2,532 | 17.6 / 14.4 |
+| 95 | 37.1 / 34.2 | 36.4 / 32.2 | 2,082 / 1,411 | 30.7 / 23.4 |
+| 110 | 41.0 / 37.2 | 38.3 / 33.2 | 4,437 / 3,683 | 30.8 / 21.1 |
+
+- **Not the opening:** to turn 15 the points are the same and there is more gold.
+- **Not the last days:** from the start of turn 105 to the deadline the program gains as much, 4.8 and 5.2 points. No count of days in
+  `rome.py` was found that is off by one.
+- **The long middle:** from turn 15 to 105 it loses 27.9 cities to others instead of 22.4, bought ones reckoned in. From about
+  turn 50 fewer cities bring less gold and fewer envoys. Why cities fall more often is not known.
+
+Build `f1030756` with the correction switched off in one arm. Lines per game: `first-city-turn-27201.jsonl`.
+
+# The program for the new order of cities
+
+Written before the first of these games, 2027-01-01. Two things in `rome.py` are new: somebody goes into a city that stands empty with
+enemies beside it, and the last twenty turns are played anew ([the plan](strategy.md)). They were practised on 36 used seeds, 27101 to
+27112 and 27201 to 27224; those games are no proof.
+
+- **Games:** seeds 27301 to 27324, never used before, each played three times by the same build, `original-units-1` in the other seats,
+  ToTPP's rules as the scenario asks:
+  1. the new program, cities worked as each turn begins (the correction 2^40, on in new games);
+  2. the old program (`2203a013`), the same order;
+  3. the old program, the old order: the yardstick.
+- **The new program is better than the old** if it holds more objectives at the deadline in arm 1 than in arm 2, by the paired sign-flip test
+  on the 24 pairs (`character_judge.chance`, two-sided) under 0.05.
+- **It is as good as it was before the order changed** if arm 1 wins at least as many games as arm 3 and at least 21 of 24.
+- Crashes and hangs count as lost. Nothing is changed in the program between these games, and no game is left out.
+
+## Result, 2027-01-01
+
+| 24 seeds, 27301 to 27324 | Objectives | Won | Decisive |
+|---|---:|---:|---:|
+| 1. The new program, cities as each turn begins | 41.46 | 18 | 14 |
+| 2. The old program, the same order | 36.92 | 12 | 5 |
+| 3. The old program, the old order | 38.25 | 12 | 6 |
+
+- **The new program is better than the old:** 4.5 objectives more, chance alone 0.047. Ten seeds only it won, four only the old one.
+- **The second criterion is not met:** it wins more games than the yardstick, 18 against 12, but not the 21 that were asked.
+  Lost: 27304, 27311, 27312, 27315, 27320 and 27322. No crash, no hang.
+
+Lines per game: `new-program-27301.jsonl`. Build `4d95aed0`, with the correction switched off in arm 3.
+
+## Why the yardstick fell
+
+On 27201 to 27224 the old program in the old order had won 22 of 24 on build `f1030756`, and on today's it won 18 of the same. One thing alone
+differs in play between the builds: the original's AI now speaks of troops near its cities, as the original does (correction 2^41). Without
+that rule the boards of both builds are the same. Over 48 seeds, 27201 to 27224 and 27301 to 27324, old program, old order:
+
+| | Objectives | Won |
+|---|---:|---:|
+| without the rule | 43.1 | 45 |
+| with it | 38.7 | 30 |
+
+Chance alone 0.0003. In the two lost games that were read, the Francs make peace on the first turn, and an army of ours stays in a field beside their city. They send it
+home twice, like us less for it, and strike on turn 6 or 10. That is no fault of the engine: the program was impolite.
+
+# The program that keeps off its neighbours' land
+
+Written before the first of these games, 2027-01-01. Nobody of ours ends his march on the land about a city of those who keep a treaty with us,
+and who stands there goes home. Practised on 60 used seeds (27101 to 27112, 27201 to 27224, 27301 to 27324): 53 won, the program judged above 49.
+
+- **Games:** seeds 27401 to 27424, never used before, each played twice by the same build in the order of new games, all else as above: by this program
+  and by the old one (`2203a013`).
+- **It has reached the aim** if it wins at least 21 of 24.
+- **It is better than the old one** if it holds more objectives, by the paired sign-flip test, two-sided, under 0.05.
+- Crashes and hangs count as lost. Nothing is changed between the games, and none is left out.
+
+## Result, 2027-01-01
+
+| 24 seeds, 27401 to 27424 | Objectives | Won | Decisive |
+|---|---:|---:|---:|
+| This program | 45.08 | 21 | 19 |
+| The old one | 35.88 | 14 | 7 |
+
+- **The aim is reached:** 21 of 24, exactly what was asked. True rates from 68 to 97 % fit that.
+- **Better than the old program:** 9.2 objectives more, chance alone 0.00002. Eight seeds only it won, one only the old one.
+
+Lost: 27410 (31 points), 27418 (22) and 27420 (32). No crash, no hang. Lines per game: `judged-27401.jsonl`. Engine `4d95aed0`, program
+`637a7955`.

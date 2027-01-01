@@ -1,0 +1,5 @@
+[
+ ["at the round's end too", "        } else if self.world.works_cities_first() {\n            // Each civ's", "        } else if false {\n            // Each civ's"],
+ ["not after the opening events", "        if self.world.corrections & CITIES_FIRST != 0 {\n            self.work_the_first_turn(civ);\n        } else if", "        if self.world.corrections & CITIES_FIRST != 0 {\n        } else if"],
+ ["not after the corrections", "        if corrections & CITIES_FIRST != 0 {\n            self.work_the_first_turn(civ);\n        }\n", ""]
+]

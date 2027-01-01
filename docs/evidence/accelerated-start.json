@@ -1,0 +1,31 @@
+{
+  "binary": "civ2.bak, Test of Time 1.1, unpatched",
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "rules_sha256": "628a63d1fd26b78a5cb8b18634d5bc53153171c0af999a3d9c59afd017a56949",
+  "routines": [
+    "0x48a428",
+    "0x487ea9 before it"
+  ],
+  "command": "python3 tools/accelerated_start_check.py --report docs/evidence/accelerated-start.json --vectors docs/evidence/accelerated-start-vectors.txt",
+  "replaced": "a new city's name 0x4323af, and what tools/start_balance_check.py replaces",
+  "contexts": 675,
+  "seen": {
+    "elephants": 0,
+    "larger cities instead": 603,
+    "mines": 1690,
+    "roads alone": 4128,
+    "second cities": 1304,
+    "stage 0": 339,
+    "stage 1": 336,
+    "under a monarchy": 637
+  },
+  "not_compared": [
+    "what the new cities build, which the table of units here does not settle"
+  ],
+  "not_reached": [
+    "the lists of the Science Fiction and Fantasy games (0x607782 = 1, 2)",
+    "a full table of units or cities"
+  ],
+  "vectors_sha256": "3a930a34c069e76351c656faf61fe80220ef658876c2a5a95cf3efe1890d2346",
+  "scope": "The original's \"Accelerated Startup\" (slice 4 of the missing choices of a new game): the unpatched civ2.bak's 0x48a428(stage), which\nthe new game calls once (0x417601) when every civ stands on the map, for the rules of the Original game.\n\nRun unchanged: the routine with all it calls on land, advances, cities, units, squares, ways and rand(). Replaced, and declared in\nthe report: text buffers, notices, windows and redraws, as in tools/start_balance_check.py, whose cases these are, without\nthose where two civs start on one square, and a stage of 0 or 1; 0x487ea9 runs first, as in the game. engine::accelerated replays them draw for draw.\n\n  CIVTOT_HOME=... python3 tools/accelerated_start_check.py --report docs/evidence/accelerated-start.json \\\n      --vectors docs/evidence/accelerated-start-vectors.txt"
+}

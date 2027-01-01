@@ -8,9 +8,9 @@ from skills import LAND, OCEAN, SEA
 
 SCENARIO, CIV = "FallRome/ROMFALL.scn", 1
 LONDINIUM, EBURACUM, GESORIACUM = (24, 38), (22, 28), (29, 45)
-ATHENS, DUROCORTORUM = (66, 90), (34, 52)
+DUROCORTORUM = (34, 52)
 ROMA, SYRACUSAE, CARTHAGO, ARELATE = (47, 79), (47, 93), (38, 96), (33, 71)
-FRANCS, VISIGOTHS, BYZANTINES, HUNS = 3, 5, 6, 7
+BYZANTINES, HUNS = 6, 7
 LAST = 110  # the last turn we move in; the count is taken when turn 111 begins
 EAST = [(58, 72), (55, 69), (52, 66), (49, 57), (60, 62), (47, 65), (50, 70)]  # from here envoys leave for the Huns
 INFANTRY, ASSASSIN = "WRE Roman Inf.", "Assassin"
@@ -27,8 +27,7 @@ class Rome(Purse):
         super().__init__(*a, plan={"rules": {
             "bribe": 700, "reserve": 100, "honest": True, "tribute": 600, "strong": 4, "striker": 5, "march": 7, "shield": INFANTRY,
             "attacker": ASSASSIN, "sally": 0.85, "precious": ("Pope Leo I", "WRE Roman Emperor", "WRE General"), "errand": 6,
-            "steps": True,        # a dear unit is paid in steps: built anew after it was paid for on the same day
-            "early_war": True}}, **k)  # the war with Byzantium a day early, as war sends our people home
+            "steps": True}}, **k)  # a dear unit is paid in steps: built anew after it was paid for on the same day
         self.wanted, self.lurking = {}, {}
 
     def play(self):
@@ -116,47 +115,50 @@ class Rome(Purse):
             self.voyages(self.shopping(), buy=False)
             self.armada(days)
             self.look()
-            self.finale()
+            self.last_day()
         self.reserved = {u["index"] for u in self.units if self.envoy(u) and self.at(u) in self.PORTS} if t >= 70 else set()
+        if t >= self.MOLES:
+            self.reserved = self.passengers()
         shop = self.shopping()
+        if t >= LAST - 18:  # from now on only points count, and nobody waits for a quiet night for long
+            shop = [p for p in shop if self.objectives().get(p)]
+            self.daring = 1 if days > 8 else 3
         huns = [p for p in shop if self.foreign_city_at(p)["owner"] == HUNS] if t <= 45 else []
         self.rule["errand"] = 3 if t < LAST - 18 else 9
-        self.errands([p for p in shop if p not in huns][:12] if t > 1 else [ARELATE], each=1, limits={p: 9 for p in huns}, first=huns)
+        marching = LAST - self.MARCH <= t
+        if marching:
+            self.march(days)
+        else:
+            self.errands([p for p in shop if p not in huns][:12] if t > 1 else [ARELATE], each=1, limits={p: 9 for p in huns}, first=huns)
         if days > 0:
-            if t >= self.MOLES:
+            if t >= self.MOLES and not marching:
                 self.moles()
             self.britain()
             if t >= 60:
                 self.harbour()
             if days <= 40:
                 self.armada(days)
-            if days == 1:
-                self.break_with_byzantium()
-                self.settle_accounts()
             self.posts()
             self.on_demand(shop)
         self.quiet()
         self.sally()
+        self.stopgaps()
         self.garrisons()
+        self.come_away()
         self.workshops()
         self.quiet()
         self.settle_down()
 
-    dear_order = False
-
     def on_demand(self, shop):
         """A city that was lost and has no envoy on the way gets one from the workshop nearest to it."""
-        points, self.dear_order = self.objectives(), False
+        points = self.objectives()
         for q in shop:
-            if 45 < self.state["turn"] < 80 and points.get(q, 0) < 3:
-                continue
             if not points.get(q) or not self.foreign_city_at(q) or self.guess(q) > 1300 or q in self.sent.values() and any(
                     v == q and self.unit(i) and self.apart(self.at(self.unit(i)), q) <= 9 for i, v in self.sent.items()):
                 continue
             cost, _ = self.field(LAND, q)
             near = [c for c in self.cities if cost.get(self.at(c), 10 ** 6) <= 6 * self.parts and c["shields"] >= 1 and self.at(c) not in self.commissions]
             if near:
-                self.dear_order |= points[q] >= 3
                 self.commissions[self.at(min(near, key=lambda c: cost[self.at(c)] - 2 * c["shields"]))] = "Diplomat"
 
     def britain(self):
@@ -200,14 +202,9 @@ class Rome(Purse):
             self.note(f"  port {q}: {ships} ships, {envoys} envoys")
         if days <= 9:
             points = self.objectives()
-            goals = [q for q in points if self.foreign_city_at(q) and self.prices.get(q, 0) < 10 ** 5
+            goals = [q for q in points if self.foreign_city_at(q) and not self.closed(q)
                      and (self.bond(q) or self.guess(q) <= self.rule["bribe"])]
-            if ATHENS in goals and self.bond(ATHENS) and days > 2:  # one ship waits for the best of them
-                keep = [u["index"] for u in self.here(SYRACUSAE, SEA) if self.kind(u)["hold"]][:1]
-                self.fronts["athens"] = {"hulls": set(keep)}
-            else:
-                self.fronts.pop("athens", None)
-            self.voyages(sorted(goals, key=lambda q: self.guess(q) / points[q]), ports, buy=days > 0, due=days + 1, early=(ATHENS,))
+            self.voyages(sorted(goals, key=lambda q: self.guess(q) / points[q]), ports, buy=days > 0, due=days + 1)
 
     def stages(self, start, goal, moves):
         """These ships sleep on the open sea."""
@@ -222,7 +219,7 @@ class Rome(Purse):
         """Envoys wait near the cities of friends for the last day, a day's walk away: who stands on their fields is sent home."""
         self.lurking = {i: q for i, q in self.lurking.items() if self.unit(i) and self.foreign_city_at(q)}
         points, t = self.objectives(), self.state["turn"]
-        wanted = sorted((q for q in points if self.foreign_city_at(q) and self.bond(q)), key=lambda q: self.guess(q) / points[q])
+        wanted = sorted((q for q in points if self.foreign_city_at(q) and self.friendly(q) and self.prices.get(q, 0) < 10 ** 5), key=lambda q: self.guess(q) / points[q])
         ways = {q: self.field(LAND, q)[0] for q in set(wanted) | set(self.lurking.values())}
         free = [u for u in self.units if self.envoy(u) and u["index"] not in self.sent and u["index"] not in self.lurking and u["index"] not in self.reserved and self.terrain(self.at(u)) != OCEAN]
         for turn in range(2):
@@ -231,7 +228,7 @@ class Rome(Purse):
                     continue
                 days = lambda u: ways[q].get(self.at(u), 10 ** 6) / self.kind(u)["move"]
                 u = min(free, key=days)
-                if days(u) <= min(LAST - t + 1, 8):
+                if days(u) <= min(LAST - t + 1, 14):
                     self.lurking[u["index"]] = q
                     free.remove(u)
                     self.note(f"  an envoy goes to wait at {self.foreign_city_at(q)['name']}, {days(u):.0f} days")
@@ -240,11 +237,8 @@ class Rome(Purse):
             left = ways[q].get(self.at(u), 10 ** 6)
             if not self.foreign_city_at(q):
                 continue
-            if not self.bond(q) and LAST - t <= 8 and left <= self.kind(u)["move"] and self.bribe(q, u):
-                continue
-            u = self.unit(i)
-            if u and left > self.kind(u)["move"] - self.parts // 3 and u["moves_left"] > 0:
-                self.shy = 2 if self.bond(q) else 1
+            if left > self.kind(u)["move"] - self.parts // 3 and u["moves_left"] > 0:
+                self.shy = 2 if self.friendly(q) else 1
                 with self.because(f"An envoy waits near {self.foreign_city_at(q)['name']}, to buy it on the last day."):
                     self.steal_on(u, q, ways[q])
                 self.shy = 1
@@ -255,36 +249,120 @@ class Rome(Purse):
 
     lurking = {}
 
-    def finale(self):
-        """The last day. To buy a friend's city is war, and war sends every envoy near his cities home: so one envoy opens
-        with each friend, the ships first, and then all the others go shopping."""
+    def friendly(self, q):
+        """To buy this city at the single price would be a broken treaty."""
+        owner = self.foreign_city_at(q)["owner"]
+        return any(o["civ"] == owner and o["relation"] in ("Peace", "Alliance", "CeaseFire") for o in self.state["others"])
+
+    MARCH = 12
+
+    def closed(self, q):
+        """Constantinople cannot be bought, nor what lies beside it."""
+        c = self.foreign_city_at(q)
+        return c["owner"] == BYZANTINES and c["name"] in ("Constantinople", "Nicomedia") or self.prices.get(q, 0) >= 10 ** 5
+
+    def march(self, days):
+        """The last days by land: every envoy goes to the nearest point he can still reach. An enemy's city is bought at once;
+        near a friend's he waits for the last day."""
+        points, old = self.objectives(), {**self.lurking, **self.sent}
+        self.lurking, self.sent = {}, {}
+        free = [u for u in self.units if self.envoy(u) and u["index"] not in self.reserved and u["orders"] != 3
+                and self.terrain(self.at(u)) != OCEAN]
+        goals = [q for q in points if self.foreign_city_at(q) and not self.closed(q)]
+        ways = {q: self.field(LAND, q)[0] for q in goals}
+        pairs = []
+        for u in free:
+            for q in goals:
+                left = (ways[q].get(self.at(u), 10 ** 6) - self.parts) / self.kind(u)["move"]
+                if left <= days + 0.7:
+                    dear = self.guess(q) * (1 + self.friendly(q)) / points[q] / 600
+                    pairs.append((left + min(dear, 4) - 0.7 * (old.get(u["index"]) == q), u["index"], q, left))
+        pairs.sort()
+        for most in (1, 2, 3):
+            for _, i, q, _ in pairs:
+                if i not in self.sent and sum(v == q for v in self.sent.values()) < most:
+                    self.sent[i] = q
+        self.dashing = set(self.sent)
+        left = {(i, q): d for _, i, q, d in pairs}
+        for i, q in list(self.sent.items()):
+            u, city = self.unit(i), self.foreign_city_at(q)
+            if not u or not city or u["moves_left"] <= 0:
+                continue
+            friend = self.friendly(q)
+            self.shy = 2 if friend else 1
+            self.rule["bribe"] = min(self.spree(self.state["civ"]["gold"]), 700 * points[q])  # the last day buys more with it
+            with self.because(f"An envoy waits near {city['name']}, to buy it on the last day." if friend else
+                              f"An envoy on the way to buy {city['name']}{' back' if q in self.once else ''}."):
+                if not (not friend and self.bribe(q, u)):
+                    u = self.unit(i)
+                    if u and not (friend and left[i, q] <= 0.4):
+                        self.steal_on(u, q, ways[q])
+            self.shy = 1
+            u = self.unit(i)
+            if u:
+                self.note(f"    envoy {i} for {city['name']} is at {self.at(u)}, {(ways[q].get(self.at(u), 999) - self.parts) / self.kind(u)['move']:.1f} days")
+
+    def passengers(self):
+        """Two envoys for every ship in a port; the others go by land."""
+        out = set()
+        for q in self.PORTS:
+            ships = sum(self.kind(u)["domain"] == SEA and self.kind(u)["hold"] > 0 for u in self.here(q))
+            able = sorted(u["index"] for u in self.here(q, LAND) if self.envoy(u) and u["index"] not in self.lurking and u["index"] not in self.sent)
+            out |= set(able[:2 * max(ships, 1)] if self.city_at(q) else ())
+        return out
+
+    def last_day(self):
+        """Every envoy asks at a city in his reach. A friend takes twice the price without a word; paid once it is war, and
+        war sends home who stands near his cities: so only the last city of each friend is bought at the single price."""
         self.betray = True
-        for owner in (BYZANTINES, VISIGOTHS, FRANCS):
-            if any(o["civ"] == owner and o["relation"] in ("Peace", "Alliance", "CeaseFire") for o in self.state["others"]):
-                self.open_with(owner)
-        for _ in range(5):
+        points, asked, tried = self.objectives(), {}, set()
+        points = {q: n for q, n in points.items() if not self.foreign_city_at(q) or not self.closed(q)}
+        for _ in range(4):
+            paths, used = self.paths(), {i for i, _ in asked.values()}
+            goals = sorted((q for q in points if self.foreign_city_at(q) and q not in asked and self.prices.get(q, 0) < 10 ** 5),
+                           key=lambda q: (-points[q], self.guess(q)))
+            for q in goals:
+                spots = self.beside(q)
+                able = sorted((min(best[s] for s in spots if s in best), i) for i, best in paths.items()
+                              if i not in used and (i, q) not in tried and any(s in best for s in spots))
+                for _, i in able[:2]:
+                    tried.add((i, q))
+                    price = self.quote(i, q, paths[i])
+                    used.add(i)
+                    if price and price < 10 ** 5:
+                        asked[q] = i, price
+                        break
+        # The best that the gold buys: twice the price at friends, but once for the dearest of each.
+        best, gold = (0, 0, ()), self.state["civ"]["gold"]
+        wares = sorted(asked, key=lambda q: asked[q][1] / points[q])[:14]
+        for mask in range(1 << len(wares)):
+            some = [q for k, q in enumerate(wares) if mask >> k & 1]
+            once = {}
+            for q in some:
+                if self.friendly(q):
+                    owner = self.foreign_city_at(q)["owner"]
+                    once[owner] = max(once.get(owner, 0), asked[q][1])
+            cost = sum(asked[q][1] * (1 + self.friendly(q)) for q in some) - sum(once.values())
+            if cost <= gold - 20 * len(some):
+                best = max(best, (sum(points[q] for q in some), -cost, tuple(some)))
+        chosen, last = best[2], {}
+        for q in sorted(chosen, key=lambda q: asked[q][1]):
+            if self.friendly(q):
+                last[self.foreign_city_at(q)["owner"]] = q
+        gold += best[1]
+        # One broken treaty may bring his allies in, and they send our people home too: what is left buys silence.
+        for owner, q in sorted(last.items(), key=lambda x: asked[x[1]][1]):
+            if len(last) > 1 and asked[q][1] <= gold - 20 * len(chosen):
+                gold -= asked[q][1]
+                last.pop(owner)
+        self.note(f"  asked at {len(asked)}, chosen {len(chosen)}, {gold} gold will be left")
+        for q in sorted(chosen, key=lambda q: (q in last.values(), -points[q])):
+            i, price = asked[q]
+            if self.unit(i) and self.foreign_city_at(q):
+                self.deal(i, q, 1 if q in last.values() or not self.friendly(q) else 2)
+        for _ in range(3):
             if not self.purchases():
                 break
-
-    def break_with_byzantium(self):
-        """The day before the last, if ships of ours lie off his coasts: the war begins with Athens, and on the last day
-        nobody is sent home any more."""
-        coming = [m[0] for m in self.missions.values() if m[0] != ATHENS and self.foreign_city_at(m[0]) and self.foreign_city_at(m[0])["owner"] == BYZANTINES]
-        self.note(f"  off the coasts of Byzantium: {[self.foreign_city_at(q)['name'] for q in coming]}")
-        if coming and self.rule["early_war"]:
-            self.betray = True
-            self.open_with(BYZANTINES)
-            self.betray = False
-
-    def settle_accounts(self):
-        """A friend who sits in cities that were ours: they are cheap, and worth a day of his anger."""
-        points = self.objectives()
-        for owner in (FRANCS, VISIGOTHS):
-            cheap = [q for q in points if self.foreign_city_at(q) and self.foreign_city_at(q)["owner"] == owner and self.bond(q) and self.guess(q) <= 500 * points[q]]
-            if sum(points[q] for q in cheap) >= 3:
-                self.betray = True
-                self.open_with(owner)
-                self.betray = False
 
     def paths(self):
         """What each envoy can reach today, with a move to spare."""
@@ -310,32 +388,13 @@ class Rome(Purse):
         self.note(f"  {city and city['name']} asks {self.prices[q]}{'' if r.get('price') else ' ' + str(r.get('error'))} for {self.objectives()[q]}")
         return self.prices[q]
 
-    def deal(self, i, q):
+    def deal(self, i, q, choice=1):
         city = self.foreign_city_at(q)
-        r = self.act("incite", unit=i, city=city["index"])
+        r = self.act("incite", unit=i, city=city["index"], **({"choice": 2} if choice == 2 else {}))
         self.look()
         done = self.city_at(q) is not None
         self.note(f"{city['name']} is bought for {self.prices[q]}" if done else f"{city['name']} was not to be had: {r.get('error') or r.get('outcome')}")
         return done
-
-    def open_with(self, owner):
-        points, paths = self.objectives(), self.paths()
-        at_sea = {i for i in paths if self.terrain(self.at(self.unit(i))) == OCEAN}
-        pairs = []
-        for q in points:
-            if self.foreign_city_at(q) and self.foreign_city_at(q)["owner"] == owner and self.prices.get(q, 0) < 10 ** 5:
-                spots = self.beside(q)
-                for i, best in paths.items():
-                    if any(s in best for s in spots):
-                        pairs.append((i not in at_sea, -points[q], self.guess(q), min(best[s] for s in spots if s in best), i, q))
-        tried = set()
-        for _, _, _, _, i, q in sorted(pairs):
-            if q in tried or i in tried or len(tried) > 8 or not self.unit(i):
-                continue
-            tried |= {q, i}
-            price = self.quote(i, q, paths[i])
-            if price and price <= min(self.state["civ"]["gold"], 2600 * points[q]) and self.deal(i, q):
-                return
 
     def purchases(self):
         """Every envoy asks at one city; the cheapest points are bought. How many were."""
@@ -362,6 +421,85 @@ class Rome(Purse):
             return False
         prey = any(c["owner"] == HUNS and self.prices.get(self.at(c), 0) < 10 ** 5 for c in self.state["seen_cities"])
         return t <= self.CRUSADE and sum(self.envoy(u) for u in self.units) < 12 or prey and sum(q[0] >= 58 for q in self.sent.values()) < 4
+
+    # Who is in sight comes in.
+
+    def beside_us(self):
+        """Armed strangers within two squares, by city: seen today, they strike before the next morning."""
+        foes = [self.at(e) for e in self.enemies() if self.kind(e)["domain"] == LAND and self.kind(e)["attack"]]
+        return {p: n for p in map(self.at, self.cities) for n in [sum(self.apart(q, p) <= 2 for q in foes)] if n}
+
+    def least(self, p):
+        """The guards a city needs with enemies beside it."""
+        worth = self.objectives().get(p, 0)
+        return 2 + (worth >= 1) + (worth >= 3)
+
+    def stopgaps(self):
+        """A city without a guard and with enemies beside it falls by a walk. What is bought today stands there only
+        tomorrow, so somebody must go in now: a guard who can be spared and gets there today, else an envoy."""
+        near = self.beside_us()
+        guards = lambda p: [u for u in self.here(p, LAND) if self.shieldman(u)]
+        for p in sorted(near, key=lambda p: (-self.objectives().get(p, 0), -self.city_at(p)["size"])):
+            if guards(p):
+                continue
+            able = []
+            for u in self.units:
+                q = self.at(u)
+                if self.kind(u)["domain"] != LAND or u["moves_left"] <= 0 or q == p or self.apart(q, p) > 6 or self.precious(u):
+                    continue
+                if self.shieldman(u):
+                    if self.city_at(q) and len(guards(q)) <= (self.least(q) if q in near else 1):
+                        continue
+                elif not self.envoy(u) or u["index"] in self.reserved or any(self.envoy(x) for x in self.here(p, LAND)):
+                    continue
+                cost = self.field(LAND, q, u["moves_left"])[0].get(p)
+                if cost is not None and cost <= u["moves_left"]:
+                    able.append((not self.shieldman(u), cost, u["index"]))
+            if able:
+                i = min(able)[2]
+                self.orders_out.pop(i, None)
+                with self.because("This city stands empty and they are beside it: whoever can be there today goes in."):
+                    self.go(self.unit(i), p)
+
+    # A neighbour with whom there is peace counts our soldiers about his cities: he sends them home, and soon he strikes.
+
+    def doorstep(self):
+        """The squares about the cities of those who keep a treaty with us and are no allies."""
+        near = {o["civ"] for o in self.state["others"] if o["relation"] in ("Peace", "CeaseFire")}
+        cities = [self.at(c) for c in self.state["seen_cities"] if c["owner"] in near]
+        return {q for p in cities for r in self.around(p) for q in (r, *self.around(r))} - {self.at(c) for c in self.cities}
+
+    def travel(self, u, goal):
+        """Nobody sleeps on a neighbour's doorstep: the day's march ends before it."""
+        way, left, reach, p = self.way(LAND, self.at(u), goal), u["moves_left"], [], self.at(u)
+        for q in way or ():
+            if left <= 0:
+                break
+            left -= self.cost(LAND, p, q)
+            reach.append(q)
+            p = q
+        theirs = self.doorstep()
+        if not reach or reach[-1] not in theirs:
+            return super().travel(u, goal)
+        while reach and (reach[-1] in theirs or not self.city_at(reach[-1]) and self.threatened(reach[-1]) and self.shield(u) < 2.5):
+            reach.pop()
+        if reach:
+            self.walk(u, reach)
+
+    def come_away(self):
+        """Whoever stands there still goes to the nearest city of ours."""
+        theirs = self.doorstep()
+        for u in list(self.units):
+            u = self.unit(u["index"])
+            if not u or u["moves_left"] <= 0 or self.at(u) not in theirs or self.kind(u)["domain"] != LAND or self.kind(u)["role"] >= 5 \
+                    or self.terrain(self.at(u)) == OCEAN:
+                continue
+            cost, _ = self.field(LAND, self.at(u))
+            homes = [self.at(c) for c in self.cities if self.at(c) in cost]
+            if homes:
+                self.orders_out.pop(u["index"], None)
+                with self.because("There is peace, and it stands too near to their city. They would send it home, and like us less for it."):
+                    self.go(u, min(homes, key=lambda q: cost[q]))
 
     def workshops(self):
         t, points = self.state["turn"], self.objectives()
@@ -412,7 +550,7 @@ class Rome(Purse):
                 rush = t == 0 and (p in EAST or p == DUROCORTORUM)
                 ordered = p in self.commissions
                 hurry = rush or self.crusade(p) and gold() > 1500 or gold() > 4000 and envoys < 10 or gold() > 1200 and envoys < quota and t <= 45 \
-                    or ordered and gold() > (500 if t <= 45 or t >= 80 or self.dear_order else 2000)
+                    or ordered and gold() > 500
                 with self.because("An envoy is wanted soon. Paid in steps over some days it costs less."):
                     paid = hurry and self.fund(c, 1 if rush else 0)
                 if paid and b["name"] == "Diplomat":

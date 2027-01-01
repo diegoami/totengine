@@ -11982,6 +11982,176 @@ mod new_game {
         );
     }
 
+    /// "Custom" at the tribes: the people, what is theirs and the titles, each kept only when it is another, and shown in
+    /// the game. Another tribe takes them all back.
+    #[test]
+    fn a_tribe_has_names_of_ones_own() {
+        let f = Fixture::new();
+        let mut c = open(&f, "New game");
+        walk_to(&mut c, Step::Tribe);
+        button(&mut c, "Custom");
+        assert_eq!(step(&c), Step::People);
+        let people = c.entry.clone();
+        assert!(!people.is_empty());
+        // Left again as it was, the boxes are gone from the way.
+        key(&mut c, "Escape");
+        assert_eq!(step(&c), Step::Tribe);
+        key(&mut c, "Enter");
+        assert_eq!(step(&c), Step::LeaderName);
+        key(&mut c, "Escape");
+        button(&mut c, "Custom");
+        c.entry = "a name of more than 23 letters".into();
+        key(&mut c, "Enter");
+        assert_eq!(step(&c), Step::People, "{}", c.status);
+        c.entry = "Sea Folk".into();
+        key(&mut c, "Enter");
+        assert_eq!(step(&c), Step::Adjective);
+        c.entry = "Salty".into();
+        button(&mut c, "Titles");
+        assert_eq!(step(&c), Step::Titles);
+        let rows = |c: &Client| {
+            let all = c.buttons().into_iter().map(|b| b.label);
+            all.filter(|l| l.starts_with('▸')).collect::<Vec<_>>()
+        };
+        assert_eq!(rows(&c).len(), 7);
+        let usual = rows(&c)[2].clone();
+        let row = usual.clone();
+        button(&mut c, &row);
+        assert_eq!(step(&c), Step::Title(2));
+        assert!(usual.ends_with(&format!(": {}", c.entry)), "{usual}");
+        c.entry = "Old Man".into();
+        // Left with Escape it is the usual one, taken with Enter it is the new one.
+        key(&mut c, "Escape");
+        assert_eq!((step(&c), &rows(&c)[2]), (Step::Titles, &usual));
+        button(&mut c, &row);
+        c.entry = "Old Man".into();
+        key(&mut c, "Enter");
+        assert_eq!(step(&c), Step::Titles);
+        assert!(rows(&c)[2].ends_with(": Old Man"), "{:?}", rows(&c));
+        // Back to the first of them and forth again: all is kept.
+        key(&mut c, "Escape");
+        assert_eq!((step(&c), c.entry.as_str()), (Step::Adjective, "Salty"));
+        key(&mut c, "Escape");
+        assert_eq!((step(&c), c.entry.as_str()), (Step::People, "Sea Folk"));
+        finish(&mut c);
+        assert!(c.loaded.is_some(), "{}", c.status);
+        let line = setup_line(&c);
+        assert!(
+            line.ends_with(" tribe=0 people=Sea%20Folk adjective=Salty titles=,,Old%20Man,,,,"),
+            "{line}"
+        );
+        assert!(c.tribe_name().unwrap().ends_with(" of the Sea Folk"));
+        let civ = c.view().unwrap().observation.civ;
+        let title = |g| c.title_of(civ, g, |_| false);
+        assert_eq!(title(2).as_deref(), Some("Old Man"));
+        assert_ne!(title(1).as_deref(), Some("Old Man"));
+
+        let f = Fixture::new();
+        let mut c = open(&f, "New game");
+        walk_to(&mut c, Step::Tribe);
+        button(&mut c, "Custom");
+        c.entry = "Sea Folk".into();
+        key(&mut c, "Enter");
+        key(&mut c, "Escape");
+        key(&mut c, "Escape");
+        key(&mut c, "ArrowDown");
+        finish(&mut c);
+        let line = setup_line(&c);
+        assert!(!line.contains("people="), "{line}");
+    }
+
+    /// "Accelerated Startup" asks for the year, and the game begins with cities made already.
+    #[test]
+    fn a_game_begins_later() {
+        let f = Fixture::new();
+        let mut c = open(&f, "New game");
+        walk_to(&mut c, Step::Barbarians);
+        button(&mut c, "Accelerated Startup: off");
+        key(&mut c, "Enter");
+        assert_eq!(step(&c), Step::StartYear);
+        let rows: Vec<String> = c.buttons()[..3].iter().map(|b| b.label.clone()).collect();
+        let years = [
+            "● 4000 B.C. (Normal Start)",
+            "○ 3000 B.C.",
+            "○ 2000 B.C. (Accelerated Start)",
+        ];
+        assert_eq!(rows, years);
+        key(&mut c, "ArrowDown");
+        key(&mut c, "ArrowDown");
+        finish(&mut c);
+        assert!(setup_line(&c).ends_with(" start=2"), "{}", setup_line(&c));
+        let view = c.view().unwrap();
+        assert_eq!(view.observation.turn, 41);
+        assert!(!view.cities.is_empty());
+
+        // Turned off again, or left at the usual year, the line says nothing of it.
+        for off in [true, false] {
+            let mut c = open(&f, "New game");
+            walk_to(&mut c, Step::Barbarians);
+            button(&mut c, "Accelerated Startup: off");
+            if off {
+                walk_to(&mut c, Step::StartYear);
+                key(&mut c, "ArrowDown");
+                key(&mut c, "Escape");
+                button(&mut c, "Accelerated Startup: on");
+            }
+            finish(&mut c);
+            assert!(!setup_line(&c).contains("start="), "{}", setup_line(&c));
+        }
+    }
+
+    /// "Select Computer Opponents": a box for each of them after one's own tribe, the three leaders of its slot and Random.
+    #[test]
+    fn a_game_has_the_opponents_that_are_chosen() {
+        let f = Fixture::new();
+        let mut c = open(&f, "New game");
+        walk_to(&mut c, Step::Barbarians);
+        button(&mut c, "Select Computer Opponents: off");
+        walk_to(&mut c, Step::CityStyle);
+        assert!(c.buttons().iter().any(|b| b.label == "OK [Enter]"));
+        key(&mut c, "Enter");
+        assert_eq!(step(&c), Step::Opponent(0));
+        let rows = |c: &Client| {
+            let buttons = c.buttons().into_iter();
+            let rows = buttons.filter(|b| matches!(b.action, Action::Pick(_)));
+            rows.map(|b| b.label).collect::<Vec<_>>()
+        };
+        assert_eq!(rows(&c).len(), 4);
+        assert!(rows(&c)[0].starts_with("● Random"), "{:?}", rows(&c));
+        assert!(rows(&c)[1].contains(" (Leader "), "{:?}", rows(&c));
+        key(&mut c, "Enter");
+        assert_eq!(step(&c), Step::Opponent(1));
+        key(&mut c, "ArrowDown");
+        key(&mut c, "ArrowDown");
+        let chosen = rows(&c)[2].clone();
+        let people = chosen.trim_start_matches("● ");
+        let people = people.split(" (").next().unwrap().to_string();
+        // Back and forth again: the choice is kept.
+        for back in ["Escape", "Escape", "Enter", "Enter"] {
+            key(&mut c, back);
+        }
+        assert_eq!((step(&c), &rows(&c)[2]), (Step::Opponent(1), &chosen));
+        assert!(c.buttons().iter().any(|b| b.label == "Start game [Enter]"));
+        key(&mut c, "Enter");
+        assert!(c.loaded.is_some(), "{}", c.status);
+        let leader: u8 = people.trim_start_matches("People ").parse().unwrap();
+        let line = setup_line(&c);
+        assert!(line.ends_with(&format!(" rivals=-,{leader}")), "{line}");
+
+        // Left out again, nothing is asked and nothing written.
+        let mut c = open(&f, "New game");
+        walk_to(&mut c, Step::Barbarians);
+        button(&mut c, "Select Computer Opponents: off");
+        walk_to(&mut c, Step::Opponent(0));
+        key(&mut c, "ArrowDown");
+        while step(&c) != Step::Barbarians {
+            key(&mut c, "Escape");
+        }
+        button(&mut c, "Select Computer Opponents: on");
+        finish(&mut c);
+        assert!(!setup_line(&c).contains("rivals"), "{}", setup_line(&c));
+    }
+
     /// The other custom features, and a world of one's own size: refused outside the original's bounds, and left again by
     /// choosing a row.
     #[test]
@@ -12442,8 +12612,8 @@ fn log_lines(c: &Client) -> Vec<&str> {
     c.notice_log.iter().map(|(_, l)| l.as_str()).collect()
 }
 
-/// #23: the turn's pollution, meltdown and warming are logged in the turn's order, and one box
-/// tells of the last two.
+/// #23: the warming, which belongs to the change of the year, and the pollution and meltdown of the city turn after it are
+/// logged in that order, and one box tells of the first and the last.
 #[test]
 fn a_polluted_turn_opens_one_box_and_logs_every_notice_in_order() {
     let f = Fixture::new();
@@ -12453,17 +12623,19 @@ fn a_polluted_turn_opens_one_box_and_logs_every_notice_in_order() {
     dirty_scene(&mut c, 16);
     dirty_turn(&mut c);
     let ours = [
+        "The world has warmed: coasts turn to swamp and jungle, other land dries out.",
         "The land near Athena is polluted.",
         "The Nuclear Plant in Athena has melted down.",
-        "The world has warmed: coasts turn to swamp and jungle, other land dries out.",
     ];
     let lines = log_lines(&c);
     let told: Vec<&str> = lines.iter().copied().filter(|l| ours.contains(l)).collect();
     assert_eq!(told, ours, "{lines:?}");
-    // The city is in disorder too, and says so first.
+    // The city is in disorder too, and says so before its other news.
     let shown = news_box(&c).join(" ");
-    let disorder = "Athena is in disorder.";
-    assert_eq!(shown, format!("{disorder} {}", ours[1..].join(" ")));
+    assert_eq!(
+        shown,
+        [ours[0], "Athena is in disorder.", ours[2]].join(" ")
+    );
     let logged = c.notice_log.len();
     let before = c.checkpoint().unwrap();
     key(&mut c, "Enter");
@@ -12490,9 +12662,14 @@ fn the_pollution_notices_read_the_installs_words() {
     start(&mut c);
     dirty_scene(&mut c, 11);
     dirty_turn(&mut c);
+    // The change of the year comes first, then the turn of the cities.
     assert_eq!(
-        news_box(&c)[1..],
-        ["Boom in Athena! Oh dear!", "It gets hot."]
+        news_box(&c),
+        [
+            "It gets hot.",
+            "Athena is in disorder.",
+            "Boom in Athena! Oh dear!"
+        ]
     );
     let lines = log_lines(&c);
     assert!(lines.contains(&"Smoke at Athena."), "{lines:?}");
@@ -12575,6 +12752,9 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
             | 274877906944
             // It has ships without a hold, which barbarians may sail.
             | 549755813888
+            | 1099511627776
+            // And ships at all.
+            | 4398046511104
             | SHIPS_AS_ORIGINAL
             | MOOD_AS_ORIGINAL
             | SPACESHIP

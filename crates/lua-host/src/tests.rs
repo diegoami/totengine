@@ -1504,7 +1504,7 @@ mod games {
     }
 
     /// Each civ's turn begins, has its cities worked, moves its units and ends, civ after civ, and so with the barbarians
-    /// first; the round the scenario begins on works no city.
+    /// first, from the round the scenario begins on.
     #[test]
     fn a_round_has_the_order_of_the_original() {
         let script = "
@@ -1530,7 +1530,7 @@ mod games {
         let texts = s.view().event_texts;
         assert_eq!(
             texts,
-            ["turn1 begin1.1 cities1.1 false end1.1 begin1.2 cities1.2 end1.2 \
+            ["turn1 begin1.1 cities1.1 true end1.1 begin1.2 cities1.2 end1.2 \
               turn2 begin2.0 cities2.0 end2.0 begin2.1 cities2.1 true end2.1 begin2.2 cities2.2 end2.2 turn3"]
         );
         let text = s.checkpoint("d");
@@ -1803,7 +1803,7 @@ mod games {
     }
 
     /// The unit that acted last in a turn is told of anew in the next, and what the city pass at the start of the person's
-    /// turn has made is among that turn's notices.
+    /// first turn has made is among that turn's notices.
     #[test]
     fn a_new_turn_begins_anew() {
         let script = "
@@ -1823,7 +1823,7 @@ mod games {
             // The shields that are left over are lost with a unit, so there is one.
             assert_eq!(
                 v.notices.iter().any(made),
-                turn == 2,
+                turn == 1,
                 "{turn} {:?}",
                 v.notices
             );

@@ -1,0 +1,3 @@
+[
+ ["warnings on the last turn", " || self.watch.is_some() || !self.cities_work_again() {", " || self.watch.is_some() {"]
+]

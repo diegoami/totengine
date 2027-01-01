@@ -1,0 +1,77 @@
+[
+ [
+  "the turn before",
+  "if late { 41 } else { 21 }",
+  "if late { 40 } else { 20 }"
+ ],
+ [
+  "one advance fewer",
+  "[HORSES, CEREMONIAL, ALPHABET, BRONZE]",
+  "[HORSES, CEREMONIAL, ALPHABET]"
+ ],
+ [
+  "a group's advance all the same",
+  "self.tech_group_flag(rules, civ, advance) != 2",
+  "self.tech_group_flag(rules, civ, advance) != 9"
+ ],
+ [
+  "less gold late",
+  "(1 + i32::from(late));",
+  "1;"
+ ],
+ [
+  "nobody is at home",
+  "if stack.len() > 1 {",
+  "if stack.len() > 9 {"
+ ],
+ [
+  "always Horsemen",
+  "if self.civ_has_tech(civ, WHEEL) {",
+  "if false {"
+ ],
+ [
+  "barracks with Currency, too",
+  "if trades { MARKET } else { BARRACKS }",
+  "if trades { BARRACKS } else { BARRACKS }"
+ ],
+ [
+  "the near squares count no more",
+  "i32::from(k < 8)",
+  "i32::from(k > 99)"
+ ],
+ [
+  "specials are overlooked",
+  "if special { 3 } else { 0 }",
+  "if special { 0 } else { 0 }"
+ ],
+ [
+  "the last best square",
+  "if worth > best.0 {\n                    best = (worth, Some(i));",
+  "if worth >= best.0 {\n                    best = (worth, Some(i));"
+ ],
+ [
+  "a place nearer to others",
+  "*seen >= 5",
+  "*seen >= 4"
+ ],
+ [
+  "rivers are worth nothing",
+  "i32::from(self.map.river[i])",
+  "0"
+ ],
+ [
+  "bridges before Bridge Building",
+  "!self.map.river[i] || self.civ_has_tech(civ, BRIDGES)",
+  "true"
+ ],
+ [
+  "Monarchy left in the books",
+  "            self.governments[c] = 2;\n",
+  ""
+ ],
+ [
+  "a smaller larger city",
+  "self.cities[city].size = 7;",
+  "self.cities[city].size = 6;"
+ ]
+]

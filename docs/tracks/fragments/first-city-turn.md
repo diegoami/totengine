@@ -1,4 +1,6 @@
-# When a civ's cities are worked (proposal, correction 1099511627776, 2^40; nothing is built)
+# When a civ's cities are worked (correction 1099511627776, 2^40, `scripts::CITIES_FIRST`)
+
+Built for all new games, by the owner's standing rule; games and records without the bit keep the old order.
 
 ## The original (*static*, `0x47433c`, `0x4725c8`, `0x4709d1`)
 
@@ -9,11 +11,11 @@ A round: its close and the turn number (`0x4702fc`), the look at the deadline (`
 * **A loaded save:** the start of the running turn is skipped (`0x474b62..0x474b78`); the civs after it begin theirs as always.
 * **The last turn:** the deadline is looked at before the next city turns. Nothing follows the last orders.
 
-Ours works all cities at the round's end. Games with scripts have the original's order already, but for the first round.
+Ours worked all cities at the round's end. Games with scripts had the original's order already, but for the first round, which they have now too.
 
 ## Checked
 
-A trial in a scratch copy, The Fall of Rome as the West Romans, at the first orders: 9,919 gold, 126 bulbs, Roma's box at 10 shields. These are the numbers that were seen in OpenCiv2; ours has 10,000, 1 and 5. Each civ's cities are worked once a round, counted over three rounds.
+**There is no native replay of a whole round.** The order is static reading, and the first screen agrees: The Fall of Rome as the West Romans, at the first orders: 9,919 gold, 126 bulbs, Roma's box at 10 shields. These are the numbers that were seen in OpenCiv2; ours had 10,000, 1 and 5.
 
 ## What changes for a player
 
@@ -33,10 +35,55 @@ A trial in a scratch copy, The Fall of Rome as the West Romans, at the first ord
 
 With the original's AI in every seat of Rome no civ's objectives move beyond chance (0.19 to 1.00). The characters were tuned on our order and win less often; `chance alone` tests objectives, not wins.
 
+Measured with a trial copy of the same order. The characters are not tuned again.
+
 ## Saves
 
-* A save of the original that is resumed: the person's cities are not worked again, the later civs' at their own start, as in the original.
-* Our own saves hold the correction in their journal and are played again from it.
-* Staged rounds work the cities at each civ's start already; they do not ask for corrections.
+* A save made in the middle of a turn, of the original or resumed: the person's cities are not worked again; later civs' at their own start.
+* Our own saves hold the correction in their journal; one made at the first orders comes back with its cities worked once.
+* Staged rounds work the cities at each civ's start already; they ask for no corrections.
 
-The last three are read, not tried.
+## Wounds and moves
+
+The original keeps what a unit has spent and reckons the rest from its wounds as they are; it heals at the start of the civ's turn (`0x472732`), after the year's change has zeroed the spent moves (`0x4702fc`). Ours keeps what is left. So with the correction those who heal get the moves of their new state (`moves_of_the_healed`); in the older order all heal before they get their moves.
+
+## On the last turn
+
+What a city finishes or buys in the last turn before a deadline is not built any more. The city window, the list of things to build, the box that asks before buying and the answer to a purchase say so (`HumanSession::cities_work_again`). The warnings in time say nothing then, and the top bar says "last turn" where it said "1 turn left". The time an advance still takes is told as before.
+
+## Tests
+
+`scripts/round/tests.rs`: the events, then the person's cities, then the orders; the civs before the player; the deadline; a save at the first orders; a resumed turn; The Fall of Rome with one computer player for all and with four different ones.
+
+### Expectations of older tests that changed
+
+| Test | Old | New |
+|---|---|---|
+| `lua-host`, `a_round_has_the_order_of_the_original` | in the round the scenario begins on, the city's shields do not change ("false") | they do ("true") |
+| `lua-host`, `a_new_turn_begins_anew` | the unit is built in turn 2 | in turn 1 |
+| `totui`, `a_polluted_turn_opens_one_box_and_logs_every_notice_in_order` | pollution, meltdown, warming; the box: disorder, meltdown, warming | warming, pollution, meltdown; the box: warming, disorder, meltdown |
+| `totui`, `the_turns_news_is_listed_and_opens_no_box` | pollution, meltdown, warming | warming, pollution, meltdown |
+| `totui`, `the_pollution_notices_read_the_installs_words` | the box: disorder, meltdown, fear of warming | fear of warming, disorder, meltdown |
+| `totui`, `a_game_in_which_every_proposal_is_taken_is_the_programs_own` | the last turn begins with no question | an advance is found as the turn begins, so the question of the next one comes first; the test answers it |
+
+The world warms at the change of the year (`0x4702fc`), before the civs' turns, so its news comes first.
+
+`totui`, `everything_has_its_place_in_every_installed_scenario` found an older fault: the science panel took the science of a quote of the rates, the Science Advisor its own sum, and they differ from the second turn on (Roman Civil Wars, old order: 124 and 120). The panel now takes the Advisor's sum.
+
+`engine`, `person_against_ai`: two games of fixed seeds leave the new bit out, as they do two older ones, for their seeds were chosen for the talks that come up. What they check is the same.
+
+## Texts for the shared registries
+
+**CHANGELOG**
+
+> Each civilization's cities are worked as its turn begins, as in the original, and no longer all at the round's end. A scenario therefore begins with your cities already worked once, and what you buy in its last turn is not built any more; the game says so.
+
+> Fixed: the science panel and the Science Advisor name the same science a turn.
+
+**AGENTS.md**, bits of `corrections`: 1099511627776 is `scripts::CITIES_FIRST`; the next free one stands in `ships-on-the-shore.md`.
+
+**docs/evidence/mutations/README.md**
+
+> | `first-city-turn.json` | `crates/engine/src/scripts/round.rs` | `scripts::round` | 7 |
+> | `first-city-turn-round.json` | `crates/engine/src/player.rs` | `scripts::round` | 3 |
+> | `first-city-turn-warnings.json` | `crates/engine/src/human.rs` | `scripts::round` | 1 |

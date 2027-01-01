@@ -53,16 +53,11 @@ impl Client {
         Some(path)
     }
 
-    /// Science per turn at the current rates, when the engine can quote it.
+    /// Science per turn at the current rates, as the Science Advisor adds it up. A quote of the rates sees trade routes with
+    /// partners that it has worked already, and comes to a little more.
     pub(super) fn science_per_turn(&self, v: &HumanView) -> Option<i32> {
-        let r = v.rates?;
-        let q = self
-            .loaded
-            .as_ref()?
-            .session
-            .preview_rates(r.science, r.tax)
-            .ok()?;
-        Some(q.science_output)
+        v.rates?;
+        Some(engine::human::trade(&self.all_of(v)).1.science)
     }
 
     /// The known advances in the order of the Rules, as the original lists them.

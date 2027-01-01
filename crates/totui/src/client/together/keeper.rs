@@ -163,7 +163,7 @@ impl Client {
         let origin = session.scenario_origin()?;
         Some(Game {
             scenario: origin.path.clone(),
-            civ: session.view().observation.civ,
+            civ: session.glance().observation.civ,
             seed: origin.seed,
             opponents: session.seats(),
             settings,
@@ -330,7 +330,7 @@ impl Client {
             return Err("Only a game of a scenario that began here is recorded".into());
         };
         k.record.person(&l.session);
-        let turn = l.session.view().observation.turn;
+        let turn = l.session.glance().observation.turn;
         k.write(&l.session)?;
         let remarks = k.record.remarks();
         let path = k.path.display().to_string();

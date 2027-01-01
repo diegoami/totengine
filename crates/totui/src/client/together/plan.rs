@@ -583,7 +583,7 @@ impl Client {
         words.standard = words::standard_alone(&mut why);
         let answer = drafting.day.hear(said, why);
         if drafting.day.orders.len() > before {
-            let v = drafting.day.session().view();
+            let v = drafting.day.session().glance();
             drafting.seen.push((words, v.observation.treasury));
         }
         match answer {

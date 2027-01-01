@@ -28,9 +28,9 @@ fn beside(scratch: &Path, seed: u64, lists: bool) -> Option<Client> {
 /// Plays so many turns with a yes to everything, in the lists too; and the program's reasons and lists on the way.
 fn play(c: &mut Client, turns: i16) -> (BTreeSet<String>, usize) {
     let last = turn(c) + turns;
-    let (mut reasons, mut lists, since) = (BTreeSet::new(), 0, Instant::now());
+    let (mut reasons, mut lists, mut silence) = (BTreeSet::new(), 0, Silence::new());
     while turn(c) < last || c.view().unwrap().phase != Phase::Human {
-        assert!(since.elapsed() < Duration::from_secs(400), "{}", c.status);
+        silence.heed(c);
         assert!(c.together.is_some(), "{}", c.status);
         c.shown_move = None;
         if c.modal.is_some() {

@@ -429,6 +429,7 @@ fn the_list_can_be_put_away_and_sized() {
         }
         assert!(c.plan_waits() && !c.plan_open());
         assert!(c.map_rect().2 > wide + 200.);
+        assert!(!c.program_ticks(), "nobody has anything to do");
         for _ in 0..20 {
             send(&mut c, Input::Tick);
         }

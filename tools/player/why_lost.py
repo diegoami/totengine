@@ -32,9 +32,9 @@ def seeds_of(text):
     return out
 
 
-def play(scenario, lineup, seed, keep=None):
+def play(scenario, lineup, seed, keep=None, levels=()):
     """The lines of a game, out of the folder `keep` if they are there."""
-    name = "".join(c if c.isalnum() else "-" for c in f"{os.path.basename(scenario)}-{lineup}-{seed}") + ".jsonl"
+    name = "".join(c if c.isalnum() else "-" for c in f"{os.path.basename(scenario)}-{lineup}-{seed}" + "".join("-" + l for l in levels)) + ".jsonl"
     path = keep and os.path.join(keep, name)
     if path and os.path.exists(path):
         with open(path) as f:
@@ -42,7 +42,9 @@ def play(scenario, lineup, seed, keep=None):
     if not os.path.exists(scenario):
         scenario = os.path.join(os.environ.get("CIVTOT_HOME", ""), scenario)
     program = os.environ.get("WHOLE_GAME", f"{ROOT}/target/release/examples/whole_game")
-    done = subprocess.run([program, scenario, lineup, str(seed)], capture_output=True, text=True)
+    if not os.path.exists(program):
+        raise SystemExit(f"{program} is missing. Build it: cargo build --release -p totui --example whole_game. If it lies elsewhere, name it in WHOLE_GAME.")
+    done = subprocess.run([program, scenario, lineup, str(seed), *levels], capture_output=True, text=True)
     if done.returncode:
         raise SystemExit(f"seed {seed}: {done.stderr.strip()[-600:]}")
     if path:
@@ -71,6 +73,9 @@ class Game:
         # Where another side's objectives decide for everybody, one's own points are not what was missing.
         own = t.get("protagonist") in (None, 0, civ)
         self.short = 0 if self.won or not own else max(t.get("marginal_victory", 0) - self.points[-1], 0)
+
+    def points_of(self, civ):
+        return self.rounds[-1]["points"][civ]
 
     def apart(self, a, b):
         dx, dy = abs(a[0] - b[0]), abs(a[1] - b[1])
@@ -108,7 +113,7 @@ class Game:
         """The soldiers of each turn that have stood at one place for long, and how many there are in all."""
         since, out = {}, []
         for b in self.boards:
-            now = {u[0]: (u[3], u[4]) for u in b["units"] if u[1] == self.civ and self.soldier(u[2])}
+            now = {(u[5], u[0]): (u[3], u[4]) for u in b["units"] if u[1] == self.civ and self.soldier(u[2])}
             since = {i: (at, since[i][1] + 1 if i in since and since[i][0] == at else 0) for i, at in now.items()}
             out.append((Counter(at for at, n in since.values() if n >= IDLE), len(now)))
         return out
@@ -147,11 +152,15 @@ def page(games, most=40):
     out = [f"{name} (civ {civ}), {n} games, {g.head['lineup']}, seeds {', '.join(str(x.head['seed']) for x in games)}",
            f"Difficulty {g.head['difficulty']}, barbarians {g.head['barbarian_level']}; the boards of turn {g.boards[0]['turn']} to {g.boards[-1]['turn']}"]
     if t.get("protagonist") not in (None, 0, civ):
-        out.append(f"NOTE: the objectives of {g.names.get(t['protagonist'])} decide this scenario for everybody, not this side's own.")
+        holder = t["protagonist"]
+        out += [f"NOTE: {name} is not the side whose objectives decide. Those of {g.names.get(holder)} (civ {holder}) decide for everybody, and {name} wins by keeping them low:",
+                f"at the end {g.names.get(holder)} must have {t['marginal_defeat']} points or fewer (a marginal victory for {name}), or {t['decisive_defeat']} or fewer (a decisive one); "
+                f"they begin with {g.boards[0]['points'][holder]} and had {', '.join(str(x.points_of(holder)) for x in games)} at the end of these games."]
     if not g.goals:
         return out + ["No objectives decide this scenario."]
     need = t.get("marginal_victory", 0)
-    out.append(f"A marginal victory needs {need} points, a decisive one {t.get('decisive_victory')}; there are {sum(g.goals.values())}, and this side begins with {g.points[0]}.")
+    whose = "this side" if t.get("protagonist") in (None, 0, civ) else g.names.get(t["protagonist"])
+    out.append(f"For {whose} a marginal victory needs {need} points, a decisive one {t.get('decisive_victory')}; there are {sum(g.goals.values())}, and {name} begins with {g.points[0]}.")
 
     out += ["", "== How they ended =="]
     for x in games:
@@ -248,10 +257,13 @@ def main():
     p.add_argument("--lineup", default="original-units-1")
     p.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
     p.add_argument("--keep")
+    p.add_argument("--difficulty", type=int, help="0 to 5, in place of the scenario's own")
+    p.add_argument("--barbarians", type=int, help="0 to 3, likewise")
     p.add_argument("--objectives", type=int, default=40, help="so many of the others' at most")
     a = p.parse_args()
+    levels = [f"{name}={level}" for name, level in (("difficulty", a.difficulty), ("barbarians", a.barbarians)) if level is not None]
     with ThreadPoolExecutor(a.jobs) as pool:
-        games = list(pool.map(lambda s: Game(play(a.scenario, a.lineup, s, a.keep), a.civ), seeds_of(a.seeds)))
+        games = list(pool.map(lambda s: Game(play(a.scenario, a.lineup, s, a.keep, levels), a.civ), seeds_of(a.seeds)))
     if a.civ not in games[0].names:
         sys.exit(f"civilization {a.civ} is not there: {games[0].names}")
     print("\n".join(page(games, a.objectives)))

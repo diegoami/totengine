@@ -12,7 +12,7 @@ def board(turn, owners, points, units, **more):
 
 
 def game():
-    legion, guard = [7, 1, 1, 0, 10], [8, 1, 1, 10, 10]
+    legion, guard = [7, 1, 1, 0, 10, 0], [8, 1, 1, 10, 10, 1]
     at = lambda *units: [list(u) for u in units]
     head = {"lineup": "original-units-1", "seed": 5, "width": 60, "flat": True, "civs": [[1, "Reds"], [2, "Blues"]], "kinds": KINDS,
             "cities": [[0, "Home"], [1, "Gate"], [2, "Far"], [3, "Port"]], "objectives": [[1, 3], [2, 1], [3, 1]], "difficulty": 3, "barbarian_level": 0,
@@ -36,9 +36,18 @@ class WhyLost(unittest.TestCase):
         self.assertIn("Lost with one land unit or none in it: Gate.", page)
         self.assertIn("Never attacked and never ours: Port (1 point, 10 from ours, Blues).", page)
 
+    def test_it_says_whose_objectives_decide_and_what_then_is_a_win(self):
+        lines = game()
+        lines[0]["thresholds"]["protagonist"] = 2
+        page = "\n".join(why_lost.page([why_lost.Game(lines, 1)]))
+        self.assertIn("Reds is not the side whose objectives decide. Those of Blues (civ 2) decide for everybody", page)
+        self.assertIn("Blues must have 2 points or fewer (a marginal victory for Reds), or 1 or fewer", page)
+        self.assertIn("they begin with 2 and had 5 at the end", page)
+        self.assertIn("For Blues a marginal victory needs 4 points", page)
+
     def test_a_soldier_is_idle_after_ten_turns_and_a_settler_never(self):
         g = why_lost.Game(game(), 1)
-        g.boards = [{**g.boards[0], "units": [[7, 1, 1, 0, 10], [9, 1, 0, 0, 10]]}] * 12
+        g.boards = [{**g.boards[0], "units": [[7, 1, 1, 0, 10, 0], [7, 1, 0, 0, 10, 1]]}] * 12
         self.assertEqual([sum(c.values()) for c, _ in g.idle()], [0] * 10 + [1, 1])
         self.assertEqual(g.idle()[0][1], 1)
 

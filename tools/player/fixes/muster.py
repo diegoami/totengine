@@ -22,10 +22,11 @@ class Muster(TakeObjectives):
             "in `against` (by number).")
     days = property(lambda self: self.reach)
     nights = 99
+    shelter = 2.0       # a night in a town further on is worth so many steps
 
     def __init__(self, **numbers):
         super().__init__(**numbers)
-        self.past, self.why = [], "first"
+        self.past, self.why, self.pace = [], "first", 1
         self.camp, self.field_armies, self.factories, self.won_at = None, [], set(), {}
 
     # Whom, and with what.
@@ -36,8 +37,9 @@ class Muster(TakeObjectives):
         return bool(c) and (c["owner"] in self.against or view.ties.get(c["owner"]) not in TREATY)
 
     def attacker(self, view, u):
+        """Made for attack, and no slower than half of the best: who lags behind holds up all the others for a night in the open."""
         k = view.kind(u)
-        return soldier(view, u) and k["attack"] >= max(3, k["defense"] + 1)
+        return soldier(view, u) and k["attack"] >= max(3, k["defense"] + 1) and k["move"] >= self.pace / 2
 
     def best_kind(self, seat):
         """The attacker that brings most for its shields; speed counts, since the fast ones arrive whole and choose their hour."""
@@ -54,7 +56,7 @@ class Muster(TakeObjectives):
         return max(self.least, min(self.most, math.ceil(1.5 * foes) + 3))
 
     def value(self, view, target):
-        return view.points.get(target, 0) + 0.3
+        return view.points.get(target, 0) + 0.5
 
     def heart(self, view):
         """Our towns that the main force can reach as things stand: where most of our attackers and workshops are, and what is joined to it by roads
@@ -80,7 +82,8 @@ class Muster(TakeObjectives):
             near = view.field(LAND, target, reverse=True)[0]     # a town that bars the road comes before those behind it
             way = near.get(start) if start else min((near[h] for h in among or view.home if h in near), default=None)
             if way is not None and way / view.parts <= 25:
-                out.append((self.value(view, target) / (way / view.parts + 3), target, near))
+                # Each night in the open costs men: what is a day away comes before what is three, and a town on the way before those behind it.
+                out.append((self.value(view, target) / (1 + way / max(self.pace, 1)) ** 2, target, near))
         return sorted(out, key=lambda r: (-r[0], r[1]))
 
     def pressed(self, view, place):
@@ -363,6 +366,8 @@ class Muster(TakeObjectives):
 
     def apply(self, seat):
         self.why = self.mood(seat)
+        kind = self.best_kind(seat)
+        self.pace = seat.kinds[kind]["move"] if kind is not None else 1
         self.join(board(seat))
         for army in list(self.field_armies):
             self.goes(seat, army)

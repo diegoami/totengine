@@ -2796,7 +2796,10 @@ impl Client {
         }
         let result = match self.stop_playing_on(&input) {
             true => Ok(()),
-            false => self.handle(input.clone(), id),
+            false => match self.hands_the_question_over(&input) {
+                Some(done) => done,
+                None => self.handle(input.clone(), id),
+            },
         };
         if !matches!(&input, Input::Tick | Input::Key { .. }) {
             self.tabbed = false;

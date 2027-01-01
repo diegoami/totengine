@@ -104,6 +104,7 @@ impl Client {
             let sale = action == "sell";
             heap = Some(teller::Heap {
                 sale,
+                work: matches!(action, "work" | "specialist"),
                 cities: BTreeSet::from([c.index]),
                 gold: if sale { gold } else { -gold },
                 bought: action == "buy",

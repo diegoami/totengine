@@ -433,6 +433,8 @@ mod tests {
             "functools",
             "collections",
             "re",
+            "time",
+            "importlib",
         ];
         for (name, text) in SOURCES {
             for line in text.lines() {

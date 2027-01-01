@@ -152,9 +152,17 @@ fn who_leads_is_said_once() {
     (c.teller.hurry, c.stops.pace) = (false, teller::Pace::default());
     let begun = turn(&c);
     let_play(&mut c, Span::Always);
-    let mut said = Vec::new();
+    let (mut said, mut works) = (Vec::new(), 0);
     while turn(&c) < begun + 2 {
         if let Some(d) = c.last_deed() {
+            // The fix that keeps cities calm gives citizens other work; that is no new production.
+            if let Some(h) = &d.heap {
+                let work = h.each.iter().filter(|l| l.contains("specialists at work"));
+                let work = work.count();
+                assert!(work == 0 || work == h.each.len(), "{:?}", h.each);
+                assert!(work == 0 || !d.what.contains("production"), "{}", d.what);
+                works += work;
+            }
             let its = d.lines.iter().any(|l| l.0.starts_with("The standard AI"));
             if its && !said.contains(&(d.turn, d.told)) {
                 said.push((d.turn, d.told));
@@ -169,4 +177,5 @@ fn who_leads_is_said_once() {
     }
     let turns: Vec<i16> = said.iter().map(|s| s.0).collect();
     assert_eq!(turns, [begun, begun + 1]);
+    assert!(works > 0, "nobody was given other work");
 }

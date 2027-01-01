@@ -174,6 +174,50 @@ fn the_scenarios_page_leads_into_the_panel() {
     }
 }
 
+/// The person has said No to what is to be learned, and the game's own box asks: the word can be given back over it.
+#[test]
+fn a_question_can_be_given_back() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path(), 26238, true) else {
+        return;
+    };
+    until_it_asks(&mut c);
+    for _ in 0..3000 {
+        if waiting(&c).asked.is_some() {
+            break;
+        }
+        yes(&mut c);
+        until_it_asks(&mut c);
+    }
+    assert!(waiting(&c).asked.is_some(), "nothing is asked");
+    for way in ["Let it propose", "j", "AI plays for me", "Shift+j"] {
+        c.together_does(Do::ByHand).unwrap();
+        assert!(c.modal.is_some() && !c.program_leads(), "{way}");
+        // Nothing else of the panel gets through.
+        key(&mut c, "Shift+l");
+        assert!(c.modal.is_some() && !c.program_leads());
+        match way {
+            "j" | "Shift+j" => key(&mut c, way),
+            _ => {
+                let all = c.panel_keys();
+                let b = all.iter().find(|b| b.label == way).expect(way);
+                let (x, y) = (b.x + 5., b.y + 5.);
+                send(&mut c, Input::Click { x, y });
+            }
+        }
+        assert!(
+            c.modal.is_none() && c.program_leads(),
+            "{way}: {}",
+            c.status
+        );
+        assert_eq!(c.program_plays_on(), way != "j" && way != "Let it propose");
+        if !c.program_plays_on() {
+            until_it_asks(&mut c);
+            assert!(waiting(&c).asked.is_some(), "{way}: the program is asked");
+        }
+    }
+}
+
 /// Nobody sits beside the person yet: the key is there, and brings the program.
 #[test]
 fn it_is_let_play_where_nobody_sits_yet() {

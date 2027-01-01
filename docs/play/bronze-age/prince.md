@@ -116,11 +116,18 @@ value over a full run remains unmeasured.
 
 ## Deadline results
 
-The uninterrupted candidate scored **17 points** on seed 1 against **9**
-for the untouched player seat. Its final observation before the deadline
-showed 137 units and 1,922 gold. It held a larger part of the eastern coast
-and still finished 13 points short of victory.
-[Seed 1 orders](prince-egypt-seed1.orders)
+| Practice seed | Standard AI in the same seat | Egyptian policy | Change | Policy verdict | Replay |
+| ---: | ---: | ---: | ---: | --- | --- |
+| 1 | 9 | 17 | +8 | Marginal defeat | [Orders](prince-egypt-seed1.orders) |
+| 2 | 14 | 12 | −2 | Marginal defeat | [Orders](prince-egypt-seed2.orders) |
+
+The candidate averaged 14.5 points against 11.5 for the untouched AI.
+It won neither game. On seed 1 it held more of the eastern coast, and its
+last observation showed 137 units and 1,922 gold. On seed 2 it finished
+with 39 cities but scored only 12 objective points. The redistribution and
+production changes can create a larger army and gain ground, but the
+planner still fails to turn enough of that into objectives. These two
+practice seeds do not establish an improvement on fresh games.
 
 ## Running the policy
 
@@ -134,4 +141,13 @@ Set `CIVTOT_HOME` to the installation and, to reproduce these results,
 ```bash
 python3 tools/player/judge.py --difficulty 2 --barbarians 3 \
   --orders /tmp/bronze-prince-orders tweaks.bronze_age 1,2
+```
+
+For the matched control, start the same scenario and seat with `led(sees="seat")`
+and the same difficulty and barbarian settings. The all-computer table uses
+the observer instead, where each whole-game trace scores all seven civilizations.
+
+```bash
+python3 tools/player/why_lost.py Scenario/ToT_AE-1200BC/ae-1200b.scn 5 1-8 \
+  --difficulty 2 --barbarians 3 --keep /tmp/bronze-prince-baseline
 ```

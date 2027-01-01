@@ -115,3 +115,10 @@ without it. `use_idle` cost Babylon one point. `hold_conquered` added two Assyri
 points at turn 25 in seed 1, but in the full seed-4 comparison Assyria was
 eliminated on turn 71 with the fix and turn 107 without it. These are
 practice observations from [the Prince trials](bronze-age/prince.md).
+
+Egypt's deadline candidate combined the chariot plan with `use_idle` for
+17 and 12 points on seeds 1 and 2, against 9 and 14 for the untouched seat.
+Neither run reached 30. From the candidate's turn-100 checkpoint, adding
+`buy_towns` paid 2,807 gold for a two-point lead over the replayed control
+at turn 125. The uninterrupted candidate still scored higher at that
+turn, so the two-point result stays a checkpoint finding.

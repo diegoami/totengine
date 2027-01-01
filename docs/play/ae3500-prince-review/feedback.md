@@ -13,6 +13,14 @@ Persia could get paid peace early. The missing step was turning the breathing ro
 
 These are different seeds, seats and recorded engine revisions. Geography, defender strength and timing all changed. The evidence supports testing the Babylonian method inside Persia’s own starting position.
 
+## Is the scenario harder for Persia and Greece?
+
+Both seats show a plausible disadvantage under the same four-capital target. Persia's first constraint is the time to raise and move a field army. Several starting towns have zero food surplus. The best deadline run held thirteen towns and still reached the first siege with only two actionable turns left. The river edge at Nineveh then made an already late attack worse. [Persian review](persians.md)
+
+Greece had demonstrated a workable research economy and reached Chariot IV in time to take Knossos on T257. Its constraint was delivering and replacing troops. The T92 scouting voyage measured four movement turns for the outbound sea crossing with one infantry slot per Early Sail. A subsequent attack cleared Knossos with six rams and still lost two wounded rams outside the city in the response. A third capital requires another expedition while the Greek and Cretan garrisons stay in place. [Greek review](greeks.md) · [Early Knossos capture](replays/greeks-early-knossos-assault.orders)
+
+Four capitals after a response and a five-capital win at the deadline are separate tests. The evidence identifies different costs imposed by each seat's geography and the common deadline. It does not yet measure the effect of those costs independently of play. A fair comparison would record the earliest first and second forces that arrive ready to attack, including travel and replacements, on more than one seed at Prince / Roving Bands. Where possible, check the timing of the named events separately from ordinary raids. For Greece, compare simultaneous Crete and Anatolia staging against using Crete as the base for Egypt. For Persia, compare funded mounted and siege columns from the same defended board, including a scout on each land approach.
+
 ## Blind spots that cost rounds
 
 - **I planned the first breach more carefully than the next two capitals.** I should budget research, production, travel and recovery backward from the last actionable turn. A useful milestone is a second army at its staging point while the first starts its assault. At Ecbatana the successful Assyrian ceasefire still left the Ur force exposed at a crossing after T320. [Assyrian review](assyrians.md)

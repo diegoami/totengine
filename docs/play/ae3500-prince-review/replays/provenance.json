@@ -227,5 +227,12 @@
     "turn": 161,
     "seed": 32105,
     "visible_state_sha256": "71618e93b34b1563aed33de72a125de893105cc0ccded510368132e3648a2c36"
+  },
+  {
+    "file": "greeks-delta-and-anatolian-blocks.orders",
+    "civilization": "greeks",
+    "turn": 300,
+    "seed": 32106,
+    "visible_state_sha256": "e44fdda1d7a8ec72f861391901fe005de9a93539d933def22a97f48557bb0c81"
   }
 ]

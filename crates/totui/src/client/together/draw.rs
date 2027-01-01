@@ -196,7 +196,7 @@ impl Client {
             keys.push(key("I play", Do::ByHand));
             return keys;
         }
-        if t.mode == Mode::ByHand && self.view().is_some_and(|v| v.phase == Phase::Human) {
+        if t.mode == Mode::ByHand && self.glance().is_some_and(|v| v.phase == Phase::Human) {
             return vec![key("Let it propose", Do::GoOn)];
         }
         if self.plan_goes_on() && t.mode == Mode::Asks {

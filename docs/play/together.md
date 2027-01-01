@@ -64,7 +64,7 @@ Begun from the plan of the day, autoplay leaves alone what you have not ticked, 
 Each turn begins with a list of all that the program would do. Nothing of it is done yet.
 
 - **Attacks** with their chances, **moves**, what becomes of each **city** ("sells Library, buys Diplomat instead of WRE Roman Inf.") with the gold,
-  research and rates. Where the program gives a reason it stands below. Some partners are the game's own AI with a few habits added, such as the Confederates' in The American Civil War. Most of their orders have no
+  research and rates. Where the program gives a reason it stands below. Some partners are the game's own AI with a few habits added, such as the Confederates' in The American Civil War and the Ptolemies' in The Rise of Rome. Most of their orders have no
   reason but that AI's: the list says so once, in its head ("Without a reason: the standard AI orders it"), and while it plays one move of each turn says it.
 - **Could move, but stay**, **No use for them today** and **At their posts**: every other unit of yours, one closed heading each with the number of units ("11 warships"). A click on a heading or a place opens it.
 - **The list can be made smaller or put away.** Drag its left edge; the width is kept, and a double click gives the usual one. **»** in its title makes it a narrow strip, **×** or **Esc** closes it. That
@@ -162,7 +162,7 @@ not worse. Its row in [`players.json`](players.json) then gets the new figure wi
 - `docs/play/players.json` is the table of the programs, read by both clients. Only programs that are built into ToTEngine are ever started,
   as `python3 -I` without a shell; their text goes over the pipe and nothing is read from the disk. A scenario can bring nothing.
 - `tools/player/beside.py` runs an unchanged program beside a person. `crates/totui/src/seat/voice.rs` tells it the game, the same
-  code as for `examples/seat.rs`: it hears nothing that the person's side does not see. The one exception is the Confederates' partner: it is the game's own AI
-  with fixes ([its plan](civil-war-south/strategy.md)), and that AI chooses its marches with the whole board before it, as the computer's sides do. So a proposal of its can hint at what you do not see.
+  code as for `examples/seat.rs`: it hears nothing that the person's side does not see. The exceptions are the partners of the Confederates and of the Ptolemaic Greeks: each is the game's own AI
+  with corrections ([one plan](civil-war-south/strategy.md), [the other](rise-of-rome/strategy.md)), and that AI chooses its marches with the whole board before it, as the computer's sides do. So a proposal of theirs can hint at what you do not see.
 - `crates/totui/src/client/together.rs` holds the proposals, `crates/totui/src/seat/record.rs` the record.
 - `tools/player/disturbed.py` plays a program with somebody who interrupts it all the time, to see whether it still plays sensibly.

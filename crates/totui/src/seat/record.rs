@@ -155,7 +155,7 @@ impl Record {
 
     /// The program that sits beside the person from here on, by its name in the table.
     pub fn program_on(&mut self, s: &HumanSession, name: &str) {
-        let turn = s.view().observation.turn;
+        let turn = s.glance().observation.turn;
         self.programs
             .push(json!({"name": name, "from_turn": turn, "from_order": self.len()}));
     }
@@ -196,7 +196,7 @@ impl Record {
 
     /// A plan as it is carried out: how much was in it, what the person left out, and whom they have taken over.
     pub fn plan(&mut self, s: &HumanSession, mut plan: Value) {
-        plan["turn"] = json!(s.view().observation.turn);
+        plan["turn"] = json!(s.glance().observation.turn);
         plan["after_order"] = json!(self.len());
         self.plans.push(plan);
     }
@@ -205,7 +205,7 @@ impl Record {
     /// "watched" where the person only looks on. Its orders in between had nobody's yes.
     pub fn plays_on(&mut self, s: &HumanSession, how: &str) {
         self.plays_no_more(s);
-        let turn = s.view().observation.turn;
+        let turn = s.glance().observation.turn;
         let orders = self.len();
         (self.alone).push(json!({"how": how, "from_turn": turn, "from_order": orders}));
     }
@@ -214,7 +214,7 @@ impl Record {
     pub fn plays_no_more(&mut self, s: &HumanSession) {
         let orders = self.orders.len();
         if let Some(last) = self.alone.last_mut().filter(|l| l["to_order"].is_null()) {
-            last["to_turn"] = json!(s.view().observation.turn);
+            last["to_turn"] = json!(s.glance().observation.turn);
             last["to_order"] = json!(orders);
         }
     }
@@ -397,7 +397,7 @@ fn is_answer(c: Command) -> bool {
 
 /// Turn, place and kind of the unit or city that an order is for, by numbers.
 pub fn whereabouts(s: &HumanSession, order: &Value) -> Map<String, Value> {
-    let v = s.view();
+    let v = s.glance();
     let o = &v.observation;
     let mut out = Map::new();
     out.insert("turn".into(), json!(o.turn));

@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 const TABLE: &str = include_str!("../../../docs/play/players.json");
 
 /// The Python files of the programs that a client can run beside itself.
-pub(crate) const SOURCES: [(&str, &str); 21] = [
+pub(crate) const SOURCES: [(&str, &str); 24] = [
     ("seat", include_str!("../../../tools/player/seat.py")),
     ("skills", include_str!("../../../tools/player/skills.py")),
     (
@@ -64,12 +64,28 @@ pub(crate) const SOURCES: [(&str, &str); 21] = [
         "fixes.calm_cities",
         include_str!("../../../tools/player/fixes/calm_cities.py"),
     ),
+    (
+        "fixes.rehome",
+        include_str!("../../../tools/player/fixes/rehome.py"),
+    ),
+    (
+        "wonder_points",
+        include_str!("../../../tools/player/wonder_points.py"),
+    ),
+    (
+        "tweaks.rise_of_rome",
+        include_str!("../../../tools/player/tweaks/rise_of_rome.py"),
+    ),
     // A folder of tweaks, without a text of its own.
     ("tweaks", ""),
 ];
 
 /// The plans, to be read before a game.
-const PLANS: [(&str, &str); 9] = [
+const PLANS: [(&str, &str); 10] = [
+    (
+        "docs/play/rise-of-rome/strategy.md",
+        include_str!("../../../docs/play/rise-of-rome/strategy.md"),
+    ),
     (
         "docs/play/civil-war-south/strategy.md",
         include_str!("../../../docs/play/civil-war-south/strategy.md"),

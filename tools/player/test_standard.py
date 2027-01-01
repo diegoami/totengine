@@ -2,6 +2,7 @@
 
 The standard AI with tweaks, without any game: an engine of paper has the board and the AI's advice.
 """
+import importlib
 import json
 import sys
 import types
@@ -105,6 +106,25 @@ class WithoutTweaks(unittest.TestCase):
             e = Engine([move(1, (4, 2))], [(1, 0, HOME)], questions=[{**q, **more}])
             Led("a.scn", 1, 1, program=e).turn()
             self.assertIn(answer, e.asked)
+
+
+class TheSideIsGiven(unittest.TestCase):
+    def test_rise_of_rome_plays_the_side_it_is_told(self):
+        """The word in the environment is for judge.py alone; beside a person the client says which side it is."""
+        for word in (None, "7", "", "Rome"):
+            env = {} if word is None else {"RISE_OF_ROME_CIV": word}
+            with unittest.mock.patch.dict("os.environ", env):
+                if word is None:
+                    import os
+                    os.environ.pop("RISE_OF_ROME_CIV", None)
+                sys.modules.pop("tweaks.rise_of_rome", None)
+                module = importlib.import_module("tweaks.rise_of_rome")
+                with unittest.mock.patch.object(Led, "__init__", lambda self, *a, **k: None):
+                    player = module.PLAYER("x", 4, 1)
+                self.assertEqual(module.CIV, 7 if word == "7" else 4)
+                self.assertEqual(player.USE, ("guard_objectives", "calm_cities", "rehome"))
+                self.assertEqual(type(player.TWEAKS[0]).__name__, "StartingWalls")
+        sys.modules.pop("tweaks.rise_of_rome", None)
 
 
 class WithTweaks(unittest.TestCase):

@@ -174,7 +174,14 @@ impl Client {
     ) -> Result<Started, String> {
         let wrong = |why: String| format!("--replay={file}: {why}");
         let recorded = Recorded::load(Path::new(file)).map_err(wrong)?;
-        let path = self.scenario_named(&recorded.scenario).map_err(wrong)?;
+        let path = self.scenario_named(&recorded.scenario).or_else(|why| {
+            // Whoever recorded it may call the scenario's folder otherwise.
+            let edition = recorded.edition.as_ref();
+            let home = Path::new(self.home.trim());
+            let found =
+                edition.and_then(|e| crate::resources::recorded_start(home, &recorded.scenario, e));
+            found.ok_or_else(|| wrong(why))
+        })?;
         // Its orders were given on the first map, unless it says otherwise.
         let all_maps = recorded.settings.all_maps;
         self.pick_scenario_on(&path, Some(all_maps))

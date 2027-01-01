@@ -64,7 +64,8 @@ since the engine finds some rows by theirs. The marks are FNV-1a (64 bits), agai
 `seat.py replay` and `resume`, `together.py`, `campaign_trace.py`, `campaign_checkpoints.py` and `advisor_replay.py` stop before the first order when the
 files here are of another edition, and say which part differs; `--anyway` goes on, and if the game then breaks, the message names that as the likely cause.
 Both clients say it and ask. For this `seat ... edition=JSON` takes the record's, and `hello` answers with `other_edition` (`said`, `cause`) if
-it is another. A record without `edition` is an older one: it plays as ever, and only when it breaks the message adds that it names none.
+it is another. Where there is no file at the record's path, `seat ... edition=JSON` and both clients look for one with its `scenario` mark
+in any folder. A record without `edition` is an older one: it plays as ever, and only when it breaks the message adds that it names none.
 
 **What the standard AI would order** (`standard`): see [below](#the-standard-ai-in-your-seat-and-a-file-of-tweaks).
 

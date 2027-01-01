@@ -1,10 +1,11 @@
 //! Choosing what to build: the list, where it begins, what it offers, and the city that has just been founded.
 use super::ten_windows::{apart, in_every_scenario, Place};
 use super::*;
-use crate::client::{ledger, production};
+use crate::client::{figures, ledger, production};
 
-/// All words of the open box stay in it and off one another, and no key lies on another.
-fn assert_words_apart(c: &Client, whose: &str) {
+/// What is wrong in the open box: words that leave it or lie on others, and keys on keys or without their words.
+fn words_together(c: &Client) -> Vec<String> {
+    let mut wrong = Vec::new();
     let dx = c.dx();
     let (x, w) = production::ACROSS;
     let window = (x + dx, production::DOWN.0, w, production::DOWN.1);
@@ -28,10 +29,11 @@ fn assert_words_apart(c: &Client, whose: &str) {
         let inside = place.0 >= window.0
             && place.0 + place.2 <= window.0 + window.2 - 4.
             && place.1 + place.3 <= window.1 + window.3;
-        assert!(inside, "{whose}: \"{text}\" leaves the box: {place:?}");
-        for (other, said) in &texts {
-            assert!(apart(place, *other), "{whose}: \"{text}\" on \"{said}\"");
+        if !inside {
+            wrong.push(format!("\"{text}\" leaves the box: {place:?}"));
         }
+        let on = texts.iter().filter(|(other, _)| !apart(place, *other));
+        wrong.extend(on.map(|(_, said)| format!("\"{text}\" on \"{said}\"")));
         texts.push((place, text));
     }
     let buttons = c.buttons();
@@ -39,16 +41,21 @@ fn assert_words_apart(c: &Client, whose: &str) {
         .filter(|b| !matches!(b.action, Action::Menu(_)))
         .collect();
     for (i, b) in buttons.iter().enumerate() {
-        assert!(texts.iter().any(|t| t.1 == b.label), "{whose}: {}", b.label);
+        if !texts.iter().any(|t| t.1 == b.label) {
+            wrong.push(format!("the key {} without its words", b.label));
+        }
         for other in &buttons[..i] {
             let (one, two) = ((b.x, b.y, b.w, b.h), (other.x, other.y, other.w, other.h));
-            let (a, b) = (&b.label, &other.label);
-            assert!(apart(one, two), "{whose}: [{a}] on [{b}]");
+            if !apart(one, two) {
+                wrong.push(format!("[{}] on [{}]", b.label, other.label));
+            }
         }
     }
+    wrong
 }
 
-fn look_at_lists(c: &mut Client, whose: &str) {
+/// The lists of the first cities, each page of them, and of the first one while it builds the unit with the longest figures.
+fn look_at_lists(c: &mut Client, whose: &str, wrong: &mut Vec<String>) {
     c.modal = None;
     let v = c.view().unwrap();
     for (i, &city) in v.cities.iter().enumerate().take(8) {
@@ -67,14 +74,47 @@ fn look_at_lists(c: &mut Client, whose: &str) {
         let rows = c.current_choices();
         for page in 0..rows.len().div_ceil(production::PAGE) {
             c.page = page;
-            assert_words_apart(c, &format!("{whose}, city {}, page {page}", city.slot));
+            let found = words_together(c).into_iter();
+            wrong.extend(found.map(|w| format!("{whose}, city {}, page {page}: {w}", city.slot)));
         }
     }
+    let Some(&city) = v.cities.first() else {
+        return;
+    };
+    c.modal = None;
+    c.action(Action::Production(city)).unwrap();
+    let rules = c.loaded.as_ref().unwrap().session.rules_in_force().clone();
+    let long = |item: &i8| {
+        let figures = engine::scripts::unit_in_item(*item);
+        figures.map_or(0., |u| {
+            ledger::width(&figures::unit_figures(&rules, u), style::TYPE_SMALL) * 10.
+        }) as u32
+    };
+    let rows = c.production_rows(&v, city);
+    let Some(longest) = rows.into_iter().max_by_key(long) else {
+        return;
+    };
+    let session = &mut c.loaded.as_mut().unwrap().session;
+    session.edit_world_for_tests(|w, _| w.cities[city.slot].building = longest);
+    c.refresh();
+    c.modal = None;
+    c.action(Action::Production(city)).unwrap();
+    let built = texts_of(c).contains(&"being built".to_string());
+    assert!(built, "{whose}: {longest}");
+    let found = words_together(c).into_iter();
+    wrong.extend(found.map(|w| format!("{whose}, building {longest}: {w}")));
 }
 
 #[test]
 fn the_list_of_production_fits_in_every_installed_scenario() {
-    in_every_scenario(look_at_lists);
+    let wrong = std::sync::Mutex::new(Vec::new());
+    in_every_scenario(|c, whose| {
+        let mut here = Vec::new();
+        look_at_lists(c, whose, &mut here);
+        wrong.lock().unwrap().extend(here);
+    });
+    let wrong = wrong.into_inner().unwrap();
+    assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
 }
 
 /// It begins at what is built now, on its page, marked and in focus; and Enter there changes nothing but closes it.

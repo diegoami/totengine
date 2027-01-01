@@ -1,0 +1,12 @@
+[
+ [
+  "the words keep their place under long figures",
+  "(ledger::width(figures, small) + 10.).max(132.)",
+  "132."
+ ],
+ [
+  "a long name reaches the words",
+  "room = room.min(built_end(&self.figures_of(*item)) - built - NAME);",
+  "let _ = built;"
+ ]
+]

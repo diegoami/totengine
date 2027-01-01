@@ -119,12 +119,12 @@ fn same(a: &str, b: &str) -> bool {
 
 /// The program that is offered with a card.
 pub(super) fn partner_of(s: &Scenario) -> Option<&'static crate::programs::Program> {
-    (s.starts.iter()).find_map(|start| crate::programs::partner(&start.path))
+    (s.starts.iter()).find_map(|start| crate::programs::partner(start.which()))
 }
 
 /// What the original's AI did in a card's scenario, where that has been counted.
 fn counted(s: &Scenario) -> Option<&'static crate::standard::Counted> {
-    (s.starts.iter()).find_map(|start| crate::standard::of(&start.path))
+    (s.starts.iter()).find_map(|start| crate::standard::of(start.which()))
 }
 
 /// By what the cards are sorted: whether a partner is there, and the share of games won and drawn.
@@ -163,7 +163,7 @@ fn standard_line(s: &Scenario, room: f64) -> Option<String> {
     let programs = s
         .starts
         .iter()
-        .flat_map(|t| crate::programs::about(&t.path));
+        .flat_map(|t| crate::programs::about(t.which()));
     let won = programs.flat_map(|p| &p.measured).any(|m| m.won > 0);
     Some(match line.starts_with("No AI") && won {
         true => "Standard AI · never wins".into(),
@@ -753,7 +753,7 @@ impl Client {
         }
         let played = self.last.iter().flat_map(|l| &l.played);
         let mut played = played.filter_map(|p| s.starts.iter().find(|t| same(&t.path, p)));
-        let partner = |t: &&pictures::Start| crate::programs::partner(&t.path).is_some();
+        let partner = |t: &&pictures::Start| crate::programs::partner(t.which()).is_some();
         let first = played.next().or_else(|| s.starts.iter().find(partner));
         first.map_or_else(|| s.path().into(), |t| t.path.clone())
     }

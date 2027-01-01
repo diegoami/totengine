@@ -194,9 +194,11 @@ impl Client {
         if self.watching() {
             return None;
         }
-        let session = &self.loaded.as_ref()?.session;
+        let l = self.loaded.as_ref()?;
+        let session = &l.session;
         let origin = session.scenario_origin()?;
-        programs::beside(&origin.path, session.view().observation.civ)
+        let which = programs::Which::of(&origin.path, l.resources.known_by);
+        programs::beside(which, session.view().observation.civ)
     }
 
     /// A program sits beside the person and has the word: it proposes, or plays on.

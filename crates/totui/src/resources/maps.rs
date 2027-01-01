@@ -263,6 +263,7 @@ impl Resources {
             scripts: self.scripts,
             parts: self.parts,
             scripts_mark: self.scripts_mark,
+            known_by: self.known_by,
         }
     }
 }

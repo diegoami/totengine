@@ -529,6 +529,9 @@ when a later fix added breakages.
 | `scenario-dates.json` | `crates/totui/src/resources/dates.rs` | `dates` (`-p totui --lib`) | 4 |
 | `scenario-page.json` | `crates/totui/src/client/front.rs` | `tests::front` (`-p totui --lib`) | 12 |
 | `scenario-partner.json` | `crates/totui/src/programs.rs` | `tests::front` (`-p totui --lib`) | 2 |
+| `scenario-mark.json` | `crates/totui/src/programs.rs` | `programs` (`-p totui --lib`) | 4 |
+| `replay-starts.json` | `crates/totui/src/resources.rs` | `tests::edition` (`-p totui --lib`) | 4 |
+| `production-figures.json` | `crates/totui/src/client/production.rs` | `tests::production` (`-p totui --lib`, the second needs the installation) | 2 |
 | `saves.json` | `crates/totui/src/client/saves.rs` | `tests::gallery` (`-p totui --lib`) | 5 |
 | `city-reports.json` | `crates/totui/src/client/city_reports.rs` | `reports_and_saves` (`-p totui --lib`) | 4 |
 | `city-fetch.json` | `crates/engine/src/original_production/effects.rs` | `native_city_fetch` | 8 |
@@ -564,7 +567,7 @@ when a later fix added breakages.
 | `audience-session.json` | `crates/engine/src/human/dispatch.rs` | `an_audience` (`--test person_against_ai`) | 4 |
 | `audience-log.json` | `crates/engine/src/player.rs` | `an_audience` (`--test person_against_ai`) | 1 |
 | `together.json` | `crates/totui/src/client/together.rs` | `together` (`-p totui --lib`) | 24 |
-| `edition.json` | `crates/totui/src/resources/edition.rs` | `edition` (`-p totui --lib`) | 11 |
+| `edition.json` | `crates/totui/src/resources/edition.rs` | `edition` (`-p totui --lib`) | 13 |
 | `overview.json` | `crates/totui/src/client/overview.rs` | `overview` (`-p totui --lib`) | 25 |
 | `further-maps.json` | `crates/engine/src/further_maps.rs` | `native_further_maps` | 25 |
 | `kinds.json` | `crates/engine/src/kinds.rs` | `kinds::` (needs the installation) | 7 |

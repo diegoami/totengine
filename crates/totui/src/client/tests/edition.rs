@@ -30,11 +30,18 @@ fn story() -> Fixture {
 
 /// Plays three turns by hand and answers the file of the record.
 fn played(f: &Fixture) -> PathBuf {
+    played_from(f, None)
+}
+
+/// The same from the start that is chosen.
+fn played_from(f: &Fixture, start: Option<usize>) -> PathBuf {
     let mut c = f.client();
     c.pick_scenario(FILE).unwrap();
-    let Some(Modal::ScenarioStart(choice)) = c.modal.take() else {
+    let Some(Modal::ScenarioStart(mut choice)) = c.modal.take() else {
         panic!("no start box: {}", c.status);
     };
+    assert!(start < Some(choice.starts));
+    choice.start = start;
     c.start_scenario_with(&choice, Some(5)).unwrap();
     for _ in 0..3 {
         while c.modal.is_some() {
@@ -245,6 +252,47 @@ fn a_record_keeps_what_it_says_of_its_edition() {
     assert_eq!(again(&old), old["edition"]);
     old.as_object_mut().unwrap().remove("edition");
     assert_eq!(again(&old), Value::Null);
+}
+
+/// A scenario begins from its own file or from a further one beside it. A game that began from that is shown as well, and
+/// where the folder has another name too: the file is known by its mark.
+#[test]
+fn a_game_from_a_further_start_is_shown_again() {
+    let f = story();
+    let mut other = fs::read(f.0.join(FILE)).unwrap();
+    other[684] = 1; // another level: another file
+    fs::write(f.0.join("Story/one2.ALT"), other).unwrap();
+    let path = played_from(&f, Some(1));
+    let text = fs::read_to_string(&path).unwrap();
+    let record: Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(record["scenario"], "Story/one2.ALT");
+    let shown = |f: &Fixture| {
+        let c = show(f, &path);
+        assert_eq!(asked(&c), None);
+        let sources = &c.loaded.as_ref().unwrap().resources.sources;
+        sources["scenario"].relative.clone()
+    };
+    assert_eq!(shown(&f), "Story/one2.ALT");
+    fs::rename(f.0.join("Story"), f.0.join("My story")).unwrap();
+    assert_eq!(shown(&f), "My story/one2.ALT");
+    // Of two files of one content it is the one of the same name.
+    fs::copy(f.0.join("My story/one2.ALT"), f.0.join("My story/a.scn")).unwrap();
+    assert_eq!(shown(&f), "My story/one2.ALT");
+    // Without its mark, or with a file of another content, it is said that there is none.
+    let refused = |file: &Path| {
+        let mut words = vec![format!("--replay={}", file.display()).into()];
+        let watch = watch_of(&mut words).unwrap().unwrap();
+        f.client().watch_from_command(&watch).unwrap_err()
+    };
+    let mut nameless = record.clone();
+    nameless.as_object_mut().unwrap().remove("edition");
+    let bare = f.0.join("bare.orders");
+    fs::write(&bare, nameless.to_string()).unwrap();
+    assert!(refused(&bare).contains("there is no scenario Story/one2.ALT"));
+    for name in ["one2.ALT", "a.scn"] {
+        fs::remove_file(f.0.join("My story").join(name)).unwrap();
+    }
+    assert!(refused(&path).contains("there is no scenario Story/one2.ALT"));
 }
 
 /// Whoever records a game and whoever shows it again come to the files on other ways: of each installed scenario the

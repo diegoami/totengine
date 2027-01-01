@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 const TABLE: &str = include_str!("../../../docs/play/players.json");
 
 /// The Python files of the programs that a client can run beside itself.
-pub(crate) const SOURCES: [(&str, &str); 26] = [
+pub(crate) const SOURCES: [(&str, &str); 27] = [
     ("seat", include_str!("../../../tools/player/seat.py")),
     ("skills", include_str!("../../../tools/player/skills.py")),
     (
@@ -84,12 +84,16 @@ pub(crate) const SOURCES: [(&str, &str); 26] = [
         "tweaks.rise_of_rome_wonders",
         include_str!("../../../tools/player/tweaks/rise_of_rome_wonders.py"),
     ),
+    (
+        "tweaks.american_revolution",
+        include_str!("../../../tools/player/tweaks/american_revolution.py"),
+    ),
     // A folder of tweaks, without a text of its own.
     ("tweaks", ""),
 ];
 
 /// The plans, to be read before a game.
-const PLANS: [(&str, &str); 12] = [
+const PLANS: [(&str, &str); 13] = [
     (
         "docs/play/standard-beside.md",
         include_str!("../../../docs/play/standard-beside.md"),
@@ -101,6 +105,10 @@ const PLANS: [(&str, &str); 12] = [
     (
         "docs/play/rise-of-rome/carthage-seleucids.md",
         include_str!("../../../docs/play/rise-of-rome/carthage-seleucids.md"),
+    ),
+    (
+        "docs/play/american-revolution/americans.md",
+        include_str!("../../../docs/play/american-revolution/americans.md"),
     ),
     (
         "docs/play/civil-war-south/strategy.md",
@@ -634,9 +642,18 @@ pub fn standard() -> &'static Program {
     })
 }
 
-/// The program that is offered first in this scenario.
+/// The program that is offered first in this scenario: the partner that won the largest share of its games.
 pub fn partner<'a>(which: impl Into<Which<'a>>) -> Option<&'static Program> {
-    knows(which).find(|p| p.is_partner())
+    best_first(knows(which).filter(|p| p.is_partner()).collect(), |p| p)
+        .into_iter()
+        .next()
+}
+
+/// Partners by the share of games won; of two with the same the one that stands first in the table stays first.
+pub fn best_first<T>(mut partners: Vec<T>, of: impl Fn(&T) -> &Program) -> Vec<T> {
+    let share = |p: &Program| (p.won()).map_or(0., |m| f64::from(m.won) / f64::from(m.of.max(1)));
+    partners.sort_by(|a, b| share(of(b)).total_cmp(&share(of(a))));
+    partners
 }
 
 /// All programs that can sit beside a person in this scenario, each in its own seat.

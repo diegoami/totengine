@@ -249,26 +249,30 @@ fn a_program_that_never_won_has_no_card() {
     let revolution = "Scenario/INDEPEND/independ.scn";
     let has_partner =
         |civ| crate::programs::beside(revolution, civ).is_some_and(Program::is_partner);
-    assert!(has_partner(3));
-    assert!(!has_partner(5) && !has_partner(6));
+    assert!(has_partner(3) && has_partner(5));
+    assert!(!has_partner(6));
     // The Iroquois win as often when they only end their turns.
     assert!(!has_partner(7));
 
     if let Some(mut c) = box_of(&f.saves(), revolution) {
+        assert_eq!(
+            choice(&c).partner().map(|p| p.civ),
+            Some(5),
+            "the best first"
+        );
         button(&mut c, "French ♦");
         assert_eq!(choice(&c).partner().map(|p| p.civ), Some(3));
         assert_eq!(focused(&c), "Play together [Enter]");
-        for seat in ["British", "Americans"] {
-            assert!(has(&c, seat));
-            button(&mut c, seat);
-            assert!(choice(&c).partner().is_none());
-            assert_eq!(focused(&c), "Play alone [Enter]");
-            let page = told(&c);
-            assert!(
-                page.contains(&format!("No partner for the {seat} yet")),
-                "{page}"
-            );
-        }
+        let seat = "British";
+        assert!(has(&c, seat));
+        button(&mut c, seat);
+        assert!(choice(&c).partner().is_none());
+        assert_eq!(focused(&c), "Play alone [Enter]");
+        let page = told(&c);
+        assert!(
+            page.contains(&format!("No partner for the {seat} yet")),
+            "{page}"
+        );
     }
 }
 

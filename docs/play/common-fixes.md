@@ -261,3 +261,31 @@ Tried on top of the three, for Egyptians, Babylonians, Assyrians and Sea Peoples
 | `press_on` and `scouts`: somebody looks for the towns with points that nobody has seen | **-3.9 ± 1.4** | no, a harm |
 
 Why `scouts` harms has not been measured. In the two games looked at, more peoples were met early, and each who is met offers peace to an AI that accepts it.
+
+### Ancient Empires 1200 BC, Prince and Raging Hordes: earlier checkpoint trials
+
+Egypt's seed-1 continuations started from the same turn-14 board and used
+the seat-visible standard AI in every arm. The untreated seat held 9 points
+and 48 units at turn 30.
+
+| Fix | Points at turn 30 | Units | Gold spent |
+| --- | ---: | ---: | ---: |
+| `guard_objectives` | 9 | 57 | 19 |
+| `use_idle` | 10 | 57 | 0 |
+| `hold_conquered` | 10 | 57 | 120 |
+| `spend_gold` | 9 | 48 | 0 |
+
+The opening checks on seed 1 found a one-point gain from `guard_objectives`
+for the Hittites and no point gain for the Greeks or Minor Powers by turn
+25. The Hittites were then eliminated on turn 52 with the fix and turn 90
+without it. `use_idle` cost Babylon one point. `hold_conquered` added two Assyrian
+points at turn 25 in seed 1, but in the full seed-4 comparison Assyria was
+eliminated on turn 71 with the fix and turn 107 without it. These are
+practice observations from [the Prince trials](bronze-age/prince.md).
+
+Egypt's deadline candidate combined the chariot plan with `use_idle` for
+17 and 12 points on seeds 1 and 2, against 9 and 14 for the untouched seat.
+Neither run reached 30. From the candidate's turn-100 checkpoint, adding
+`buy_towns` paid 2,807 gold for a two-point lead over the replayed control
+at turn 125. The uninterrupted candidate still scored higher at that
+turn, so the two-point result stays a checkpoint finding.

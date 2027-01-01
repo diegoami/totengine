@@ -6,13 +6,22 @@ from tactics import View, at
 ROAM = 40       # searches for ways over the whole map that a fix may make in a turn
 
 
+class Glance:
+    """The last view of the board. It is no memory of the player's: a copy of him begins without one (`beside.py` copies him each morning)."""
+
+    def __init__(self, view=None, orders=None):
+        self.view, self.orders = view, orders
+
+    def __deepcopy__(self, memo):
+        return Glance()
+
+
 def board(seat):
     """The board as it is now. It is built again only after an order or a look."""
-    mark = (id(seat.state), len(seat.orders))
-    kept = seat.__dict__.get("_board")
-    if not kept or kept[0] != mark:
-        kept = seat._board = (mark, View(seat))
-    return kept[1]
+    kept = seat.__dict__.get("_glance")
+    if not kept or not kept.view or kept.view.state is not seat.state or kept.orders != len(seat.orders):
+        kept = seat._glance = Glance(View(seat), len(seat.orders))
+    return kept.view
 
 
 def uid(u):

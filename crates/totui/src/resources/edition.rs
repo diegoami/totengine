@@ -108,6 +108,14 @@ impl Resources {
 }
 
 impl Edition {
+    /// The mark of the scenario's file, where it is known.
+    pub fn scenario(&self) -> Option<u64> {
+        match self.0[0] {
+            Mark::Is(mark) => Some(mark),
+            _ => None,
+        }
+    }
+
     /// As a record keeps it: 16 hex digits for each part there is, and `null` for one that nobody knows.
     pub fn words(&self) -> Value {
         let mut out = Map::new();

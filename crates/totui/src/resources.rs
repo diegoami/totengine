@@ -447,6 +447,26 @@ pub fn list_scenarios(home: &Path) -> Vec<String> {
     list_files(home, &[".scn", ".sav"], 400)
 }
 
+/// The further files that a scenario can begin from ([`sets::starts`]), by the same rules: a recorded game names the one
+/// it began from.
+pub fn list_starts(home: &Path) -> Vec<String> {
+    list_files(home, &[".alt"], 2000)
+}
+
+/// The scenario file that a recorded game began from, where its folder is called otherwise here: the one of the same name
+/// with the recorded edition's own mark, else any with that mark.
+pub fn recorded_start(home: &Path, wanted: &str, edition: &edition::Edition) -> Option<String> {
+    let mark = edition.scenario()?;
+    let name = |path: &str| {
+        let file = path.rsplit(['/', '\\']).next().unwrap_or(path);
+        file.to_ascii_lowercase()
+    };
+    let mut files = list_files(home, &[".scn", ".sav", ".alt"], 2000);
+    files.sort_by_key(|p| name(p) != name(wanted));
+    let same = |p: &String| read(&home.join(p)).is_ok_and(|b| fingerprint(&b) == mark);
+    files.into_iter().find(same)
+}
+
 /// The files with one of these endings, `most` of them, by the same rules.
 fn list_files(home: &Path, endings: &[&str], most: usize) -> Vec<String> {
     let Ok(root) = home.canonicalize() else {

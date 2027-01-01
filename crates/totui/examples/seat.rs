@@ -15,7 +15,7 @@ use std::io::{BufRead, Write};
 use std::path::Path;
 use tot_kit::Rules;
 use totui::resources::edition::Edition;
-use totui::resources::{Resources, ScenarioFiles};
+use totui::resources::{recorded_start, Resources, ScenarioFiles};
 use totui::seat::{self, standard::Adviser, voice::Voice};
 
 struct Files {
@@ -250,7 +250,17 @@ fn main() -> Result<(), String> {
     let civ: u8 = civ.parse().map_err(|_| "CIV is a number")?;
     let seed: u64 = seed.parse().map_err(|_| "SEED is a number")?;
     let opponents = LineUp::parse(rest.first().map_or("original-units-1", String::as_str))?;
-    let mut f = Files::load(path, civ)?;
+    let mut f = Files::load(path, civ).or_else(|why| {
+        // A recorded game's: whoever recorded it may call the scenario's folder otherwise.
+        let edition = rest.iter().find_map(|w| w.strip_prefix("edition="));
+        let edition = edition.and_then(|e| serde_json::from_str(e).ok());
+        let edition = edition.and_then(|e| Edition::parse(&e).ok().flatten());
+        let home = std::env::var("CIVTOT_HOME").unwrap_or_default();
+        match edition.and_then(|e| recorded_start(Path::new(&home), path, &e)) {
+            Some(found) if found != *path => Files::load(&found, civ),
+            _ => Err(why),
+        }
+    })?;
     let (mut again, mut characters, mut recorded) = (false, None, None);
     for word in rest.iter().skip(1) {
         // What a person had chosen besides, as a record of their game has it.

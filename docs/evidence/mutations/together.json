@@ -8,13 +8,18 @@
  ["an order that the game refuses is proposed", "if let Some(why) = seat::problem(&l.session, &said) {", "if let Some(why) = seat::problem(&l.session, &said).filter(|_| false) {"],
  ["news are told twice", "q[\"messages\"] = json!(std::mem::take(&mut t.told));", "q[\"messages\"] = json!(t.told.clone());"],
  ["the state does not follow the end of a turn", "if over.is_none() && ends {", "if over.is_none() && ends && false {"],
- ["a key that stops it is also an order", "Some(t) if meant && !boxed && t.mode == Mode::PlaysOn => {\n                t.mode = Mode::Asks;\n                t.stopped = Some(\"You have stopped it.\".into());\n                self.status = \"The program asks again before each order.\".into();\n                true", "Some(t) if meant && !boxed && t.mode == Mode::PlaysOn => {\n                t.mode = Mode::Asks;\n                t.stopped = Some(\"You have stopped it.\".into());\n                self.status = \"The program asks again before each order.\".into();\n                false"],
  ["it plays on whatever matters", "            true => stop.is_some(),", "            true => false,"],
  ["it plays on through what does not matter too", "            true => stop.is_some(),", "            true => true,"],
  ["the order comes instead of nothing", "            // It comes instead of what stood there.\n            self.refuse(\"by hand\");", "            // It comes instead of what stood there.\n            if let Some(t) = &mut self.together { t.waiting = None; }"],
  ["the record has the program's order as the person's", "                    k.record.program(&l.session, order, Some(p.number));", "                    k.record.person(&l.session);"],
  ["a yes to all of a sort lasts beyond the turn", "        self.view().map_or(0, |v| v.observation.turn)", "        0"],
- ["a No leaves the yes to all of a sort", "        t.going = None;\n        t.today.clear();\n        t.stopped = None;", "        t.going = None;\n        t.stopped = None;"],
+ ["a No leaves the yes to all of a sort", "        t.ended.append(&mut t.today);\n        (t.stopped, t.auto) = (None, false);\n        let p = t.waiting.take()?;", "        (t.stopped, t.auto) = (None, false);\n        let p = t.waiting.take()?;"],
  ["a yes to all of a sort is one to this order only", "t.today.extend(sort.map(|sort| (turn, sort)));", "let _ = (turn, sort);"],
- ["nothing is written after an order or a No", "        self.write_what_is_new();\n", "\n"]
+ ["nothing is written after an order or a No", "        self.write_what_is_new();\n", "\n"],
+ ["a stop in the middle of a plan goes on with it", "                Verdict::Take => taken = !plan.halted,", "                Verdict::Take => taken = true,"],
+ ["the danger is told again and again", "turn > last.saturating_add(CALM)", "turn >= last"],
+ ["the program does not wait for a list out of sight", "            && !self.plan_waits()\n            && self.modal.is_none()", "            && !self.plan_open()\n            && self.modal.is_none()"],
+ ["Escape goes on one by one", "\"Escape\" if !self.moving => return Some(self.together_does(Do::Close)),", "\"Escape\" if !self.moving => return Some(self.together_does(Do::OneByOne)),"],
+ ["a heap is not read before the next move", "            } else if waits && self.heap_is_open() && !self.may_go_on() {", "            } else if false && self.heap_is_open() && !self.may_go_on() {"],
+ ["an attack is fought before it is told", "                if waits && !heap {", "                if false && !heap {"]
 ]

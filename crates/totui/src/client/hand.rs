@@ -29,6 +29,10 @@ pub enum Grip {
     /// The border of the top bar, and that of the side bar.
     Band,
     Side,
+    /// A slider or a scroll bar of ours, by its place among [`Hand::slides`].
+    Slide(usize),
+    /// The left edge of the plan of the day.
+    List,
     /// The line below the small map in the side bar.
     Divide,
 }
@@ -59,8 +63,12 @@ pub struct Hand {
     pub bars: [Option<Bar>; 2],
     /// The borders to drag, below the top bar and beside the side bar.
     pub borders: [Option<Area>; 2],
+    /// The left edge of the plan of the day, where that stands beside the map.
+    pub list_edge: Option<Area>,
     /// The line to drag below the small map.
     pub divide: Option<Area>,
+    /// The sliders and scroll bars of ours, each dragged along its track.
+    pub slides: Vec<super::teller::Slide>,
     /// Changes with everything that is done, but not with these inputs.
     pub scene: u64,
 }
@@ -71,6 +79,9 @@ fn within(&(x, y, w, h): &Area, px: f64, py: f64) -> bool {
 
 impl Hand {
     pub fn at(&self, x: f64, y: f64) -> Option<Grip> {
+        if let Some(n) = self.slides.iter().position(|s| within(&s.place, x, y)) {
+            return Some(Grip::Slide(n));
+        }
         if self.over.iter().any(|a| within(a, x, y)) {
             return None;
         }
@@ -89,6 +100,9 @@ impl Hand {
             if border.is_some_and(|b| within(&b, x, y)) {
                 return Some(grip);
             }
+        }
+        if self.list_edge.is_some_and(|b| within(&b, x, y)) {
+            return Some(Grip::List);
         }
         if !within(&self.map, x, y) {
             return None;
@@ -155,6 +169,7 @@ impl Drag {
             Grip::Down => hand.bars[1].map_or(0., |b| b.grab(y, b.place.3)),
             Grip::Band => hand.borders[0].map_or(0., |b| y - b.1 - 8.),
             Grip::Side => hand.borders[1].map_or(0., |b| x - b.0 - 8.),
+            Grip::List => hand.list_edge.map_or(0., |b| x - b.0 - 6.),
             Grip::Divide => hand.divide.map_or(0., |b| y - b.1),
             _ => 0.,
         };
@@ -164,7 +179,7 @@ impl Drag {
             grip,
             off,
             // A scroll bar goes to where it is pressed at once.
-            going: matches!(grip, Grip::Across | Grip::Down),
+            going: matches!(grip, Grip::Across | Grip::Down | Grip::Slide(_)),
         })
     }
 
@@ -196,6 +211,16 @@ impl Drag {
                 let side = self.grip == Grip::Side;
                 let to = Some(if side { x } else { y } - self.off);
                 return Some(Input::Border { side, to, done });
+            }
+            Grip::Slide(n) => {
+                let slide = hand.slides.get(n)?;
+                let part = slide.part(x, y);
+                let track = slide.track;
+                return Some(Input::Slide { track, part });
+            }
+            Grip::List => {
+                let to = Some(x - self.off);
+                return Some(Input::ListEdge { to, done });
             }
             Grip::Divide => {
                 let to = Some(y - self.off);
@@ -231,7 +256,10 @@ impl Client {
             Input::Pan { dx, dy, .. } => [dx, dy],
             Input::Zoom { x, y, .. } | Input::Overview { x, y } => [x, y],
             Input::Scroll { to, .. } => [to, 0.],
-            Input::Border { to, .. } | Input::Divide { to, .. } => [to.unwrap_or(0.), 0.],
+            Input::Border { to, .. } | Input::ListEdge { to, .. } | Input::Divide { to, .. } => {
+                [to.unwrap_or(0.), 0.]
+            }
+            Input::Slide { part, .. } => [part, 0.],
             _ => {
                 // Any other hand on the game: an adapter that went away left the map held.
                 if matches!(input, Input::Click { .. } | Input::Key { .. }) {
@@ -292,6 +320,13 @@ impl Client {
                 if hand.borders[usize::from(*side)].is_some() {
                     self.move_border(*side, *to, *done);
                     self.hand_moved_the_camera();
+                }
+            }
+            (Input::Slide { track, part }, Some(_)) => self.slide_to(*track, *part),
+            (Input::ListEdge { to, done }, Some(hand)) => {
+                self.end_the_play();
+                if hand.list_edge.is_some() {
+                    self.move_list_edge(*to, *done);
                 }
             }
             (Input::Divide { to, done }, Some(hand)) if hand.divide.is_some() => {
@@ -384,6 +419,7 @@ impl Client {
 
     /// The camera is where the hand has put it.
     fn hand_moved_the_camera(&mut self) {
+        self.has_looked();
         self.keep_near();
         self.stay_here();
     }
@@ -439,6 +475,8 @@ impl Client {
             // No map: a list to be drawn by its bar.
             let bar = self.card_bar()?;
             return Some(Hand {
+                slides: Vec::new(),
+                list_edge: None,
                 map: (0., 0., 0., 0.),
                 over: Vec::new(),
                 unit: Vec::new(),
@@ -491,6 +529,8 @@ impl Client {
             moved: self.holding.moved,
             bars: self.scroll_bars(o),
             borders: self.borders(),
+            slides: self.sliders(),
+            list_edge: self.list_edge(),
             divide: self.divide(),
             wheel: self.modal.is_none() || !self.wheel_pages(),
             scene: self.revision - self.holding.looks.min(self.revision),

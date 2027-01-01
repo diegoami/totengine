@@ -112,7 +112,7 @@ impl Client {
             true => BAND_LEAST,
             false => MAP_LEAST + 44.,
         };
-        let most = self.stage_w - beside - 16.;
+        let most = self.stage_w - beside - 16. - self.plan_least();
         own.clamp(least, most.max(least))
     }
 
@@ -157,6 +157,22 @@ impl Client {
             // Best effort, as with the other switches.
             if let Err(why) = storage::save_enhancements(&self.saves, &self.enhancements) {
                 self.status = format!("The size is not kept: {why}.");
+            }
+        }
+    }
+
+    /// The left edge of the plan of the day dragged to this place, or put back where it usually is.
+    pub(super) fn move_list_edge(&mut self, to: Option<f64>, done: bool) {
+        let before = self.anchor();
+        self.enhancements.list = match to {
+            Some(x) => self.plan_wide_from(x),
+            None => 0,
+        };
+        self.keep_the_middle(before);
+        self.keep_near();
+        if done {
+            if let Err(why) = storage::save_enhancements(&self.saves, &self.enhancements) {
+                self.status = format!("The width is not kept: {why}.");
             }
         }
     }
@@ -335,7 +351,8 @@ impl Client {
         let y = EDGE + 8.;
         let words = ledger::cut(&self.edge_words(v), size, half);
         draws.push(text(12., y, &words, size, style::TEXT_BRIGHT));
-        let told = ledger::cut(&self.feedback(), size, half);
+        let told = self.deed_in_a_line().unwrap_or_else(|| self.feedback());
+        let told = ledger::cut(&told, size, half);
         draws.push(text(24. + half, y, &told, size, style::GOLD));
     }
 }

@@ -972,11 +972,13 @@ fn the_keys_below_the_folded_map_are_drawn() {
     c.stage_w = 1365.;
     for folded in [false, true] {
         c.enhancements.overview_folded = folded;
-        let keys = c.card_buttons();
+        let keys = c.teller_buttons();
         assert!(!keys.is_empty() && keys[0].x > c.band_end());
         assert_eq!(keys[0].y < chrome::MENU_H + c.band(), folded);
         let draws = c.frame().draws;
-        for k in keys {
+        // Those with words; the others are drawn as shapes.
+        let links = c.panel_parts().unwrap().links.1;
+        for k in keys.into_iter().filter(|k| k.y >= links) {
             let said = |d: &Draw| matches!(d, Draw::Text { text, .. } if *text == k.label);
             assert!(draws.iter().any(said), "{folded}: {}", k.label);
         }
@@ -1037,10 +1039,10 @@ fn the_large_map_begins_with_what_is_known() {
         let size = |c: &Client| {
             let draws = c.frame().draws.into_iter();
             let play = |d| match d {
-                Draw::Text { text, size, .. } if text.starts_with("Play with") => Some(size),
+                Draw::Text { text, size, .. } if text.starts_with("Plan of the day") => Some(size),
                 _ => None,
             };
-            draws.filter_map(play).next().expect("the key to play with")
+            draws.filter_map(play).next().expect("a link of the panel")
         };
         let before = size(&c);
         key(&mut c, "Shift+w");
@@ -1065,8 +1067,8 @@ fn the_large_map_begins_with_what_is_known() {
             let said = |d: &&Draw| matches!(d, Draw::Text { text, .. } if text.starts_with(w));
             draws.iter().filter(said).count()
         };
-        assert_eq!(words("All messages"), 1);
-        assert!(words("Play with") >= 1);
+        assert_eq!(words("More"), 1);
+        assert!(words("Plan of the day") >= 1);
         let folds =
             |d: &&Draw| matches!(d, Draw::Sprite { sprite, .. } if sprite.contains("-fold-"));
         assert_eq!(draws.iter().filter(folds).count(), 1);

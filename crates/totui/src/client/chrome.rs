@@ -984,7 +984,7 @@ impl Client {
         // A narrow stage has only the list of events there.
         let side = self
             .side()
-            .filter(|_| self.side_x().is_some() || !self.watching());
+            .filter(|_| self.side_x().is_some() && self.watching());
         let side = side.map(|(x, w)| {
             let (_, my, _, mh) = self.map_rect();
             let end = if self.list_shown() && self.watching() {
@@ -1025,9 +1025,8 @@ impl Client {
             return;
         };
         let top = self.column_rest().map_or(0., |r| r.1);
-        let top = top + self.head_reach() + self.card_height();
+        let top = top + self.head_reach();
         if self.list_shown() && !self.watching() {
-            style::panel_frame(draws, x, top, w, 768. - 8. - top, false);
             self.list_draw(draws);
             return;
         }
@@ -1041,10 +1040,18 @@ impl Client {
             self.list_draw(draws);
             return;
         }
-        let h = 768. - 8. - top;
-        style::panel_frame(draws, x, top, w, h, false);
+        // In a person's own game it is a part of the panel that says what happens.
+        let own = self.panel_parts().map(|p| p.list);
+        let (top, h) = match own {
+            Some(None) => return,
+            Some(Some((_, y, _, h))) => (y, h),
+            None => (top, 768. - 8. - top),
+        };
+        if own.is_none() {
+            style::panel_frame(draws, x, top, w, h, false);
+        }
         let cx = x + 6.;
-        let bottom = top + h - 44.;
+        let bottom = top + h - if own.is_none() { 44. } else { 4. };
         let mut y = top + 8.;
         if self.watching_map() {
             self.roster_draw(draws, x, top);

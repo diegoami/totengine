@@ -649,7 +649,7 @@ fn old_scenarios_open_play_and_restore() {
             (choice.policy, choice.picked) = (bot, true);
             let who = match bot {
                 AiPolicy::BuiltIn1 => "ToTEngine's own AI plays every side",
-                _ => "The original's AI plays every side",
+                _ => "The standard AI (the original's) plays every side",
             };
             let said = c.frame().draws.into_iter().filter_map(|d| match d {
                 Draw::Text { text, .. } => Some(text),
@@ -1160,6 +1160,7 @@ fn lines_of_several_colours_keep_to_their_room() {
 
 fn item(sign: super::list::Sign, words: &str) -> super::list::Item {
     super::list::Item {
+        each: Vec::new(),
         sign,
         civ: None,
         at: None,

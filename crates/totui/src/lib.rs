@@ -4,6 +4,7 @@ pub mod programs;
 pub mod resources;
 pub mod seat;
 pub mod sounds;
+pub mod standard;
 pub mod tidings;
 pub mod watched;
 use std::io::{self, BufRead, BufReader, Write};

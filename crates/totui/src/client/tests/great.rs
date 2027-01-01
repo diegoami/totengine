@@ -89,6 +89,26 @@ fn a_city_lost_or_taken_has_a_box_with_a_picture() {
     let at = c.view().unwrap();
     let at = at.observation.cities.iter().find(|x| x.index == theirs);
     assert_eq!(c.inspect, at.map(|x| (x.x, x.y)));
+    // A box can go by itself after a moment, and can send all of its kind away; the list has the news in any case.
+    let again = |c: &mut Client| {
+        let news = super::super::great::News::for_tests("A city is ours");
+        c.open(Modal::Great(news));
+    };
+    c.options
+        .set_great(super::super::options::GreatNews::Moment);
+    again(&mut c);
+    assert!(c.ticks());
+    input(&mut c, Input::Tick);
+    assert!(c.modal.is_some(), "it can be read first");
+    c.great.a_moment_later();
+    input(&mut c, Input::Tick);
+    assert!(c.modal.is_none());
+    again(&mut c);
+    button(&mut c, "Do not show these again");
+    assert!(c.modal.is_none() && !c.options.great_news);
+    let kept = Client::with_fallback(String::new(), c.saves.clone(), None).options;
+    assert!(!kept.great_news);
+    c.options.set_great(super::super::options::GreatNews::Wait);
     // Nothing is told twice.
     c.great.look_again();
     let v = c.whole_view().unwrap();

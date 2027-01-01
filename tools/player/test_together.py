@@ -1,6 +1,8 @@
 """Run with python3 -m unittest discover -s tools/player -p 'test_together.py'."""
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -105,6 +107,13 @@ class EditionTest(unittest.TestCase):
             seat.replay(path)
         self.assertEqual(str(no.exception), "Its rules differ. To play it all the same: --anyway")
         seat.replay(path, anyway=True).close()
+
+    def test_at_the_prompt_the_sentence_stands_alone(self):
+        path = self.record({**HERE, "rules": "2" * 16})
+        run = lambda *more: subprocess.run([sys.executable, seat.__file__, "replay", path, *more], capture_output=True, text=True)
+        no = run()
+        self.assertEqual((no.returncode, no.stdout, no.stderr), (1, "", "Its rules differ. To play it all the same: --anyway\n"))
+        self.assertEqual(run("--anyway").returncode, 0)
 
     def test_what_breaks_then_names_the_cause(self):
         with self.assertRaises(ValueError) as no:

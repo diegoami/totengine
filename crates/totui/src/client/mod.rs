@@ -40,6 +40,7 @@ mod news;
 mod objectives;
 mod odds;
 mod options;
+mod overview;
 mod packs;
 mod panels;
 mod paths;
@@ -51,6 +52,7 @@ mod script_box;
 mod seats;
 mod selection;
 mod setup;
+mod shapes;
 mod ship;
 mod sound;
 #[cfg(feature = "desktop")]
@@ -59,6 +61,7 @@ mod square;
 pub mod start;
 pub mod storage;
 mod style;
+mod teller;
 mod tips;
 mod together;
 mod tutorial;
@@ -207,6 +210,21 @@ pub enum Input {
         to: Option<f64>,
         done: bool,
     },
+    /// A slider or a scroll bar of ours dragged to this part of its track, from 0 to 1.
+    Slide {
+        track: teller::Track,
+        part: f64,
+    },
+    /// The left edge of the plan of the day, in the same way.
+    ListEdge {
+        to: Option<f64>,
+        done: bool,
+    },
+    /// The line below the small map dragged to this height, as [`Input::Border`].
+    Divide {
+        to: Option<f64>,
+        done: bool,
+    },
     /// The map over the place of the overview to which a drag there has come.
     Overview {
         x: f64,
@@ -284,6 +302,25 @@ pub enum Draw {
         w: f64,
         h: f64,
         sprite: String,
+    },
+    /// A part of a picture, its left, top, width and height in pixels, drawn hard and on whole device pixels.
+    Piece {
+        x: f64,
+        y: f64,
+        w: f64,
+        h: f64,
+        sprite: String,
+        from: [u32; 4],
+    },
+    /// A rectangle on whole device pixels.
+    Dot {
+        x: f64,
+        y: f64,
+        w: f64,
+        h: f64,
+        color: String,
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        blink: bool,
     },
     UnitSprite {
         x: f64,
@@ -452,6 +489,9 @@ pub struct Tip {
     pub hw: f64,
     pub hh: f64,
     pub diamond: bool,
+    /// It goes after [`TIP_STAYS_MS`], for the pointer may rest there while one looks at what it covers.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub brief: bool,
     pub draws: Vec<Draw>,
     /// Path preview: the last route step before this tip's tile.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -498,6 +538,8 @@ pub fn tip_draws(route: &[RouteStep], tip: &Tip) -> Vec<Draw> {
 }
 /// How long the pointer must rest before a tip shows, in both clients.
 pub const TIP_DELAY_MS: u128 = 450;
+/// So long a brief one stays; `play.js` has the same.
+pub const TIP_STAYS_MS: u128 = 4000;
 mod pedia;
 mod production;
 mod reading;
@@ -516,6 +558,8 @@ pub(crate) enum Enhancement {
 }
 #[derive(Clone)]
 enum Modal {
+    /// The map of the whole known world, large over the main one.
+    Chart,
     /// The right button's: the square and all units on it that are seen.
     Square {
         at: (u16, u16),
@@ -864,11 +908,15 @@ fn pillage_label(entry: u8) -> &'static str {
 enum Action {
     /// Playing together with a program ([`together`]).
     Together(together::Do),
+    /// The recorder in the panel that says what happens ([`teller`]).
+    Recorder(teller::Key),
     /// On the first page of a scenario: begins it so.
     Begin(front::Way),
     Gallery(gallery::Go),
     /// To the place that great news speaks of.
     GreatPlace,
+    /// Such boxes are not to come again.
+    GreatNever,
     /// The box of a square with all its units.
     SquareAt((u16, u16)),
     /// The choice that must be made.
@@ -893,6 +941,8 @@ enum Action {
     ScriptText(i32),
     /// Shows the next map of a game on several.
     NextMap,
+    /// A key of the small map of the world, or of the large one.
+    Overview(overview::Key),
     /// Asks to which map the active unit goes.
     Crossing,
     BuildTransporter,
@@ -1218,6 +1268,7 @@ pub struct Client {
     notice_log: Vec<(i16, String)>,
     /// The list of events, in a watched game and in a person's own.
     chronicle: watch::Chronicle,
+    teller: teller::Teller,
     /// How many of the session's sights and dispatches are in it.
     sight_seen: u64,
     dispatch_listed: u64,
@@ -1393,6 +1444,7 @@ pub struct Client {
     typed: String,
     /// By which rule the installation counts objectives ([`objectives`]).
     counted: objectives::Counted,
+    overview: overview::Overview,
     /// The program that plays with the person, the record of the game, and what stops the program ([`together`]).
     together: Option<Box<together::Together>>,
     keeper: Option<together::Keeper>,
@@ -1436,6 +1488,7 @@ impl Client {
             advancing: false,
             notice_log: Vec::new(),
             chronicle: watch::Chronicle::default(),
+            teller: teller::Teller::default(),
             sight_seen: 0,
             dispatch_listed: 0,
             lost: (0, 0),
@@ -1561,6 +1614,7 @@ impl Client {
             great: Default::default(),
             typed: String::new(),
             counted: Default::default(),
+            overview: Default::default(),
         }
     }
     /// The files of a new game of this kind.
@@ -1854,6 +1908,7 @@ impl Client {
         self.pages_due.clear();
         self.notice_log.clear();
         self.chronicle = watch::Chronicle::default();
+        self.teller = teller::Teller::default();
         self.recruits.clear();
         self.saved_turn = None;
         (self.sight_seen, self.dispatch_listed, self.lost) = (0, 0, (0, 0));
@@ -2809,12 +2864,16 @@ impl Client {
                 self.watch_tick();
                 Ok(())
             }
+            Input::Tick if self.great_news_passes() => {
+                self.let_great_news_pass();
+                Ok(())
+            }
             Input::Tick => {
                 if self.program_ticks() {
                     self.together_tick();
                     return Ok(());
                 }
-                if !self.opponent_work_running() || self.shows_a_move() {
+                if !self.opponent_work_running() || self.shows_a_move() || !self.may_go_on() {
                     return Ok(());
                 }
                 if let Some(l) = self.loaded.as_ref() {
@@ -2896,7 +2955,10 @@ impl Client {
                 if let Some(b) = buttons.into_iter().find(|b| b.contains(x, y)) {
                     return self.action(b.action);
                 }
-                if self.plan_click(x, y) || self.on_the_card(x, y) || self.list_click(x, y) {
+                if self.large_click(x, y) {
+                    return Ok(());
+                }
+                if self.plan_click(x, y) || self.list_click(x, y) || self.on_the_panel(x, y) {
                     return Ok(());
                 }
                 if matches!(self.modal, Some(Modal::Square { .. })) {
@@ -2957,12 +3019,19 @@ impl Client {
             | Input::Zoom { .. }
             | Input::Scroll { .. }
             | Input::Border { .. }
+            | Input::ListEdge { .. }
+            | Input::Slide { .. }
+            | Input::Divide { .. }
             | Input::Overview { .. } => Ok(()),
             Input::Wheel { x, y, delta } => {
                 if !x.is_finite() || !y.is_finite() {
                     return Err("Invalid pointer position".into());
                 }
-                if !self.plan_wheel(x, y, delta.signum()) && !self.list_wheel(x, y, delta.signum())
+                let way = delta.signum();
+                if !self.overview_wheel(x, y, way)
+                    && !self.recorder_wheel(x, y, way)
+                    && !self.plan_wheel(x, y, way)
+                    && !self.list_wheel(x, y, way)
                 {
                     self.wheel(x, delta.signum());
                 }
@@ -2999,13 +3068,17 @@ impl Client {
         let _ = match &self.modal {
             Some(Modal::Report { .. }) => self.report_key(key).unwrap_or(Ok(())),
             Some(Modal::Pedia { .. }) => self.pedia_key(key).unwrap_or(Ok(())),
-            Some(
-                Modal::Messages
-                | Modal::Science
-                | Modal::Load
-                | Modal::Scenarios
-                | Modal::OriginalSaves,
-            ) => self.action(Action::Page(delta)),
+            Some(Modal::Messages) => {
+                let most = self.notice_log.len().saturating_sub(MESSAGE_ROWS);
+                self.page = self
+                    .page
+                    .saturating_add_signed(3 * delta as isize)
+                    .min(most);
+                Ok(())
+            }
+            Some(Modal::Science | Modal::Load | Modal::Scenarios | Modal::OriginalSaves) => {
+                self.action(Action::Page(delta))
+            }
             Some(Modal::Square { .. }) => self.action(Action::Page(delta)),
             Some(_) if !self.current_choices().is_empty() => self.action(Action::Page(delta)),
             Some(_) => Ok(()),
@@ -3022,6 +3095,9 @@ impl Client {
     }
     fn key(&mut self, key: &str) -> Result<(), String> {
         if let Some(result) = self.menu_key(key) {
+            return result;
+        }
+        if let Some(result) = self.large_key(key) {
             return result;
         }
         // The digits above the letters have a name of their own for a scenario's scripts alone.
@@ -3119,7 +3195,8 @@ impl Client {
                             | Action::PickMusic(_)
                             | Action::PediaFor
                             | Action::GreatPlace
-                    ) || matches!(self.modal, Some(Modal::Square { .. }))
+                            | Action::Together(_)
+                    ) || matches!(self.modal, Some(Modal::Square { .. } | Modal::Chart))
                     {
                         return self.action(b.action.clone());
                     }
@@ -3268,6 +3345,7 @@ impl Client {
                 "Ctrl+x" => self.action(Action::ZoomSet(ZOOM_MAX_OUT)),
                 "Ctrl+g" => self.action(Action::Grid),
                 "Ctrl+o" => self.action(Action::Options),
+                "Shift+w" => self.action(Action::Overview(overview::Key::Large)),
                 "ArrowLeft" if self.moving => self.step(-2, 0),
                 "ArrowRight" if self.moving => self.step(2, 0),
                 "ArrowUp" if self.moving => self.step(0, -2),
@@ -3376,6 +3454,7 @@ impl Client {
             | Action::OwnSize
             | Action::OwnTitles => {}
             Action::NextMap => self.next_map()?,
+            Action::Overview(key) => self.overview_key(key)?,
             Action::Crossing => self.open_crossing()?,
             Action::BuildTransporter => self.open_transporter()?,
             Action::Home => self.editing = "home".into(),
@@ -3782,7 +3861,11 @@ impl Client {
                 let last = if let Some(Modal::Square { at }) = self.modal {
                     self.square_pages(at) - 1
                 } else if matches!(self.modal, Some(Modal::Messages)) {
-                    self.notice_log.len().saturating_sub(1) / MESSAGE_ROWS
+                    // By lines; a key goes on by nearly all that is in sight.
+                    let most = self.notice_log.len().saturating_sub(MESSAGE_ROWS);
+                    let by = delta as isize * (MESSAGE_ROWS as isize - 1);
+                    self.page = self.page.saturating_add_signed(by).min(most);
+                    return Ok(());
                 } else if matches!(self.modal, Some(Modal::Science)) {
                     self.science_pages() - 1
                 } else if matches!(self.modal, Some(Modal::Load)) {
@@ -3885,7 +3968,7 @@ impl Client {
                     | Modal::Ending(_)
                     | Modal::Goal => unreachable!("handled by route_accept"),
                     Modal::Wizard => unreachable!("handled by wizard_action"),
-                    Modal::Square { .. } => {
+                    Modal::Square { .. } | Modal::Chart => {
                         self.modal = None;
                         return Ok(());
                     }
@@ -3900,7 +3983,7 @@ impl Client {
                     Modal::NewGame => return self.open_start_screen(),
                     Modal::GoToTurn => return self.accept_turn(),
                     Modal::Together(together::Sheet::Remark) => return self.keep_the_remark(),
-                    Modal::Together(together::Sheet::Stops) => self.modal = None,
+                    Modal::Together(_) => self.modal = None,
                     Modal::Rename { city } => {
                         // The original's dialog turns leading blanks into
                         // underscores (`0x4f695b`); trailing ones are dropped.
@@ -4458,6 +4541,7 @@ impl Client {
                 .into();
             }
             Action::Together(what) => self.together_does(what)?,
+            Action::Recorder(key) => self.panel_does(key),
             Action::Knower(n, what) => {
                 let side = match &self.modal {
                     Some(Modal::ScenarioStart(choice)) => choice.knowers().get(n).and_then(|p| {
@@ -4782,6 +4866,7 @@ impl Client {
             }
             Action::SquareAt(at) => self.tell_square(at),
             Action::Choice => self.required(),
+            Action::GreatNever => self.show_no_great_news()?,
             Action::GreatPlace => self.show_great_place(),
             Action::Unit(unit) => {
                 self.clicked = Some(unit);
@@ -5772,6 +5857,9 @@ impl Client {
         if let Modal::Square { at } = modal {
             return Some(self.square_rect(*at));
         }
+        if matches!(modal, Modal::Chart) {
+            return Some(self.large_rect());
+        }
         let (x, y, w, h) = if self.hidden_terrain() {
             self.hidden_terrain_rect()
         } else {
@@ -5782,6 +5870,9 @@ impl Client {
     fn screen_buttons(&self) -> Vec<Button> {
         if let Some(Modal::Square { at }) = self.modal {
             return self.square_buttons(at);
+        }
+        if matches!(self.modal, Some(Modal::Chart)) {
+            return self.large_screen_buttons();
         }
         if let Some(buttons) = self.sheet_buttons() {
             return buttons;
@@ -6164,7 +6255,8 @@ impl Client {
             for cb in self.band_buttons(&v) {
                 add(cb.x, cb.y, cb.w, cb.h, cb.label, cb.action);
             }
-            for cb in self.card_buttons() {
+            let panel = self.teller_buttons().into_iter();
+            for cb in panel.chain(self.plan_buttons()) {
                 add(cb.x, cb.y, cb.w, cb.h, cb.label, cb.action);
             }
         }
@@ -6190,6 +6282,13 @@ impl Client {
         for mb in self.menu_buttons() {
             add(mb.x, mb.y, mb.w, mb.h, mb.label, mb.action);
         }
+        // The last, so that Enter begins with none of them.
+        let small = self
+            .view()
+            .map_or_else(Vec::new, |v| self.overview_buttons(&v));
+        for cb in small {
+            add(cb.x, cb.y, cb.w, cb.h, cb.label, cb.action);
+        }
         b
     }
     /// The others move, or a watched game goes on: an adapter sends ticks. A frame says it as well, for much more work.
@@ -6198,7 +6297,7 @@ impl Client {
         if self.watching() {
             return self.watch_running();
         }
-        if self.program_ticks() {
+        if self.program_ticks() || self.great_news_passes() {
             return true;
         }
         self.opponent_work_running() && self.view().is_some_and(|v| v.phase == Phase::Opponents)
@@ -6330,8 +6429,8 @@ impl Client {
                 }
                 self.bars_draw(&mut draws, v);
                 self.dock_draw(&mut draws);
+                self.teller_draw(&mut draws);
                 self.side_draw(&mut draws, v);
-                self.program_draw(&mut draws);
                 self.plan_draw(&mut draws);
                 self.strip_draw(&mut draws, v);
                 if self.city_open {
@@ -6341,7 +6440,7 @@ impl Client {
                     draws.push(Draw::Tile {
                         x: 0.,
                         y: city::CITY_TOP,
-                        w: self.stage_w,
+                        w: self.band_end(),
                         h: self.frame_top() - city::CITY_TOP,
                         sprite: "panel-mid".into(),
                     });
@@ -6376,6 +6475,7 @@ impl Client {
             }
         } else if self.asking_draw(&mut draws)
             || self.told_square_draw(&mut draws)
+            || self.large_draw(&mut draws)
             || self.sheet_draw(&mut draws)
         {
         } else if let Some(modal) = &self.modal {
@@ -6438,7 +6538,7 @@ impl Client {
                     Modal::Transporter { .. } => "Transporter Destination",
                     Modal::Ship(asked) => &asked.title,
                     // They draw their own.
-                    Modal::ShipView(_) | Modal::Square { .. } => "",
+                    Modal::ShipView(_) | Modal::Square { .. } | Modal::Chart => "",
                     // Game.txt @TRANSPORTERSELECT.
                     Modal::CityTransport { .. } => "Select Target City For Transport",
                     Modal::FindCity => "Where in the heck is . . .",
@@ -6602,24 +6702,41 @@ impl Client {
             }
         }
         let buttons = self.buttons();
+        // Beside the large map the keys stay as they are, though it has to be closed first.
+        let large = matches!(self.modal, Some(Modal::Chart));
+        let mut behind = Vec::new();
+        if let (true, Some(v)) = (large, &view) {
+            behind = self.band_buttons(v);
+            // The panel below the small map draws its own in any case ([`teller`]).
+            let (x, y, w, h) = self.large_rect();
+            behind.retain(|b| b.x >= x + w || b.x + b.w <= x || b.y >= y + h || b.y + b.h <= y);
+        }
         // One label size per button row (#283): if any label in a row would
         // clip at body size, the whole row uses the small step, so a toolbar
         // never mixes two sizes.
         let row_size = |y: f64| {
-            buttons
-                .iter()
+            (behind.iter().chain(&buttons))
                 .filter(|o| (o.y - y).abs() < 1. && !matches!(o.action, Action::QuickStart))
                 .map(|o| style::button_label_size(&o.label, o.w))
                 .min()
                 .unwrap_or(style::TYPE_BODY)
         };
-        for (i, b) in buttons.iter().enumerate() {
+        let behind = behind.iter().map(|b| (usize::MAX, b));
+        for (i, b) in behind.chain(buttons.iter().enumerate()) {
             let drawn = self.in_gallery() || self.whole_page();
             if matches!(b.action, Action::Menu(_) | Action::MenuItem(..)) || drawn {
                 continue;
             }
             if matches!(b.action, Action::Slot(_)) {
                 self.load_row(b, i == self.focus_button, &mut draws);
+                continue;
+            }
+            // The row at the small map draws its own symbols, wherever it stands.
+            let switch = matches!(b.action, Action::Overview(_) | Action::NextMap);
+            if switch {
+                if i == self.focus_button && self.tabbed {
+                    ledger::outline(&mut draws, (b.x, b.y, b.w, b.h), style::GOLD);
+                }
                 continue;
             }
             // The box of a square draws its rows itself, with the units' pictures.
@@ -6634,12 +6751,13 @@ impl Client {
             // original's frame. Dialogs keep their own buttons: several sit
             // inside the band's y range (Save game, Civilopedia).
             if map_screen
-                && self.modal.is_none()
+                && (self.modal.is_none() || large)
                 && !self.city_open
                 && !self.watching_map()
                 && b.y >= chrome::MENU_H
                 && !self.alone()
                 && b.y < chrome::MENU_H + self.band()
+                && b.x < self.band_end()
             {
                 // The band paints its own keys, so give the focused one a
                 // visible ring; otherwise Tab moves through invisible focus.
@@ -6665,6 +6783,15 @@ impl Client {
             // A specialist's face stands in the strip already ([`city`]).
             if matches!(b.action, Action::Specialist(..)) {
                 if i == self.focus_button {
+                    ledger::outline(&mut draws, (b.x, b.y, b.w, b.h), style::GOLD);
+                }
+                continue;
+            }
+            if self.draws_its_keys() {
+                continue;
+            }
+            if self.draws_itself(b) {
+                if i == self.focus_button && self.tabbed {
                     ledger::outline(&mut draws, (b.x, b.y, b.w, b.h), style::GOLD);
                 }
                 continue;
@@ -6753,29 +6880,6 @@ impl Client {
         } else {
             self.opponent_work_running()
         };
-        // An open box or the city window has the place; the band says the same.
-        // Where the moves are shown it would cover them.
-        let covers = self.modal.is_none() && !self.city_open && !self.options.show_enemies;
-        let covers = covers && self.staging().is_none();
-        if advancing && !watching && covers {
-            let start = draws.len();
-            style::modal(&mut draws, 212., 360., 460., 52., self.loaded.is_some());
-            draws.push(text(
-                228.,
-                368.,
-                "Opponents are moving — your turn continues when they finish.",
-                style::TYPE_BODY,
-                style::TEXT_BRIGHT,
-            ));
-            draws.push(text(
-                228.,
-                388.,
-                "You can reconnect or wait; nothing is lost.",
-                style::TYPE_SMALL,
-                style::TEXT_DIM,
-            ));
-            shift(&mut draws[start..], self.dx());
-        }
         // Decision 0009: the original has no bottom status bar. The client's
         // one-line feedback stays, as map text over the stone surround.
         // What helps on the start screen helps in none of its boxes.
@@ -6801,6 +6905,11 @@ impl Client {
                     false => self.map_tips(v),
                 });
         tips.extend(view.as_ref().map_or_else(Vec::new, |v| self.panel_tips(v)));
+        tips.extend(
+            view.as_ref()
+                .map_or_else(Vec::new, |v| self.overview_tips(v)),
+        );
+        tips.extend(self.recorder_tips());
         Frame {
             city_click: self.pending_city_click.map(|g| g.first),
             turn: view.as_ref().map(|v| v.observation.turn),
@@ -6819,14 +6928,20 @@ impl Client {
             width: self.stage_w,
             fullscreen: self.fullscreen,
             watching,
-            ticks: self.program_ticks(),
+            ticks: self.program_ticks() || self.great_news_passes(),
             plays_on: self.program_plays_on(),
             typing: self.in_gallery() && self.entry_meta().is_none(),
             film: self.filming(),
             alone: self.alone(),
             wait: match watching {
                 true => self.watch_wait(),
-                false => self.move_wait().max(self.program_wait()),
+                false => self
+                    .move_wait()
+                    .max(self.program_wait())
+                    .max(match advancing {
+                        true => self.teller_wait(),
+                        false => 0,
+                    }),
             },
             play,
             gone: gone.unwrap_or(0),
@@ -7553,6 +7668,8 @@ fn shift(draws: &mut [Draw], dx: f64) {
             | Draw::Words { x, .. }
             | Draw::Sprite { x, .. }
             | Draw::UnitSprite { x, .. }
+            | Draw::Piece { x, .. }
+            | Draw::Dot { x, .. }
             | Draw::Cursor { x, .. } => *x += dx,
             Draw::Line { x, x2, .. } => {
                 *x += dx;

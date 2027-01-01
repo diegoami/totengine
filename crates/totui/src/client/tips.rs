@@ -194,6 +194,7 @@ impl Client {
             draws.extend(self.tip_box(&lines, px, py));
             let (tx, ty, hw, hh, diamond) = area;
             Some(Tip {
+                brief: false,
                 x: tx,
                 y: ty,
                 hw,

@@ -9,7 +9,6 @@
 //! none of them in the person's turn, and no input is needed to go on. What a key or click does meanwhile is
 //! [`Play::press`], which `play.js` does the same way.
 
-use super::watch::{color, edge};
 use super::*;
 use engine::fights::{Fight, Side};
 use engine::several_maps::split;
@@ -22,9 +21,8 @@ const APPROACH: u32 = 220;
 const BLOWS: u32 = 980;
 const BLOW: u32 = 130;
 const FALL: u32 = 360;
-/// What happened stays for so long: a battle of the person's own, and one between others.
-const TOLD: u32 = 2800;
-const TOLD_OF_OTHERS: u32 = 1800;
+/// Who is left is seen for so long before the map goes elsewhere.
+const AFTER: u32 = 700;
 /// Under the pointer what happened stays for so much longer at most; `play.js` has the same.
 pub(super) const LINGER: u32 = 8000;
 const CLOUD: u32 = 1300;
@@ -39,7 +37,6 @@ pub(super) const BLASTS: u32 = 8;
 pub(super) const CLOUDS: u32 = crate::resources::backdrops::CLOUDS;
 /// So many battles of one moment are shown, the last ones.
 const MOST: usize = 4;
-const WORDS: u32 = 17;
 
 /// What is drawn for so many milliseconds.
 #[derive(Clone, Serialize)]
@@ -265,16 +262,36 @@ impl Client {
         let Some(l) = &mut self.loaded else { return };
         let mut fights = l.session.take_fights();
         if fights.is_empty() {
-            if let Some(step) = step {
+            if let Some(step) = step.filter(|_| !self.skips_fights()) {
                 self.show_own_step(step);
             }
             return;
+        }
+        self.tell_fights(&fights);
+        if self.skips_fights() {
+            return self.log_battles(&fights);
+        }
+        // Where all goes by itself the map goes to the fight and stays with it.
+        if let Some(at) = fights
+            .last()
+            .map(|f| f.at)
+            .filter(|_| self.something_plays())
+        {
+            if self.pace() != teller::Pace::AT_ONCE && !self.looks_around() {
+                self.bring_into_sight(at);
+            }
         }
         let all = fights.clone();
         fights.drain(..fights.len().saturating_sub(MOST));
         self.show_fights(fights, look, Instant::now());
         // After the pictures are drawn, whose list of events must not tell the end before it.
         self.log_battles(&all);
+    }
+
+    /// A program plays at once: its fights and those of the others are told in the list alone.
+    fn skips_fights(&self) -> bool {
+        let at_once = self.pace() == teller::Pace::AT_ONCE;
+        self.together.is_some() && at_once && self.something_plays()
     }
 
     /// The window has another size.
@@ -402,7 +419,7 @@ impl Client {
         let boxed = self.modal.is_some() || self.city_open || others;
         let ends = (self.pan, self.map_shown);
         let kept = (self.inspect, self.pending_city_click);
-        let (mut scenes, mut after, mut stops) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut scenes, mut stops) = (Vec::new(), Vec::new());
         let (mut at, last) = (0, fights.len() - 1);
         for (i, f) in fights.iter().enumerate() {
             // Where the order has left the map, or where it was before, if that will do.
@@ -421,28 +438,16 @@ impl Client {
             };
             at += length(&pictures);
             stops.push(at);
-            let me = self.whole_view().map(|v| v.observation.civ);
-            let own = |s: &Side| Some(s.owner) == me;
-            let mine = own(&f.attacker) || f.defender.as_ref().is_some_and(own);
-            // Its frame is the first thing drawn.
-            let draws = self.told_draws(f);
-            let told = Picture {
-                ms: if mine { TOLD } else { TOLD_OF_OTHERS },
-                held: draws.first().and_then(|d| match *d {
-                    Draw::Rect { x, y, w, h, .. } => Some((x, y, w, h)),
-                    _ => None,
-                }),
-                draws,
-            };
-            if i == last && !boxed && !elsewhere {
-                after.push(told);
-            } else {
-                let mut told = told;
-                let mut draws = self.survivors(f);
-                draws.append(&mut told.draws);
-                at += told.ms;
+            // What came of it stands in the panel ([`teller`]); on the map one sees who is left.
+            if i < last || boxed || elsewhere {
+                let draws = self.survivors(f);
+                at += AFTER;
                 stops.push(at);
-                pictures.push(Picture { draws, ..told });
+                pictures.push(Picture {
+                    ms: AFTER,
+                    draws,
+                    held: None,
+                });
             }
             if !pictures.is_empty() {
                 let slots = [Some(f.attacker.slot), f.defender.as_ref().map(|d| d.slot)];
@@ -455,7 +460,10 @@ impl Client {
         (self.pan, self.map_shown) = ends;
         (self.inspect, self.pending_city_click) = kept;
         stops.retain(|&stop| stop > 0);
-        self.begin_play(scenes, after, stops, (true, boxed));
+        if scenes.is_empty() {
+            return;
+        }
+        self.begin_play(scenes, Vec::new(), stops, (true, boxed));
         if let Some(shown) = &mut self.battles.shown {
             (shown.fights, shown.look, shown.begun) = (fights, look, begun);
         }
@@ -468,6 +476,9 @@ impl Client {
         stops: Vec<u32>,
         (holds, boxed): (bool, bool),
     ) {
+        // While a program plays on every key and click is for that: it stops it, or is a key of its card.
+        let waits = !self.program_plays_on();
+        let (holds, boxed) = (holds && waits, boxed && waits);
         self.battles.serial += 1;
         let play = Play {
             serial: self.battles.serial,
@@ -616,7 +627,7 @@ impl Client {
         let Some(v) = self.whole_view() else {
             return Vec::new();
         };
-        let pace = if self.options.fast_slide { 2 } else { 1 };
+        let pace = if self.slides_fast() { 2 } else { 1 };
         let (from, there) = self.way(f);
         let on_the_way = |part: f64| {
             (
@@ -775,65 +786,6 @@ impl Client {
         self.fighters_draw(&mut draws, &v, &fighters);
         draws
     }
-
-    /// The plate at the square that says what happened.
-    fn told_draws(&self, f: &Fight) -> Vec<Draw> {
-        let mut draws = Vec::new();
-        let Some(v) = self.whole_view() else {
-            return draws;
-        };
-        let (mx, my, mw, mh) = self.map_rect();
-        let room = 380f64.min(mw - 24.);
-        let mut lines = Vec::new();
-        for (i, line) in self.battle_words(&v, f).into_iter().enumerate() {
-            let shade = if i == 0 {
-                style::TEXT_BRIGHT
-            } else {
-                style::TEXT
-            };
-            let part = Part {
-                bold: i == 0,
-                ..Part::new(line, shade)
-            };
-            lines.extend(style::wrap_parts(&[part], WORDS, room));
-        }
-        let words = |line: &Vec<Part>| line.iter().map(|p| p.text.as_str()).collect::<String>();
-        let widths = lines
-            .iter()
-            .map(|l| style::letters_width(&words(l), WORDS) * 1.06);
-        let w = widths.fold(0., f64::max) + 28.;
-        let step = f64::from(WORDS) + 5.;
-        let h = lines.len() as f64 * step + 14.;
-        let (px, py) = self.middle(f.at);
-        let z = self.zoom;
-        // Below both squares, or above their units where the map ends.
-        let below = py + 38. * z;
-        let y = match below + h + 6. <= my + mh {
-            true => below,
-            false => py - 74. * z - h,
-        };
-        let y = y.clamp(my + 6., (my + mh - h - 6.).max(my + 6.));
-        let x = (px - w / 2.).clamp(mx + 6., (mx + mw - w - 6.).max(mx + 6.));
-        let winner = match (f.attacker_won, &f.defender) {
-            (Some(false), Some(d)) => d.owner,
-            _ => f.attacker.owner,
-        };
-        draws.push(rect(x - 2., y - 2., w + 4., h + 4., edge(winner)));
-        draws.push(rect(x, y, w, h, color(winner)));
-        draws.push(rect(x + 5., y, w - 5., h, style::STATUS_BG));
-        for (i, parts) in lines.into_iter().enumerate() {
-            draws.push(Draw::Words {
-                x: x + 15.,
-                y: y + 8. + i as f64 * step,
-                w: w - 20.,
-                size: WORDS,
-                edge: false,
-                parts,
-            });
-        }
-        draws
-    }
-
     fn show_own_step(&mut self, (slot, from, to): Step) {
         // What the step has met is told at once.
         if self.modal.is_some() || self.city_open || split(to).0 != self.map_shown {
@@ -852,11 +804,7 @@ impl Client {
         let (w, h) = (32. * self.zoom, 16. * self.zoom);
         let dx = self.across(from, to) * w;
         let dy = (f64::from(split(from).1 .1) - f64::from(to.1)) * h;
-        let whole = if self.options.fast_slide {
-            FAST_STEP
-        } else {
-            STEP
-        };
+        let whole = if self.slides_fast() { FAST_STEP } else { STEP };
         let steps = whole / PICTURE.min(whole / 3);
         let pictures = (0..steps).map(|i| {
             let left = 1. - f64::from(i) / f64::from(steps);
@@ -882,6 +830,7 @@ impl Client {
 
     #[cfg(test)]
     pub(super) fn show_fights_for_tests(&mut self, fights: Vec<Fight>, look: Look) {
+        self.tell_fights(&fights);
         self.show_fights(fights, look, Instant::now());
     }
 

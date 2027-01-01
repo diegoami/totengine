@@ -11,6 +11,8 @@ pub(super) const BAND: (f64, f64) = (80., 260.);
 /// The least width of the side bar, and of the map beside it.
 pub(super) const SIDE_LEAST: f64 = 180.;
 pub(super) const MAP_LEAST: f64 = 420.;
+/// The least width of the top bar beside the small map.
+const BAND_LEAST: f64 = 720.;
 /// The line below the map, where the map is alone.
 const EDGE: f64 = 738.;
 
@@ -105,7 +107,12 @@ impl Client {
         }
         // In a watched game the list of the civs has a width of its own.
         let least = if self.watching() { usual } else { SIDE_LEAST };
-        let most = self.stage_w - MAP_LEAST - 60.;
+        // Where the small map stands in it, the top bar beside it needs room for its panels too.
+        let beside = match !self.watching() && self.stage_w >= chrome::WIDE_MIN {
+            true => BAND_LEAST,
+            false => MAP_LEAST + 44.,
+        };
+        let most = self.stage_w - beside - 16. - self.plan_least();
         own.clamp(least, most.max(least))
     }
 
@@ -120,8 +127,14 @@ impl Client {
             return [None, None];
         }
         let top = self.frame_top();
-        let band = (!self.watching()).then_some((0., top - 8., self.stage_w, 10.));
-        let side = self.side().map(|(x, _)| (x - 8., top + 2., 9., 736. - top));
+        let band = (!self.watching()).then_some((0., top - 8., self.band_end(), 10.));
+        // Beside the small map as well, which reaches up to the menus.
+        let up = if self.divide().is_some() {
+            overview::TOP
+        } else {
+            top + 2.
+        };
+        let side = self.side().map(|(x, _)| (x - 8., up, 8., 738. - up));
         [band, side]
     }
 
@@ -144,6 +157,22 @@ impl Client {
             // Best effort, as with the other switches.
             if let Err(why) = storage::save_enhancements(&self.saves, &self.enhancements) {
                 self.status = format!("The size is not kept: {why}.");
+            }
+        }
+    }
+
+    /// The left edge of the plan of the day dragged to this place, or put back where it usually is.
+    pub(super) fn move_list_edge(&mut self, to: Option<f64>, done: bool) {
+        let before = self.anchor();
+        self.enhancements.list = match to {
+            Some(x) => self.plan_wide_from(x),
+            None => 0,
+        };
+        self.keep_the_middle(before);
+        self.keep_near();
+        if done {
+            if let Err(why) = storage::save_enhancements(&self.saves, &self.enhancements) {
+                self.status = format!("The width is not kept: {why}.");
             }
         }
     }
@@ -322,7 +351,8 @@ impl Client {
         let y = EDGE + 8.;
         let words = ledger::cut(&self.edge_words(v), size, half);
         draws.push(text(12., y, &words, size, style::TEXT_BRIGHT));
-        let told = ledger::cut(&self.feedback(), size, half);
+        let told = self.deed_in_a_line().unwrap_or_else(|| self.feedback());
+        let told = ledger::cut(&told, size, half);
         draws.push(text(24. + half, y, &told, size, style::GOLD));
     }
 }

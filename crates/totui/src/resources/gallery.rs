@@ -30,6 +30,9 @@ pub struct Scenario {
     /// Its first date's place in time, unless its calendar is none of this world.
     pub when: Option<i64>,
     pub sides: Vec<String>,
+    /// Their numbers, in the same order, and that of the side whose objectives decide for all.
+    pub civs: Vec<u8>,
+    pub decides: Option<u8>,
     /// Its own file first.
     pub starts: Vec<Start>,
     /// The name of its picture; without one `None`.
@@ -124,6 +127,8 @@ struct Found {
     dates: Option<(String, String)>,
     when: Option<i64>,
     sides: Vec<String>,
+    civs: Vec<u8>,
+    decides: Option<u8>,
     side: String,
 }
 
@@ -150,6 +155,8 @@ fn look(home: &Path, path: String, labels: Option<&tot_kit::Labels>) -> Found {
         dates: None,
         when: None,
         sides: Vec::new(),
+        civs: Vec::new(),
+        decides: None,
         side: String::new(),
         path,
     };
@@ -187,7 +194,9 @@ fn look(home: &Path, path: String, labels: Option<&tot_kit::Labels>) -> Found {
         name.map(str::to_string)
     };
     let alive = (1..8u8).filter(|&c| world.civ_alive(c));
-    found.sides = alive.filter_map(side).collect();
+    (found.civs, found.sides) = alive.filter_map(|c| Some((c, side(c)?))).unzip();
+    let decides = sav.objectives.and_then(|o| o.protagonist());
+    found.decides = decides.and_then(|c| u8::try_from(c).ok());
     found.side = side(sav.player_civ).unwrap_or_default();
     found.name = sav.scenario_name.clone();
     let own = found
@@ -380,6 +389,8 @@ pub fn catalogue(home: &Path) -> Catalogue {
                 dates: own.dates.clone(),
                 when: own.when,
                 sides: own.sides.clone(),
+                civs: own.civs.clone(),
+                decides: own.decides,
                 folder: None,
                 title,
                 starts: group

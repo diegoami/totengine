@@ -1160,6 +1160,7 @@ fn lines_of_several_colours_keep_to_their_room() {
 
 fn item(sign: super::list::Sign, words: &str) -> super::list::Item {
     super::list::Item {
+        each: Vec::new(),
         sign,
         civ: None,
         at: None,

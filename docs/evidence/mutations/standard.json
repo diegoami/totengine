@@ -1,0 +1,7 @@
+[
+ ["another side is judged", "Some(civ) => self.side(civ),", "Some(_) => self.sides.first(),"],
+ ["the worst side is the best", "(s.worth(), std::cmp::Reverse(s.civ))", "std::cmp::Reverse((s.worth(), s.civ))"],
+ ["a draw is no better than nothing", "            (0, 0) => \"No AI wins this yet\".into(),", "            (0, _) => \"No AI wins this yet\".into(),"],
+ ["points of a side that is not judged by them", "let own = decides.is_none_or(|d| d == civ);", "let own = true;"],
+ ["another scenario's count", "crate::programs::tail(&c.scenario) == here && ", ""]
+]

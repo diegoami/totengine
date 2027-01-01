@@ -1,23 +1,21 @@
 //! Map-screen chrome: the menu bar (#310) and the original's top band
-//! (decision 0009, #439) — the status panel, the info panel and the circular
-//! overview over a full-width map.
+//! (decision 0009, #439) — the status panel and the info panel over the map. The
+//! small map of the world is in [`super::overview`].
 //!
 //! Everything here is presentation. Every menu item and band key runs an
 //! `Action` the client already had, and every key keeps its meaning; menus
-//! only make the commands visible in one place. The overview is drawn from the
-//! civilization's filtered view and a click on it only scrolls.
+//! only make the commands visible in one place.
 use super::*;
 
 /// Height of the menu bar along the top of the map screen.
 pub(super) const MENU_H: f64 = 26.;
-/// Height of the top band: the status panel, the info panel and the circular
-/// overview over the full-width map (decision 0009, #439).
+/// Height of the top band: the status panel and the info panel over the map (decision 0009, #439).
 pub(super) const BAND_H: f64 = 140.;
 /// The map viewport `(x, y, w, h)` with every option off; the optional order
 /// strip (#312) takes its bottom edge. The map runs full width below the
 /// band, as in the original's frame.
 pub(super) const MAP: (f64, f64, f64, f64) = (20., 174., 984. - bars::BAR, 560. - bars::BAR);
-/// Width of the circular-overview cell at the right of the band.
+/// Width of a watched game's small map, and of its frame.
 pub(super) const OVERVIEW_W: f64 = 124.;
 /// Height the order strip takes from the map (#312).
 pub(super) const STRIP_H: f64 = 46.;
@@ -54,8 +52,6 @@ pub(super) fn civ_color(owner: u8) -> &'static str {
     }
 }
 
-/// Minimap colour of a terrain type: a few broad classes, game data rather
-/// than chrome.
 /// The order names the reference proves (none/fortifying/fortified); other
 /// bytes exist but their names are not decoded, so they stay a dash.
 /// The order names the evidence proves: none (`0xff`), fortifying (`1`),
@@ -90,17 +86,6 @@ pub(super) fn auto(v: &HumanView, slot: usize) -> &'static str {
         "Auto "
     } else {
         ""
-    }
-}
-
-fn terrain_color(terrain: u8) -> &'static str {
-    match terrain {
-        10 => "#2e4a6b",
-        3 | 8 | 9 => "#3a5831",
-        4 | 5 => "#776848",
-        0 => "#ad965c",
-        6 | 7 => "#9aa39a",
-        _ => "#5d7a40",
     }
 }
 
@@ -576,6 +561,11 @@ impl Client {
                     "F9",
                     Action::Report(ReportFamily::Score),
                 ),
+                item(
+                    "W&orld Map",
+                    "Shift+W",
+                    Action::Overview(overview::Key::Large),
+                ),
                 item("&Spaceships", "F12", Action::Ship),
                 item(
                     "&Demographics",
@@ -948,49 +938,23 @@ impl Client {
         ));
     }
 
-    /// The overview cell `(x, y, w, h)` at the right of the band; in a watched game under the list of the civs in the side
-    /// column, and nowhere on a stage without one.
-    fn overview_rect(&self) -> (f64, f64, f64, f64) {
-        if self.alone() {
-            return (0., -1000., 120., 120.);
+    /// The small map of a watched game: under the list of the civs in the side column, and nowhere on a stage without one.
+    pub(super) fn watched_overview(&self) -> (f64, f64, f64, f64) {
+        let (w, h) = (OVERVIEW_W - 4., BAND_H - 8.);
+        match self.side_x() {
+            // Beside the list of the civs, or below it in the slender column.
+            Some(_) if self.list_shown() => {
+                let x = self.stage_w - SIDE_GAP - w - 3.;
+                (x, self.frame_top() + 6., w, h)
+            }
+            Some(x) => (
+                x + (self.side_width(SIDE_W) - w) / 2.,
+                self.roster_bottom() + 4.,
+                w,
+                h,
+            ),
+            None => (0., -1000., w, h),
         }
-        if self.watching_map() {
-            let (w, h) = (OVERVIEW_W - 4., BAND_H - 8.);
-            return match self.side_x() {
-                // Beside the list of the civs, or below it in the slender column.
-                Some(_) if self.list_shown() => {
-                    let x = self.stage_w - SIDE_GAP - w - 3.;
-                    (x, self.frame_top() + 6., w, h)
-                }
-                Some(x) => (
-                    x + (self.side_width(SIDE_W) - w) / 2.,
-                    self.roster_bottom() + 4.,
-                    w,
-                    h,
-                ),
-                None => (0., -1000., w, h),
-            };
-        }
-        self.panels().overview
-    }
-
-    /// The switch between the maps of a game on several, in the corner that the disc leaves free: "2/4".
-    fn map_button(&self) -> Option<Button> {
-        let (x, y, _, _) = self.overview_rect();
-        (self.maps() > 1 && y > 0.).then(|| Button {
-            x: x + 4.,
-            y: y + 4.,
-            w: 36.,
-            h: 22.,
-            label: format!("{}/{}", self.map_shown + 1, self.maps()),
-            action: Action::NextMap,
-        })
-    }
-
-    /// Centre and radius of the circular overview.
-    pub(super) fn overview_circle(&self) -> (f64, f64, f64) {
-        let (x, y, w, h) = self.overview_rect();
-        (x + w / 2., y + h / 2., (w.min(h) / 2. - 5.).max(8.))
     }
 
     /// Buttons of the top band (#439): the end-of-turn slot (or the pacer),
@@ -1003,7 +967,6 @@ impl Client {
             b.extend(self.edge_buttons(v));
             return b;
         }
-        b.extend(self.map_button());
         if self.watching_map() {
             b.extend(self.message_buttons());
             return b;
@@ -1021,7 +984,7 @@ impl Client {
         // A narrow stage has only the list of events there.
         let side = self
             .side()
-            .filter(|_| self.side_x().is_some() || !self.watching());
+            .filter(|_| self.side_x().is_some() && self.watching());
         let side = side.map(|(x, w)| {
             let (_, my, _, mh) = self.map_rect();
             let end = if self.list_shown() && self.watching() {
@@ -1061,9 +1024,9 @@ impl Client {
         let Some((x, w)) = self.side() else {
             return;
         };
-        let top = self.frame_top() + self.head_reach() + self.card_height();
+        let top = self.column_rest().map_or(0., |r| r.1);
+        let top = top + self.head_reach();
         if self.list_shown() && !self.watching() {
-            style::panel_frame(draws, x, top, w, 768. - 8. - top, false);
             self.list_draw(draws);
             return;
         }
@@ -1077,10 +1040,18 @@ impl Client {
             self.list_draw(draws);
             return;
         }
-        let h = 768. - 8. - top;
-        style::panel_frame(draws, x, top, w, h, false);
+        // In a person's own game it is a part of the panel that says what happens.
+        let own = self.panel_parts().map(|p| p.list);
+        let (top, h) = match own {
+            Some(None) => return,
+            Some(Some((_, y, _, h))) => (y, h),
+            None => (top, 768. - 8. - top),
+        };
+        if own.is_none() {
+            style::panel_frame(draws, x, top, w, h, false);
+        }
         let cx = x + 6.;
-        let bottom = top + h - 44.;
+        let bottom = top + h - if own.is_none() { 44. } else { 4. };
         let mut y = top + 8.;
         if self.watching_map() {
             self.roster_draw(draws, x, top);
@@ -1163,26 +1134,22 @@ impl Client {
         }
     }
 
-    /// The band's frame, the status panel, the info panel's map report and
-    /// the circular overview (decision 0009, #439).
+    /// The band's frame, the status panel and the info panel's map report
+    /// (decision 0009, #439), and the small map beside them.
     pub(super) fn band_draw(&self, draws: &mut Vec<Draw>, v: &HumanView) {
+        let w = self.band_end();
         draws.push(Draw::Tile {
             x: 0.,
             y: MENU_H,
-            w: self.stage_w,
+            w,
             h: self.band(),
             sprite: "band".into(),
         });
-        draws.push(rect(0., MENU_H, self.stage_w, 1., style::INSET));
-        draws.push(rect(0., MENU_H + 1., self.stage_w, 1., style::BAND_LIGHT));
-        draws.push(rect(
-            0.,
-            MENU_H + self.band() - 1.,
-            self.stage_w,
-            1.,
-            style::INSET,
-        ));
+        draws.push(rect(0., MENU_H, w, 1., style::INSET));
+        draws.push(rect(0., MENU_H + 1., w, 1., style::BAND_LIGHT));
+        draws.push(rect(0., MENU_H + self.band() - 1., w, 1., style::INSET));
         self.panels_draw(draws, v);
+        self.overview_draw(draws, v);
     }
 
     /// Why the game is over, in a few words.
@@ -1198,122 +1165,6 @@ impl Client {
             None => "the scenario has ended it",
         };
         format!("Game over: {why}")
-    }
-
-    /// The circular overview: the known world clipped to a disc, the view
-    /// outline and the scroll arrows' ring.
-    pub(super) fn overview_draw(&self, draws: &mut Vec<Draw>, v: &HumanView) {
-        let (x, y, w, h) = self.overview_rect();
-        style::panel_frame(draws, x, y, w, h, false);
-        let (cx, cy, r) = self.overview_circle();
-        // A dark disc, row by row, before the known-world cells: the original
-        // overview is an opaque circle rather than a square minimap.
-        let mut yy = -r;
-        while yy < r {
-            let half = (r * r - yy * yy).sqrt();
-            draws.push(rect(cx - half, cy + yy, 2. * half, 2., style::FIELD));
-            yy += 2.;
-        }
-        let m = (cx - r, cy - r, 2. * r, 2. * r);
-        let o = &v.observation;
-        let (cw, ch) = Self::minimap_cell(o, m);
-        let cols = usize::from(o.w2 / 2);
-        for row in 0..usize::from(o.h) {
-            let row_y = m.1 + row as f64 * ch + ch / 2.;
-            let dy = row_y - cy;
-            if dy.abs() >= r {
-                continue;
-            }
-            let half = (r * r - dy * dy).sqrt();
-            let (left, right) = (cx - half, cx + half);
-            let shift = if row % 2 == 1 { cw / 2. } else { 0. };
-            let mut run: Option<(usize, &str)> = None;
-            for col in 0..=cols {
-                let here = (col < cols)
-                    .then(|| o.seen.get(row * cols + col).copied().flatten())
-                    .flatten()
-                    .map(|t| {
-                        let own = self.ground_color(t.terrain);
-                        own.unwrap_or(terrain_color(t.terrain))
-                    });
-                if run.map(|(_, c)| Some(c)) != Some(here) {
-                    if let Some((start, c)) = run {
-                        let x0 = (m.0 + shift + start as f64 * cw).max(left);
-                        let x1 = (m.0 + shift + col as f64 * cw).min(right);
-                        if x1 > x0 {
-                            draws.push(rect(x0, m.1 + row as f64 * ch, x1 - x0, ch, c));
-                        }
-                    }
-                    run = here.map(|c| (col, c));
-                }
-            }
-        }
-        let dot = |x: u16, y: u16| (m.0 + f64::from(x) * cw / 2., m.1 + f64::from(y) * ch);
-        let inside = |px: f64, py: f64| (px - cx).powi(2) + (py - cy).powi(2) <= (r - 1.).powi(2);
-        for u in &o.units {
-            let (px, py) = dot(u.x, u.y);
-            if inside(px, py) {
-                draws.push(rect(px, py, 2., 2., civ_color(u.owner)));
-            }
-        }
-        for c in &o.cities {
-            let (px, py) = dot(c.x, c.y);
-            if inside(px, py) {
-                draws.push(rect(px - 1., py - 1., 4., 4., civ_color(c.owner)));
-            }
-        }
-        // The map view's outline, clipped to the disc.
-        let z = self.zoom;
-        let lx = |sx: f64| ((sx - self.pan.0) / (32. * z)).clamp(0., f64::from(o.w2));
-        let ly = |sy: f64| ((sy - self.pan.1) / (16. * z)).clamp(0., f64::from(o.h));
-        let map = self.map_rect();
-        let (x0, y0) = (m.0 + lx(map.0) * cw / 2., m.1 + ly(map.1) * ch);
-        let (x1, y1) = (
-            (m.0 + lx(map.0 + map.2) * cw / 2.).min(m.0 + m.2 - 1.),
-            (m.1 + ly(map.1 + map.3) * ch).min(m.1 + m.3 - 1.),
-        );
-        for (px, py, pw, ph) in [
-            (x0, y0, x1 - x0, 1.),
-            (x0, y1, x1 - x0 + 1., 1.),
-            (x0, y0, 1., y1 - y0),
-            (x1, y0, 1., y1 - y0),
-        ] {
-            if inside(px, py) {
-                draws.push(rect(px, py, pw.max(1.), ph.max(1.), style::TEXT_BRIGHT));
-            }
-        }
-        // A thin dark rim around the disc, drawn in short segments.
-        for i in 0..48 {
-            let a = std::f64::consts::TAU * i as f64 / 48.;
-            let b = std::f64::consts::TAU * (i + 1) as f64 / 48.;
-            draws.push(Draw::Line {
-                x: cx + a.cos() * r,
-                y: cy + a.sin() * r,
-                x2: cx + b.cos() * r,
-                y2: cy + b.sin() * r,
-                color: style::INSET.into(),
-                width: 2.,
-            });
-        }
-        // The switch between the maps, a raised key as those of the band.
-        if let Some(b) = self.map_button().filter(|_| !self.city_open) {
-            draws.push(rect(b.x, b.y, b.w, b.h, style::INSET));
-            draws.push(rect(
-                b.x + 1.,
-                b.y + 1.,
-                b.w - 2.,
-                b.h - 2.,
-                style::BAND_KEY,
-            ));
-            draws.push(rect(b.x + 1., b.y + 1., b.w - 2., 1., style::BAND_LIGHT));
-            draws.push(text(
-                b.x + 8.,
-                b.y + 4.,
-                &b.label,
-                style::TYPE_SMALL,
-                style::MENU_TEXT,
-            ));
-        }
     }
 
     /// The optional message dock (#313): a floating panel over the map's
@@ -1363,40 +1214,6 @@ impl Client {
                 style::TEXT,
             ));
         }
-    }
-
-    /// Minimap cell size `(w, h)` for the observed map.
-    fn minimap_cell(o: &engine::player::Observation, m: (f64, f64, f64, f64)) -> (f64, f64) {
-        let cols = f64::from(o.w2 / 2).max(1.);
-        let rows = f64::from(o.h).max(1.);
-        (m.2 / (cols + 0.5), m.3 / rows)
-    }
-
-    /// A click on the minimap centres the map there; it never selects or
-    /// orders anything. `false` when the point is not on the minimap.
-    pub(super) fn minimap_click(&mut self, x: f64, y: f64) -> bool {
-        let (cx, cy, r) = self.overview_circle();
-        if self.view().is_none()
-            || !self.map_surface()
-            || (x - cx).powi(2) + (y - cy).powi(2) > r * r
-        {
-            return false;
-        }
-        self.overview_to(x, y);
-        self.status = "Map centred from the overview.".into();
-        true
-    }
-
-    /// Centres the map on what the overview shows at a place, or at the nearest it has.
-    pub(super) fn overview_to(&mut self, x: f64, y: f64) {
-        let Some(v) = self.view() else { return };
-        let (cx, cy, r) = self.overview_circle();
-        let m = (cx - r, cy - r, 2. * r, 2. * r);
-        let (cw, ch) = Self::minimap_cell(&v.observation, m);
-        let lx = (x.clamp(m.0, m.0 + m.2) - m.0) / (cw / 2.);
-        let ly = (y.clamp(m.1, m.1 + m.3) - m.1) / ch;
-        let (ax, ay) = self.anchor();
-        self.pan = (ax - lx * 32. * self.zoom, ay - ly * 16. * self.zoom);
     }
 }
 

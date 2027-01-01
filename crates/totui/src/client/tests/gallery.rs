@@ -245,8 +245,14 @@ fn a_long_list_has_a_scroll_bar_and_a_search() {
     let last = last.into_iter().chain(["Quest120", "Quest121", "Quest122"]);
     assert_eq!(cards(&c), last.collect::<Vec<_>>());
     laid_out(&mut c, "the last rows");
+    // Turned on at the end it has nothing to take back.
+    for _ in 0..3 {
+        wheel(&mut c, 1);
+    }
+    assert_eq!((at_top(&c).as_str(), c.card_row), ("Quest115", 23));
+    wheel(&mut c, -1);
+    assert_eq!(at_top(&c), "Quest110");
     wheel(&mut c, 1);
-    assert_eq!(at_top(&c), "Quest115");
 
     // The thumb stands at the end now. Dragged to the top it shows the first again, and the middle in between.
     let end = bar(&c).unwrap();
@@ -307,13 +313,12 @@ fn a_long_list_has_a_scroll_bar_and_a_search() {
     // The frame stays on its card while that is seen.
     typed(&mut c, "quest");
     key(&mut c, "ArrowDown");
+    key(&mut c, "ArrowRight");
     wheel(&mut c, 1);
-    assert_eq!(
-        (focused(&c).as_str(), at_top(&c).as_str()),
-        ("Quest005", "Quest005")
-    );
+    let now = |c: &Client| (focused(c), at_top(c));
+    assert_eq!(now(&c), ("Quest006".into(), "Quest005".into()));
     wheel(&mut c, 1);
-    assert_eq!(focused(&c), "Quest010");
+    assert_eq!(now(&c), ("Quest010".into(), "Quest010".into()));
     key(&mut c, "Escape");
     // A search by typing, in any case, by digits too; Enter opens what it finds.
     typed(&mut c, "quest");
@@ -741,6 +746,71 @@ fn versions_are_chosen_on_the_page() {
     assert_eq!(path(&d), "Scenario/Seeds Hittites/Seeds.scn");
 }
 
+/// What the original's AI won, where it was counted: quiet on the card, and an order of the cards.
+#[test]
+fn the_cards_say_what_the_standard_ai_wins() {
+    let f = Fixture::new();
+    let mut save = engine::tests_support::synthetic_save_bytes();
+    save[660] = 0x50;
+    save.extend([0; 1453 + 60 + 100]);
+    for name in ["Draws", "Never", "Uncounted", "Wins"] {
+        let to = f.rules_root().join("Scenario").join(name);
+        fs::create_dir_all(&to).unwrap();
+        fs::write(to.join(format!("{name}.scn")), &save).unwrap();
+        fs::write(to.join("note.txt"), name.repeat(2)).unwrap();
+    }
+    let counted = |name: &str, won: u8, drawn: u8| {
+        format!(
+            r#"{{"scenario":"Scenario/{name}/{name}.scn","needed":32,"difficulty":5,"barbarians":3,
+            "sides":[{{"civ":1,"won":{won},"drawn":{drawn},"of":12,"best":24}},{{"civ":2,"won":0,"drawn":0,"of":12,"best":3}}]}}"#
+        )
+    };
+    let all = [
+        counted("Draws", 0, 3),
+        counted("Never", 0, 0),
+        counted("Wins", 11, 1),
+    ];
+    let table = format!(
+        r#"{{"build":"abc","day":"today","against":"original-units-1","scenarios":[{}]}}"#,
+        all.join(",")
+    );
+    let mut c = f.client();
+    assert!(
+        !texts_of(&c).join("|").contains("Standard AI"),
+        "nothing was counted"
+    );
+    crate::standard::made_up(&table);
+    // In a narrow window the name of the best side has no room.
+    assert!(shows(&c, "Standard AI · wins 11 of 12") && !shows(&c, " as "));
+    c.stage_w = 1365.;
+    for line in [
+        "Standard AI · wins 11 of 12 as Testers",
+        "Standard AI · draws 3 of 12 as Testers",
+        "No AI wins this yet",
+    ] {
+        assert!(shows(&c, line), "{line}: {:?}", texts_of(&c));
+    }
+    let gold = |d: &Draw| matches!(d, Draw::Rect { y, h, color, .. } if *y > 392. && *h == 24. && color == style::PRIMARY);
+    assert!(!c.frame().draws.iter().any(gold), "gold is for partners");
+    laid_out(&mut c, "the standard AI on the cards");
+    button(&mut c, "what the AI wins");
+    assert_eq!(cards(&c), ["Wins", "Draws", "Never", "Uncounted"]);
+    assert_eq!(f.client().card_sort, Sort::Wins, "kept");
+    // With partners: they stand before all others.
+    let Some(home) = home() else { return };
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = seeded_client(home, scratch.path().join("saves"));
+    button(&mut c, "what the AI wins");
+    laid_out(&mut c, "by what the AI wins");
+    let all = c.catalogue();
+    let partner = |t: &String| {
+        let s = all.scenarios.iter().find(|s| s.title == *t).unwrap();
+        crate::programs::partner(s.path()).is_some()
+    };
+    let shown: Vec<bool> = cards(&c).iter().map(partner).collect();
+    assert!(shown[0] && shown.is_sorted_by_key(|with| !with));
+}
+
 /// By the time in which they play, and by name: kept for the next time, and no group of partners.
 #[test]
 fn the_scenarios_are_sorted_by_date_and_by_name() {
@@ -964,7 +1034,7 @@ fn a_scenario_begins_against_the_originals_ai_unless_chosen_otherwise() {
     rome(&mut c);
     assert!(shows_label(&c, "Watch the original's AI play every side"));
     c.action(Action::ScenarioCiv(3)).unwrap();
-    assert!(shows(&c, "The original's AI plays"));
+    assert!(shows(&c, "The standard AI (the"));
 }
 
 /// Where the original's AI cannot play, the page says so by itself, and only while it is wanted.

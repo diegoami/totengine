@@ -165,7 +165,7 @@ fn an_own_attack_is_fought_on_the_screen_and_told() {
             has_won,
             "{:?} {:?}",
             bars(last),
-            words(&play.after[0].draws)
+            c.told_for_tests().1
         );
         assert_eq!(bar_of(last, foe).is_some(), !has_won);
         assert!(
@@ -173,10 +173,11 @@ fn an_own_attack_is_fought_on_the_screen_and_told() {
             "{}",
             play.scenes_ms()
         );
-        // What happened, for two or three seconds, over the usual screen.
-        let [told] = &play.after[..] else { panic!() };
-        assert!((2000..=3000).contains(&told.ms));
-        let told = words(&told.draws);
+        // What happened stands in the panel, and not a word of it on the map.
+        assert!(play.after.is_empty());
+        assert!(scene.pictures.iter().all(|p| words(&p.draws).is_empty()));
+        let told = c.told_for_tests().1;
+        assert!(words(&c.frame().draws).contains("hit points left"));
         assert!(told.contains(" of 10 hit points left."), "{told}");
         if has_won {
             won += 1;
@@ -213,14 +214,13 @@ fn showing_a_battle_changes_nothing() {
         (c.options.battles, c.options.fast_slide) = (battles, fast);
         luck(&mut c, 9);
         attack(&mut c);
-        let play = c.play_for_tests().unwrap();
-        assert_eq!(play.scenes.is_empty(), !battles);
-        assert_eq!(play.after.len(), 1);
-        if fast {
+        // Without the pictures there is nothing that a key could be spent on.
+        let play = c.play_for_tests();
+        assert_eq!(play.is_some(), battles);
+        if let Some(play) = play.filter(|_| fast) {
             assert!(play.scenes_ms() < 900);
         }
-        // Without the pictures nothing is spent on a key.
-        assert_eq!(play.press(0, Some("Enter")) == Press::Passes, !battles);
+        assert!(c.told_for_tests().1.contains("hit points left"));
         let mut board = (0, 0);
         let session = &mut c.loaded.as_mut().unwrap().session;
         session.edit_world_for_tests(|w, _| board = (w.checksum(), w.combat_rng.draws()));
@@ -272,14 +272,14 @@ fn a_box_that_the_battle_opens_comes_after_it() {
     let play = c.play_for_tests().unwrap();
     assert!(play.boxed && play.after.is_empty());
     assert_eq!(play.scenes.len(), 2);
-    assert_eq!(play.stops.len(), 4, "each battle, and each telling");
+    assert_eq!(play.stops.len(), 4, "each battle, and who is left");
     assert_eq!(*play.stops.last().unwrap(), play.whole_ms());
     let behind = |draws: &[Draw]| {
         (draws.iter()).any(|d| matches!(d, Draw::Text { text, .. } if text == "Behind"))
     };
     for scene in &play.scenes {
         assert!(!behind(&scene.draws));
-        assert!(words(&scene.pictures.last().unwrap().draws).starts_with("Our "));
+        assert!(words(&scene.pictures.last().unwrap().draws).is_empty());
     }
     assert!(behind(&c.frame().draws), "the box is still there");
 }
@@ -337,11 +337,7 @@ fn an_attack_on_the_person_is_shown_in_the_others_turn() {
                 let Some(play) = c.play_for_tests() else {
                     continue;
                 };
-                let own = play.scenes.iter().flat_map(|s| &s.pictures);
-                let told: Vec<_> = own
-                    .map(|p| words(&p.draws))
-                    .filter(|w| !w.is_empty())
-                    .collect();
+                let told = [c.told_for_tests().1];
                 assert!(
                     play.boxed && play.after.is_empty(),
                     "the next one waits for its end"
@@ -423,7 +419,7 @@ fn other_ways_to_fight_are_shown_too() {
         let look = c.look_before();
         c.show_fights_for_tests(vec![fight.clone()], look);
         let play = c.play_for_tests().unwrap();
-        let told = words(&play.after[0].draws);
+        let told = c.told_for_tests().1;
         assert!(told.contains(says), "{told}");
         assert!(play.scenes_ms() > 200);
         let pictures = play.scenes.iter().flat_map(|s| &s.pictures);
@@ -521,22 +517,28 @@ fn the_list_does_not_tell_the_end_before_the_battle_has() {
     assert!(promoted > 1, "{promoted}");
 }
 
-/// The map in the hand, the wheel and a larger window: the battle and what it has come to stay with their square, and
-/// nothing covers the two.
+/// The map in the hand, the wheel and a larger window: the battle stays with its square.
 #[test]
 fn a_battle_keeps_its_place_on_a_map_that_moves() {
     use super::hand::look;
     let f = fixture();
     let place = |c: &Client| {
         let play = c.play_for_tests().unwrap();
-        let after = play.after.first().unwrap();
-        let Some(Draw::Rect { x, y, w, h, .. }) = after.draws.first() else {
-            panic!("no plate")
-        };
+        // Whoever stands first in the first picture.
+        let first = play.scenes[0].pictures[0].draws.iter();
+        let (x, y, w, h) = first
+            .filter_map(|d| match d {
+                Draw::Sprite { x, y, w, h, sprite } if sprite.starts_with("unit-") => {
+                    Some((*x, *y, *w, *h))
+                }
+                _ => None,
+            })
+            .next()
+            .expect("a unit");
         // As the adapters draw it.
         let moved = c.frame().hand.unwrap().moved;
         let by = (moved.0 - play.moved.0, moved.1 - play.moved.1);
-        (x + by.0, y + by.1, *w, *h)
+        (x + by.0, y + by.1, w, h)
     };
     for (width, tall) in [(1024, 768.), (1365, 768.), (1365, 1080.), (1792, 1440.)] {
         for level in [1., 0.5, 2.] {

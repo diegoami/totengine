@@ -75,7 +75,8 @@ pub enum Standing {
 }
 
 impl Standing {
-    fn of(word: u32) -> Option<Self> {
+    /// By the treaty word of one towards the other ([`WorldState::diplomacy`]).
+    pub fn of(word: u32) -> Option<Self> {
         [
             (0x2000, Self::War),
             (8, Self::Alliance),

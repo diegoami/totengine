@@ -5,4 +5,4 @@ from standard import *
 # The side is the caller's; this one is for who names none.
 SCENARIO, CIV = "Scenario/ROME/ROME.SCN", 2
 
-PLAYER = led(use=["guard_objectives", "calm_cities", "finish_wonders"])
+PLAYER = led(use=["guard_objectives", "calm_cities", "finish_wonders"], governs=False)  # judged without

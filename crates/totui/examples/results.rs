@@ -1,9 +1,10 @@
 //! Lets a scenario play itself to its end and prints how each side came out, a line of JSON: for `tools/standard_results.py`, which
 //! makes `docs/play/standard.json` of it.
 //!
-//! cargo run --release -p totui --example results -- SCENARIO LINEUP SEED [difficulty=0..5] [barbarians=0..3] [seat=person|idle [civ=1..7]]
+//! cargo run --release -p totui --example results -- SCENARIO LINEUP SEED [difficulty=0..5] [barbarians=0..3] [seat=person|idle [civ=1..7] [governs]]
 //!
 //! With `seat=person` the AI leads one side by a person's rules ([`engine::human::Standard`]), the one that its author means if none is named;
+//! and with `governs` it may change the government, which it does not without (the results from before 2027-01-02 are so);
 //! with `seat=idle` nobody gives an order there, which shows what the side is worth by itself.
 //!
 //! With the word `names` it prints the sides' names, the side that the author means and who says so, and plays nothing; with `titles` the
@@ -222,6 +223,7 @@ fn main() -> Result<(), String> {
     let seconds: u64 = seconds.map_err(|_| "RESULTS_SECONDS is a number")?;
     let mut rounds = 0;
     let mut ai = person.map(|_| s.standard(false)).transpose()?;
+    ai = ai.map(|ai| ai.governing(word("governs").is_some()));
     if let Some(ai) = &mut ai {
         settle(&mut s, ai)?;
     }

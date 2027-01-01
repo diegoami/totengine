@@ -340,7 +340,7 @@ class Muster(TakeObjectives):
         every man is needed where he is; and not while the side grows without it."""
         now, turn = {at(c) for c in seat.state["cities"]}, seat.state["turn"]
         self.past = [*self.past[-10:], now]
-        lost = sum(len(a - b) for a, b in zip(self.past[-9:], self.past[-8:]))
+        lost = sum(len(a - b) for a, b in list(zip(self.past, self.past[1:]))[-8:])
         own = {p for p, t in self.won_at.items() if turn - t <= 10}
         grown = len(self.past[-1] - self.past[0] - own)
         if len(self.past) < self.wait:

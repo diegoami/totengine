@@ -15,12 +15,12 @@ Sources: **static** = read in the unpatched `civ2.bak`; **file** = the installed
 | Fantasy | `Fantasy` | the same | 2 | static |
 | Extended Original | `ExtendedOriginal` | `Original` | 0, and the mark `0x5cecd0` | static |
 
-Each folder has its own Rules, Labels, Cities' names (`City.txt`), Describe, Pedia, Game.txt and Events. Extended Original has no unit, people or icon pictures of its own and takes `Original`'s; its own are `Cities`, `Terrain3` and `Terrain4`. The menu greys Extended Original, or Fantasy with it, out where the rules are missing (`0x419735..0x41980b`).
+Each folder has its own Rules, Labels, Cities' names (`City.txt`), Describe, Pedia, Game.txt and Events. Extended Original has no unit, people or icon pictures of its own and takes `Original`'s; its own are `Cities`, `Terrain3` and `Terrain4`. Where a folder has no rules the menu greys out Science Fiction, or Fantasy together with Midgard (`0x419735..0x41980b`).
 
 ### Maps
 
 * `@SECONDARY_MAPS` of the Rules has a row for each further map, at most three, of the same size as the first (static, `0x414079`, `0x417533`): Extended 1, Science Fiction 3, Fantasy 3; Original none.
-* Each begins **as a copy of the first map** (`0x56ef8b`), and its first number says by which routine it is made (`0x405cf6`): 1 undersea `0x407443`, 2 underground `0x407a4f`, 3 floating `0x405e74`, 4 mostly land `0x408a0d`, 5 gas giant `0x406746`, 6 ordinary `0x4037a5`. The other numbers are sizes, bridges, rooms and ranges. Kinds 1 to 5 are about 900 instructions' worth of plain rules and draw from the C library's `rand`.
+* Each begins **as a copy of the first map** (`0x56ef8b`), and its first number says by which routine it is made (`0x405cf6`): 1 undersea `0x407443`, 2 underground `0x407a4f`, 3 floating `0x405e74`, 4 mostly land `0x408a0d`, 5 gas giant `0x406746`, 6 ordinary `0x4037a5`. The other numbers are sizes, bridges, rooms and ranges. Routines 1 to 5 with their helpers are some 3,500 instructions of plain rules, which draw from the C library's `rand`.
 * In the underground the original leaves one way to the first map, a transporter of kind 2 (`0x4084cd`; save: at 23, 17), and a guarded place of four squares (`0x408689`). In a Fantasy game with the map, one Frost Giant of the barbarians stands on its first square of terrain 2 (`0x488e71`, `0x40893e`; save: type 59 at 10, 8 on map 2).
 * Afterwards land numbers, regions and fertility are made for every map; on the Fantasy underground and sky other terrains are fertile (`0x40328f`).
 * Names of the maps, `@TRANSPORTOPTIONS` (file): Earth, Centaurus; Funestis, Orbit, Naumachia, Nona; Surface World, Undersea World, Underworld, Cloud World.
@@ -55,7 +55,7 @@ The same turns and years as in the Original (no reader of the kind byte in the d
 
 ### Everything else that asks for the kind
 
-42 routines read the byte. Ported already: villages, barbarians, diplomats, city styles, production, the way between maps, second units. Not: the accelerated start of kinds 1 and 2 (`0x48a428` has lists of its own), and windows that look otherwise.
+Some forty routines read the byte. Ported already: villages, barbarians, diplomats, city styles, production, the way between maps, second units. Not: the accelerated start of kinds 1 and 2 (`0x48a428` has lists of its own), and windows that look otherwise.
 
 ### How large the slices are
 

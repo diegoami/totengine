@@ -113,9 +113,12 @@ class Kit:
 
     def apply(self, seat):
         """All fixes in their order; the last thing of a turn before its end."""
+        from tactics import LandSteps
         if seat.over or not self.fixes:
             return
         self.busy = True
+        if not hasattr(seat, "land_steps"):
+            seat.land_steps = LandSteps()
         try:
             seat.look()
             self.memory.morning(seat)
@@ -161,11 +164,11 @@ class Kit:
 
     def posted(self, seat, order):
         """The fix that has sent this unit to a town that needs it: nobody else moves it until it is there."""
-        if not self.memory.posts or order["action"] not in ("move", "goto", "paradrop", "airlift", "fortify", "sentry"):
+        if not (self.memory.posts or self.memory.armies) or order["action"] not in ("move", "goto", "paradrop", "airlift", "fortify", "sentry", "disband"):
             return None
         from fixes.common import uid
         u = next((u for u in seat.state["units"] if u["index"] == order.get("unit")), None)
-        return self.memory.posts.get(uid(u), (None, None))[1] if u else None
+        return self.memory.armies.get(uid(u)) or self.memory.posts.get(uid(u), (None, None))[1] if u else None
 
     def report(self):
         return {name: {**told, "seconds": round(told["seconds"], 1)} for name, told in self.told.items()}

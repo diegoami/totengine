@@ -439,6 +439,8 @@ Pull request 1038 merged: a larger map of the world with switches, and a page of
 
 Pull request 1039 merged: the page of a scenario puts the AI partner first; the start screen sorts and scrolls; corrections of the overview map. Gate at 2e877685: Rust 2274 passed, 0 failed, 34 ignored; desktop 718 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Looked at in the real desktop window at 1882x1063 with 30 scenarios.
 
+Pull request 1041 merged: the AI plays at a switch, with the controls of a recorder; each scenario says what the standard AI achieves. Gate at b50e7c4e: Rust 2298 passed, 0 failed, 36 ignored; desktop 742 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Played in the real desktop window at 2000x1170 from the start page on. (The browser checks ran one commit earlier; only a test's words changed since.)
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

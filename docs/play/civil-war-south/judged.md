@@ -25,3 +25,13 @@ Three games to watch: `program-seed28601.orders` (30 points, decisive), `program
 ```sh
 cargo run --release -p totui --bin totplay -- --replay=docs/play/civil-war-south/program-seed28601.orders --film
 ```
+
+# Second judgement: without the hopeless attacks
+
+**Why.** Beside a person the partner's first plan proposed attacks at 3 % and under 1 %. They look foolish and cost men.
+
+**What is tried.** The same program with one fix more, `{"good_odds": {"least": 0.4, "wear": 0.4, "end": 0}}`: no attack is made whose chance, as far as the side can see, is under 40 %. Chosen in practice on seeds 29001 to 29012 out of
+five settings; there both programs won 12 of 12, the Federals held 32.3 points in place of 31.8, and the attacks lost with under one chance in ten fell from 22.8 a game to 0.6.
+
+**Criterion, written before any of its games (1 January 2027):** seeds 28701 to 28724, which nobody has played, Prince, commit `3592bf3d` with a build of the same, the new program and the one of the first judgement on the same seeds. The new one
+takes its place if it wins **22 or more of 24** and loses **fewer attacks with under one chance in ten** (counted by `judge.py`) than the old. Otherwise the old one stays, and this is written here as a miss.

@@ -95,6 +95,9 @@ The program alone: 19.33 points, 4 of 12 won; 24 points are a victory. It has gu
 **Criterion for the judgement of `sell_buildings`, written before any of its games (1 January 2027):** seeds 28501 to 28548, which nobody has played, the program with `["sell_buildings"]` and the program
 alone, same engine and same files. It helps if the mean gain is above zero by more than two standard errors. Anything less is a miss and is written here as one.
 
+**Judged: a miss.** +0.25 ± 0.54 points a game over the 48 seeds (18 better, 15 the same, 15 worse), 16 won against 12. In practice it had led with +2.00 ± 1.40. That lead was luck, as the tool had warned. One small thing was not as
+written: the run was stopped once before its results were read and begun again on the same seeds.
+
 ### The Rise of Rome, Ptolemies, the standard AI in the seat, Prince (practice, seeds 29001 to 29008, 1 January 2027)
 
 The base alone: 3.25 points a game (0 to 5), 9 are a victory. **No game was won with any fix.** Sixteen tries that do nothing would have their best about 1.8 standard errors ahead; `guard_objectives` is 2.4 ahead.

@@ -388,7 +388,7 @@ impl<'w> SiteMap<'w> {
 
     /// The same with the tiles copied, for a reader that changes them or the world meanwhile.
     pub fn held(self) -> SiteMap<'static> {
-        let tiles: Vec<Record> = self.live.map_or(self.active_tiles, |m| live_records(m));
+        let tiles: Vec<Record> = self.live.map_or(self.active_tiles, live_records);
         SiteMap {
             maps: [tiles.clone(), Vec::new(), Vec::new(), Vec::new()],
             active_tiles: tiles,

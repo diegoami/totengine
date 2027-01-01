@@ -212,9 +212,10 @@ class Muster(TakeObjectives):
             if not self.aims(view, army, men):
                 self.comes_back(army)
                 return
+            blind = not view.foes_at(army["target"])
             if not self.strike(seat, army, men) or seat.over:
                 break
-            if army["target"] in board(seat).away:      # beaten off for today
+            if army["target"] in board(seat).away and not blind:    # beaten off for today; where nobody was to be seen, one has only gone to look
                 return
         if not seat.over:
             men = [u for u in (unit_of(seat, i) for i in army["men"]) if u]

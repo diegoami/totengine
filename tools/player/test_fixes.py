@@ -294,6 +294,24 @@ class Fixes(unittest.TestCase):
             b.look()
             self.assertEqual(fix.enemy(board(b), (14, 4)), yes, tie)
 
+    def test_who_goes_to_look_is_followed_by_the_others_the_same_day(self):
+        b, k, fix = self.muster()
+        b.state["seen_units"] = []
+        men = [b.unit(i, TOWER, 11, 5) or b.state["units"][-1] for i in (3, 4, 5, 6, 7)]
+        from fixes.common import uid
+        army = dict(target=(14, 4), near={}, men=[uid(u) for u in men], marching=True, day=b.state["turn"], best=99, resting=False, rally=(8, 4))
+        days = []
+
+        def strike(seat, war, them):        # the first finds somebody there, the second attacks
+            days.append(1)
+            if len(days) == 1:
+                b.foe(5, FOOT, 14, 4)
+                b.look()
+            return True
+        fix.strike, fix.sally = strike, lambda *a: None
+        fix.goes(b, army)
+        self.assertEqual(len(days), 2)
+
     def test_no_army_sleeps_near_a_town_of_a_civ_that_would_send_it_home(self):
         from fixes.common import board, watched
         b, k, fix = self.muster()

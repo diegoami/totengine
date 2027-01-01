@@ -1,0 +1,16 @@
+{
+  "source": "civ2.bak",
+  "source_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "routine": "0x405cf6",
+  "cases": 240,
+  "maps_by_kind": {
+    "1": 79,
+    "2": 79,
+    "3": 171,
+    "4": 72,
+    "5": 83
+  },
+  "tiles_of_the_first_maps": 508558,
+  "declaration": "The further maps of a new game: the unpatched civ2.bak's 0x405cf6(0), which the new game calls once (0x4175d1) when the first map is made. It copies that map for each row of @SECONDARY_MAPS and makes of the copy what the row says: undersea 0x407443, underground 0x407a4f, floating 0x405e74, mostly land 0x408a0d, a gas giant 0x406746. Then it numbers the landmasses of every map (0x494515) and gives every tile its fertility (0x40328f). Run unchanged: all of that, with rand(). Replaced: the memory of Windows (its handles are addresses here), the pictures of the maps (0x43abc1, 0x40d166, 0x58a338), the message loop (0x40325c), and the coarse regions of the Go To (0x523e40), which draw nothing and write no tile. Kind 6, an ordinary map, is not run: ToTEngine makes those maps itself, as the first one. A case is a seed: `a_case` draws a first map, the settings and the rows, and engine::further_maps draws the same. The vectors hold the state of the lot and, for each map, a digest of its terrains, landmasses and fertilities, with the ways between the maps. CIVTOT_HOME=... python3 tools/further_maps_check.py --out docs/evidence (or --check docs/evidence)",
+  "vectors_sha256": "47dbd2bddf87f6e65e076a5b14392ab639f0daa1efcbbf94620cdb8e0c379f22"
+}

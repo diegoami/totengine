@@ -2382,6 +2382,8 @@ pub struct Game {
     pub world: WorldState,
     pub rules: Rules,
     pub events: Option<EventEngine>,
+    /// Those of the Original game, until it asks for them ([`STANDARD_EVENTS`]).
+    pub(crate) standard_events: Option<EventEngine>,
     /// Index = civ; `None` = no player (the civ only sits through turns).
     pub players: Vec<Option<Box<dyn Player>>>,
     /// The players of restarted tribes, seated by [`Game::play_turn`] in the next round.
@@ -2421,6 +2423,9 @@ pub struct Game {
 /// The correction ([`WorldState::corrections`]) by which units with extended sight see two tiles far. Without it every unit
 /// sees its eight neighbours. A game whose Rules have such units asks for it.
 pub(crate) const FAR_SIGHT: u64 = 1 << 38;
+/// The correction by which the Original game on a generated world runs its `Events.txt`, as the original does: whoever finds the
+/// fifth future advance wins by chance. Its games ran none before, so a new one asks for it.
+pub(crate) const STANDARD_EVENTS: u64 = 1 << 43;
 /// The bit of the type flag "two space visibility".
 const EXTENDED_SIGHT: u32 = 0;
 
@@ -2429,12 +2434,32 @@ impl Game {
     /// The generated log binds setup versions, canonical Rules and initial
     /// state. It is separate from the existing save-backed log format.
     pub fn generated(config: crate::newgame::NewGameConfig, rules: Rules) -> Result<Game, String> {
-        Self::generated_with_human(config, rules, None)
+        Self::generated_with_human(config, rules, None, None)
     }
 
+    /// The same with the `Events.txt` of its kind ([`crate::kinds`]). Those of the Original game wait for
+    /// [`STANDARD_EVENTS`]; a modpack's rules have their own, which never played without.
+    pub fn generated_with_events(
+        config: crate::newgame::NewGameConfig,
+        rules: Rules,
+        events: Option<EventEngine>,
+    ) -> Result<Game, String> {
+        Self::generated_with_human(config, rules, events, None)
+    }
+
+    #[cfg(test)]
     pub(crate) fn generated_human(
         config: crate::newgame::NewGameConfig,
         rules: Rules,
+        human: u8,
+    ) -> Result<Game, String> {
+        Self::generated_human_with_events(config, rules, None, human)
+    }
+
+    pub(crate) fn generated_human_with_events(
+        config: crate::newgame::NewGameConfig,
+        rules: Rules,
+        events: Option<EventEngine>,
         human: u8,
     ) -> Result<Game, String> {
         if !config.slots(&rules)?.contains(&human)
@@ -2442,14 +2467,24 @@ impl Game {
         {
             return Err("human civilization is outside the generated setup".into());
         }
-        Self::generated_with_human(config, rules, Some(human))
+        Self::generated_with_human(config, rules, events, Some(human))
     }
 
     fn generated_with_human(
         config: crate::newgame::NewGameConfig,
-        rules: Rules,
+        mut rules: Rules,
+        events: Option<EventEngine>,
         human: Option<u8>,
     ) -> Result<Game, String> {
+        let several = config.options.kind != crate::kinds::Kind::Original;
+        let own_rules = config.options.pack.is_some_and(|p| p.rules());
+        let (events, standard_events) = match several || own_rules {
+            true => (events, None),
+            false => (None, events),
+        };
+        if several {
+            crate::several_maps::add_ground(&mut rules);
+        }
         let mut world = crate::newgame::generate_for(config, &rules, human)?;
         world.start_turn(&rules);
         let over_the_edge = std::array::from_fn(|c| match c {
@@ -2476,10 +2511,11 @@ impl Game {
             recall: Default::default(),
             world,
             rules,
-            events: None,
+            opening: events.is_some(),
+            events,
+            standard_events,
             players: (0..8).map(|_| None).collect(),
             heirs: (0..8).map(|_| None).collect(),
-            opening: false,
             deadline: None,
             filed_groups: None,
             filed_transports: Vec::new(),
@@ -2515,7 +2551,7 @@ impl Game {
         human: u8,
         log: &str,
     ) -> Result<Game, String> {
-        let g = Self::generated_human(config, rules, human)?;
+        let g = Self::generated_human_with_events(config, rules, None, human)?;
         if !log.starts_with(&g.log) {
             return Err("human setup, Rules or initial state differ from order log".into());
         }
@@ -2551,6 +2587,7 @@ impl Game {
             world,
             rules,
             events,
+            standard_events: None,
             players: (0..8).map(|_| None).collect(),
             heirs: (0..8).map(|_| None).collect(),
             opening: false,
@@ -2688,6 +2725,7 @@ impl Game {
         );
         Ok((
             Game {
+                standard_events: None,
                 end: crate::victory::EndState::new(&world, &rules),
                 rules_news: 0,
                 recall: Default::default(),
@@ -2879,7 +2917,7 @@ impl Game {
 
     /// The corrections that make a difference under these rules and with these events.
     pub(crate) fn useful_corrections(&self) -> u64 {
-        let events = self.events.as_ref();
+        let events = self.events.as_ref().or(self.standard_events.as_ref());
         let when = |asked: bool, bit: u64| if asked { bit } else { 0 };
         // What a later part of the scenario needs is asked for from the start.
         let mut rules = vec![&self.rules];
@@ -2941,6 +2979,7 @@ impl Game {
                 crate::file_sets::FILES_CHANGE,
             )
             | when(self.generated, crate::newgame::AS_ORIGINAL)
+            | when(self.standard_events.is_some(), STANDARD_EVENTS)
             | when(!self.world.wraps(), crate::movement::FLAT_EDGES)
             | when(
                 (0..self.rules.unit_types()).any(|t| {
@@ -2980,6 +3019,9 @@ impl Game {
         use crate::native_ai::parley::{troops::TROOPS, whole::TALKS};
         if corrections == 0 || corrections & !(self.useful_corrections() | TALKS | TROOPS) != 0 {
             return Err("these rules have no such correction");
+        }
+        if corrections & STANDARD_EVENTS != 0 {
+            self.events = self.standard_events.take();
         }
         if corrections & crate::odd_rules::ODD_RULES != 0 {
             let before = self.world.movement_parts(&self.rules);

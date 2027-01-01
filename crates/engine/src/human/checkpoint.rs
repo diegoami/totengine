@@ -104,6 +104,37 @@ impl HumanSession {
         ScenarioOrigin::parse(lines.next()?.strip_prefix("setup ")?)
     }
 
+    /// The kind of new game a checkpoint was made from, so that an adapter can load its files; the Original game for a
+    /// scenario, whose files are found by [`Self::checkpoint_scenario`].
+    pub fn checkpoint_kind(text: &str) -> crate::kinds::Kind {
+        let setup = text.lines().nth(2).and_then(|l| l.strip_prefix("setup "));
+        let config = setup.and_then(|s| NewGameConfig::from_descriptor(s).ok());
+        config.map_or_else(Default::default, |c| c.options.kind)
+    }
+
+    /// The kind of new game that this one is; the Original game for a scenario.
+    pub fn kind(&self) -> crate::kinds::Kind {
+        match &self.origin {
+            Origin::Generated(config) => config.options.kind,
+            Origin::Scenario(_) => Default::default(),
+        }
+    }
+
+    /// The modpack that a checkpoint was played with, if there was one.
+    pub fn checkpoint_pack(text: &str) -> Option<crate::tribes::Pack> {
+        let setup = text.lines().nth(2)?.strip_prefix("setup ")?;
+        let config = NewGameConfig::from_descriptor(setup).ok()?;
+        config.options.pack
+    }
+
+    /// The modpack of this game.
+    pub fn pack(&self) -> Option<crate::tribes::Pack> {
+        match &self.origin {
+            Origin::Generated(config) => config.options.pack,
+            Origin::Scenario(_) => None,
+        }
+    }
+
     /// The opponents as a checkpoint names them.
     fn opponents_word(&self) -> String {
         let sheet = self.sheet.map(|mark| format!(" sheet {mark:016x}"));
@@ -212,7 +243,8 @@ impl HumanSession {
                 {
                     let policy = seats.alike().filter(|_| sheet.is_none());
                     let policy = policy.ok_or(NO_SUCH_OPPONENTS)?;
-                    Self::generated_with_policy(*config, rules, human, policy)?
+                    let events = scenario.and_then(|(_, events)| events);
+                    Self::generated_with_events(*config, rules, events, human, policy)?
                 }
             }
             Origin::Scenario(o) => {

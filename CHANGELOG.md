@@ -53,6 +53,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **The standard AI can lead your side, corrected by a short file of tweaks** ([how to write one](docs/play/protocol.md)): "two soldiers stay in Carthage,
   take Saguntum first, keep 300 gold". Common remedies stand ready in a library, `tools/player/try_fixes.py` plays the same games with and without each,
   and [a table](docs/play/common-fixes.md) says what helped where. [What each level gives the computer](docs/play/levels.md) is written down.
+- **Extended Original, Science Fiction and Fantasy** begin from the page of a new game, each with its own rules, peoples, pictures, sounds, events and
+  worlds: two worlds, four and four. The further worlds are made as the original makes them.
+- **Modpacks**: put a folder or a ZIP into "Mods" beside your saved games, and the page of a new game shows it with its name, its maker and what it
+  changes. Your installation is never written to, and no program of a modpack is run. Saved games name their modpack.
+- **The Original game's own event**: late in the game the fifth future advance may win it, as in the original. In new games.
 
 ### Fixed
 
@@ -72,6 +77,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Changed
 
+- **New Game is one page** with every setting and its value, and one button that begins. A click on a setting opens the original's box for it.
+- **The original's AI plays against you in a new game** unless you choose ToTEngine's own, as in a scenario.
 - **The plan of the day stands much sooner in the window**: The Fall of Rome's first list after 5.6 seconds where it took 17, loading included.
 - **Each civilization's cities are worked as its turn begins**, as in the original, and no longer all at the round's end. A scenario therefore begins with
   your cities already worked once, and what you buy in its last turn is not built any more; the game says so. In new games.

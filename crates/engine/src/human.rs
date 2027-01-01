@@ -993,6 +993,17 @@ impl HumanSession {
         human: u8,
         policy: crate::campaign::AiPolicy,
     ) -> Result<Self, String> {
+        Self::generated_with_events(config, rules, None, human, policy)
+    }
+
+    /// The same with the `Events.txt` of its kind ([`crate::kinds`]).
+    pub fn generated_with_events(
+        config: NewGameConfig,
+        rules: Rules,
+        events: Option<crate::events::EventEngine>,
+        human: u8,
+        policy: crate::campaign::AiPolicy,
+    ) -> Result<Self, String> {
         if AiPolicy::parse(policy.id()).is_err() {
             return Err(crate::campaign::SCENARIOS_ONLY.into());
         }
@@ -1000,7 +1011,7 @@ impl HumanSession {
         if !slots.contains(&human) || config.tribe_slot(&rules).is_some_and(|slot| slot != human) {
             return Err("human civilization is outside the generated setup".into());
         }
-        let game = Game::generated_human(config, rules, human)?;
+        let game = Game::generated_human_with_events(config, rules, events, human)?;
         let seed = u64::from(config.gameplay_seed);
         Self::with_game(
             game,
@@ -2530,6 +2541,11 @@ impl HumanSession {
     /// Asks for [`Command::Corrections`] where these rules need any and nothing has been played.
     pub fn ask_corrections(&mut self) -> Result<(), &'static str> {
         self.ask_corrections_but(0)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn game_for_tests(&mut self) -> &mut Game {
+        &mut self.game
     }
 
     /// The corrections this game goes by. A recorded game names them, so that a later build plays it by the same ones.

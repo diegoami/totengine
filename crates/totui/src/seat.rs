@@ -38,18 +38,24 @@ pub fn begin(
         events: files.event_engine(),
     };
     let mut s = HumanSession::scenario_begun(input, civ, opponents, seed, identity, files.start())?;
+    before_the_first_turn(&mut s, files.unwanted())?;
+    Ok(s)
+}
+
+/// What both clients ask for before a game with events is played; `unwanted` are corrections it does without.
+pub fn before_the_first_turn(s: &mut HumanSession, unwanted: u64) -> Result<(), String> {
     // First, for an event of the opening turn may need one.
-    s.ask_corrections_but(files.unwanted())?;
+    s.ask_corrections_but(unwanted)?;
     // The events of the turn the scenario begins on, as in the original.
     if s.may_run_opening_events() {
-        submit(&mut s, Command::OpeningEvents)?;
+        submit(s, Command::OpeningEvents)?;
     }
     // Units keep off terrain the scenario's rules close, as in the original.
     if s.may_close_terrain() {
-        submit(&mut s, Command::CloseTerrain)?;
+        submit(s, Command::CloseTerrain)?;
     }
     s.ask_city_names()?;
-    Ok(s)
+    Ok(())
 }
 
 pub fn submit(s: &mut HumanSession, command: Command) -> Result<Option<OrderResult>, &'static str> {

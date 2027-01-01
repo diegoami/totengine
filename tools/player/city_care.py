@@ -98,15 +98,52 @@ def infantry(view, place):
     return [u for u in view.ours[place] if view.defender(view.kind(u)) and view.kind(u)["defense"] >= 2]
 
 
+def dearest_step(view):
+    return max((t["move_cost"] or 1 for t in view.hello["terrain"]), default=1) * view.parts
+
+
+def nearby_costs(view, place):
+    """Can this unit be at the place today at all? One bounded search from the place answers for all units of a kind, where a
+    search for each unit took nearly all the time of a large empire. It only leaves out what the route search refuses anyway."""
+    fields, over = {}, dearest_step(view)
+    most = max((u["moves_left"] for u in view.units), default=0) + over
+
+    def near(unit, source):
+        flags = (view.kind(unit)["flags"] or 0) & 0x202
+        if flags not in fields:
+            fields[flags] = view.field(LAND, place, flags, budget=most, reverse=True)[0]
+        return fields[flags].get(source, most + 1) <= unit["moves_left"] + over
+    return near
+
+
+def approached(view, place):
+    """Is a seen hostile land unit within one of its turns of the place, by the prices of `View.danger`?"""
+    if place not in view.squares:
+        return False
+    fields = {}
+    for u in view.hostiles:
+        kind = view.kind(u)
+        if kind["domain"] != LAND or not kind["move"] or at(u)[1] // 1024 != place[1] // 1024:
+            continue
+        flags = (kind["flags"] or 0) & 0x200
+        if flags not in fields:
+            most = max(view.kind(h)["move"] or 0 for h in view.hostiles if view.kind(h)["domain"] == LAND)
+            fields[flags] = view.field(LAND, place, flags, budget=most, reverse=True, passage=True)[0]
+        if fields[flags].get(at(u), kind["move"] + 1) <= kind["move"]:
+            return True
+    return False
+
+
 def reinforce(seat, place, floors, wanted):
     """Move spare infantry that can reach the target on this turn by a visible safe route."""
     view = View(seat)
     routes = []
+    near = nearby_costs(view, place)
     for source in sorted(view.home):
         if source == place or len(infantry(view, source)) <= floors[source]:
             continue
         for unit in infantry(view, source):
-            if unit["moves_left"] <= 0:
+            if unit["moves_left"] <= 0 or not near(unit, source):
                 continue
             route = view.path(unit, place, careful=True)
             if (route and route["turns_estimate"] == 0 and not route["contact"]
@@ -199,10 +236,8 @@ class CityCare:
         floors = defaultdict(lambda: 1)
         # Keep two infantry in a scoring town, or where a seen land unit can
         # approach on the next turn. Sea and weather contacts are not infantry.
-        land = {u["index"] for u in view.hostiles if view.kind(u)["domain"] == LAND}
         for place in view.home:
-            approaching = any(row["unit"] in land and row["known_land_moves_estimate"] == 1
-                              for row in view.danger(place, routes=True))
+            approaching = approached(view, place)
             if approaching or place in view.points:
                 floors[place] = 2
             if approaching:

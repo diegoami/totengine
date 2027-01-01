@@ -239,6 +239,61 @@ class Fixes(unittest.TestCase):
         # The guards have stayed.
         self.assertEqual(sum((u["x"], u["y"]) == (8, 4) and u["type"] == FOOT for u in b.state["units"]), 2)
 
+    def muster(self, **numbers):
+        b, k = Board(), Kit([{"muster": {"least": 4, "wait": 0, **numbers}}])
+        b.state["seen_cities"] = [dict(index=7, owner=2, name="Far", x=14, y=4, size=3, walled=False)]
+        b.foe(5, FOOT, 14, 4)
+        for i in (1, 2):
+            b.unit(i, FOOT, 4, 4), b.unit(10 + i, FOOT, 8, 4)
+        return b, k, k.fixes[0]
+
+    def next_day(self, b):
+        for u in b.state["units"]:
+            u["moves_left"] = 3
+        b.state["turn"] += 1
+        b.look()
+
+    def test_nobody_leaves_the_muster_before_it_is_full(self):
+        b, k, fix = self.muster()
+        for i in (3, 4, 5):
+            b.unit(i, TOWER, 4, 4)
+        for _ in range(5):
+            k.apply(b)
+            self.next_day(b)
+        self.assertEqual({(u["x"], u["y"]) for u in b.state["units"] if u["type"] == TOWER}, {(8, 4)})      # the town nearest to them
+        self.assertIs(k.before(b, {"action": "move", "unit": 3, "to": [9, 5]}), False)
+        self.assertEqual([c["building"]["unit_type"] for c in b.state["cities"]], [TOWER, TOWER])
+        b.unit(6, TOWER, 8, 4), b.unit(7, TOWER, 8, 4)
+        for _ in range(6):
+            k.apply(b)
+            if any(o["to"] == [14, 4] for o in b.given("move")):
+                break
+            self.next_day(b)
+        self.assertIn([14, 4], [o["to"] for o in b.given("move")])
+        self.assertEqual(sum(u["type"] == FOOT and (u["x"], u["y"]) in ((4, 4), (8, 4)) for u in b.state["units"]), 4)    # the guards are at home
+
+    def test_a_side_that_loses_towns_or_grows_by_itself_does_not_gather(self):
+        b, k, fix = self.muster()
+        for i in (3, 4, 5):
+            b.unit(i, TOWER, 4, 4)
+        k.apply(b)
+        self.assertTrue(k.memory.armies)
+        b.state["cities"] += [b.city(3, "Nippur", 2, 10), b.city(4, "Kutha", 4, 10)]
+        self.next_day(b)
+        k.apply(b)
+        b.state["cities"] = b.state["cities"][:2]
+        self.next_day(b)
+        k.apply(b)
+        self.assertEqual((fix.why, k.memory.armies, fix.factories), ("holds", {}, set()))
+
+    def test_who_never_met_us_is_an_enemy_and_who_has_a_treaty_is_none(self):
+        b, k, fix = self.muster()
+        from fixes.common import board
+        for tie, yes in (("Unspecified", True), ("War", True), ("Peace", False), ("CeaseFire", False)):
+            b.state["others"][0]["relation"] = tie
+            b.look()
+            self.assertEqual(fix.enemy(board(b), (14, 4)), yes, tie)
+
     def test_an_army_whose_way_is_cut_is_given_up(self):
         b, k = Board(), Kit(["take_objectives"])
         b.state["seen_cities"] = [dict(index=7, owner=2, name="Far", x=14, y=4, size=3, walled=False)]

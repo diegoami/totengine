@@ -1,11 +1,15 @@
 # Prompts for playing sessions
 
 Each page is a whole prompt: one scenario, and every side of it that can realistically win, led by the standard AI with a few corrections. Give a
-session the line "Read `docs/play/prompts/american-revolution.md` and do what it says." Scenarios without any partner come first:
+session the line "Read `docs/play/prompts/nearest-sides.md` and do what it says."
 
-1. [The American Revolution](american-revolution.md): British, Americans, French, Iroquois.
-2. [World War II, Europe](ww2-europe.md): Russians, Allies, Axis.
-3. [Roman Civil Wars](roman-civil-wars.md): Senate, Parthians, Egyptians.
+1. **[The nearest sides](nearest-sides.md)**: Federals, Japanese (East Wind), Allies (World War II), Vandals. Begin here.
+
+Tried, and open again for who has a new idea (the first tries kept the AI to the seat's sight, which the plain AI beside it was not):
+
+- [The American Revolution](american-revolution.md): the French are a partner; British and Americans are not.
+- [World War II, Europe](ww2-europe.md): the Allies missed by one point.
+- [Roman Civil Wars](roman-civil-wars.md): the Senate reached 18 of 24 by buying towns; Parthians and Egyptians were not tried.
 
 Later, for further sides of scenarios that have a partner already:
 

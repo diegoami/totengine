@@ -14,9 +14,9 @@ class Muster(TakeObjectives):
     symptom = "a hundred units and no conquests: the attackers leave one by one and die one by one"
     does = ("Gathers the attackers of the whole side in one safe town near the front, and nobody leaves before `least` to `most` of them are whole, as many as the garrisons "
             "ask for. Meanwhile the busy quiet towns build the best attacker there is, and gold hurries it. Then all march together from town to town, storm at good odds, rest "
-            "when half of them are hurt and leave `leave` men in each town they win, while the next army gathers.")
+            "when half of them are hurt and leave `leave` men in each town they win, while the next army gathers. `shy`: so many steps of detour it takes not to sleep in the open beside an enemy.")
     numbers = {"least": 6, "most": 15, "patience": 14, "works": 0.5, "setout": 0.75, "storm": 0.6, "unknown": 3, "guards": 1, "front": 2, "leave": 2, "stack": 4, "odds": 0.7,
-               "reach": 12, "wait": 10, "strikes": 3, "spend": 300, "reserve": 60, "against": ()}
+               "reach": 12, "wait": 10, "strikes": 3, "spend": 300, "reserve": 60, "shy": 0, "against": ()}
     costs = "The work of `works` of the towns and up to `spend` gold a turn; no attacker does anything else until the army is full."
     harm = ("A side that is overrun while it gathers: give it guard_objectives as well. Across the sea: it knows no ships. Who is at peace with us is left alone unless named "
             "in `against` (by number).")

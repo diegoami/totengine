@@ -316,9 +316,13 @@ class TakeObjectives(Fix):
         for u in sorted(men, key=lambda u: (-view.shield(u), u["index"])):
             strong = view.defender(view.kind(u)) or view.shield(u) >= 2
 
+            shy = self.set.get("shy", 0)        # so many steps is it worth not to spend the night in the open beside an enemy
+
             def worth(p):
                 asleep = nights.get(p, [0, False])
                 inside = p in view.home
+                if shy and p in view.risk and not inside:      # a night beside an enemy
+                    return shy + near[p] / parts
                 if p in foreign:        # he is there already: away, as soon as there is another square
                     return 99 + near[p] / parts
                 return (near[p] / parts - 0.15 * ((view.ground(p)["defense"] or 2) - 2) - (self.shelter if near[p] < near.get(at(u), math.inf) else 0.6) * inside

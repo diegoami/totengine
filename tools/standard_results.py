@@ -137,6 +137,10 @@ FAULTS = [("cannot be read in this version", "Its scripts are written for a Lua 
           ("no answer", "A game takes longer than an hour.")]
 
 
+# What is known of a scenario whose games nobody has waited for.
+SLOW = {"Warring States.scn": "A turn takes 2 to 4 seconds: its author's script goes over the whole world."}
+
+
 def round1(x):
     x = round(x, 1)
     return int(x) if x == int(x) else x
@@ -248,6 +252,10 @@ def table(a):
             if seat == "person" and "why" in about[e["scenario"]]:
                 e["meant_by"] = about[e["scenario"]]["why"]
             new.append(e)
+    for file in scenarios(a.home):
+        if Path(file).name in SLOW and file not in about:
+            about[file] = {"title": titles.get(file) or Path(file).stem, **ask(a.home, file, "names")}
+            new.append({"scenario": file, "difficulty": 2, "barbarians": 0, "seat": "computer", "fault": SLOW[Path(file).name], "sides": []})
     same = lambda e: (e["scenario"], e["difficulty"], e.get("seat", "computer"))
     fresh = {same(e) for e in new}
     # Rows of other levels and older counts stay; the newest stand last.

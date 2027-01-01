@@ -17,6 +17,8 @@ pub(super) enum Way {
     Alone,
     /// That program plays the side, and the person looks on.
     Watch,
+    /// Beside the standard AI, where no program is a partner.
+    Standard,
 }
 
 /// The head with a picture is a third of the window; without one it is as high as its words.
@@ -429,7 +431,7 @@ impl Client {
         let mut choice = choice.clone();
         choice.companion = way != Way::Alone;
         choice.looks_on = way == Way::Watch;
-        if choice.companion && choice.program().is_none() {
+        if matches!(way, Way::Together | Way::Watch) && choice.program().is_none() {
             return Err("No program knows this side".into());
         }
         self.start_scenario(&choice)
@@ -535,6 +537,7 @@ impl Client {
         let gold = partner.is_none();
         let w = match narrow > 0. {
             true => narrow,
+            false if choice.offers_original() => ((inner - 2. * GAP) * 0.4).floor(),
             false => ((inner - GAP) * 0.62).floor(),
         };
         s.card((x, y, w, h), gold);
@@ -556,6 +559,33 @@ impl Client {
         };
         s.key(key(x, w), label, action, look);
         x += w + GAP;
+
+        // Where no program is a partner the standard AI can sit there, and claims nothing but what was counted.
+        let helps = partner.is_none() && choice.offers_original();
+        if helps {
+            let w = match other.is_some() {
+                true => stage - EDGE - x,
+                false => ((stage - EDGE - x - GAP) / 2.).floor(),
+            };
+            s.card((x, y, w, h), false);
+            let name = "Play with the standard AI beside you";
+            title(s, x, w, name, style::text_bright());
+            let said = match choice.standard_said() {
+                none if none.is_empty() => {
+                    "Nobody has counted how often it wins with this side".into()
+                }
+                said => said,
+            };
+            let words = format!("It proposes, and you confirm, refuse or move yourself. {said}.");
+            s.card_words((x + PAD, top), &words, (w - 2. * PAD, room));
+            let action = Action::Begin(Way::Standard);
+            s.key(key(x, w), "Play with the standard AI", action, Look::Quiet);
+            x += w + GAP;
+            if other.is_some() {
+                // To look on stands among the links then.
+                return;
+            }
+        }
 
         let w = stage - EDGE - x;
         s.card((x, y, w, h), false);
@@ -625,7 +655,12 @@ impl Client {
             let down = ((30. - f64::from(size) * 1.1) / 2.).round();
             s.words(place.0 + 8., place.1 + down, &words, size, color);
         }
-        let said = [choice.side_said(), choice.standard_said()]
+        // The standard AI's card says it otherwise.
+        let counted = match choice.offers_original() {
+            true => String::new(),
+            false => choice.standard_said(),
+        };
+        let said = [choice.side_said(), counted]
             .into_iter()
             .filter(|w| !w.is_empty())
             .collect::<Vec<_>>()
@@ -684,8 +719,10 @@ impl Client {
         if crate::standard::of(choice.which()).is_some() {
             links.push(("The standard AI's games".into(), page(Page::Standard)));
         }
-        // With a partner the card shows that one.
-        if choice.partner().is_some() {
+        // With a partner the card shows that one, or there is no room for a card.
+        if choice.partner().is_some()
+            || choice.partners().next().is_some() && choice.offers_original()
+        {
             let words = match choice.lineup().alike() {
                 Some(bot) => format!("Watch {} play every side", watch::bot_name(bot)),
                 None => "Watch each side with its own AI".into(),

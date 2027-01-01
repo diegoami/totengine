@@ -189,16 +189,18 @@ pub(super) enum Sheet {
 }
 
 impl Client {
-    /// The program that can sit beside the person in the running game.
+    /// The program that can sit beside the person in the running game: the one that knows the scenario, or the standard AI.
     pub(super) fn program_here(&self) -> Option<&'static Program> {
         if self.watching() {
             return None;
         }
         let l = self.loaded.as_ref()?;
         let session = &l.session;
-        let origin = session.scenario_origin()?;
-        let which = programs::Which::of(&origin.path, l.resources.known_by);
-        programs::beside(which, session.glance().observation.civ)
+        let knows = session.scenario_origin().and_then(|origin| {
+            let which = programs::Which::of(&origin.path, l.resources.known_by);
+            programs::beside(which, session.glance().observation.civ)
+        });
+        knows.or_else(|| session.standard(false).is_ok().then(programs::standard))
     }
 
     /// A program sits beside the person and has the word: it proposes, or plays on.
@@ -297,12 +299,15 @@ impl Client {
             .program_here()
             .ok_or("No program knows this side of this game")?;
         let l = self.loaded.as_ref().ok_or("Start a game first")?;
-        let origin = l.session.scenario_origin().ok_or("no scenario")?;
-        let bytes = l.scenario_snapshot.as_deref().ok_or("no scenario")?;
         let civ = l.session.glance().observation.civ;
-        let mut voice = Voice::new(&l.resources, &origin.path, bytes, civ)?;
+        let origin = l.session.scenario_origin();
+        let mut voice = match (origin, l.scenario_snapshot.as_deref()) {
+            (Some(origin), Some(bytes)) => Voice::new(&l.resources, &origin.path, bytes, civ)?,
+            _ => Voice::of_a_world(&l.resources, &l.city_styles, civ),
+        };
         let paid = paid_today(&l.session);
-        let game = json!({"scenario": origin.path, "civ": civ, "seed": origin.seed, "paid": paid});
+        let (path, seed) = (origin.map(|o| &o.path), origin.map_or(1, |o| o.seed));
+        let game = json!({"scenario": path, "civ": civ, "seed": seed, "paid": paid});
         let link = Link::start(&program.module, &game)
             .map_err(|why| format!("{} cannot play: {why}.", capital(&program.name)))?;
         link.say(&voice.hello(&l.session));
@@ -1085,7 +1090,8 @@ impl Client {
         if t.drafting.is_some() {
             return self.draft_goes_on(&said, why);
         }
-        let standard = words::standard_alone(&mut why);
+        // Of the standard AI itself it need not be said.
+        let standard = words::standard_alone(&mut why) && !t.program.is_standard();
         if let Some(asked) = t.asked.take() {
             if !action.is_empty() {
                 t.asked = Some(asked);

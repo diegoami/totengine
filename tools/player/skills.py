@@ -82,12 +82,13 @@ class Roads:
 
 
 class Player(Seat):
+    roads = None  # begins with the first search
+
     def __init__(self, scenario, civ, seed, plan=None, log=None, **more):
         self.plan = plan or {}
         self.rule = {**DEFAULTS, **self.plan.get("rules", {})}
         self.log, self.blocked, self.walls = log, set(), set()
         self.known, self.dice = {}, random.Random(seed)  # garrisons last seen; the player's own dice
-        self.roads = Roads()
         self.garrison, self.armies = {}, {}  # by the city's place: defenders last counted; the army sent there
         super().__init__(scenario, civ, seed, **more)
         self.parts = self.hello["move_fragments"]
@@ -304,11 +305,11 @@ class Player(Seat):
 
     def learn(self):
         super().learn()
-        self.roads = Roads()  # the rules say what a step costs
+        self.roads = None  # the rules say what a step costs
 
     def apply(self, order, r):
         super().apply(order, r)
-        for q in r.get("squares") or []:
+        for q in self.roads and r.get("squares") or []:
             self.roads.forget((q[0], q[1]), self.around((q[0], q[1])))
 
     def steps(self, domain, p):
@@ -359,6 +360,7 @@ class Player(Seat):
     def ground_field(self, domain, start, most, goal, theirs):
         """`plain_field` on land and water, where most of a day's thinking goes: the same answer out of `steps`. What changes from
         hour to hour is looked at here: what is blocked, the ports, and the goal, which may be a place that cannot be entered."""
+        self.roads = self.roads or Roads()
         self.roads.follow(self.squares, self.around)
         ports = {self.at(c) for c in self.cities} if domain == SEA else frozenset()
         odd = {q for q in ports if self.terrain(q) not in (None, OCEAN) and not self.ground(q).get("closed")}

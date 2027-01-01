@@ -15,9 +15,8 @@ class Paper(Player):
     """A player on a map of paper."""
 
     def __init__(self, dice, flat):
-        from skills import Roads
         self.dice, self.flat, self.width, self.parts = dice, flat, WIDTH, 3
-        self.roads, self.blocked, self.squares = Roads(), set(), {}
+        self.blocked, self.squares = set(), {}
         ground = lambda i: {"move_cost": 1 + i % 3, "defense": 2, "closed": i == 9}
         self.hello = {"map": {"height": HEIGHT}, "terrain": [ground(i) for i in range(16)], "ways": {"road": 1, "rail": 0, "river": 1}}
         for y in range(HEIGHT):

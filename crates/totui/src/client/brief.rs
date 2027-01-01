@@ -514,7 +514,7 @@ impl ScenarioChoice {
     }
 
     pub(super) fn knowers(&self) -> Vec<&'static crate::programs::Program> {
-        crate::programs::about(&self.path)
+        crate::programs::about(self.which())
     }
 
     fn plan_pages(&self, who: usize) -> Vec<Vec<String>> {
@@ -1046,7 +1046,7 @@ impl Client {
             Page::Standard => {
                 head("The standard AI's games", draws);
                 small(150., &choice.title, style::text_dim(), draws);
-                let Some(counted) = crate::standard::of(&choice.path) else {
+                let Some(counted) = crate::standard::of(choice.which()) else {
                     return;
                 };
                 let table = crate::standard::table();

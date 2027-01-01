@@ -112,6 +112,9 @@ pub struct Program {
     pub name: String,
     /// As the installation has it: `FallRome/ROMFALL.scn`.
     pub scenario: String,
+    /// What that is in any other folder ([`Which`]).
+    #[serde(default, deserialize_with = "hex")]
+    pub mark: Option<u64>,
     pub civ: u8,
     pub side: String,
     /// The file of `tools/player` without its ending.
@@ -260,12 +263,59 @@ pub fn all() -> &'static [Program] {
     })
 }
 
+/// A scenario as the tables are asked for it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Which<'a> {
+    path: &'a str,
+    /// By its content ([`crate::resources::edition::known_by`]), where its file has been read.
+    mark: Option<u64>,
+}
+
+impl<'a> Which<'a> {
+    pub fn of(path: &'a str, mark: Option<u64>) -> Self {
+        Self { path, mark }
+    }
+
+    /// Its rows of a table, by what each says of its scenario: path and mark. They are found by the mark, in whatever folder
+    /// the file lies; where no row has that one, by folder and file, for a file that somebody has changed. A row without a
+    /// mark is known by its path alone.
+    pub(crate) fn rows<T>(self, table: &[T], said: impl Fn(&T) -> (&str, Option<u64>)) -> Vec<&T> {
+        let here = tail(self.path);
+        let same = |row: &&T| match said(row) {
+            (_, Some(mark)) => self.mark == Some(mark),
+            (path, None) => tail(path) == here,
+        };
+        let mut found: Vec<&T> = table.iter().filter(same).collect();
+        // One file may lie in two places, and each have its row.
+        found.sort_by_key(|r| tail(said(r).0) != here);
+        match found.is_empty() {
+            true => table.iter().filter(|r| tail(said(r).0) == here).collect(),
+            false => found,
+        }
+    }
+}
+
+impl<'a> From<&'a str> for Which<'a> {
+    fn from(path: &'a str) -> Self {
+        Self::of(path, None)
+    }
+}
+
+/// A mark as the tables have it: 16 hex digits.
+pub(crate) fn hex<'de, D: serde::Deserializer<'de>>(from: D) -> Result<Option<u64>, D::Error> {
+    let text = String::deserialize(from)?;
+    let mark = (text.len() == 16).then(|| u64::from_str_radix(&text, 16).ok());
+    let wrong = || serde::de::Error::custom("a mark is 16 hex digits");
+    mark.flatten().map(Some).ok_or_else(wrong)
+}
+
+fn rows(which: Which) -> Vec<&'static Program> {
+    which.rows(all(), |p| (&p.scenario, p.mark))
+}
+
 /// All rows of a scenario, whatever they can be used for, the best first: who plays with a person, then who wins most.
-pub fn about(path: &str) -> Vec<&'static Program> {
-    let here = tail(path);
-    let mut out: Vec<_> = (all().iter())
-        .filter(|p| tail(&p.scenario) == here)
-        .collect();
+pub fn about<'a>(which: impl Into<Which<'a>>) -> Vec<&'static Program> {
+    let mut out = rows(which.into());
     let part = |p: &Program| {
         let m = p.measured.first();
         m.map_or(0, |m| m.won * 1000 / m.of.max(1))
@@ -274,27 +324,26 @@ pub fn about(path: &str) -> Vec<&'static Program> {
     out
 }
 
-/// Folder and file, by which a scenario is known in any installation.
-pub(crate) fn tail(path: &str) -> Vec<String> {
+/// Folder and file.
+fn tail(path: &str) -> Vec<String> {
     let parts: Vec<String> = path.split('/').map(str::to_ascii_lowercase).collect();
     parts[parts.len().saturating_sub(2)..].to_vec()
 }
 
-/// The program that can sit beside a person in this seat. The scenario is known by its folder and file.
-pub fn beside(path: &str, civ: u8) -> Option<&'static Program> {
-    knows(path).find(|p| p.civ == civ)
+/// The program that can sit beside a person in this seat.
+pub fn beside<'a>(which: impl Into<Which<'a>>, civ: u8) -> Option<&'static Program> {
+    knows(which).find(|p| p.civ == civ)
 }
 
 /// The program that is offered first in this scenario.
-pub fn partner(path: &str) -> Option<&'static Program> {
-    knows(path).find(|p| p.is_partner())
+pub fn partner<'a>(which: impl Into<Which<'a>>) -> Option<&'static Program> {
+    knows(which).find(|p| p.is_partner())
 }
 
 /// All programs that can sit beside a person in this scenario, each in its own seat.
-pub fn knows(path: &str) -> impl Iterator<Item = &'static Program> {
-    let here = tail(path);
-    let knows = move |p: &&Program| p.plays_with_me() && tail(&p.scenario) == here;
-    all().iter().filter(knows)
+pub fn knows<'a>(which: impl Into<Which<'a>>) -> impl Iterator<Item = &'static Program> {
+    let rows = rows(which.into()).into_iter();
+    rows.filter(|p| p.plays_with_me())
 }
 
 #[cfg(test)]
@@ -348,6 +397,80 @@ mod tests {
         let now = rome.record(Some(&m.build)).join(" ");
         assert!(now.contains("this build") && !now.contains("older"));
         assert!(rome.record(None).join(" ").contains("an older build"));
+    }
+
+    /// Whatever the folder and the file are called, and where somebody has written other levels into it.
+    #[test]
+    fn a_scenario_is_known_by_what_it_is() {
+        let rome = all().iter().find(|p| p.id == "rome").unwrap();
+        let (path, mark) = (rome.scenario.as_str(), rome.mark);
+        assert!(mark.is_some());
+        let elsewhere = Which::of("Scenario/Mine/other.scn", mark);
+        assert_eq!(beside(elsewhere, 1), Some(rome));
+        assert_eq!(partner(elsewhere), Some(rome));
+        assert_eq!(about(elsewhere), [rome]);
+        assert_eq!(beside(elsewhere, 2), None);
+        // Another content in that folder: by its path all the same; and in another folder not at all.
+        assert_eq!(partner(Which::of(path, Some(1))), Some(rome));
+        assert_eq!(partner(Which::of("Scenario/Mine/other.scn", Some(1))), None);
+        // What it is comes before what it is called: Hannibal's file under Rome's name.
+        let hannibal = all().iter().find(|p| p.id == "hannibal-road").unwrap();
+        assert_eq!(partner(Which::of(path, hannibal.mark)), Some(hannibal));
+
+        // A row without a mark is known by its path, beside one that has it; of two rows for one file it is that of the path.
+        let table = [
+            ("A/x.scn", Some(7)),
+            ("B/x.scn", None),
+            ("C/x.scn", Some(7)),
+        ];
+        let said = |r: &(&'static str, Option<u64>)| (r.0, r.1);
+        let found = |path, mark| -> Vec<&str> {
+            let rows = Which::of(path, mark).rows(&table, |r| said(r));
+            rows.iter().map(|r| r.0).collect()
+        };
+        assert_eq!(found("D/y.scn", Some(7)), ["A/x.scn", "C/x.scn"]);
+        assert_eq!(found("c/X.SCN", Some(7)), ["C/x.scn", "A/x.scn"]);
+        assert_eq!(found("B/x.scn", Some(8)), ["B/x.scn"]);
+        assert_eq!(found("B/x.scn", None), ["B/x.scn"]);
+        assert_eq!(found("A/x.scn", None), ["A/x.scn"]);
+        assert!(found("D/y.scn", Some(8)).is_empty() && found("D/y.scn", None).is_empty());
+    }
+
+    /// A row without a mark is not found in a folder of another name: here is the mark to write, for who has the file.
+    #[test]
+    fn every_row_whose_scenario_is_here_has_its_mark() {
+        let counted = include_str!("../../../docs/play/standard.json");
+        let counted: crate::standard::Table = serde_json::from_str(counted).unwrap();
+        let counted = counted.scenarios.iter().map(|c| (&c.scenario, c.mark));
+        let rows: Vec<_> = (all().iter().map(|p| (&p.scenario, p.mark)))
+            .chain(counted)
+            .collect();
+        let mut without = std::collections::BTreeSet::new();
+        for home in ["CIVTOT_HOME", "CIVMGE_HOME"] {
+            let Some(home) = std::env::var_os(home) else {
+                continue;
+            };
+            let home = std::path::Path::new(&home);
+            for file in crate::resources::list_scenarios(home) {
+                let here = |r: &&(&String, _)| tail(r.0) == tail(&file);
+                let Some(row) = rows.iter().find(here) else {
+                    continue;
+                };
+                let bytes = std::fs::read(home.join(&file)).unwrap();
+                let mark = crate::resources::edition::known_by(&bytes).unwrap();
+                // A saved game keeps the converted file of an older edition.
+                let saved = tot_kit::old_save::modern_save(&bytes).unwrap();
+                assert_eq!(crate::resources::edition::known_by(&saved), Some(mark));
+                match row.1 {
+                    None => drop(without.insert(format!("{}: \"{mark:016x}\"", row.0))),
+                    // Somebody has changed it, or has another edition of it: its path is enough.
+                    Some(known) if known != mark => eprintln!("{file} is {mark:016x} here"),
+                    Some(_) => {}
+                }
+            }
+        }
+        let without: Vec<_> = without.into_iter().collect();
+        assert!(without.is_empty(), "no \"mark\":\n{}", without.join("\n"));
     }
 
     #[test]

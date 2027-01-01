@@ -125,6 +125,7 @@ made with; the file names that.
 
 The file also names the **edition** of the scenario by a few marks, no words of its files. Where somebody has another edition under the same path,
 `--replay` says so first, for example that its events differ, and asks whether to show the game all the same.
+Where the scenario's folder has another name here, it is found by its file's mark.
 
 If you load an older save and play another way, a second file begins (`…-2.orders`), and the first stays as it is.
 Games on a generated world are not recorded yet.

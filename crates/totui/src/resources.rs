@@ -155,6 +155,8 @@ pub struct Resources {
     parts: Option<(usize, u64)>,
     /// What the scripts say, for the mark of the edition.
     scripts_mark: Option<u64>,
+    /// What the scenario is, whatever its folder is called ([`edition::known_by`]).
+    pub known_by: Option<u64>,
     /// What the maps are called, in a game on several ([`Resources::on_all_maps`]).
     pub map_names: Vec<String>,
     /// The pictures of the scenario's folder that its scripts name, by their path as [`engine::scripts::plain`] has it. They
@@ -727,6 +729,7 @@ impl Resources {
             scripts: None,
             parts: None,
             scripts_mark: None,
+            known_by: None,
             isotrident: None,
             pedia,
             labels,
@@ -831,6 +834,7 @@ impl Resources {
             scripts: None,
             parts: None,
             scripts_mark: None,
+            known_by: None,
             profile: if rules_path.is_some() {
                 "ToT rules + Isotrident"
             } else {
@@ -937,6 +941,7 @@ impl Resources {
         let bytes = tot_kit::old_save::modern_save(&bytes)
             .map_err(|e| format!("This file cannot be converted: {e}"))?
             .into_owned();
+        resources.known_by = edition::known_by(&bytes);
         let old = tot_kit::old_save::old_number(&bytes).is_some();
         let mut standard = None;
         if old {

@@ -53,6 +53,18 @@ pub(super) fn of_text(bytes: &[u8]) -> u64 {
     fingerprint(&lines)
 }
 
+/// Where a scenario's file has its difficulty and its barbarians' level.
+const LEVELS: std::ops::Range<usize> = 684..686;
+
+/// The mark by which a scenario is known in any folder (`docs/play/players.json`, `standard.json`): that of its whole file but
+/// for the two levels, so that a copy with others written into its head is the same scenario. A file of an older edition
+/// counts as it is converted, for of that one a saved game has nothing else.
+pub fn known_by(bytes: &[u8]) -> Option<u64> {
+    let mut file = tot_kit::old_save::modern_save(bytes).ok()?.into_owned();
+    file.get_mut(LEVELS)?.fill(0);
+    Some(fingerprint(&file))
+}
+
 /// Several marks as one.
 pub(super) fn of_all(marks: impl IntoIterator<Item = u64>) -> u64 {
     let bytes: Vec<u8> = marks.into_iter().flat_map(u64::to_le_bytes).collect();

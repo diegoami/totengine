@@ -1,0 +1,22 @@
+[
+ [
+  "a record's file is not looked for by its mark",
+  "let mark = edition.scenario()?;",
+  "let mark = edition.scenario()? ^ 1;"
+ ],
+ [
+  "the file of the recorded name is not the first",
+  "files.sort_by_key(|p| name(p) != name(wanted));",
+  ""
+ ],
+ [
+  "a further start is no scenario file",
+  "list_files(home, &[\".scn\", \".sav\", \".alt\"], 2000)",
+  "list_files(home, &[\".scn\", \".sav\"], 2000)"
+ ],
+ [
+  "the further starts are not listed",
+  "list_files(home, &[\".alt\"], 2000)",
+  "list_files(home, &[\".nothing\"], 2000)"
+ ]
+]

@@ -30,11 +30,18 @@ fn story() -> Fixture {
 
 /// Plays three turns by hand and answers the file of the record.
 fn played(f: &Fixture) -> PathBuf {
+    played_from(f, None)
+}
+
+/// The same from the start that is chosen.
+fn played_from(f: &Fixture, start: Option<usize>) -> PathBuf {
     let mut c = f.client();
     c.pick_scenario(FILE).unwrap();
-    let Some(Modal::ScenarioStart(choice)) = c.modal.take() else {
+    let Some(Modal::ScenarioStart(mut choice)) = c.modal.take() else {
         panic!("no start box: {}", c.status);
     };
+    assert!(start < Some(choice.starts));
+    choice.start = start;
     c.start_scenario_with(&choice, Some(5)).unwrap();
     for _ in 0..3 {
         while c.modal.is_some() {
@@ -255,21 +262,7 @@ fn a_game_from_a_further_start_is_shown_again() {
     let mut other = fs::read(f.0.join(FILE)).unwrap();
     other[684] = 1; // another level: another file
     fs::write(f.0.join("Story/one2.ALT"), other).unwrap();
-    let mut c = f.client();
-    c.pick_scenario(FILE).unwrap();
-    let Some(Modal::ScenarioStart(mut choice)) = c.modal.take() else {
-        panic!("no start box: {}", c.status);
-    };
-    assert_eq!(choice.starts, 2);
-    choice.start = Some(1);
-    c.start_scenario_with(&choice, Some(5)).unwrap();
-    while c.modal.is_some() {
-        key(&mut c, "Escape");
-    }
-    c.order(Command::EndTurn).unwrap();
-    c.write_the_record();
-    let path = fs::read_dir(f.0.join("records")).unwrap().next();
-    let path = path.unwrap().unwrap().path();
+    let path = played_from(&f, Some(1));
     let text = fs::read_to_string(&path).unwrap();
     let record: Value = serde_json::from_str(&text).unwrap();
     assert_eq!(record["scenario"], "Story/one2.ALT");

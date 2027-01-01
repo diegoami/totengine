@@ -190,3 +190,23 @@ fn what_is_read_is_what_was_written() {
         );
     }
 }
+
+/// The two levels, and they alone, do not count for what a scenario is; an older edition's file is the same one before its
+/// conversion and after it.
+#[test]
+fn a_scenario_is_the_same_with_other_levels() {
+    let file = engine::tests_support::synthetic_save_bytes();
+    let mark = known_by(&file).unwrap();
+    for at in LEVELS {
+        let mut other = file.clone();
+        other[at] ^= 3;
+        assert_eq!(known_by(&other), Some(mark), "{at}");
+        assert_ne!(fingerprint(&other), fingerprint(&file));
+    }
+    for at in [LEVELS.start - 1, LEVELS.end, file.len() - 1] {
+        let mut other = file.clone();
+        other[at] ^= 3;
+        assert_ne!(known_by(&other), Some(mark), "{at}");
+    }
+    assert_eq!(known_by(b"short"), None);
+}

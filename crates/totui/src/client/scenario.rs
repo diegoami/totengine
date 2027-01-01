@@ -20,6 +20,7 @@ const ROW_STEP: f64 = 34.;
 #[derive(Clone)]
 pub(super) struct ScenarioChoice {
     pub path: String,
+    known_by: Option<u64>,
     identity: String,
     lua: bool,
     pub preflight: Preflight,
@@ -106,7 +107,12 @@ impl ScenarioChoice {
     /// The program that knows the side chosen now.
     pub(super) fn program(&self) -> Option<&'static crate::programs::Program> {
         let civ = self.preflight.civs.get(self.civ)?.civ;
-        crate::programs::beside(&self.path, civ)
+        crate::programs::beside(self.which(), civ)
+    }
+
+    /// As the tables of the programs and of the standard AI's games know it.
+    pub(super) fn which(&self) -> crate::programs::Which<'_> {
+        crate::programs::Which::of(&self.path, self.known_by)
     }
 
     /// What is chosen here and is not the scenario's own, as a record of the game has it.
@@ -378,9 +384,11 @@ impl Client {
             _ => civ,
         };
         // The page opens with the side that an AI partner knows.
-        let partner = preflight.civs.iter().position(|c| {
-            crate::programs::beside(&files.path, c.civ).is_some_and(|p| p.is_partner())
-        });
+        let which = crate::programs::Which::of(&files.path, resources.known_by);
+        let partner = preflight
+            .civs
+            .iter()
+            .position(|c| crate::programs::beside(which, c.civ).is_some_and(|p| p.is_partner()));
         let meant: Vec<String> = meant.iter().map(|&n| names[n].trim().into()).collect();
         // The original's AI, where it can play the file: a scenario's own, or a save whose round goes on.
         let blocker = |human| {
@@ -480,6 +488,7 @@ impl Client {
             lot: None,
             level: 0,
             path: files.path,
+            known_by: resources.known_by,
             identity: resources.scenario_identity(),
             lua: files.lua,
             preflight,

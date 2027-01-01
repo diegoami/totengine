@@ -1195,3 +1195,69 @@ fn the_words_are_a_players() {
     key(&mut c, "Ctrl+l");
     plain(&c, false);
 }
+
+/// A scenario that somebody keeps in a folder and a file of other names, with another level written into it, has its partner and
+/// the standard AI's figures on card and page, and the partner sits beside the person, after loading too.
+#[test]
+fn a_scenario_is_known_in_a_folder_of_any_name() {
+    let Some(real) = home().map(PathBuf::from) else {
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let folder = scratch.path().join("home/Scenario/My Rome");
+    for (from, to) in [
+        (real.join("Original"), scratch.path().join("home/Original")),
+        (real.join("FallRome"), folder.clone()),
+    ] {
+        fs::create_dir_all(&to).unwrap();
+        for e in fs::read_dir(from)
+            .unwrap()
+            .flatten()
+            .filter(|e| e.path().is_file())
+        {
+            fs::copy(e.path(), to.join(e.file_name())).unwrap();
+        }
+    }
+    let mut file = fs::read(folder.join("ROMFALL.scn")).unwrap();
+    (file[684], file[685]) = (2, 1);
+    fs::remove_file(folder.join("ROMFALL.scn")).unwrap();
+    fs::write(folder.join("mine.scn"), file).unwrap();
+    let path = "Scenario/My Rome/mine.scn";
+    let counted: serde_json::Value =
+        serde_json::from_str(include_str!("../../../../../docs/play/standard.json")).unwrap();
+    crate::standard::made_up(&counted.to_string());
+
+    let client = || {
+        seeded_client(
+            scratch.path().join("home").display().to_string(),
+            scratch.path().join("saves"),
+        )
+    };
+    let mut c = client();
+    let all = c.catalogue();
+    let card = &all.scenarios[all.of(path).expect("a card")];
+    let rome = crate::programs::beside(ROME, 1).unwrap();
+    assert_eq!(crate::client::gallery::partner_of(card), Some(rome));
+    assert!(crate::standard::of(card.starts[0].which()).is_some());
+    assert!(
+        crate::standard::of(path).is_none(),
+        "its path alone says nothing"
+    );
+
+    c.pick_scenario(path).unwrap();
+    let Some(Modal::ScenarioStart(choice)) = &c.modal else {
+        panic!("no page: {}", c.status);
+    };
+    assert_eq!(choice.partner(), Some(rome));
+    assert!(crate::standard::of(choice.which()).is_some());
+    assert!(labels(&c).iter().any(|l| l == "The standard AI's games"));
+    let choice = choice.clone();
+    c.start_scenario_with(&choice, Some(5)).unwrap();
+    assert_eq!(c.program_here(), Some(rome));
+    let text = c.checkpoint().unwrap();
+    let origin = HumanSession::checkpoint_scenario(&text).unwrap();
+    assert_eq!(origin.path, path);
+    let mut again = client();
+    again.restore_scenario(&origin, &text).unwrap();
+    assert_eq!(again.program_here(), Some(rome));
+}

@@ -21,7 +21,7 @@
 
 ## Pinned files changed
 
-- `crates/engine/src/human.rs`: the new module, and the view that leaves out the cities. No other pinned file. Computer sides play as before: the new field `told` of the AI's state is empty for them.
+- `crates/engine/src/human.rs`: the new module, and the view that leaves out the cities. `crates/engine/src/player.rs`: an observation without what the cities make. `crates/tot-kit/src/rules.rs`: two derived things are kept with the rules. Computer sides play as before: the new field `told` of the AI's state is empty for them.
 
 ## For the client, later
 

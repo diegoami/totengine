@@ -414,9 +414,7 @@ impl Client {
         add(left, 316., half, 42., quick, Action::QuickStart);
         add(right, 316., half, 42., start.into(), Action::Start);
         let boxes = "New game…".into();
-        add(left, 366., half, 36., boxes, Action::NewGameBoxes(false));
-        let world = "Customize World…".into();
-        add(right, 366., half, 36., world, Action::NewGameBoxes(true));
+        add(left, 366., half, 36., boxes, Action::NewGameBoxes);
         add(left, 474., half, 36., watch.into(), Action::WatchGame);
         add(right, 474., half, 36., who.into(), seats);
         let open = "Open scenario (experimental)".into();
@@ -469,10 +467,10 @@ impl Client {
                         }
                     }
                     None if !all.installed => self.act(Action::Start)?,
-                    None => self.act(Action::NewGameBoxes(false))?,
+                    None => self.act(Action::NewGameBoxes)?,
                 }
             }
-            Go::NewGame => self.act(Action::NewGameBoxes(false))?,
+            Go::NewGame => self.act(Action::NewGameBoxes)?,
             Go::Load => self.act(Action::Load)?,
             Go::To(stage) => {
                 if self.stage == Stage::Options {
@@ -623,7 +621,7 @@ impl Client {
     }
 
     /// Moves the focus to the next button in the direction of an arrow; at the edge of the cards to their next page.
-    fn arrow(&mut self, key: &str) -> bool {
+    pub(super) fn arrow(&mut self, key: &str) -> bool {
         let (dx, dy) = match key {
             "ArrowLeft" => (-1., 0.),
             "ArrowRight" => (1., 0.),
@@ -1030,7 +1028,7 @@ impl Client {
 
     /// What a pointer over a button of the start screen brightens.
     pub(super) fn lit(&self) -> Vec<Tip> {
-        if !self.at_start() && !self.front_open() {
+        if !self.at_start() && !self.whole_page() {
             return Vec::new();
         }
         let one = |b: Button| {

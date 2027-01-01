@@ -104,16 +104,19 @@ Two programs are shipped:
 
 ### A new game
 
-- **New game…** asks the original's questions one box after another: world size,
-  difficulty, number of civilizations, barbarian activity, and your gender,
-  tribe, leader name and city style. **Back** returns to the box before. The
-  tribe decides your colour and place in the turn order.
-- **Customize World…**, in the first box and under Options, asks the same and also land mass, land form, climate,
-  temperature and age. The world generator is ToTEngine's own, so what these
+- **New Game** opens a page with everything that is chosen for the game, each setting
+  with its value, and **Begin**. Enter begins at once. Click a setting, or go to it with the arrows
+  and press Enter, and the original's box asks for it; **OK** brings you back to the page with the
+  new value, **Esc** leaves it as it was. What is not as usual is golden.
+- **World size**, **Land** (how much, how it lies, how old it is), **Climate** (with the
+  temperature), **Difficulty**, **Opponents** (how many, and which AI plays them),
+  **Barbarians**, **You are** (man or woman, tribe, leader's name, city style; the tribe decides your
+  colour and place in the turn order), **Rules** and **Begins in**. **Customize the world** asks for land
+  and climate one after the other. The world generator is ToTEngine's own, so what these
   settings do is our design, not the original's.
-- The boxes start on the original's own defaults, with barbarians ("Restless
-  Tribes") and named tribes, and remember your last choices. **Quick Start** and
-  **Start game** ask nothing: barbarian activity is "Villages Only", and
+- The page opens with your last choices, the first time with the original's own defaults
+  and barbarians ("Restless Tribes"). **All as usual** brings those back. **Quick Start** and
+  **Start game** under Options ask nothing: barbarian activity is "Villages Only", and
   civilizations are called `Civilization N`.
 - As in the original, a civilization that starts in a worse place than the best
   one knows some advances from the first turn, and in a much worse place it has a
@@ -121,26 +124,25 @@ Two programs are shipped:
 - As in the original, the size of the world sets the pace: on a small one years
   pass and advances cost otherwise than on a large one, and caravans and the
   score go by it too.
-- **Custom** in the first box asks for a size of your own, as in the original: two
+- **Custom** in the box of the world's size asks for a size of your own, as in the original: two
   numbers such as `60x90`, each from 20 to 250, with 1,000 to 10,000 squares in
   all.
-- Under the barbarian activity stand the original's six custom features.
-  Click one to turn it on. They are off for every new game, whatever you chose
-  the last time.
+- The original's six custom features are off for every new game, whatever you chose the last
+  time. Four of them stand under **Rules**; click one to turn it on.
   - **Simplified Combat**: one round decides a battle, and the winner is unhurt.
     Barracks also train ships and aircraft.
   - **Flat World**: the world has an east and a west edge that do not meet.
-  - **Select Computer Opponents**: after the boxes of your own tribe you are asked
+  - **Bloodlust (No spaceships allowed)**: the game has no space race.
+  - **Don't Restart Eliminated Players**: no new tribe takes the place of a
+    destroyed one. A conquest before turn 250 then scores as one in turn 250.
+  - **Select Computer Opponents**, under **Opponents**: you are then asked
     for each opponent: one of the three tribes of its colour, or **Random**. Not
     offered where the rules have no full table of leaders.
-  - **Accelerated Startup**: the next box asks for the year. In the later two the
+  - **Accelerated Startup**, under **Begins in**: in the later two years the
     game begins on turn 21 or 41, and every civilization has made something of
     the years: four advances or seven, a city of size 3 or 5 with a Temple,
     units, worked ground and some gold. On turn 41 there is a second city too,
     or, where there is no room for one, a larger first.
-  - **Bloodlust (No spaceships allowed)**: the game has no space race.
-  - **Don't Restart Eliminated Players**: no new tribe takes the place of a
-    destroyed one. A conquest before turn 250 then scores as one in turn 250.
 - As in the original, your cities work as your turn begins, before you give orders.
   In a scenario they have done so once when you first see the map. What you buy
   or finish in the last turn before a scenario's deadline is not built any more;
@@ -152,7 +154,6 @@ Two programs are shipped:
   "Varied", and one time in three the land form that goes with your land mass
   (Small: Archipelago; Large: Continents). With a Normal land mass it always
   gives "Varied".
-- **New game…** keeps the world settings you last chose in **Customize World…**.
 - Not offered: the Extended, Fantasy and Science Fiction games, custom rules,
   and ready-made maps.
 - **Custom** in the box of the tribes gives your people a name of their own: what

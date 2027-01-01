@@ -28,6 +28,7 @@ The program asks, one box after another (`0x418453` to `0x418993`): the scenario
 | Simplified Combat, Flat World, Don't Restart Eliminated Players | yes, since 2026-12-31 |
 | Select Computer Opponents | yes, since 2027-01-01 |
 | Accelerated Startup | yes, since 2027-01-01 |
+| All of these on one page, each with its value, in place of one box after the other | ours, since 2027-01-01; the original's boxes open from it |
 | **A ready-made world** (`MAINMENU2`) | **no** |
 | **Science Fiction, Fantasy and Extended Original game** (`MAINMENU`) | **no**; Midgard as a scenario, yes |
 

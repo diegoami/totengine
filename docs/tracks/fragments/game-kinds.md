@@ -66,3 +66,15 @@ Some forty routines read the byte. Ported already: villages, barbarians, diploma
 | 4. Fantasy | the routines 1 and 2, the barbarians' giant, fertility by map | middle, after slice 3 |
 
 The first map of every kind comes from our generator, as in the Original game.
+
+## Slice 1: the page of a new game (2027-01-01)
+
+**New Game** opens one page instead of a chain of boxes: the band with the kind of game, its picture and two lines, nine settings in one row, each with its value, and one gold button. `client/anew.rs` is the page, `client/setup.rs` the choices and the original's boxes, which a click on a setting opens.
+
+* `Chosen` holds every choice. A setting keeps a copy before its first box: Esc out of it brings back all of it, OK leads to the page.
+* Where the old boxes went: the custom features stand under Rules, but for the choice of opponents, which is beside their number, and the accelerated start, which is the setting "Begins in". "Customize World" is a link that asks for the five boxes of land and climate.
+* Changed on purpose: the land and climate chosen last hold for the next game too, now that the page shows them. "All as usual" brings the original's defaults back. Before, "New game…" had the usual world and kept the others for "Customize World…".
+* As long as there is one kind, no card is shown: a card that is the only one chooses nothing.
+* The setup line is what it was for the same choices; the tests of the boxes compare the same lines as before.
+
+> CHANGELOG, Changed: **New Game is one page** with every setting and its value, and one button that begins. A click on a setting opens the original's box for it.

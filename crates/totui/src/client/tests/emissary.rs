@@ -97,9 +97,8 @@ fn the_box_of_the_competition_offers_it_too() {
     let mut c = f.client();
     c.civs = 3;
     button(&mut c, "New game");
-    key(&mut c, "Enter");
-    assert!(!has_text(&c, "Opponents:"));
-    key(&mut c, "Enter");
+    let opponents = Action::Setting(crate::client::setup::Setting::Opponents);
+    c.action(opponents).unwrap();
     assert!(has_text(&c, "never chosen for you"));
     assert_no_overlaps(&c, "competition");
     // By the keyboard: the button after the box's own.

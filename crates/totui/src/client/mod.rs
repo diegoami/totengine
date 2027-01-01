@@ -1,4 +1,5 @@
 //! One controller, filtered presentation and persistence for both native adapters.
+mod anew;
 mod asking;
 mod atlas;
 mod audience;
@@ -889,7 +890,12 @@ enum Action {
     Crossing,
     BuildTransporter,
     /// Open the new-game boxes; true adds the custom-world ones.
-    NewGameBoxes(bool),
+    /// Opens the page of a new game ([`anew`]).
+    NewGameBoxes,
+    /// Asks for one of its settings.
+    Setting(setup::Setting),
+    /// Its settings as they are for somebody who has chosen nothing yet.
+    UsualSettings,
     /// Select a row of the current new-game box.
     Pick(usize),
     /// The box's "Random" button.
@@ -3286,7 +3292,7 @@ impl Client {
             Action::Accept
                 | Action::ScenarioPick(_)
                 | Action::Scenarios
-                | Action::NewGameBoxes(_)
+                | Action::NewGameBoxes
                 | Action::Gallery(
                     gallery::Go::Card(_) | gallery::Go::Start(_) | gallery::Go::NewGame
                 )
@@ -3308,6 +3314,9 @@ impl Client {
                 a,
                 Action::Pick(_)
                     | Action::WizardRandom
+                    | Action::Setting(_)
+                    | Action::UsualSettings
+                    | Action::Opponents
                     | Action::Feature(_)
                     | Action::OwnSize
                     | Action::OwnTitles
@@ -3319,14 +3328,16 @@ impl Client {
         }
         match a {
             Action::Gallery(go) => self.go(go)?,
-            Action::NewGameBoxes(custom_world) => {
+            Action::NewGameBoxes => {
                 if self.at_start() {
                     self.gallery_at = self.focus_button;
                 }
-                self.open_wizard(custom_world)?;
+                self.open_wizard()?;
             }
             Action::Pick(_)
             | Action::WizardRandom
+            | Action::Setting(_)
+            | Action::UsualSettings
             | Action::Feature(_)
             | Action::OwnSize
             | Action::OwnTitles => {}
@@ -5701,7 +5712,7 @@ impl Client {
         if ledger::Page::of(modal).is_some() || matches!(modal, Modal::Pedia { .. }) {
             return ledger::WINDOW;
         }
-        if self.front_open() {
+        if self.whole_page() {
             return (-self.dx(), 0., self.stage_w, 768.);
         }
         let (x, w) = match modal {
@@ -6565,7 +6576,7 @@ impl Client {
                 .unwrap_or(style::TYPE_BODY)
         };
         for (i, b) in buttons.iter().enumerate() {
-            let drawn = self.in_gallery() || self.front_open();
+            let drawn = self.in_gallery() || self.whole_page();
             if matches!(b.action, Action::Menu(_) | Action::MenuItem(..)) || drawn {
                 continue;
             }

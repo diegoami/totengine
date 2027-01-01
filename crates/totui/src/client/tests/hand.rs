@@ -58,7 +58,7 @@ fn state(c: &Client) -> impl PartialEq + std::fmt::Debug {
 pub(super) fn flat(f: &Fixture) -> Client {
     let mut c = f.client();
     button(&mut c, "New game");
-    c.wizard.as_mut().unwrap().features[1] = true;
+    c.wizard.as_mut().unwrap().chosen.features[1] = true;
     for _ in 0..20 {
         if c.wizard.is_some() {
             key(&mut c, "Enter");

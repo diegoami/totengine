@@ -11868,7 +11868,7 @@ fn game_options_act_and_persist() {
 
 /// #567: the new-game boxes.
 mod new_game {
-    use super::super::setup::Step;
+    use super::super::setup::{Setting, Step};
     use super::*;
     use crate::client::storage::load_setup_memory;
 
@@ -11897,77 +11897,198 @@ mod new_game {
         c
     }
 
-    /// Accept every box from the current one on.
+    /// Accepts the box that is open and all behind it, and begins the game on the page.
     fn finish(c: &mut Client) {
+        to_page(c);
+        key(c, "Enter");
+        assert!(c.wizard.is_none(), "no game: {}", c.status);
+    }
+
+    /// Accepts the box that is open and all behind it.
+    fn to_page(c: &mut Client) {
         for _ in 0..20 {
-            if c.wizard.is_none() {
-                return;
+            if step(c) == Step::Page {
+                return focus_begin(c);
             }
             key(c, "Enter");
         }
         panic!("the boxes did not end: {}", c.status);
     }
 
+    fn focus_begin(c: &mut Client) {
+        let buttons = c.buttons();
+        let begin = |b: &Button| matches!(b.action, Action::Accept);
+        c.focus_button = buttons.iter().position(begin).unwrap();
+    }
+
+    /// The box itself, through its setting on the page; what was open before is accepted.
     fn walk_to(c: &mut Client, wanted: Step) {
         for _ in 0..20 {
             if step(c) == wanted {
                 return;
             }
+            if step(c) == Step::Page {
+                break;
+            }
             key(c, "Enter");
         }
-        panic!("no box {wanted:?}");
+        let setting = match wanted {
+            Step::Page => return,
+            Step::Size | Step::OwnSize => Setting::Size,
+            Step::LandMass | Step::LandForm | Step::Age => Setting::Land,
+            Step::Climate | Step::Temperature => Setting::Climate,
+            Step::Difficulty => Setting::Difficulty,
+            Step::Competition | Step::Opponent(_) => Setting::Opponents,
+            Step::Barbarians => Setting::Barbarians,
+            Step::Rules => Setting::Rules,
+            Step::StartYear => Setting::Start,
+            _ => Setting::People,
+        };
+        open_setting(c, setting);
+        while step(c) != wanted {
+            assert_ne!(step(c), Step::Page, "no box {wanted:?}");
+            key(c, "Enter");
+        }
     }
 
+    fn open_setting(c: &mut Client, setting: Setting) {
+        c.focus_button = place_of(c, setting);
+        key(c, "Enter");
+    }
+
+    fn place_of(c: &Client, setting: Setting) -> usize {
+        let is = |b: &Button| matches!(b.action, Action::Setting(s) if s == setting);
+        let at = c.buttons().iter().position(is);
+        at.unwrap_or_else(|| panic!("no setting {setting:?}"))
+    }
+
+    /// What the page says of a setting.
+    fn value(c: &Client, setting: Setting) -> String {
+        let cells = c.wizard.as_ref().unwrap().cells();
+        cells
+            .into_iter()
+            .find(|x| x.setting == setting)
+            .unwrap()
+            .value
+    }
+
+    /// Each setting opens its boxes in the original's order, and Back returns to the one before and to the page.
     #[test]
-    fn the_boxes_come_in_the_originals_order_and_back_returns() {
+    fn a_setting_opens_its_boxes_and_back_returns() {
         let f = Fixture::new();
         let mut c = open(&f, "New game");
-        let mut seen = vec![step(&c)];
-        while step(&c) != Step::CityStyle {
-            key(&mut c, "Enter");
-            seen.push(step(&c));
-        }
+        assert_eq!(step(&c), Step::Page);
         use Step::*;
-        assert_eq!(
-            seen,
-            [
-                Size,
-                Difficulty,
-                Competition,
-                Barbarians,
-                Gender,
-                Tribe,
-                LeaderName,
-                CityStyle
-            ]
-        );
-        key(&mut c, "Escape");
-        assert_eq!(step(&c), LeaderName);
-        for _ in 0..6 {
-            key(&mut c, "Escape");
+        let all: [(Setting, &[Step]); 10] = [
+            (Setting::Size, &[Size]),
+            (Setting::Land, &[LandMass, LandForm, Age]),
+            (Setting::Climate, &[Climate, Temperature]),
+            (
+                Setting::World,
+                &[LandMass, LandForm, Climate, Temperature, Age],
+            ),
+            (Setting::Difficulty, &[Difficulty]),
+            (Setting::Opponents, &[Competition]),
+            (Setting::Barbarians, &[Barbarians]),
+            (Setting::People, &[Gender, Tribe, LeaderName, CityStyle]),
+            (Setting::Rules, &[Rules]),
+            (Setting::Start, &[StartYear]),
+        ];
+        for (setting, steps) in all {
+            open_setting(&mut c, setting);
+            let mut seen = Vec::new();
+            while step(&c) != Page {
+                seen.push(step(&c));
+                assert_no_overlaps(&c, &format!("{:?}", step(&c)));
+                key(&mut c, "Enter");
+            }
+            assert_eq!(seen, steps, "{setting:?}");
+            // The focus is on the setting again, and back leads the same way.
+            assert_eq!(c.focus_button, place_of(&c, setting));
+            key(&mut c, "Enter");
+            for _ in 1..steps.len() {
+                key(&mut c, "Enter");
+            }
+            for want in steps.iter().rev() {
+                assert_eq!(step(&c), *want);
+                key(&mut c, "Escape");
+            }
+            assert_eq!(step(&c), Page, "{setting:?}");
         }
-        assert_eq!(step(&c), Size);
         key(&mut c, "Escape");
         assert!(c.wizard.is_none() && c.modal.is_none() && c.loaded.is_none());
+    }
 
-        let mut c = open(&f, "Customize World");
-        let mut seen = vec![step(&c)];
-        while step(&c) != Difficulty {
+    /// A box that is left with Esc changes nothing, also where a box behind it had been accepted.
+    #[test]
+    fn a_box_that_is_left_changes_nothing() {
+        let f = Fixture::new();
+        let mut c = open(&f, "New game");
+        let all = |c: &Client| {
+            let cells = c.wizard.as_ref().unwrap().cells();
+            cells.into_iter().map(|x| x.value).collect::<Vec<_>>()
+        };
+        let before = all(&c);
+        for setting in [Setting::World, Setting::People] {
+            open_setting(&mut c, setting);
+            key(&mut c, "ArrowDown");
             key(&mut c, "Enter");
-            seen.push(step(&c));
+            while step(&c) != Step::Page {
+                key(&mut c, "ArrowDown");
+                key(&mut c, "Escape");
+            }
+            assert_eq!(all(&c), before, "{setting:?}");
         }
-        assert_eq!(
-            seen,
-            [
-                Size,
-                LandMass,
-                LandForm,
-                Climate,
-                Temperature,
-                Age,
-                Difficulty
-            ]
-        );
+        open_setting(&mut c, Setting::Size);
+        key(&mut c, "ArrowDown");
+        key(&mut c, "Enter");
+        assert!(value(&c, Setting::Size).starts_with("Large"));
+        button(&mut c, "All as usual");
+        assert!(value(&c, Setting::Size).starts_with("Normal"));
+    }
+
+    /// The page stands on its stage in every width, and shows each setting with its value.
+    #[test]
+    fn the_page_shows_every_setting() {
+        let f = Fixture::new();
+        for width in [1024., 1366., 1700.] {
+            let mut c = open(&f, "New game");
+            c.stage_w = width;
+            assert_no_overlaps(&c, "the page of a new game");
+            for b in c.buttons() {
+                assert!(
+                    b.x >= 0. && b.x + b.w <= width && b.y + b.h <= 740.,
+                    "{}",
+                    b.label
+                );
+            }
+            for what in [
+                "World size",
+                "Land",
+                "Climate",
+                "Difficulty",
+                "Opponents",
+                "Barbarians",
+                "You are",
+                "Rules",
+                "Begins in",
+            ] {
+                assert!(has_text(&c, what), "{what}");
+            }
+            assert!(has_text(&c, "Begin [Enter]") && has_text(&c, "Restless"));
+        }
+        let mut c = open(&f, "New game");
+        walk_to(&mut c, Step::Rules);
+        button(&mut c, "Bloodlust (No spaceships allowed): off");
+        key(&mut c, "Enter");
+        assert_eq!(value(&c, Setting::Rules), "No spaceships");
+        walk_to(&mut c, Step::Competition);
+        key(&mut c, "ArrowDown");
+        button(&mut c, "Opponents: built-in");
+        to_page(&mut c);
+        assert!(value(&c, Setting::Opponents).ends_with(", the original's AI"));
+        finish(&mut c);
+        assert!(c.checkpoint().unwrap().contains("policy original-units-1"));
     }
 
     #[test]
@@ -12065,10 +12186,7 @@ mod new_game {
     fn a_game_begins_later() {
         let f = Fixture::new();
         let mut c = open(&f, "New game");
-        walk_to(&mut c, Step::Barbarians);
-        button(&mut c, "Accelerated Startup: off");
-        key(&mut c, "Enter");
-        assert_eq!(step(&c), Step::StartYear);
+        walk_to(&mut c, Step::StartYear);
         let rows: Vec<String> = c.buttons()[..3].iter().map(|b| b.label.clone()).collect();
         let years = [
             "● 4000 B.C. (Normal Start)",
@@ -12084,31 +12202,26 @@ mod new_game {
         assert_eq!(view.observation.turn, 41);
         assert!(!view.cities.is_empty());
 
-        // Turned off again, or left at the usual year, the line says nothing of it.
-        for off in [true, false] {
+        // Left again, or at the usual year, the line says nothing of it.
+        for left in [true, false] {
             let mut c = open(&f, "New game");
-            walk_to(&mut c, Step::Barbarians);
-            button(&mut c, "Accelerated Startup: off");
-            if off {
-                walk_to(&mut c, Step::StartYear);
+            walk_to(&mut c, Step::StartYear);
+            if left {
                 key(&mut c, "ArrowDown");
                 key(&mut c, "Escape");
-                button(&mut c, "Accelerated Startup: on");
             }
             finish(&mut c);
             assert!(!setup_line(&c).contains("start="), "{}", setup_line(&c));
         }
     }
 
-    /// "Select Computer Opponents": a box for each of them after one's own tribe, the three leaders of its slot and Random.
+    /// "Select Computer Opponents": a box for each of them after their number, the three leaders of its slot and Random.
     #[test]
     fn a_game_has_the_opponents_that_are_chosen() {
         let f = Fixture::new();
         let mut c = open(&f, "New game");
-        walk_to(&mut c, Step::Barbarians);
+        walk_to(&mut c, Step::Competition);
         button(&mut c, "Select Computer Opponents: off");
-        walk_to(&mut c, Step::CityStyle);
-        assert!(c.buttons().iter().any(|b| b.label == "OK [Enter]"));
         key(&mut c, "Enter");
         assert_eq!(step(&c), Step::Opponent(0));
         let rows = |c: &Client| {
@@ -12131,8 +12244,7 @@ mod new_game {
             key(&mut c, back);
         }
         assert_eq!((step(&c), &rows(&c)[2]), (Step::Opponent(1), &chosen));
-        assert!(c.buttons().iter().any(|b| b.label == "Start game [Enter]"));
-        key(&mut c, "Enter");
+        finish(&mut c);
         assert!(c.loaded.is_some(), "{}", c.status);
         let leader: u8 = people.trim_start_matches("People ").parse().unwrap();
         let line = setup_line(&c);
@@ -12140,13 +12252,12 @@ mod new_game {
 
         // Left out again, nothing is asked and nothing written.
         let mut c = open(&f, "New game");
-        walk_to(&mut c, Step::Barbarians);
+        walk_to(&mut c, Step::Competition);
         button(&mut c, "Select Computer Opponents: off");
         walk_to(&mut c, Step::Opponent(0));
         key(&mut c, "ArrowDown");
-        while step(&c) != Step::Barbarians {
-            key(&mut c, "Escape");
-        }
+        key(&mut c, "Escape");
+        assert_eq!(step(&c), Step::Competition);
         button(&mut c, "Select Computer Opponents: on");
         finish(&mut c);
         assert!(!setup_line(&c).contains("rivals"), "{}", setup_line(&c));
@@ -12158,6 +12269,7 @@ mod new_game {
     fn a_game_has_its_own_size_and_custom_features() {
         let f = Fixture::new();
         let mut c = open(&f, "New game");
+        walk_to(&mut c, Step::Size);
         button(&mut c, "Custom");
         assert_eq!(step(&c), Step::OwnSize);
         assert_eq!(c.entry, "50x80");
@@ -12168,21 +12280,20 @@ mod new_game {
         }
         c.entry = "30 x 40".into();
         key(&mut c, "Enter");
-        assert_eq!(step(&c), Step::Difficulty);
-        key(&mut c, "Escape");
-        assert_eq!(c.entry, "30x40");
-        key(&mut c, "Escape");
+        assert_eq!(step(&c), Step::Page);
+        assert_eq!(value(&c, Setting::Size), "Custom 30x40");
+        walk_to(&mut c, Step::Size);
         assert!(c.buttons().iter().any(|b| b.label == "Custom 30x40"));
         assert!(c.buttons().iter().all(|b| !b.label.starts_with('●')));
         // A row takes its place, and the box is gone from the way.
         key(&mut c, "ArrowUp");
         assert!(c.buttons().iter().any(|b| b.label == "Custom"));
         key(&mut c, "Enter");
-        assert_eq!(step(&c), Step::Difficulty);
-        key(&mut c, "Escape");
+        assert_eq!(step(&c), Step::Page);
+        walk_to(&mut c, Step::Size);
         button(&mut c, "Custom");
         c.entry = "30x40".into();
-        walk_to(&mut c, Step::Barbarians);
+        walk_to(&mut c, Step::Rules);
         for feature in [
             "Simplified Combat: off",
             "Flat World: off",
@@ -12205,9 +12316,9 @@ mod new_game {
     fn a_game_can_leave_the_space_race_out() {
         let f = Fixture::new();
         let mut c = open(&f, "New game");
-        walk_to(&mut c, Step::Barbarians);
+        walk_to(&mut c, Step::Rules);
         button(&mut c, "Bloodlust (No spaceships allowed): off");
-        assert_eq!(step(&c), Step::Barbarians);
+        assert_eq!(step(&c), Step::Rules);
         // By key as well, and back.
         let at = |c: &Client| {
             let buttons = c.buttons();
@@ -12286,7 +12397,8 @@ mod new_game {
     #[test]
     fn every_choice_reaches_the_game_and_is_remembered() {
         let f = Fixture::new();
-        let mut c = open(&f, "Customize World");
+        let mut c = open(&f, "New game");
+        walk_to(&mut c, Step::Size);
         key(&mut c, "ArrowUp"); // Small
         walk_to(&mut c, Step::LandMass);
         key(&mut c, "ArrowDown");
@@ -12311,7 +12423,7 @@ mod new_game {
         assert_eq!(step(&c), Step::CityStyle);
         key(&mut c, "ArrowDown");
         key(&mut c, "ArrowDown");
-        key(&mut c, "Enter");
+        finish(&mut c);
         assert!(c.loaded.is_some(), "{}", c.status);
         assert_eq!(
             setup_line(&c),
@@ -12355,7 +12467,7 @@ mod new_game {
             Some(memory)
         );
         // The next sequence starts from them.
-        let mut c = open(&f, "Customize World");
+        let mut c = open(&f, "New game");
         finish(&mut c);
         assert!(setup_line(&c).contains("tribe=11 female=1 style=2 name=Ada%20Lovelace"));
     }
@@ -12368,9 +12480,9 @@ mod new_game {
     }
 
     #[test]
-    fn a_new_game_keeps_the_remembered_custom_world() {
+    fn the_next_new_game_has_the_world_chosen_last() {
         let f = Fixture::new();
-        let mut c = open(&f, "Customize World");
+        let mut c = open(&f, "New game");
         walk_to(&mut c, Step::LandMass);
         key(&mut c, "ArrowDown"); // Large
         walk_to(&mut c, Step::LandForm);
@@ -12388,16 +12500,23 @@ mod new_game {
         };
         assert_eq!(custom(&f), [2, 0, 0, 2, 2]);
 
+        // The next game begins with them, and "All as usual" takes them away.
         let mut c = open(&f, "New game");
+        assert_eq!(value(&c, Setting::Land), "Large, archipelago, old");
+        button(&mut c, "All as usual");
+        assert_eq!(value(&c, Setting::Land), "Normal, varied");
         finish(&mut c);
-        // The game itself has the usual world.
         assert_eq!(
             setup_line(&c),
-            "setup 2 2 100 80 47 7 7 3 2 barbarians=2 tribe=0"
+            "setup 2 2 100 80 47 7 7 5 2 barbarians=2 tribe=0"
         );
-        assert_eq!(custom(&f), [2, 0, 0, 2, 2]);
+        assert_eq!(custom(&f), [1, 1, 1, 1, 1]);
 
-        let mut c = open(&f, "Customize World");
+        let mut c = open(&f, "New game");
+        walk_to(&mut c, Step::LandMass);
+        key(&mut c, "ArrowDown");
+        finish(&mut c);
+        let mut c = open(&f, "New game");
         walk_to(&mut c, Step::LandMass);
         assert!(has_text(&c, "● Large"));
     }
@@ -12405,23 +12524,23 @@ mod new_game {
     #[test]
     fn a_random_land_form_follows_the_land_mass() {
         let f = Fixture::new();
-        let mut c = open(&f, "Customize World");
+        let mut c = open(&f, "New game");
         walk_to(&mut c, Step::LandForm);
         let w = c.wizard.as_mut().unwrap();
         // Rows 0 to 2; a draw divisible by three copies the land mass, else Varied.
         for mass in 0..3 {
             for (draw, form) in [(0, mass), (1, 1), (2, 1), (3, mass), (u32::MAX, mass)] {
-                (w.mass, w.form) = (mass, 2);
+                (w.chosen.mass, w.chosen.form) = (mass, 2);
                 w.pick_random(draw);
-                assert_eq!(w.form, form, "mass {mass}, draw {draw}");
-                assert_eq!(w.mass, mass);
+                assert_eq!(w.chosen.form, form, "mass {mass}, draw {draw}");
+                assert_eq!(w.chosen.mass, mass);
             }
         }
         // The button, with Normal land mass, can only give Varied.
-        w.mass = 1;
+        w.chosen.mass = 1;
         for _ in 0..30 {
             button(&mut c, "Random");
-            assert_eq!(c.wizard.as_ref().unwrap().form, 1);
+            assert_eq!(c.wizard.as_ref().unwrap().chosen.form, 1);
         }
     }
 
@@ -12498,6 +12617,8 @@ mod new_game {
         )
         .unwrap();
         let mut c = open(&f, "New game");
+        assert_eq!(value(&c, Setting::Size), "Middling 50x80");
+        walk_to(&mut c, Step::Size);
         assert_eq!(title(&c), "How big?");
         assert!(has_text(&c, "● Middling"));
         walk_to(&mut c, Step::Barbarians);

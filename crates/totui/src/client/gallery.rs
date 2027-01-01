@@ -143,27 +143,21 @@ fn what_wins(s: &Scenario) -> (bool, Option<(u32, u32)>) {
     let measured = partner_of(s).and_then(|p| p.measured.first());
     match measured {
         Some(m) => (true, Some((m.won * 1000 / m.of.max(1), 0))),
-        None => (false, counted(s).and_then(|c| c.share(s.decides))),
+        None => (false, counted(s).and_then(|c| c.share(s.decides, s.meant))),
     }
 }
 
-/// The quiet line on a card without a partner. Its side is named where that is not the one a person is meant to play; then
-/// the name is rather cut than left out. Of the best among sides that are judged by themselves it is named if there is room.
+/// The quiet line on a card without a partner. Without the room the name of its side is left out, not cut.
 fn standard_line(s: &Scenario, room: f64) -> Option<String> {
     let counted = counted(s)?;
-    let other = counted.judged(s.decides)?.civ != s.meant.unwrap_or(0);
     let named = |civ| {
         let at = s.civs.iter().position(|&c| c == civ)?;
         s.sides.get(at).map(|n| n.trim().to_string())
     };
-    let bare = counted.card(s.decides, |_| None)?;
-    let whole = match other || s.decides.is_none() {
-        true => counted.card(s.decides, named)?,
-        false => bare.clone(),
-    };
-    let line = match other || fit(&whole, style::TYPE_SMALL, room) == whole {
+    let whole = counted.card(s.decides, s.meant, named)?;
+    let line = match fit(&whole, style::TYPE_FINE, room) == whole {
         true => whole,
-        false => bare,
+        false => counted.card(s.decides, s.meant, |_| None)?,
     };
     // A program of ours may have won it without being a partner.
     let programs = s
@@ -171,12 +165,9 @@ fn standard_line(s: &Scenario, room: f64) -> Option<String> {
         .iter()
         .flat_map(|t| crate::programs::about(&t.path));
     let won = programs.flat_map(|p| &p.measured).any(|m| m.won > 0);
-    // Where another side decides, its defeats are no proof that nobody wins.
-    let of_it = named(counted.judged(s.decides)?.civ).filter(|_| other);
-    Some(match (line.starts_with("No AI"), of_it) {
-        (true, Some(name)) => format!("Standard AI · never wins as {name}"),
-        (true, None) if won => "Standard AI · never wins".into(),
-        _ => line,
+    Some(match line.starts_with("No AI") && won {
+        true => "Standard AI · never wins".into(),
+        false => line,
     })
 }
 

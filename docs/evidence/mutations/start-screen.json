@@ -14,6 +14,5 @@
  ["the frame leaves its card", "Some(at) => self.focus_button = at,\n            None => self.focus_first_card(),", "Some(_) | None => self.focus_first_card(),"],
  ["an arrow does not draw the rows along", "(top..=row).find(|&first| seen(first)).unwrap_or(row)", "top"],
  ["the version played last does not open", "let first = played.next().or_else(|| s.starts.iter().find(partner));", "let first = played.next().and(None).or_else(|| s.starts.iter().find(partner));"],
- ["what the AI wins is no order", "out.sort_by_key(|n| std::cmp::Reverse(what_wins(of(n))));", ""],
- ["another side's victory passes for that of the person's", "let other = counted.judged(s.decides)?.civ != s.meant.unwrap_or(0);", "let other = counted.judged(s.decides)?.civ > 99;"]
+ ["what the AI wins is no order", "out.sort_by_key(|n| std::cmp::Reverse(what_wins(of(n))));", ""]
 ]

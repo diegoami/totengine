@@ -203,9 +203,11 @@ fn look(home: &Path, path: String, labels: Option<&tot_kit::Labels>) -> Found {
     found.decides = decides.and_then(|c| u8::try_from(c).ok());
     let names: Vec<&str> = found.sides.iter().map(String::as_str).collect();
     let meant = super::meant::meant(&found.path, &names);
-    let meant = meant.first().and_then(|&n| found.civs.get(n).copied());
-    let filed = found.civs.iter().copied().find(|&c| c == sav.player_civ);
-    found.meant = meant.or(filed);
+    // As the page chooses it: the file's, unless the author means others.
+    let filed = (found.civs.iter()).position(|&c| world.human_mask & 1 << c != 0);
+    let filed = filed.unwrap_or(0);
+    let first = meant.first().copied().filter(|_| !meant.contains(&filed));
+    found.meant = found.civs.get(first.unwrap_or(filed)).copied();
     found.side = side(sav.player_civ).unwrap_or_default();
     found.name = sav.scenario_name.clone();
     let own = found

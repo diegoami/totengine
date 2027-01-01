@@ -340,6 +340,17 @@ impl ScenarioChoice {
         (lines, more)
     }
 
+    /// Whose objectives decide, where it is not the side chosen.
+    fn who_decides(&self) -> Option<String> {
+        let civs = &self.preflight.civs;
+        let own = civs.get(self.civ)?.civ;
+        let deciding = self.decides.filter(|&d| d != own && self.winnable)?;
+        let name = civs.iter().find(|c| c.civ == deciding)?.name.trim();
+        Some(format!(
+            "The objectives of the {name} decide for all: their defeat is your victory."
+        ))
+    }
+
     /// What the original's AI does with the side chosen, where that has been counted and no partner says more.
     fn standard_said(&self) -> String {
         let civ = self.preflight.civs.get(self.civ).map(|c| c.civ);
@@ -546,6 +557,17 @@ impl Client {
             false => "Your side (♦ an AI partner knows it)",
         };
         s.words(EDGE, y, head, style::TYPE_BODY, style::TEXT_BRIGHT);
+        if let Some(said) = choice.who_decides() {
+            let x = EDGE + wide(head, style::TYPE_BODY) + 16.;
+            let size = style::TYPE_SMALL;
+            s.words(
+                x,
+                y + 2.,
+                &fit(&said, size, w - EDGE - x),
+                size,
+                style::TEXT_DIM,
+            );
+        }
         let civs = &choice.preflight.civs;
         let many = civs.len().max(1) as f64;
         let step = ((w - 2. * EDGE + 8.) / many).min(230.).floor();

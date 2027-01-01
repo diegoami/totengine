@@ -335,7 +335,11 @@ fn the_page_says_what_the_standard_ai_does_with_a_side() {
         "difficulty":5,"barbarians":3,"sides":[{{"civ":1,"won":1,"of":12}},{{"civ":7,"won":0,"of":12,"best":9}}]}}]}}"#
     ));
     assert!(!told(&c).contains("As a computer's side"));
+    assert!(!told(&c).contains("decide for all"));
     button(&mut c, "Huns");
-    assert!(told(&c).contains("As a computer's side the standard AI never wins with it"));
+    // Eleven defeats of the West Romans, whose objectives decide.
+    assert!(told(&c).contains("As a computer's side the standard AI wins 11 of 12 games with it"));
+    let who = "The objectives of the West Romans decide for all: their defeat is your victory.";
+    assert!(told(&c).contains(who), "{}", told(&c));
     assert_front(&c, "Rome with the count");
 }

@@ -96,7 +96,9 @@ Two programs are shipped:
   Two with the same name say in which folder they lie. Three or more that also begin in the same year share a card, as
   "8 versions": **Version** on the page chooses among them, and the one you played last opens first.
 - **Where no partner knows a scenario**, a quiet line says how the standard AI fares in it, the original's, when it plays
-  every side: how many games it wins or draws, or that no AI wins it yet. Where each side is judged by itself it is the best side's.
+  every side: how many games it wins or draws, or that no AI wins it yet. It speaks of the side you are meant to play; where
+  each side is judged by itself, of the best one. In some scenarios another side's objectives decide for all: its defeat is your victory,
+  and the page says whose they are.
   Scenarios that nobody has counted have no such line.
 - **Sort** at the right over the cards: **last played** is the order above, **by date** the time in which a
   scenario plays, with the oldest first, a second click the other way round, **by name**, and **what the AI

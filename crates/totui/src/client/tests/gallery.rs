@@ -786,38 +786,22 @@ fn the_cards_say_what_the_standard_ai_wins() {
     button(&mut c, "what the AI wins");
     assert_eq!(cards(&c), ["Wins", "Draws", "Never", "Uncounted"]);
     assert_eq!(f.client().card_sort, Sort::Wins, "kept");
-    // Whose victory it is, where a person is meant to play another side: also in a narrow window.
+    // Where another side decides, its victories are the person's defeats, and its defeats victories.
     let mut all = (*c.catalogue()).clone();
-    let wins = all
-        .scenarios
-        .iter_mut()
-        .find(|s| s.title == "Wins")
-        .unwrap();
-    (wins.decides, wins.meant) = (Some(1), Some(2));
-    c.catalogue.replace(Some(std::rc::Rc::new(all.clone())));
-    for (w, line) in [
-        (1365., "Standard AI · wins 11 of 12 as Testers"),
-        (1024., "Standard AI · wins 11 of 12 as"),
-    ] {
-        c.stage_w = w;
-        assert!(shows(&c, line), "{:?}", texts_of(&c));
+    for s in &mut all.scenarios {
+        (s.decides, s.meant) = (Some(1), Some(2));
+        s.sides = vec!["Testers".into(), "Others".into()];
+        s.civs = vec![1, 2];
     }
-    let never = all.scenarios.iter_mut().find(|s| s.title == "Never");
-    let never = never.unwrap();
-    (never.decides, never.meant) = (Some(1), Some(2));
-    c.catalogue.replace(Some(std::rc::Rc::new(all.clone())));
-    c.stage_w = 1365.;
-    assert!(shows(&c, "Standard AI · never wins as Testers") && !shows(&c, "No AI wins"));
-    let wins = all
-        .scenarios
-        .iter_mut()
-        .find(|s| s.title == "Wins")
-        .unwrap();
-    wins.meant = Some(1);
     c.catalogue.replace(Some(std::rc::Rc::new(all)));
-    c.stage_w = 1365.;
-    assert!(shows(&c, "Standard AI · wins 11 of 12"));
-    assert!(!shows(&c, "wins 11 of 12 as"));
+    for line in [
+        "Standard AI · wins 12 of 12 as Others",
+        "Standard AI · wins 9 of 12 as Others",
+        "Standard AI · draws 1 of 12 as Others",
+    ] {
+        assert!(shows(&c, line), "{line}: {:?}", texts_of(&c));
+    }
+    assert_eq!(cards(&c), ["Never", "Draws", "Wins", "Uncounted"]);
     // With partners: they stand before all others.
     let Some(home) = home() else { return };
     let scratch = tempfile::tempdir().unwrap();
@@ -909,6 +893,28 @@ fn the_scenarios_are_sorted_by_date_and_by_name() {
     assert_eq!(e.card_sort, Sort::Name);
     button(&mut e, "last played");
     assert_eq!(cards(&e), first);
+}
+
+/// The card speaks of the side with which the page opens, or opened without a partner.
+#[test]
+fn the_card_and_the_page_mean_the_same_side() {
+    let Some(home) = home() else { return };
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = seeded_client(home, scratch.path().join("saves"));
+    let all = c.catalogue();
+    for s in &all.scenarios {
+        c.pick_scenario(s.path()).unwrap();
+        let Some(Modal::ScenarioStart(choice)) = &c.modal else {
+            panic!("{}", c.status);
+        };
+        let usual = choice.preflight.civs[choice.usual].civ;
+        assert_eq!(
+            (s.meant, s.decides),
+            (Some(usual), choice.decides),
+            "{}",
+            s.title
+        );
+    }
 }
 
 /// Before Christ a calendar of months says so, on the card and on the page; the game has it as the original.

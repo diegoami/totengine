@@ -23,7 +23,7 @@ impl Lcg {
     }
 }
 
-fn a_case(base: &WorldState, seed: u32) -> (WorldState, CrtRand) {
+pub(crate) fn a_case(base: &WorldState, seed: u32) -> (WorldState, CrtRand) {
     let mut g = Lcg(seed);
     let mut w = base.clone();
     let stored_w = g.pick(&[12, 20, 40, 50]) as usize;

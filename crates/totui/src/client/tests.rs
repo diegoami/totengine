@@ -12060,6 +12060,46 @@ mod new_game {
         assert!(!line.contains("people="), "{line}");
     }
 
+    /// "Accelerated Startup" asks for the year, and the game begins with cities made already.
+    #[test]
+    fn a_game_begins_later() {
+        let f = Fixture::new();
+        let mut c = open(&f, "New game");
+        walk_to(&mut c, Step::Barbarians);
+        button(&mut c, "Accelerated Startup: off");
+        key(&mut c, "Enter");
+        assert_eq!(step(&c), Step::StartYear);
+        let rows: Vec<String> = c.buttons()[..3].iter().map(|b| b.label.clone()).collect();
+        let years = [
+            "● 4000 B.C. (Normal Start)",
+            "○ 3000 B.C.",
+            "○ 2000 B.C. (Accelerated Start)",
+        ];
+        assert_eq!(rows, years);
+        key(&mut c, "ArrowDown");
+        key(&mut c, "ArrowDown");
+        finish(&mut c);
+        assert!(setup_line(&c).ends_with(" start=2"), "{}", setup_line(&c));
+        let view = c.view().unwrap();
+        assert_eq!(view.observation.turn, 41);
+        assert!(!view.cities.is_empty());
+
+        // Turned off again, or left at the usual year, the line says nothing of it.
+        for off in [true, false] {
+            let mut c = open(&f, "New game");
+            walk_to(&mut c, Step::Barbarians);
+            button(&mut c, "Accelerated Startup: off");
+            if off {
+                walk_to(&mut c, Step::StartYear);
+                key(&mut c, "ArrowDown");
+                key(&mut c, "Escape");
+                button(&mut c, "Accelerated Startup: on");
+            }
+            finish(&mut c);
+            assert!(!setup_line(&c).contains("start="), "{}", setup_line(&c));
+        }
+    }
+
     /// "Select Computer Opponents": a box for each of them after one's own tribe, the three leaders of its slot and Random.
     #[test]
     fn a_game_has_the_opponents_that_are_chosen() {

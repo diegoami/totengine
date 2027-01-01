@@ -29,16 +29,21 @@ const OWN_RULE: &str =
 
 /// The lines of the original's "Select Custom Features" (`@ADVANCED`) that are here, by their place among its six. They are
 /// asked anew for each game.
-const FEATURES: [(usize, &str); 5] = [
+const FEATURES: [(usize, &str); 6] = [
     (0, "Simplified Combat"),
     (1, "Flat World"),
     (2, "Select Computer Opponents"),
+    (3, "Accelerated Startup"),
     (4, "Bloodlust (No spaceships allowed)"),
     (5, "Don't Restart Eliminated Players"),
 ];
 
 /// "Select Computer Opponents" among [`FEATURES`].
 const OPPONENTS: usize = 2;
+/// "Accelerated Startup", which asks for the year in a box of its own (`@ACCELERATED`).
+const ACCELERATED: usize = 3;
+/// The turns that a game can begin on.
+const STARTS: [i16; 3] = [1, 21, 41];
 
 /// The columns and rows of one's own size: two numbers with anything but digits between them.
 fn own_size(typed: &str) -> Option<(u16, u16)> {
@@ -81,6 +86,8 @@ pub(super) enum Step {
     Difficulty,
     Competition,
     Barbarians,
+    /// With "Accelerated Startup" alone.
+    StartYear,
     Gender,
     Tribe,
     /// What the people are called and what is theirs, behind "Custom" at the tribes.
@@ -129,7 +136,7 @@ pub(super) struct Wizard {
     pub(super) civs: u8,
     pub(super) barbarians: u8,
     /// Which of [`FEATURES`] are on.
-    pub(super) features: [bool; 5],
+    pub(super) features: [bool; 6],
     pub(super) female: bool,
     pub(super) tribe: usize,
     /// `None`: the tribe's own name for the gender.
@@ -139,6 +146,8 @@ pub(super) struct Wizard {
     adjective: Option<String>,
     titles: [Option<String>; TITLES],
     pub(super) style: u8,
+    /// The row of [`STARTS`].
+    start: u8,
     /// The slots to choose opponents for, with the tribes of each, once the player's own tribe is settled.
     opponents: Vec<Opponent>,
     /// The chosen leaders; `None` is "Random".
@@ -208,6 +217,7 @@ impl Wizard {
             Step::Age => Scene::Night,
             Step::Difficulty | Step::Competition => Scene::Joust,
             Step::Barbarians => Scene::Riders,
+            Step::StartYear => Scene::Night,
             Step::Gender
             | Step::Tribe
             | Step::People
@@ -330,6 +340,22 @@ impl Wizard {
                 "Select Level Of Barbarian Activity",
                 &levels::BARBARIANS,
             ),
+            Step::StartYear => {
+                let (title, rows) = self.wording(
+                    "ACCELERATED",
+                    "Select Starting Year",
+                    &[
+                        "%NUMBER0 B.C. (Normal Start)",
+                        "%NUMBER1 B.C.",
+                        "%NUMBER2 B.C. (Accelerated Start)",
+                    ],
+                );
+                let years = STARTS.map(|turn| self.year_of(turn));
+                let fill = |(k, row): (usize, String)| {
+                    row.replace(&format!("%NUMBER{k}"), &years[k].to_string())
+                };
+                (title, rows.into_iter().enumerate().map(fill).collect())
+            }
             Step::Gender => self.wording("GENDER", "Select Gender", &["Male", "Female"]),
             Step::Tribe => (
                 self.box_of("TRIBE")
@@ -443,6 +469,7 @@ impl Wizard {
             Step::Difficulty => usize::from(self.difficulty),
             Step::Competition => usize::from(7 - self.civs),
             Step::Barbarians => usize::from(self.barbarians),
+            Step::StartYear => usize::from(self.start),
             Step::Gender => usize::from(self.female),
             Step::Tribe => self.tribe,
             // Nothing is chosen among the titles: a row opens its box.
@@ -477,6 +504,7 @@ impl Wizard {
             Step::Difficulty => self.difficulty = row as u8,
             Step::Competition => self.civs = 7 - row as u8,
             Step::Barbarians => self.barbarians = row as u8,
+            Step::StartYear => self.start = row as u8,
             Step::Gender => self.female = row == 1,
             Step::Tribe => {
                 if row != self.tribe {
@@ -493,6 +521,21 @@ impl Wizard {
                 self.rivals[usize::from(n) % RIVALS] = tribe.map(|t| t.leader);
             }
             _ => {}
+        }
+    }
+
+    /// The year of a turn, B.C., in a world of this size.
+    fn year_of(&self, turn: i16) -> i32 {
+        let (width, height) = self.size();
+        let flags = engine::newgame::size_flags(usize::from(width) / 2 * usize::from(height));
+        -engine::calendar::year(turn, self.difficulty, flags, Default::default())
+    }
+
+    /// The world's width and height as the engine counts them.
+    fn size(&self) -> (u16, u16) {
+        match self.own_size {
+            Some((x, y)) => (2 * x, y),
+            None => SIZES[self.size.min(2)],
         }
     }
 
@@ -631,8 +674,13 @@ impl Wizard {
             tribes,
             shape,
             simple_combat: self.features[0],
-            bloodlust: self.features[3],
-            no_restart: self.features[4],
+            bloodlust: self.features[4],
+            no_restart: self.features[5],
+            start: if self.features[ACCELERATED] {
+                self.start
+            } else {
+                0
+            },
         })
     }
 }
@@ -822,7 +870,7 @@ impl Client {
             difficulty: self.difficulty,
             civs: self.civs,
             barbarians: m.barbarians,
-            features: [false; 5],
+            features: [false; 6],
             female: m.female,
             tribe,
             name: m.name,
@@ -830,6 +878,7 @@ impl Client {
             adjective: None,
             titles: Default::default(),
             style,
+            start: 0,
             opponents: Vec::new(),
             rivals: [None; RIVALS],
         }));
@@ -889,6 +938,12 @@ impl Client {
             Action::Feature(which) => {
                 if let Some(on) = w.features.get_mut(which) {
                     *on = !*on;
+                }
+                if which == ACCELERATED {
+                    w.steps.retain(|&s| s != Step::StartYear);
+                    if w.features[ACCELERATED] {
+                        w.steps.insert(w.at + 1, Step::StartYear);
+                    }
                 }
                 if !w.features[OPPONENTS] {
                     w.steps.retain(|s| !matches!(s, Step::Opponent(_)));
@@ -1194,10 +1249,7 @@ impl Client {
             .parse::<u32>()
             .map_err(|_| "Seed must be a whole number from 0 to 4294967295")?;
         let w = self.wizard.as_deref().ok_or("no new game")?;
-        let (width, height) = match w.own_size {
-            Some((x, y)) => (2 * x, y),
-            None => SIZES[w.size.min(2)],
-        };
+        let (width, height) = w.size();
         Ok(NewGameConfig {
             world: WorldConfig {
                 width,

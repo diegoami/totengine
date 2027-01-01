@@ -123,7 +123,7 @@ pub(crate) const AS_ORIGINAL: u64 = 1 << 36;
 const GUNPOWDER_LANDINGS: u16 = 1;
 
 /// What a world of so many squares sets in `0x607640` (`0x417988..0x4179ec`).
-fn size_flags(squares: usize) -> u16 {
+pub fn size_flags(squares: usize) -> u16 {
     match squares {
         0..3000 => 8,
         3000..6000 => 0,
@@ -391,6 +391,9 @@ pub(crate) fn generate_for(
     world.balance_starts(rules, &mut placement_rng);
     if let Some(civ) = human.filter(|_| config.difficulty == 0) {
         world.treasury[usize::from(civ)] = 50; // `0x48c72f`
+    }
+    if config.options.start > 0 {
+        world.start_later(rules, config.options.start, &mut placement_rng); // `0x417601`
     }
     world.refresh_city_statistics();
     world.refresh_power();

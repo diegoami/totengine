@@ -41,7 +41,7 @@ fn main() -> ExitCode {
         _ => {
             eprintln!(
                 "usage: {prog} worldgen <out.mp> [--seed S] [--width W] [--height H] [--land-percent P]\n\
-                        {prog} campaign <Rules.txt> [--policy ai-v1|builtin-1|original-units-1] [--turns N] [--seed S] [--civs C] [--difficulty D] [--width W] [--height H] [--land-percent P] [--barbarians 0..3] [--tribes on|off] [--tribe 0..20 [--female on|off] [--city-style 0..3] [--leader-name NAME] [--people NAME] [--adjective NAME] [--titles A,B,C,D,E,F,G] [--opponents L,-,L]] [--land-form|--climate|--temperature|--age -1|0|1] [--bloodlust|--simplified-combat|--flat-world|--restart-eliminated on|off] [--checkpoint OUT] [--resume FILE] [--log OUT] [--stream OUT] [--record OUT.totrec [--record-every K]]\n\
+                        {prog} campaign <Rules.txt> [--policy ai-v1|builtin-1|original-units-1] [--turns N] [--seed S] [--civs C] [--difficulty D] [--width W] [--height H] [--land-percent P] [--barbarians 0..3] [--tribes on|off] [--tribe 0..20 [--female on|off] [--city-style 0..3] [--leader-name NAME] [--people NAME] [--adjective NAME] [--titles A,B,C,D,E,F,G] [--opponents L,-,L]] [--land-form|--climate|--temperature|--age -1|0|1] [--bloodlust|--simplified-combat|--flat-world|--restart-eliminated on|off] [--start-turn 1|21|41] [--checkpoint OUT] [--resume FILE] [--log OUT] [--stream OUT] [--record OUT.totrec [--record-every K]]\n\
                         {prog} experiment check <manifest.json> | run <manifest.json> --out <new-folder>\n\
                         \x20                        — validate or run a headless experiment manifest (#203)\n\
                         {prog} experiment resume <manifest.json> --out <folder> | compare <a.totrec> <b.totrec> | report <folder> [--json] [--stall-rounds N]\n\
@@ -695,6 +695,9 @@ pub(crate) struct Choices {
     /// `false`: a destroyed civilization's place stays empty.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub restart_eliminated: Option<bool>,
+    /// The turn the game begins on, 21 or 41, with cities and advances made already; 1 is the usual beginning.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start_turn: Option<u8>,
 }
 
 impl Choices {
@@ -762,6 +765,14 @@ impl Choices {
         options.bloodlust = self.bloodlust.unwrap_or(options.bloodlust);
         options.simple_combat = self.simplified_combat.unwrap_or(options.simple_combat);
         options.no_restart = self.restart_eliminated.map_or(options.no_restart, |r| !r);
+        if let Some(turn) = self.start_turn {
+            options.start = match turn {
+                1 => 0,
+                21 => 1,
+                41 => 2,
+                _ => return Err("a game begins on turn 1, 21 or 41".into()),
+            };
+        }
         let shape = &mut options.shape;
         shape.flat = self.flat_world.unwrap_or(shape.flat);
         shape.form = self.land_form.unwrap_or(shape.form);
@@ -868,6 +879,7 @@ fn cmd_campaign(args: &[String]) -> ExitCode {
                 "--simplified-combat" => {
                     choices.simplified_combat = Some(on_off(value).ok_or_else(bad)?);
                 }
+                "--start-turn" => choices.start_turn = Some(value.parse().map_err(|_| bad())?),
                 "--flat-world" => choices.flat_world = Some(on_off(value).ok_or_else(bad)?),
                 "--restart-eliminated" => {
                     choices.restart_eliminated = Some(on_off(value).ok_or_else(bad)?);
@@ -894,6 +906,7 @@ fn cmd_campaign(args: &[String]) -> ExitCode {
                 "--simplified-combat",
                 "--flat-world",
                 "--restart-eliminated",
+                "--start-turn",
             ]
             .contains(&key)
             {

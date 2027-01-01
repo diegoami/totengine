@@ -124,7 +124,7 @@ impl WorldState {
     }
 
     /// `0x4a1436(civ)` before the first turn: `0x49f98b`'s pick, for a person without the box.
-    fn first_advance(
+    pub(crate) fn first_advance(
         &self,
         rules: &Rules,
         civ: u8,
@@ -142,4 +142,4 @@ impl WorldState {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

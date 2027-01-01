@@ -124,7 +124,7 @@ Two programs are shipped:
 - **Custom** in the first box asks for a size of your own, as in the original: two
   numbers such as `60x90`, each from 20 to 250, with 1,000 to 10,000 squares in
   all.
-- Under the barbarian activity stand five of the original's custom features.
+- Under the barbarian activity stand the original's six custom features.
   Click one to turn it on. They are off for every new game, whatever you chose
   the last time.
   - **Simplified Combat**: one round decides a battle, and the winner is unhurt.
@@ -133,10 +133,14 @@ Two programs are shipped:
   - **Select Computer Opponents**: after the boxes of your own tribe you are asked
     for each opponent: one of the three tribes of its colour, or **Random**. Not
     offered where the rules have no full table of leaders.
+  - **Accelerated Startup**: the next box asks for the year. In the later two the
+    game begins on turn 21 or 41, and every civilization has made something of
+    the years: four advances or seven, a city of size 3 or 5 with a Temple,
+    units, worked ground and some gold. On turn 41 there is a second city too,
+    or, where there is no room for one, a larger first.
   - **Bloodlust (No spaceships allowed)**: the game has no space race.
   - **Don't Restart Eliminated Players**: no new tribe takes the place of a
     destroyed one. A conquest before turn 250 then scores as one in turn 250.
-- One of the original's custom features is not offered: Accelerated Startup.
 - As in the original, your cities work as your turn begins, before you give orders.
   In a scenario they have done so once when you first see the map. What you buy
   or finish in the last turn before a scenario's deadline is not built any more;

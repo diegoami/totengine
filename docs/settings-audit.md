@@ -27,7 +27,7 @@ The program asks, one box after another (`0x418453` to `0x418993`): the scenario
 | Custom rules (`ADVANCED`): Bloodlust | yes |
 | Simplified Combat, Flat World, Don't Restart Eliminated Players | yes, since 2026-12-31 |
 | Select Computer Opponents | yes, since 2027-01-01 |
-| **Accelerated Startup** | **no** |
+| Accelerated Startup | yes, since 2027-01-01 |
 | **A ready-made world** (`MAINMENU2`) | **no** |
 | **Science Fiction, Fantasy and Extended Original game** (`MAINMENU`) | **no**; Midgard as a scenario, yes |
 

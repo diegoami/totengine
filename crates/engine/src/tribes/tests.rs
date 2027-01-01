@@ -930,6 +930,8 @@ fn the_custom_features_are_bits_of_the_options() {
         (with(|o| o.shape.flat = true), " world=flat", 0x8010),
         (with(|o| o.no_restart = true), " restart=0", 0x110),
         (with(|o| o.bloodlust = true), " race=0", 0x90),
+        (with(|o| o.start = 1), " start=1", 0x10),
+        (with(|o| o.start = 2), " start=2", 0x10),
     ] {
         let line = c.descriptor();
         assert!(line.ends_with(&format!(" 3 2{word}")), "{line}");
@@ -956,7 +958,13 @@ fn the_custom_features_are_bits_of_the_options() {
         "{line}"
     );
     assert_eq!(NewGameConfig::from_descriptor(&line).unwrap(), all);
-    for wrong in ["combat=hard", "world=round", "restart=1"] {
+    for wrong in [
+        "combat=hard",
+        "world=round",
+        "restart=1",
+        "start=0",
+        "start=3",
+    ] {
         assert!(NewGameConfig::from_descriptor(&format!("2 2 80 50 47 7 7 3 2 {wrong}")).is_err());
     }
 }

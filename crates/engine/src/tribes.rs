@@ -122,6 +122,8 @@ pub struct Options {
     pub simple_combat: bool,
     /// The original's "Don't Restart Eliminated Players".
     pub no_restart: bool,
+    /// The original's "Accelerated Startup": 0 for none, 1 and 2 to begin on turn 21 or 41 ([`crate::accelerated`]).
+    pub start: u8,
 }
 
 impl Options {
@@ -129,6 +131,9 @@ impl Options {
         self.shape.validate()?;
         if self.barbarians > 3 {
             return Err("barbarian activity is 0..3".into());
+        }
+        if self.start > 2 {
+            return Err("the accelerated startup is 0..2".into());
         }
         if let Tribes::Player(p) = self.tribes {
             if usize::from(p.leader) >= LEADERS {
@@ -219,6 +224,9 @@ impl Options {
                 words.push(word.into());
             }
         }
+        if self.start != 0 {
+            words.push(format!("start={}", self.start));
+        }
         words
     }
 
@@ -244,6 +252,7 @@ impl Options {
             "combat" if value == "simple" => self.simple_combat = true,
             "world" if value == "flat" => self.shape.flat = true,
             "restart" if value == "0" => self.no_restart = true,
+            "start" if value != "0" => self.start = number()?,
             "tribes" if value == "1" => self.tribes = Tribes::Rivals,
             "tribe" => {
                 self.tribes = Tribes::Player(Player::of(number()?));

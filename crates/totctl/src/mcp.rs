@@ -1632,6 +1632,7 @@ fn choices_prop() -> Value {
             "simplified_combat": {"type": "boolean", "description": "true: one round decides a battle, and nobody stays wounded"},
             "flat_world": {"type": "boolean", "description": "true: the east and the west of the world do not meet"},
             "restart_eliminated": {"type": "boolean", "description": "false: no new tribe takes a destroyed civilization's place"},
+            "start_turn": {"type": "integer", "enum": [1, 21, 41], "description": "the turn the game begins on; on 21 or 41 every civilization has a city or two, advances, buildings and units already"},
         },
         "additionalProperties": false,
     })
@@ -1917,7 +1918,7 @@ mod tests {
         let choices = json!({"barbarians": 2, "tribe": 9, "female": true,
             "leader_name": "Ada", "people": "Sea Folk", "adjective": "Salty",
             "titles": ["", "", "Queen", "", "", "", ""], "climate": 1, "bloodlust": true,
-            "simplified_combat": true, "flat_world": true, "restart_eliminated": false});
+            "simplified_combat": true, "flat_world": true, "restart_eliminated": false, "start_turn": 41});
         let run = call(
             &s,
             "campaign_run",
@@ -1925,7 +1926,7 @@ mod tests {
         );
         let text = result_text(&run);
         assert!(
-            text.contains("barbarians=2 tribe=9 female=1 name=Ada people=Sea%20Folk adjective=Salty titles=,,Queen,,,, climate=1 race=0 combat=simple world=flat restart=0"),
+            text.contains("barbarians=2 tribe=9 female=1 name=Ada people=Sea%20Folk adjective=Salty titles=,,Queen,,,, climate=1 race=0 combat=simple world=flat restart=0 start=2"),
             "{text}"
         );
         // The last opponent of this seed is in slot 5: leaders 4, 11 and 18.

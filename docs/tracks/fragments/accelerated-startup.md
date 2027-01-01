@@ -1,25 +1,56 @@
-# Accelerated Startup (slice 4 of `new-game-choices-plan.md`): what the original does
+# Accelerated Startup (slice 4 of `new-game-choices-plan.md`)
 
-*Static*, read at `0x48a428(s)`, `s` = 0 for turn 21 and 1 for turn 41; the Original game alone (`0x607782` = 0). Not built yet.
+The sixth and last of the original's custom features: a new game begins on turn 21 or 41. `crates/engine/src/accelerated.rs` is the
+original's `0x48a428(s)`, `s` = 0 and 1, for the rules of the Original game.
 
-1. **Where:** the square of each civ's last unit in the order of the units. A civ without one is left out.
-2. **Advances**, each only if it can be learnt now (`0x4a2111`), given by `0x49dedf(civ, a, 0, 0, 1)`: 36, 9, 1, 8. The count of acquired advances
-   (`+0x5f68b8`) is set to 4. With `s`: three times `0x4a145e(civ, 0)`, and the count goes up by one each.
-3. **The city** (`0x432810`) on that square. Gold is *set* to `(rand % 50 + 25) * (s + 1)`. Size 3, or 5 with `s`. If more than one of
-   the first stack there has the role counted by `0x56b64b(unit, 2)`, the first unit's home is the city.
-4. **Units there:** the leader's own kind (byte `0x606f82` of the leader table), fortified; kind 6 if the city's byte `0x5fd18b` is 6, else 4,
-   fortified; 16 if it knows advance 87, else 15. With `s`: 17 if it knows 64, else 16.
-5. **Buildings:** 4. With `s`: 3 if it knows 65; 5 if it knows 20, else 2.
-6. **Worked ground** (`0x489d71`): 2 squares, 4 with `s`.
-7. **With `s`, a second city:** the eight squares five steps away (`0x5d1600`, `0x5d1610` times 5), on the map, land, of the same
-   continent. The distance to the *last* unit that stands outside cities must be 5 or more: a native quirk, the smallest is reckoned and not
-   looked at, and without such a unit the last value holds. Grassland is worth 4, plains 2, others nothing at all; a river one more. The first best one wins.
-   * Found: size 3; by `rand & 1` two of kind 3, or one of 2 and one of 4, fortified; one of 15; 2 squares worked. If the two cities are less than
-     23 apart, a road goes from it to the first, 50 steps at most by the way-finder `0x48c9c5`: no road on rivers without advance 7, none on
-     squares of others.
-   * None: advances 20, 47, 18, 56, 12 and 54 (else 87), each if it can be learnt; size 7; building 14; 25 gold more; 2 squares
-     worked; units 4, 5 and 16.
-8. Who knows 54 (Monarchy) then has government 2.
-9. The turn is 21 or 41 (`0x607648`).
+**Native:** all 675 starts of `tools/accelerated_start_check.py` agree, each on a world of its own: cities, buildings, units with their
+orders and homes, advances, gold, governments, works, who knows which square, the turn and the state of the lot. Left out are those
+where two cities share a square (below). Not compared: what the new cities build, which the probe's table of units does not settle.
 
-Still to read: `0x489d71`, `0x4a145e`, `0x49dedf`'s last argument, `0x5fd18b`, and which way-finder `0x48c9c5` is among those that are ported.
+## What it does
+
+1. **Where:** the square of each civ's last unit. A civ without one is left out.
+2. **Advances:** Horseback Riding, Ceremonial Burial, Alphabet and Bronze Working, whatever they build on, unless the civ's group may not have
+   them (`0x4a2111`). Four are counted. With `s` three more of its own choice, each counted.
+3. **The city** on that square, of size 3, or 5 with `s`. Gold is *set* to 25 to 74, twice that with `s`. The settlers stay. Of two on the
+   square the first is at home there. A computer's city sees its surroundings at once (#884).
+4. **Units**, at home there: the leader's second starting kind (`@INITIAL_SETTINGS`, else Phalanx) and Archers (Pikemen, if that is what the city
+   would build), fortified; Chariots with The Wheel, else Horsemen. With `s` Elephants with Polytheism, else Chariots.
+5. **Buildings:** a Temple. With `s` a Granary with Pottery, and a Marketplace with Currency, else Barracks.
+6. **Worked ground** (`0x489d71`): the two best bare squares, four with `s`, get a road and irrigation, a mine on hills. Grassland with a shield
+   counts 5, plains 4, other grassland 3, hills 2, desert 1, nothing else; one more for the eight nearest, three more for a special resource. None where a
+   unit stands. Then the civ knows the land of that continent in the 45 squares about the city.
+7. **With `s` a second city**, five steps away in one of the eight directions, on the same continent: grassland 4, plains 2, a river one more,
+   the first best one. *A native quirk, kept:* the distance to the last unit outside a city must be 5; the smallest is reckoned too, and never
+   looked at. Size 3, two Phalanxes or Warriors and Archers, Horsemen, two squares worked, and a road to the first city if that is less than
+   23 away, none over rivers without Bridge Building, none where others stand.
+   *Without a place:* Currency, Masonry, Construction, Mysticism, Code of Laws, and Monarchy (else The Wheel); size 7, a Colosseum, 25 gold more, two
+   more squares, Archers, a Legion and Chariots.
+8. Who knows Monarchy has it.
+
+**Engine policy:** no second city on a square that has one. In the original two civs may choose the same, and both found there.
+
+## Word of the setup line
+
+`start=1` for turn 21, `start=2` for turn 41, written only when chosen; no correction is needed. In the clients "Accelerated Startup" under the
+barbarians, and after it the original's box of the three years (`@ACCELERATED`), reckoned for the size of the world. Also `totctl campaign --start-turn
+21|41` and `start_turn` of the MCP server's `choices`. 200 turns were played from both by `original-units-1` and `builtin-1`.
+
+## Not done
+
+The lists of the Science Fiction and Fantasy games, which the new game does not offer.
+
+## Text for the shared registries
+
+**CHANGELOG**
+
+> **Begin later:** "Accelerated Startup" in a new game begins on turn 21 or 41, as in the original, with cities, advances, units and worked ground.
+
+**docs/evidence/README.md**
+
+> | `accelerated-start.json`, `accelerated-start-vectors.txt` | `tools/accelerated_start_check.py` | `0x48a428` after `0x487ea9`, 675 starts | `accelerated/tests.rs` |
+
+**docs/evidence/mutations/README.md**
+
+> | `accelerated.json` | `crates/engine/src/accelerated.rs` | `accelerated` | 16 |
+> | `opponents.json` | `crates/engine/src/tribes.rs` | `opponents_are_chosen` | 5 |

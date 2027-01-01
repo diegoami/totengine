@@ -33,7 +33,7 @@ civilization slot of its `@LEADERS` colour, with `--female on|off`, `--city-styl
 `--leader-name NAME`, `--people NAME`, `--adjective NAME` (at most 23 characters each)
 and `--titles A,B,C,D,E,F,G`, the leader's titles under the seven governments, an empty one as in the rules; `--opponents L,-,L`, the leaders of the other
 civilizations by their slots, `-` for one by lot; `--land-form`, `--climate`,
-`--temperature` and `--age`, each `-1`, `0` or `1`; `--bloodlust on`, a game without the space race. Any choice gives a version 2
+`--temperature` and `--age`, each `-1`, `0` or `1`; `--bloodlust on`, a game without the space race; `--start-turn 21` or `41`, the accelerated startup. Any choice gives a version 2
 setup line; without one the setup, world and log are those of version 1.
 `--stream OUT` writes an [observer stream v1](browser-observer.md#stream-v1)
 NDJSON file: one frame for the state this invocation starts from, then one per

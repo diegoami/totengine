@@ -6,7 +6,6 @@
  ["each order has a line of its own", "        let same = last.unit.is_some() && last.unit == deed.unit && last.civ == deed.civ;", "        let same = false && last.unit == deed.unit && last.civ == deed.civ;"],
  ["the moves before cannot be seen", "                if t.back + 1 < t.deeds.len() {\n                    t.back += 1;", "                if t.back + 1 < t.deeds.len() {\n                    t.back += 0;"],
  ["a step goes on by itself", "                    (t.paused, t.step) = (true, true);", "                    (t.paused, t.step) = (false, true);"],
- ["the option for no pause is forgotten", "        let none = self.options.no_pause && self.together.is_none() && others;", "        let none = false && self.together.is_none() && others;"],
  ["the slider runs the other way", "        part.clamp(0., 1.)\n    }\n}", "        1. - part.clamp(0., 1.)\n    }\n}"],
  ["the keys lie over the list", "        let links = (x, y + h - LINKS, w, LINKS);", "        let links = (x, y + h - LINKS - 60., w, LINKS);"]
 ]

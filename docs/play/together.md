@@ -54,7 +54,7 @@ The panel below the small map is the one place that says what happens. The map s
 
 Begun from the plan of the day, autoplay leaves alone what you have not ticked, and whom you have ordered yourself, for that turn.
 
-**How long a turn lasts** on the screen, in the first five turns of one game of The Fall of Rome: at slow TURNS_SLOW, at normal TURNS_NORMAL, at fast TURNS_FAST, at once no time but the machine's own.
+**How long a turn lasts** on the screen, in the first five turns of one game of The Fall of Rome: at very slow 4½ to 7 minutes, at slow 3 to 4½ minutes, at normal 2 to 3, at fast about 1, at once no time but the machine's own.
 
 ## The plan of the day
 

@@ -106,7 +106,7 @@ class Memory:
                 if way is None:
                     del self.posts[ident]   # no way there any more
                 continue
-            with seat.because(f"{view.home[place]['name']} needs this soldier."):
+            with seat.because(f"{view.home[place]['name']} has fewer men than it needs."):
                 for step in way:
                     if not seat.act("move", unit=u["index"], to=list(step)).get("ok"):
                         break

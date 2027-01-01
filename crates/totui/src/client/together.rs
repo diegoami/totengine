@@ -7,7 +7,7 @@
 //! ([`crate::seat::order`]).
 use super::*;
 use crate::programs::{self, Program};
-use crate::seat::{self, voice::Voice, Asked};
+use crate::seat::{self, standard::Adviser, voice::Voice, Asked};
 use engine::player::OrderResult;
 use link::{Heard, Link};
 use serde_json::{json, Value};
@@ -87,6 +87,9 @@ pub(super) struct Together {
     program: &'static Program,
     link: Link,
     voice: Voice,
+    /// The game's own AI, for a program that is led by it; and as it was when the day of that turn began, for a day that begins again.
+    adviser: Adviser,
+    dawn: (Option<i16>, Adviser),
     mode: Mode,
     due: Due,
     told: Vec<Value>,
@@ -313,6 +316,8 @@ impl Client {
             program,
             link,
             voice,
+            adviser: Adviser::default(),
+            dawn: Default::default(),
             mode: Mode::Asks,
             due: Due::Turn,
             told: Vec::new(),
@@ -820,6 +825,7 @@ impl Client {
             .map_or(Vec::new(), |l| paid_today(&l.session));
         let Some(t) = &mut self.together else { return };
         t.begun += 1;
+        t.adviser = t.dawn.1.clone();
         t.link
             .say(&json!({"type": "again", "count": t.begun, "paid": paid}));
         t.stale = true;
@@ -958,6 +964,9 @@ impl Client {
             if let Some(asked) = seat::asked(&l.session).filter(|_| going) {
                 let mut q = asked.said(&t.voice, &l.session);
                 q["messages"] = json!(std::mem::take(&mut t.told));
+                if let Some(answer) = t.adviser.answer(&l.session) {
+                    q["standard"] = answer;
+                }
                 t.link.say(&q);
                 t.asked = Some(asked);
                 t.silent = Duration::ZERO;
@@ -1021,6 +1030,9 @@ impl Client {
         }
         t.silent = Duration::ZERO;
         let turn = l.session.view().observation.turn;
+        if t.dawn.0 != Some(turn) {
+            t.dawn = (Some(turn), t.adviser.clone());
+        }
         if t.plan.as_ref().is_some_and(|p| p.turn != turn) {
             t.plan = None;
         }
@@ -1083,6 +1095,12 @@ impl Client {
             "state" => {
                 let state = t.voice.state(&l.session, "state");
                 t.link.say(&state);
+                return true;
+            }
+            // What the game's own AI would order. It is no order, and nobody is asked.
+            "standard" => {
+                let advice = t.adviser.hear(&l.session, &said);
+                t.link.say(&advice);
                 return true;
             }
             "price" => {

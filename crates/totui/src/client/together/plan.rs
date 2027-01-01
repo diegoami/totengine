@@ -144,6 +144,8 @@ pub(in crate::client) struct Plan {
 /// The day on the copy as it goes on.
 pub(super) struct Drafting {
     day: Day,
+    /// The game's own AI on the copy, as it was this morning.
+    adviser: Adviser,
     /// Of each order: how it reads where it is given, and the gold after it.
     seen: Vec<(Words, i32)>,
 }
@@ -546,6 +548,7 @@ impl Client {
         t.plan = None;
         t.drafting = Some(Box::new(Drafting {
             day,
+            adviser: t.dawn.1.clone(),
             seen: Vec::new(),
         }));
         self.moving = false;
@@ -558,6 +561,14 @@ impl Client {
         let Some(mut drafting) = self.together.as_mut().and_then(|t| t.drafting.take()) else {
             return false;
         };
+        if said["action"] == "standard" {
+            let advice = drafting.adviser.hear(drafting.day.session(), said);
+            if let Some(t) = &mut self.together {
+                t.link.say(&advice);
+                t.drafting = Some(drafting);
+            }
+            return true;
+        }
         if let Some(no) = self.never(said) {
             if let Some(t) = &mut self.together {
                 t.link.say(&no);
@@ -612,7 +623,7 @@ impl Client {
     }
 
     fn plan_of(&mut self, drafting: Drafting) -> Plan {
-        let Drafting { mut day, seen } = drafting;
+        let Drafting { mut day, seen, .. } = drafting;
         let orders = std::mem::take(&mut day.orders);
         let after = self.on_the_copy(&mut day, |c| c.whole_view());
         let now = self.whole_view();

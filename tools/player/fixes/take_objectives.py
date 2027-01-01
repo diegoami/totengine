@@ -248,7 +248,10 @@ class TakeObjectives(Fix):
     def gather(self, seat, war, men):
         """To the town of ours nearest to the target; the army sets out when those who are there are enough."""
         view, near = board(seat), war["near"]
-        rally = min((p for p in view.home if p in near), key=lambda p: (near[p], p))
+        rally = min((p for p in view.home if p in near), key=lambda p: (near[p], p), default=None)
+        if rally is None:       # since yesterday no way leads there from any town of ours
+            self.end(war, view)
+            return
         there = [u for u in men if near.get(at(u), math.inf) <= near[rally]]
         if self.chance(view, [(u, view.parts) for u in there], war["target"]) >= self.setout:
             war["marching"], war["men"] = True, [uid(u) for u in there]

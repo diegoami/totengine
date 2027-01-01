@@ -249,6 +249,8 @@ fn role_of_dark(color: &str) -> Option<&'static str> {
         (dark.text, now.text),
         (dark.text_dim, now.text_dim),
         (dark.gold, now.gold),
+        (dark.text_bright, now.text_bright),
+        (dark.warn, now.warn),
     ];
     let role = || roles.iter().find(|r| r.0 == color).map(|r| r.1);
     civ.map(|c| now.civs[c]).or_else(role)

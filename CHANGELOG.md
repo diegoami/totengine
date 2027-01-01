@@ -7,6 +7,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **Every scenario has a result of the standard AI** on its card: 68 scenario files of Test of Time, Multiplayer Gold and the Scenario League, every side,
+  on Prince (`docs/play/standard.md`, with the list of those nearest to a win).
+- A partner's tests under the same conditions are shown with their sum. The clients can hold a partner for each side of a scenario, and a quiet card for one
+  that is better than the standard AI without winning half of its games.
+- Prompts for playing sessions in `docs/play/prompts/`.
 - **The standard AI beside you, in every game**: "Play with the standard AI beside you" on a scenario's page where no partner is known, "Begin with the
   standard AI beside you" on the page of a new game, and the switch "AI plays for me" and the plan of the day in every game of your own. In standard games it
   sees only what you see.
@@ -81,6 +86,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- The desktop window draws only when something changes: about a tenth of a processor core while nothing happens, half a core before.
+- A game no longer stops taking orders after 100,000 of them, which a long game led by an AI could reach.
 - A recorded game of a scenario with several starts can be shown again, also from a folder with another name. Long figures of units no longer lie on other
   words in the list of what a city can build.
 - The partner no longer fails when a scenario asks for the first research before the first day.

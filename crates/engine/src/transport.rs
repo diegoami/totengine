@@ -69,9 +69,7 @@ impl WorldState {
 
     /// The live units on a tile, head of the stack first.
     pub fn tile_stack(&self, x: u16, y: u16) -> Vec<usize> {
-        let mut stack: Vec<usize> = (0..self.units.len())
-            .filter(|&i| self.units[i].id != 0 && (self.units[i].x, self.units[i].y) == (x, y))
-            .collect();
+        let mut stack = self.units.on(x, y);
         stack.sort_by_key(|&i| (self.units[i].stack_pos, i));
         stack
     }
@@ -516,7 +514,7 @@ mod tests {
             }
             let mut unit = w.units[0].clone();
             unit.id = 0;
-            w.units = vec![unit; 16];
+            w.units = vec![unit; 16].into();
             let mover = f[3].parse::<usize>().unwrap();
             let direction: usize = f[4].parse().unwrap();
             w.combat_rng = rand_giving(f[5].parse().unwrap());
@@ -663,7 +661,7 @@ mod tests {
         ) = (NONE, None, None, 0);
         let mut trireme = settlers.clone();
         (trireme.type_id, trireme.x, trireme.id) = (id("Trireme"), 6, settlers.id + 1);
-        w.units = vec![settlers, trireme];
+        w.units = vec![settlers, trireme].into();
         w.human_mask = 1 << 1;
         w.start_turn(&rules);
         let initial = w.clone();

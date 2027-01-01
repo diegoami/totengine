@@ -1,0 +1,22 @@
+[
+ [
+  "the choice is not kept",
+  "            self.scenario_pictures.insert(0, (path, pack));\n",
+  "            let _ = (path, pack);\n"
+ ],
+ [
+  "a saved game has the author's",
+  "        self.paint_the_scenario(Some(&origin.path), &mut loaded);\n",
+  ""
+ ],
+ [
+  "a new game has the author's",
+  "        self.paint_the_scenario(path.as_deref(), &mut loaded);\n",
+  ""
+ ],
+ [
+  "what does not fit stays",
+  "                loaded.resources.sheets = authors;\n",
+  "                let _ = authors;\n"
+ ]
+]

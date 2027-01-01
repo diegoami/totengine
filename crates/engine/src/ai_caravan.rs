@@ -425,7 +425,7 @@ mod tests {
         }
         let mut unit_t = w.units[0].clone();
         unit_t.id = 0;
-        w.units = vec![unit_t; 16];
+        w.units = vec![unit_t; 16].into();
         let u = &mut w.units[slot];
         (u.type_id, u.owner, u.id) = (unit_type as u8, owner as u8, 100 + slot as u32);
         (u.x, u.y) = (x as u16, y as u16);

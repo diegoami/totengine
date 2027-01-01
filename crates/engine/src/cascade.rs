@@ -364,7 +364,7 @@ mod tests {
         }
         let mut unit = w.units[0].clone();
         unit.id = 0;
-        w.units = vec![unit; 16];
+        w.units = vec![unit; 16].into();
         for r in f[5].split('+') {
             let v: Vec<i64> = r.split(',').map(|v| v.parse().unwrap()).collect();
             let u = &mut w.units[v[0] as usize];

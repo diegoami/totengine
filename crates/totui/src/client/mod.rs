@@ -930,6 +930,8 @@ enum Action {
     Choice,
     /// A page of a scenario's start box.
     StartPage(brief::Page),
+    /// Whose pictures this scenario has: 0 its author's, else a modpack of the list.
+    ScenarioPictures(usize),
     Knower(usize, brief::Knower),
     /// What its author told before it began.
     AboutScenario,
@@ -1363,6 +1365,8 @@ pub struct Client {
     scenario_opponents: Option<AiPolicy>,
     /// Who played whom in the scenarios played last, by file ([`storage::SetupMemory::scenario_seats`]).
     scenario_seats: Vec<(String, engine::lineup::LineUp)>,
+    /// Whose pictures a scenario is shown with ([`storage::SetupMemory::scenario_pictures`]).
+    scenario_pictures: Vec<(String, String)>,
     /// For watching a new world, a bot for each seat instead of `opponents` for all.
     world_seats: Option<engine::lineup::LineUp>,
     revision: u64,
@@ -1554,6 +1558,10 @@ impl Client {
             difficulty: memory.as_ref().map_or(2, |m| m.difficulty),
             size: memory.as_ref().map_or(0, |m| m.size),
             opponents: setup::USUAL_OPPONENTS,
+            scenario_pictures: (memory.as_ref()).map_or_else(Vec::new, |m| {
+                let kept = m.scenario_pictures.iter().cloned();
+                kept.take(storage::MOST_SEATS).collect()
+            }),
             scenario_seats: (memory.as_ref())
                 .map_or_else(Vec::new, |m| storage::seats_of(&m.scenario_seats)),
             // The tests count ticks, whatever the speed of the machine.
@@ -1741,6 +1749,7 @@ impl Client {
                 size: self.size,
                 scenario_opponents: self.scenario_opponents.map(|p| p.id().into()),
                 scenario_sort: self.card_sort.name().map(str::to_string),
+                scenario_pictures: self.scenario_pictures.clone(),
                 scenario_seats: (self.scenario_seats.iter())
                     .map(|(path, seats)| (path.clone(), seats.to_string()))
                     .collect(),
@@ -3679,6 +3688,7 @@ impl Client {
                 }
             }
             Action::StartPage(page) => self.start_box_page(page),
+            Action::ScenarioPictures(n) => self.choose_pictures(n),
             Action::AboutScenario => self.read_about()?,
             Action::ReadMe => self.read_the_manual()?,
             Action::Ship => self.open_ship()?,

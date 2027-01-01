@@ -398,7 +398,7 @@ mod tests {
             w.game_flags = 0x10 | if flat { 0x8000 } else { 0 };
             let mut dead = template.clone();
             dead.id = 0;
-            w.units = vec![dead; 16];
+            w.units = vec![dead; 16].into();
             let allowance = w.movement_allowance(&rules, 0, 1, 0);
             let u = &mut w.units[0];
             (u.id, u.type_id, u.owner, u.x, u.y) = (100, 0, 1, at[0], at[1]);

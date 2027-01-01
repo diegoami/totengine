@@ -310,7 +310,7 @@ pub(crate) mod tests {
         }
         let mut unit = w.units[0].clone();
         unit.id = 0;
-        w.units = vec![unit; 16];
+        w.units = vec![unit; 16].into();
         let stacks: Vec<(Vec<i64>, Vec<usize>)> = list(f[11])
             .iter()
             .map(|s| {

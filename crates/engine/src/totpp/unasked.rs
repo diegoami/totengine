@@ -161,7 +161,7 @@ mod tests {
             w.map = crate::losses::tests::ground(vec![10; 200], vec![1; 200], vec![1; 200]);
             let mut unit = w.units[0].clone();
             (unit.id, unit.owner, unit.x, unit.y) = (0, 1, 4, 4);
-            w.units = vec![unit; 16];
+            w.units = vec![unit; 16].into();
             for (pos, r) in f[1..].iter().enumerate() {
                 let r = numbers(r);
                 let u = &mut w.units[r[0] as usize];

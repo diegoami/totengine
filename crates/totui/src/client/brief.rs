@@ -23,6 +23,8 @@ pub(super) enum Page {
     Picture,
     /// Which of the scenario's own files it begins from.
     Starts(usize),
+    /// Whose pictures it is shown with.
+    Pictures(usize),
     /// Who knows this scenario: a program on each screen.
     Knowers(usize),
     /// The plan of one of them, and the screen of it.
@@ -289,6 +291,17 @@ impl ScenarioChoice {
     }
 
     /// A start file in words: the side its author chose in it, and the file.
+    /// Whose pictures number `n` of the list is: 0 is the author.
+    pub(super) fn pictures_said(&self, n: usize) -> String {
+        let Some(pack) = n.checked_sub(1).and_then(|n| self.paints.get(n)) else {
+            return "As its author made them".into();
+        };
+        match pack.is_for(&self.title) {
+            true => format!("{}, made for this scenario", pack.title),
+            false => pack.title.clone(),
+        }
+    }
+
     pub(super) fn start_words(&self, n: usize) -> String {
         let Some(start) = self.files.get(n) else {
             return String::new();
@@ -492,6 +505,7 @@ impl ScenarioChoice {
             Page::Manual(n) => (n, self.manual_pages().len()),
             Page::Different(n) => (n, self.different_pages().len()),
             Page::Starts(n) => (n, self.files.len().div_ceil(STARTS)),
+            Page::Pictures(n) => (n, (self.paints.len() + 1).div_ceil(STARTS)),
             Page::Knowers(n) => (n, self.knowers().len()),
             Page::Plan(who, n) => (n, self.plan_pages(who).len()),
             Page::Front | Page::Options | Page::Leader | Page::Picture | Page::Standard => (0, 1),
@@ -506,6 +520,7 @@ impl ScenarioChoice {
             Page::Manual(_) if n + 1 < all => Page::Manual(n + 1),
             Page::Different(_) if n + 1 < all => Page::Different(n + 1),
             Page::Starts(_) if n + 1 < all => Page::Starts(n + 1),
+            Page::Pictures(_) if n + 1 < all => Page::Pictures(n + 1),
             Page::Knowers(_) if n + 1 < all => Page::Knowers(n + 1),
             Page::Plan(who, _) if n + 1 < all => Page::Plan(who, n + 1),
             Page::Plan(who, _) => Page::Knowers(who),
@@ -762,6 +777,7 @@ impl Client {
             | Page::Manual(n)
             | Page::Different(n)
             | Page::Starts(n)
+            | Page::Pictures(n)
             | Page::Knowers(n)
             | Page::Plan(_, n) => {
                 let who = choice.knowers().get(n).copied();
@@ -795,6 +811,14 @@ impl Client {
                         add(left, y, ROOM, 30., label, go);
                     }
                 }
+                if let Page::Pictures(n) = choice.page {
+                    for i in (0..=choice.paints.len()).skip(n * STARTS).take(STARTS) {
+                        let mark = if i == choice.painted { "●" } else { "○" };
+                        let label = format!("{mark} {}", choice.pictures_said(i));
+                        let y = TOP + (i % STARTS) as f64 * ROW;
+                        add(left, y, ROOM, 30., label, Action::ScenarioPictures(i));
+                    }
+                }
                 let (at, all) = choice.screens();
                 let last = at + 1 >= all;
                 let label = if last { "Done [Enter]" } else { "Next [Enter]" };
@@ -804,6 +828,7 @@ impl Client {
                         Page::Words(_) => Page::Words(before),
                         Page::Manual(_) => Page::Manual(before),
                         Page::Starts(_) => Page::Starts(before),
+                        Page::Pictures(_) => Page::Pictures(before),
                         Page::Knowers(_) => Page::Knowers(before),
                         Page::Plan(who, _) => Page::Plan(who, before),
                         _ => Page::Different(before),
@@ -995,6 +1020,11 @@ impl Client {
                 };
                 head(&paged(title.into()), draws);
                 small(150., &choice.title, style::text_dim(), draws);
+            }
+            Page::Pictures(_) => {
+                head(&paged("Whose pictures".into()), draws);
+                let only = "Pictures alone: the rules stay its author's.";
+                small(150., only, style::text_dim(), draws);
             }
             Page::Knowers(n) => {
                 let partner = choice.knowers().get(n).is_some_and(|p| p.is_partner());

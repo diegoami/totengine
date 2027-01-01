@@ -1,0 +1,12 @@
+[
+ [
+  "the sources tell whose they are",
+  "        (self.sources, self.missing) = (sources, missing);\n",
+  "        let _ = (sources, missing);\n"
+ ],
+ [
+  "a pack for any scenario is for this",
+  "self.for_a_scenario && title.chars().count() >= 4 && bare(about).contains(&title)",
+  "self.for_a_scenario"
+ ]
+]

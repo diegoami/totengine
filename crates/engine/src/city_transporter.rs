@@ -170,7 +170,7 @@ mod tests {
                 u
             };
             let c = &cities[0];
-            w.units = vec![unit(c[0], c[1], c[2], 1, 100)];
+            w.units = vec![unit(c[0], c[1], c[2], 1, 100)].into();
             let mut others = others.iter().zip(101..);
             w.units.extend(
                 others

@@ -401,6 +401,9 @@ pub struct SetupMemory {
     /// Who played whom in the scenarios played last, by the file's name: the last one first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub scenario_seats: Vec<(String, String)>,
+    /// Whose pictures somebody has chosen for a scenario, by the file's name: the name of a modpack.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scenario_pictures: Vec<(String, String)>,
     /// How the start screen sorts the scenarios, if not by their age ([`super::gallery::Sort`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scenario_sort: Option<String>,

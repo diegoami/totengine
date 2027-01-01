@@ -969,7 +969,7 @@ pub(crate) mod tests {
         }
         let mut proto = w.units[0].clone();
         proto.id = 0;
-        w.units = vec![proto; 16];
+        w.units = vec![proto; 16].into();
         for rec in units.split('+') {
             let v = nums(rec);
             assert_eq!(v.len(), 8, "{rec}");

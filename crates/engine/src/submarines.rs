@@ -45,8 +45,9 @@ impl WorldState {
             .any(|u| near(&self.units[u]) && (!alone || flags(u) & FINDS_SUBMARINES != 0))
     }
 
-    /// The civ keeps in mind the submarines it sees now, and those that have moved are forgotten.
-    pub(crate) fn note_submarines(&mut self, rules: &Rules, civ: u8) {
+    /// The civ keeps in mind the submarines it sees now, and those that have moved are forgotten. `seen` has the squares that
+    /// the civ sees.
+    pub(crate) fn note_submarines(&mut self, rules: &Rules, civ: u8, seen: &[bool]) {
         if self.corrections & FAR_SIGHT == 0 {
             return;
         }
@@ -62,7 +63,10 @@ impl WorldState {
             if u.id != 0
                 && u.owner != civ
                 && submarine(u.type_id)
-                && self.sees_now(rules, civ, u.x, u.y)
+                && match self.map.stored_index(u.x, u.y) {
+                    Some(tile) => seen[tile],
+                    None => self.sees_now(rules, civ, u.x, u.y),
+                }
                 && !self.hides(rules, civ, unit)
             {
                 self.find_submarine(unit, civ);

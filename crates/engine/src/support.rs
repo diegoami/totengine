@@ -271,7 +271,7 @@ mod tests {
                 let t = w.map.stored_index(x, y).unwrap();
                 w.map.improvements[t] |= 64;
             }
-            w.units = vec![w.units[0].clone(); 8];
+            w.units = vec![w.units[0].clone(); 8].into();
             for k in 0..8 {
                 let a = &v[10 + 7 * k..];
                 let u = &mut w.units[k];

@@ -167,6 +167,7 @@
   },
   {
    "scenario": "Scenario/Caesar/Caesar.scn",
+   "mark": "665b69f0ca4b9640",
    "difficulty": 5,
    "barbarians": 0,
    "sides": [
@@ -181,6 +182,7 @@
   },
   {
    "scenario": "Scenario/Falklands/falkland.scn",
+   "mark": "5c99589e0d5a81ba",
    "needed": 6,
    "difficulty": 5,
    "barbarians": 0,

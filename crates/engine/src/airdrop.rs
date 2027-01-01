@@ -773,7 +773,7 @@ mod tests {
         }
         let mut unit = w.units[0].clone();
         unit.id = 0;
-        w.units = vec![unit; 16];
+        w.units = vec![unit; 16].into();
         w.combat_rng = CrtRand::new(f[5].parse().unwrap());
         for r in &units {
             let u = &mut w.units[r[0] as usize];

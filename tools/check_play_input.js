@@ -320,15 +320,19 @@ const cases = {
   async "a drag on the overview takes the view along"(browser) {
     const p = await open(browser, { late: 20 });
     await p.move(DISC[0] - 20, DISC[1]);
+    const begun = Date.now();
     await p.down();
     for (let i = 0; i <= 20; i++) {
       await p.move(DISC[0] - 20 + 2 * i, DISC[1] + i);
       await pause(15);
     }
     await p.up();
+    const took = Date.now() - begun;
     await p.rest();
     const seen = p.host.sent("overview");
-    assert.ok(seen.length >= 3 && seen.length <= 12, String(seen.length));
+    // One in LOOK_MS at most, for as long as the hand really took on this machine; and the first and the last.
+    const most = Math.floor(took / 60) + 2;
+    assert.ok(seen.length >= 3 && seen.length <= most, `${seen.length} in ${took} ms, at most ${most}`);
     near([seen.at(-1).x, seen.at(-1).y], [DISC[0] + 20, DISC[1] + 20], "the last place");
     assert.deepEqual(p.host.orders(), []);
     // A click there is a click.

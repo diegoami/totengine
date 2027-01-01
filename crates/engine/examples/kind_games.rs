@@ -35,8 +35,9 @@ struct Told {
     cities: HashMap<(usize, u32), (u8, usize)>,
     /// Where each unit slot stood when a turn began: for the fights of the log.
     slots: Vec<HashMap<usize, usize>>,
-    /// The first city of a map and its turn.
+    /// The turn of the first city of a map, and whose it was.
     settled: Vec<Option<i16>>,
+    first_of: Vec<Option<u8>>,
     founded: Vec<u32>,
     taken: Vec<u32>,
     fought: Vec<u32>,
@@ -57,6 +58,7 @@ impl Told {
             cities: HashMap::new(),
             slots: Vec::new(),
             settled: vec![None; maps],
+            first_of: vec![None; maps],
             founded: vec![0; maps],
             taken: vec![0; maps],
             fought: vec![0; maps],
@@ -89,6 +91,7 @@ impl Told {
                 _ => {}
             }
             self.settled[*map].get_or_insert(turn);
+            self.first_of[*map].get_or_insert(*owner);
         }
         self.cities = cities;
         for advance in MARKED {
@@ -223,7 +226,10 @@ fn main() {
                     .count()
             };
             told.ways = (0..s.maps()).map(way).collect();
-            println!("  {told}, ships {:?}", s.ship_news());
+            let who: Vec<_> = (told.first_of.iter())
+                .map(|civ| civ.map(|civ| s.watched_name(civ)))
+                .collect();
+            println!("  {told}, ships {:?}, first {who:?}", s.ship_news());
             Some(mark(s.order_log()))
         };
         let one = play();

@@ -1,0 +1,77 @@
+[
+ [
+  "a way up",
+  "&& p != \"..\"",
+  "&& p != \"...\""
+ ],
+ [
+  "an empty part",
+  "        !p.is_empty()\n",
+  "        (true || !p.is_empty())\n"
+ ],
+ [
+  "drives and streams",
+  "\":*?\\\"<>|\".contains(c)",
+  "\"*?\\\"<>|\".contains(c)"
+ ],
+ [
+  "a device of Windows",
+  "&& !device",
+  "&& (true || !device)"
+ ],
+ [
+  "deep folders",
+  "inside.split('/').count() <= 12",
+  "inside.split('/').count() <= 13"
+ ],
+ [
+  "links are written",
+  "link: unix &&",
+  "link: false && unix &&"
+ ],
+ [
+  "programs are kept",
+  "} else if program(&entry.name) {",
+  "} else if false && program(&entry.name) {"
+ ],
+ [
+  "a program in large letters",
+  "end.to_lowercase());\n    end.is_some_and",
+  "end.to_string());\n    end.is_some_and"
+ ],
+ [
+  "the sum is not asked",
+  "left == 0 && sum.sum() == entry.sum",
+  "left == 0"
+ ],
+ [
+  "a file may be shorter",
+  "left == 0 && sum.sum()",
+  "sum.sum()"
+ ],
+ [
+  "the size is not held to",
+  "left.checked_sub(n as u64).ok_or_else(broken)?",
+  "left.saturating_sub(n as u64)"
+ ],
+ [
+  "passwords",
+  "if w(8)? & 1 != 0 {",
+  "if false && w(8)? & 1 != 0 {"
+ ],
+ [
+  "more files",
+  "const MOST_FILES: usize = 5000;",
+  "const MOST_FILES: usize = 5001;"
+ ],
+ [
+  "any size",
+  "whole > MOST_BYTES || entries.iter().any(|e| e.size > MOST_OF_ONE)",
+  "false && whole > MOST_BYTES"
+ ],
+ [
+  "over a folder that is there",
+  "if folder.symlink_metadata().is_ok() {",
+  "if false && folder.symlink_metadata().is_ok() {"
+ ]
+]

@@ -209,7 +209,7 @@ their own advances, units, peoples, pictures and events, and more than one world
   | --- | --- | --- |
   | **Extended Original** | stays where it began: on the Earth, and the alien people on Centaurus | the same |
   | **Science Fiction** | stays on Funestis, for it builds no ways between the worlds | builds transporters, settles the Orbit from about turn 200 to 350 and Naumachia a hundred turns later, and fights there; seldom Nona |
-  | **Fantasy** | settles the Surface, the Underworld and the clouds, crosses between them and fights there; the sea floor only where the Merfolk play | lives, crosses and fights on all four worlds; the sea floor comes last |
+  | **Fantasy** | settles the Surface, the Underworld and the clouds, crosses between them and fights there; the sea floor in about half of the games, mostly by the Merfolk | lives, crosses and fights on all four worlds; the sea floor comes last |
 
   One of these games was won, a Science Fiction game by a ship that came home in the year 2004. All others went on to their last
   year. The other victories of the table above are yours to try: no computer player reached one.

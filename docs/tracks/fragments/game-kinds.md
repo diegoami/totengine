@@ -97,7 +97,7 @@ The first map of every kind comes from our generator, as in the Original game.
 | Extended | `original-units-1` | Centaurus 11 to 14, the same | 26 | nobody crosses; no ship is launched | 12 by the date |
 | Science Fiction | `builtin-1` | none | none | none built, nobody leaves Funestis | 12 by the date |
 | Science Fiction | `original-units-1` | Orbit 185 to 348, Naumachia 331 to 505, Nona in 4 games 370 to 440 | 410, 159, 1 | transporters in every game; some 9,000 crossings | 11 by the date; 1 by a ship that arrives on turn 405, 2004 A.D. |
-| Fantasy | `builtin-1` | underworld 11 to 29 (11 games), clouds 15 to 30, sea floor 17 to 60 (6 games, those with Merfolk) | 4,391, 100, 59 | by units that can; builds none | 12 by the date |
+| Fantasy | `builtin-1` | underworld 11 to 29 (11 games), clouds 12 to 30, sea floor 12 to 60 (7 games, in 6 of them by the Merfolk) | 5,340, 121, 62 | by units that can; builds none | 12 by the date |
 | Fantasy | `original-units-1` | underworld 8 to 103, clouds 8 to 18, sea floor 8 to 365 | 7,648, 193, 586 | by units that can and by transporters of its own | 12 by the date |
 
 72 games, seeds 1 to 12, seven computers, each played twice. Crossings and fights are counted between one turn and the next, by where a

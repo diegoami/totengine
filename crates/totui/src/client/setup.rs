@@ -884,8 +884,8 @@ impl Wizard {
                 "saved against the original's AI.",
             ],
             Step::Competition if self.kind == Kind::Fantasy => &[
-                "Your opponents settle and cross all four worlds; the sea floor is left to the Merfolk where",
-                "ToTEngine's own AI plays. A later version may not continue a game saved against the",
+                "Your opponents settle and cross all four worlds. ToTEngine's own AI leaves the sea floor",
+                "to the Merfolk mostly. A later version may not continue a game saved against the",
                 "original's AI.",
             ],
             Step::Competition if self.kind == Kind::ScienceFiction => &[

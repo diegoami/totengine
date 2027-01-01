@@ -441,9 +441,34 @@ fn texture<'a, 't>(
     Ok(sprites.get(sprite))
 }
 
+/// Half seconds since the window opened: with each the unit in hand comes or goes.
+fn beat(began: Instant) -> u128 {
+    began.elapsed().as_millis() / 500
+}
+
+/// What the picture on the screen shows, as far as anything but an animation can change it. Drawing takes a good part of a
+/// processor, and most of the time a person only looks.
+#[derive(Debug, Default)]
+struct Shown {
+    now: Option<(u64, u128, [bool; 2])>,
+    /// Something stirred as it was drawn: how that ends is a picture too.
+    stirred: bool,
+}
+
+impl Shown {
+    /// Whether a new picture is due: something has stirred (an event, a hand, an animation), the game is another, a tip comes or
+    /// goes, or the half second is over. What nobody has thought of is on the screen with the next of those.
+    fn due(&mut self, stirs: bool, revision: u64, beat: u128, tip: [bool; 2]) -> bool {
+        let now = Some((revision, beat, tip));
+        let due = stirs || self.stirred || self.now != now;
+        (self.now, self.stirred) = (now, stirs);
+        due
+    }
+}
+
 /// How often what waits for an order goes and comes.
 fn blinked(began: Instant) -> bool {
-    !(began.elapsed().as_millis() / 500).is_multiple_of(2)
+    !beat(began).is_multiple_of(2)
 }
 
 /// Draws what a frame has, on the window or on a picture of the map.
@@ -506,7 +531,7 @@ impl Painter<'_> {
                 color: s,
                 blink,
             } => {
-                if !blink || (began.elapsed().as_millis() / 500).is_multiple_of(2) {
+                if !blink || beat(began).is_multiple_of(2) {
                     canvas.set_draw_color(color(&s));
                     let points = [
                         (x - w / 2., y),
@@ -1133,8 +1158,10 @@ pub fn run(mut client: Client) -> Result<(), String> {
     // The stage width and full-screen state last reported to the client
     // (#321): the logical stage widens with the window, 768 high.
     let mut display = (WIDTH, false, 768.);
+    let mut shown_now = Shown::default();
     'running: loop {
         let begun = Instant::now();
+        let mut stirs = false;
         {
             let (w, h) = canvas.window().size();
             let fullscreen = canvas.window().fullscreen_state() != sdl2::video::FullscreenType::Off;
@@ -1143,6 +1170,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
             let now = (width, fullscreen, tall.min(f64::from(h)));
             if now != display {
                 display = now;
+                stirs = true;
                 canvas
                     .set_logical_size(now.0, HEIGHT)
                     .map_err(|e| e.to_string())?;
@@ -1188,6 +1216,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
         let (mut steps, mut by) = (0f64, (0f64, 0f64));
         let alt = (sdl.keyboard().mod_state()).intersects(Mod::LALTMOD | Mod::RALTMOD);
         for event in pump.poll_iter() {
+            stirs = true;
             if matches!(
                 event,
                 Event::KeyDown { .. } | Event::MouseButtonDown { .. } | Event::MouseWheel { .. }
@@ -1610,6 +1639,19 @@ pub fn run(mut client: Client) -> Result<(), String> {
         if client.closed {
             break;
         }
+        // Something moves by itself, or a button is held.
+        stirs |= client.ticks() || playing.now.is_some() || client.shows_a_move();
+        stirs |= drag.is_some() || press.is_some();
+        let rested = rested_since.elapsed().as_millis();
+        let tip = [
+            super::TIP_DELAY_MS,
+            super::TIP_DELAY_MS + super::TIP_STAYS_MS,
+        ];
+        let tip = tip.map(|after| rested >= after);
+        if !shown_now.due(stirs, client.revision, beat(animation_start), tip) {
+            std::thread::sleep(Duration::from_millis(16));
+            continue;
+        }
         let mut frame = client.frame();
         playing.take(frame.play.clone(), frame.gone);
         let why = speaker.hear(&frame.sounds, frame.drums.as_ref(), frame.volume, |name| {
@@ -1763,6 +1805,26 @@ pub fn run(mut client: Client) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The same picture is not drawn twice; whatever can change it brings a new one.
+    #[test]
+    fn a_picture_is_drawn_when_something_has_changed() {
+        let mut shown = Shown::default();
+        let (before, after) = ([false, false], [true, false]);
+        assert!(shown.due(false, 1, 0, before), "the first one");
+        assert!(!shown.due(false, 1, 0, before));
+        assert!(
+            shown.due(true, 1, 0, before),
+            "an event, a hand, an animation"
+        );
+        assert!(shown.due(false, 1, 0, before), "how it has ended");
+        assert!(!shown.due(false, 1, 0, before), "it is over");
+        assert!(shown.due(false, 2, 0, before), "the game");
+        assert!(shown.due(false, 2, 1, before), "the unit in hand blinks");
+        assert!(shown.due(false, 2, 1, after), "a tip comes");
+        assert!(shown.due(false, 2, 1, [true, true]), "and goes");
+        assert!(!shown.due(false, 2, 1, [true, true]));
+    }
 
     /// What is one wide on the stage is at least one pixel in every window, and areas side by side leave no gap.
     #[test]

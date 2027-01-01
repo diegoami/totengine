@@ -127,12 +127,26 @@ fn counted(s: &Scenario) -> Option<crate::standard::Found> {
     (s.starts.iter()).find_map(|start| crate::standard::judged(start.which(), s.decides, s.meant))
 }
 
+/// The best program for one of its sides that is no partner.
+fn better_of(s: &Scenario) -> Option<crate::programs::Better> {
+    let all = s.starts.iter();
+    let all = all.flat_map(|t| crate::programs::about(t.which()));
+    all.filter_map(|p| p.better()).max_by_key(|b| b.share())
+}
+
 /// By what the cards are sorted: whether a partner is there, and the share of games won and drawn, and of the points needed.
 fn what_wins(s: &Scenario) -> (bool, Option<(u32, u32, u32)>) {
-    let measured = partner_of(s).and_then(|p| p.measured.first());
+    let measured = partner_of(s).and_then(|p| p.won());
     match measured {
         Some(m) => (true, Some((m.won * 1000 / m.of.max(1), 0, 0))),
-        None => (false, counted(s).map(|f| f.share())),
+        None => {
+            let better = better_of(s).map(|b| b.share());
+            let share = counted(s).map(|f| f.share());
+            (
+                false,
+                share.max(better.map(|(won, points)| (won, 0, points))),
+            )
+        }
     }
 }
 
@@ -154,6 +168,11 @@ fn standard_line(s: &Scenario, room: f64) -> Option<String> {
         let at = s.civs.iter().position(|&c| c == civ)?;
         s.sides.get(at).map(|n| n.trim().to_string())
     };
+    let fits = |l: &&String| fit(l, style::TYPE_FINE, room) == **l;
+    if let Some(better) = better_of(s) {
+        let lines = better.card();
+        return lines.iter().find(fits).or(lines.last()).cloned();
+    }
     let Some(found) = counted(s) else {
         let fault = s
             .starts
@@ -162,7 +181,6 @@ fn standard_line(s: &Scenario, room: f64) -> Option<String> {
         return fault.map(|_| "The standard AI cannot play it".into());
     };
     let lines = found.card(s.decides, named);
-    let fits = |l: &&String| fit(l, style::TYPE_FINE, room) == **l;
     lines.iter().find(fits).or(lines.last()).cloned()
 }
 
@@ -267,7 +285,7 @@ impl Client {
             Sort::Name => vec![("Scenarios", out)],
             Sort::Wins => {
                 // Who has not been counted stands behind those that nobody wins.
-                out.sort_by_key(|n| std::cmp::Reverse(what_wins(of(n))));
+                out.sort_by_cached_key(|n| std::cmp::Reverse(what_wins(of(n))));
                 vec![("Scenarios", out)]
             }
         };
@@ -1077,8 +1095,8 @@ impl Client {
                 sprite: picture_name("card", &format!("{mark:x}"), w, PICTURE_H),
             });
         }
-        let won = partner_of(s).and_then(|p| p.measured.first());
-        let badge = match won {
+        let won = partner_of(s).and_then(|p| p.won());
+        let badge = match &won {
             Some(m) => Some((
                 partner_line(m, w - 16.),
                 style::primary(),

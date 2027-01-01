@@ -2987,6 +2987,9 @@ impl Client {
                     return Ok(());
                 }
                 if let Some(b) = buttons.into_iter().find(|b| b.contains(x, y)) {
+                    if self.clicked_too_soon(&b.action) {
+                        return Ok(());
+                    }
                     return self.action(b.action);
                 }
                 if self.large_click(x, y) {

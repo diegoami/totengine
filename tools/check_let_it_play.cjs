@@ -31,7 +31,9 @@ const problems=[];
  const at=async(x,y)=>{const r=await page.locator('#game').boundingBox(),w=await page.evaluate(()=>frame.width);return [r.x+x*r.width/w,r.y+y*r.height/768]};
  // The last one: a title above may have the same words as the card below.
  const click=async label=>{
-  await until(label);await page.waitForTimeout(250);
+  await until(label);
+  // A question takes no click in its first third of a second.
+  await page.waitForTimeout(450);
   const t=await page.evaluate(l=>frame.draws.findLast(d=>d.kind==='text'&&d.text.includes(l)),label);
   if(!t)throw Error('no key "'+label+'"');
   await page.mouse.click(...await at(t.x+5,t.y+6));await page.waitForTimeout(250);
@@ -79,8 +81,9 @@ const problems=[];
  await shape('gear');await click('Until I stop it');await click('Done [Esc]');
  await shape('off');
  await page.waitForFunction(t=>frame.turn>=t,Number(last),{timeout:120000});
- await shape('on');await page.waitForTimeout(1500);await shot('8-stopped');
- if(await page.evaluate(()=>frame.plays_on))throw Error('it goes on');
+ await shape('on');
+ await page.waitForFunction(()=>!frame.plays_on,null,{timeout:15000}).catch(()=>{throw Error('it goes on')});
+ await shot('8-stopped');
  await browser.close();
 })().catch(e=>problems.push(e.message)).finally(()=>{
  server.kill();fs.rmSync(home,{recursive:true,force:true});

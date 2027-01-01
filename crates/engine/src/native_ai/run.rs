@@ -15,6 +15,7 @@
 //! `516a6e` the way to another map stands between the site look and the jobs.
 
 use super::frame::{Answers, Bytes};
+use super::lent::Told;
 use super::{CivPlans, FORTIFY};
 use crate::ai_caravan::CaravanInputs;
 use crate::ai_diplomat::DiplomatInputs;
@@ -166,6 +167,11 @@ impl WorldState {
                 map = map_of(self.units[unit].y);
                 bytes = Bytes::for_visit(rules, self, unit);
             }
+            // Somebody wants to hear of each run, and lets the loop go on with the same unit.
+            if let Some(ai) = self.native_ai.as_mut().filter(|ai| ai.told.is_some()) {
+                ai.cursor.slot = unit as i32;
+                return fought;
+            }
             // A run that changes the count of units ends the visit, as do the game's end and the civ's.
             if self.unit_count() != count || self.game_over.is_some() || !self.civ_lives(civ) {
                 return fought;
@@ -236,6 +242,12 @@ impl WorldState {
                 .any(|c| c.city_id != 0 && (c.owner & 0x0f) as u8 == civ)
     }
 
+    pub(super) fn tells(&mut self, deed: Told) {
+        if let Some(ai) = &mut self.native_ai {
+            ai.tells(deed);
+        }
+    }
+
     pub(super) fn tally(&mut self, count: impl FnOnce(&mut super::Tally)) {
         if let Some(ai) = &mut self.native_ai {
             count(&mut ai.tally);
@@ -301,6 +313,7 @@ impl WorldState {
             FORTIFYING => self.units[unit].orders = begin_turn_orders(FORTIFYING),
             GOTO | 0x1c => return self.native_step(rules, events, civ, unit),
             work if is_job(work) => {
+                self.tells(Told::Job(work));
                 self.work_terrain_job(rules, unit, work);
                 // 0x4a399a spends movement even when the job stays on the unit.
                 self.units[unit].moves_left = 0;
@@ -435,6 +448,9 @@ impl WorldState {
             kept.noticed = rec.b0b;
         }
         ai.tally.pillages += u64::from(acted);
+        if acted {
+            ai.tells(Told::Pillage);
+        }
         ai.tally.lone_stacks += asked;
         ai.tally.aircraft_decisions += u64::from(flight.aircraft);
         ai.tally.missile_decisions += u64::from(flight.missile);
@@ -478,6 +494,7 @@ impl WorldState {
         match verdict {
             Verdict::Answer(answer) => answer,
             Verdict::Drop(to) => {
+                self.tells(Told::Drop(to));
                 match self.paradrop_called(rules, events, civ, unit, to, true) {
                     OrderResult::Rejected(_) => self.units[unit].moves_left = 0,
                     _ => self.tally(|t| t.drops += 1),
@@ -493,6 +510,7 @@ impl WorldState {
                 0
             }
             Verdict::Cross(crossing) => {
+                self.tells(Told::Cross(crossing.to));
                 self.cross_by_itself(rules, civ, unit, crossing);
                 if self.units[unit].id != id {
                     return 0;
@@ -574,6 +592,7 @@ impl WorldState {
         match effect {
             SettlerEffect::FoundCity => {
                 if self.found_native_city(rules, unit).is_ok() {
+                    self.tells(Told::Found);
                     self.reveal(rules, civ);
                     self.tally(|t| t.settler_foundings += 1);
                 }
@@ -591,6 +610,7 @@ impl WorldState {
                 };
                 city.size = u16::from(join.size);
                 self.remove_land_unit(unit);
+                self.tells(Told::Join);
                 self.tally(|t| t.settler_joins += 1);
                 // `0x4ee094` refreshes an open city window. `0x467c89` redraws the map.
             }

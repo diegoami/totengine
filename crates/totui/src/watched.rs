@@ -118,6 +118,11 @@ impl Watched {
         self.files.totpp_rules = follow;
     }
 
+    /// Games from here on are played at these levels, where one is named, in place of the file's.
+    pub fn at_levels(&mut self, difficulty: Option<u8>, barbarians: Option<u8>) {
+        (self.files.difficulty, self.files.barbarians) = (difficulty, barbarians);
+    }
+
     /// Games from here on are played on all maps of the file, as the clients play it unless told.
     pub fn play_all_maps(&mut self) -> Result<(), String> {
         let maps = engine::scenario::has_all_maps(&self.saved);

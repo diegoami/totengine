@@ -50,6 +50,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **Pictures for great news** can be shown for a moment only, or not at all.
 - **Six colour schemes**: Dark, Parchment, Light grey, Stone, Night blue and High contrast, under "Colours…" in the Game Options and in the start
   screen's Options. The letters are measured against their ground in every new one.
+- **The standard AI can lead your side, corrected by a short file of tweaks** ([how to write one](docs/play/protocol.md)): "two soldiers stay in Carthage,
+  take Saguntum first, keep 300 gold". Common remedies stand ready in a library, `tools/player/try_fixes.py` plays the same games with and without each,
+  and [a table](docs/play/common-fixes.md) says what helped where. [What each level gives the computer](docs/play/levels.md) is written down.
 
 ### Fixed
 

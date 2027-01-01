@@ -181,7 +181,9 @@ units are that scenario's. To choose them for the scenario itself would be a set
 
 **docs/evidence/mutations/README.md**
 
-> `packs.json` and `packs-zip.json`: see below. `further-maps.json` (`crates/engine/src/further_maps.rs`, filter `native_further_maps`): 25; `kinds.json` (`kinds.rs`, filter `kinds::`, needs the installation): 7; `client-new-page.json`: 8.
+> `packs.json` (`crates/totui/src/resources/packs.rs`, filter `packs`, target `-p totui --lib`): 10; `packs-zip.json` (`resources/packs/zip.rs`, filter
+> `resources::packs`, the same target): 15; `usual-opponents.json` (`client/setup.rs`, filter `opponents`, target `-p totui --lib gives_way`): 5;
+> `standard-events.json` (`crates/engine/src/player.rs`, filter `a_standard_game`, needs the installation): 3. `further-maps.json` (`crates/engine/src/further_maps.rs`, filter `native_further_maps`): 25; `kinds.json` (`kinds.rs`, filter `kinds::`, needs the installation): 7; `client-new-page.json`: 8.
 
 **Makefile**, the list of `py_compile`: `tools/further_maps_check.py`
 

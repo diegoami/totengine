@@ -1,0 +1,17 @@
+[
+ [
+  "an older game has them too",
+  "            false => (None, events),",
+  "            false => (events, None),"
+ ],
+ [
+  "they are never taken up",
+  "            self.events = self.standard_events.take();",
+  "            let _ = &self.standard_events;"
+ ],
+ [
+  "a new game does not ask",
+  "            | when(self.standard_events.is_some(), STANDARD_EVENTS)\n",
+  ""
+ ]
+]

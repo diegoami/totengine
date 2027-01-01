@@ -87,6 +87,13 @@ fn main() -> Result<(), String> {
     let w = s.watched_board().ok_or("nobody watches")?;
     let cities = w.cities.iter().enumerate().filter(|(_, c)| c.city_id != 0);
     let cities: Vec<Value> = cities.map(|(slot, c)| json!([slot, c.name])).collect();
+    // In some scenarios each wonder is a point for whoever has its city, wherever that lies.
+    let wonders: Vec<Value> = engine::victory::city_objectives(w)
+        .into_iter()
+        .filter(|o| o.wonders != 0)
+        .map(|o| json!([o.city, o.wonders]))
+        .collect();
+    let counts = w.ai_state.scenario_flags.is_some_and(|f| f & 4 != 0);
     let objectives: Vec<Value> = engine::victory::city_objectives(w)
         .into_iter()
         .map(|o| json!([o.city, o.points(RULE)]))
@@ -109,7 +116,7 @@ fn main() -> Result<(), String> {
     println!(
         "{}",
         json!({"lineup": lineup, "seed": seed, "width": 2 * w.map.stored_w, "flat": w.game_flags & 0x8000 != 0, "civs": civs, "kinds": kinds,
-            "cities": cities, "objectives": objectives, "thresholds": set, "bonds": bonds,
+            "cities": cities, "objectives": objectives, "wonders_count": counts, "wonders": wonders, "thresholds": set, "bonds": bonds,
             "difficulty": s.difficulty(), "barbarian_level": s.barbarian_level(), "begins": board(w, rules)})
     );
     let (mut rounds, mut taken, mut fights, mut pacts) = (0, Vec::new(), Vec::new(), Vec::new());

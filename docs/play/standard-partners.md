@@ -26,27 +26,30 @@ After 88 of its 360 games the second count was stopped: in a person's seat the A
    count, without `governs`, stays below as what it is and carries no partner.
 3. **Beside it**, on the same 24 seeds, the seat that only ends its turns. A side that wins 15 of 24 or more that way (the same share as 5 of 8) wins by itself and is no partner, also where it was let in by its eight games.
 
+4. **Added when the seat without orders had played seeds 62001 to 62024, still before any game of the third count**: five of the 15 sides win 15 or more of those 24 without an order: the British of The Great War, the United Nations of Hidden, and
+   in The Fall of Rome the West Romans (Francs' version), the Anglo-Saxons and the Byzantines (Vandals' version). They win by themselves, are no partners and are not judged again. Eight games had let them in by chance. Ten sides are left.
+
 ## The first count: the Rust tool, without a change of government
 
-Seeds 62001 to 62024, Prince, the author's barbarians, build 06f60f79. Beside it a seat that only ends its turns, on seeds 1 to 8.
+Seeds 62001 to 62024, Prince, the author's barbarians, build 06f60f79. Beside it a seat that only ends its turns, on seeds 1 to 8 and, played afterwards, on the same 24.
 
-| Scenario | Side | Won | Without an order |
-| --- | --- | ---: | ---: |
-| The Great War | Russians | 24 of 24 | 1 of 8 |
-| The Great War | French | 21 of 24 | 3 of 8 |
-| The Great War | British | 20 of 24 | 4 of 8 |
-| Hidden | G-Philes | 24 of 24 | 2 of 8 |
-| Hidden | United Nations | 22 of 24 | 4 of 8 |
-| Hidden | Paranoids | 19 of 24 | 0 of 8 |
-| Zeus | The Believers | 22 of 24 | 0 of 8 |
-| Zeus | Cowards | 21 of 24 | 2 of 8 |
-| WW79 | West European | 20 of 24 | 1 of 8 |
-| The Fall of Rome, the Byzantines' version | Huns | 23 of 24 | 2 of 8 |
-| The Fall of Rome, the Francs' version | West Romans | 22 of 24 | 4 of 8 |
-| The Fall of Rome, the Vandals' version | Anglo-Saxons | 19 of 24 | 4 of 8 |
-| The Fall of Rome, the Vandals' version | Byzantines | 19 of 24 | 4 of 8 |
-| The Mongol Horde | Turks | 15 of 24 | 3 of 8 |
-| East Wind | Americans | 15 of 24 | 0 of 8 |
+| Scenario | Side | Won | Without an order, seeds 1 to 8 | Without an order, the same 24 seeds |
+| --- | --- | ---: | ---: | ---: |
+| The Great War | Russians | 24 of 24 | 1 of 8 | 0 of 24 |
+| The Great War | French | 21 of 24 | 3 of 8 | 12 of 24 |
+| The Great War | British | 20 of 24 | 4 of 8 | 16 of 24 (wins by itself) |
+| Hidden | G-Philes | 24 of 24 | 2 of 8 | 1 of 24 |
+| Hidden | United Nations | 22 of 24 | 4 of 8 | 16 of 24 (wins by itself) |
+| Hidden | Paranoids | 19 of 24 | 0 of 8 | 0 of 24 |
+| Zeus | The Believers | 22 of 24 | 0 of 8 | 0 of 24 |
+| Zeus | Cowards | 21 of 24 | 2 of 8 | 6 of 24 |
+| WW79 | West European | 20 of 24 | 1 of 8 | 14 of 24 |
+| The Fall of Rome, the Byzantines' version | Huns | 23 of 24 | 2 of 8 | 9 of 24 |
+| The Fall of Rome, the Francs' version | West Romans | 22 of 24 | 4 of 8 | 23 of 24 (wins by itself) |
+| The Fall of Rome, the Vandals' version | Anglo-Saxons | 19 of 24 | 4 of 8 | 19 of 24 (wins by itself) |
+| The Fall of Rome, the Vandals' version | Byzantines | 19 of 24 | 4 of 8 | 21 of 24 (wins by itself) |
+| The Mongol Horde | Turks | 15 of 24 | 3 of 8 | 6 of 24 |
+| East Wind | Americans | 15 of 24 | 0 of 8 | 4 of 24 |
 
 ## The result
 

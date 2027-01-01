@@ -4,7 +4,7 @@
 standard_results.py play HOME GAMES [--seat computer|person] [--level 2] [--seeds 1-4] [--jobs 4] [--only WORD] [--not WORD]
 standard_results.py sides HOME GAMES [--idle] [--seeds 1-4] [--at-least 2] [--jobs 4] [--only WORD] [--not WORD]
 standard_results.py judge HOME GAMES [--seeds 62001-62024] [--jobs 4]
-standard_results.py table HOME GAMES
+standard_results.py table HOME GAMES [--idle GAMES]
 
 HOME is an installation of Test of Time with the scenarios in it (docs/scenarios.md). GAMES is a folder outside the repository: a file of lines a
 scenario, a game a line, so that a run goes on where it was stopped. The first seed of all scenarios is played before the second of any. A scenario whose first
@@ -290,7 +290,9 @@ def table(a):
             if not e:
                 continue
             for side_ in e["sides"] if seat == "person" else ():
-                still = [g for p in by_scenario(Path(a.games) / f"idle-{level}").get(file, []) for g in load(p) if g.get("person") == side_["civ"]]
+                # The seeds of a judgement too, if the seat without orders has played them.
+                still = [g for d in (Path(a.games), *map(Path, a.idle)) for p in by_scenario(d / f"idle-{level}").get(file, []) for g in load(p)
+                         if g.get("person") == side_["civ"]]
                 if still:
                     side_["idle"] = [side(side_["civ"], still)["won"], len(still)]
             if e["scenario"] not in about:
@@ -429,6 +431,7 @@ def main():
     q = does.add_parser("table")
     q.add_argument("home")
     q.add_argument("games")
+    q.add_argument("--idle", action="append", default=[], help="another folder with games of the seat without orders")
     a = p.parse_args()
     {"play": play, "sides": sides_of, "judge": judge, "table": table}[a.does](a)
 

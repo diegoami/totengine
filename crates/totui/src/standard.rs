@@ -30,6 +30,9 @@ pub struct Side {
     /// Its mean place by score among the sides that began.
     #[serde(default)]
     pub place: Option<f64>,
+    /// In so many of the games it was wiped out.
+    #[serde(default)]
+    pub gone: u32,
 }
 
 impl Side {
@@ -66,6 +69,9 @@ pub struct Counted {
     /// The points of a marginal victory; none where no points decide.
     #[serde(default)]
     pub needed: Option<i32>,
+    /// The side whose points decide for all, where that is so.
+    #[serde(default)]
+    pub decides: Option<u8>,
     pub difficulty: u8,
     pub barbarians: u8,
     #[serde(default)]
@@ -141,7 +147,7 @@ pub struct Found {
     pub side: Side,
 }
 
-/// The games of a side: in the person's seat before a computer's, then on this level, then the newest.
+/// The games of a side: in the person's seat before a computer's, then on this level, then the most of them, then the newest.
 pub fn side_of<'a>(
     which: impl Into<Which<'a>>,
     civ: u8,
@@ -153,7 +159,7 @@ pub fn side_of<'a>(
         .enumerate()
         .filter_map(|(n, counted)| {
             let side = counted.ended(civ, decides)?;
-            let rank = (counted.seat, Some(counted.difficulty) == level, n);
+            let rank = (counted.seat, Some(counted.difficulty) == level, side.of, n);
             Some((rank, Found { counted, side }))
         });
     found.max_by_key(|f| f.0).map(|f| f.1)
@@ -214,9 +220,20 @@ impl Found {
         s.of.saturating_sub(s.won + s.drawn)
     }
 
+    /// The points of a victory, where this side's decide.
+    fn needed(&self) -> Option<i32> {
+        let its = self.counted.decides.is_none_or(|d| d == self.side.civ);
+        self.counted.needed.filter(|n| its && *n > 0)
+    }
+
+    /// It was wiped out in every game.
+    fn gone(&self) -> bool {
+        self.side.of > 0 && self.side.gone >= self.side.of
+    }
+
     /// "13 to 15 of 24 points", where its own points decide.
     fn points(&self) -> Option<String> {
-        let needed = self.counted.needed?;
+        let needed = self.needed()?;
         Some(match (self.side.points, self.side.best) {
             (Some([_, Some(least), Some(most)]), _) if least == most => {
                 format!("{most:.0} of {needed} points")
@@ -243,6 +260,9 @@ impl Found {
 
     /// The result in a few words: "wins 3 of 8", "13 to 15 of 24 points · draw", "ends 2nd of 7 · 9 cities".
     fn result(&self) -> String {
+        if self.gone() {
+            return "wiped out".into();
+        }
         if let Some(place) = self.place() {
             let cities = self
                 .cities()
@@ -287,7 +307,7 @@ impl Found {
     /// By what the scenarios are sorted: the share of games that it won, then drew, then of the points needed.
     pub fn share(&self) -> (u32, u32, u32) {
         let worth = self.side.worth();
-        let points = self.counted.needed.filter(|n| *n > 0).map_or(0, |needed| {
+        let points = self.needed().map_or(0, |needed| {
             self.side.most().unwrap_or(0).max(0) * 1000 / needed
         });
         (worth.0, worth.1, points as u32)
@@ -297,12 +317,14 @@ impl Found {
     pub fn beside(&self) -> String {
         let s = &self.side;
         let level = crate::programs::level(self.counted.difficulty);
+        let games = some(s.of, "game", "games").unwrap_or_default();
         let did = match self.place() {
+            _ if self.gone() => format!("wiped out in {games}"),
             Some(place) => {
                 let cities = self
                     .cities()
                     .map_or_else(String::new, |c| format!(" with {c}"));
-                format!("it ends {place}{cities}")
+                format!("it ends {place}{cities} ({games})")
             }
             None => {
                 let parts = [
@@ -312,7 +334,7 @@ impl Found {
                 ];
                 let parts: Vec<String> = parts.into_iter().flatten().collect();
                 let points = self.points().map_or_else(String::new, |p| format!(", {p}"));
-                format!("{} in {} games{points}", parts.join(", "), s.of)
+                format!("{} in {games}{points}", parts.join(", "))
             }
         };
         match self.counted.seat {
@@ -487,8 +509,16 @@ mod tests {
         assert_eq!(person.card(None, named)[2], "Ends 7th of 7 · no city");
         assert_eq!(
             person.beside(),
-            "In your seat on Prince: it ends 7th of 7 with no city"
+            "In your seat on Prince: it ends 7th of 7 with no city (4 games)"
         );
+        // Wiped out in all of them: that is the result.
+        given(&[
+            r#""difficulty":2,"seat":"person","of_sides":7,"sides":[{"civ":1,"won":0,"of":1,"cities":[12,0],"place":7,"gone":1}]"#,
+            r#""difficulty":2,"sides":[{"civ":1,"won":0,"of":4,"cities":[12,9.4],"place":2.3},{"civ":2,"won":0,"of":4,"cities":[1,1],"place":1}]"#,
+        ]);
+        let gone = side_of(OWN, 1, None, None).unwrap();
+        assert_eq!(gone.card(None, named)[1], "Standard AI: wiped out");
+        assert_eq!(gone.beside(), "In your seat on Prince: wiped out in 1 game");
         let other = side_of(OWN, 2, None, None).unwrap();
         assert_eq!(
             other.card(None, named)[0],
@@ -496,6 +526,27 @@ mod tests {
         );
         let all: Vec<String> = [1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal).into();
         assert_eq!(all.join(" "), "1st 2nd 3rd 4th 11th 12th 13th 21st 22nd");
+    }
+
+    /// One new game is no better than eight older ones, and points of a side that does not decide are not held against the
+    /// points that are needed.
+    #[test]
+    fn more_games_count_more_and_only_deciding_points_are_said() {
+        given(&[
+            r#""needed":12,"decides":5,"difficulty":2,"seat":"person","sides":[{"civ":1,"won":0,"drawn":2,"of":8,"points":[1,1,4]}]"#,
+            r#""needed":12,"decides":5,"difficulty":2,"seat":"person","sides":[{"civ":1,"won":1,"of":1,"points":[1,1,1]}]"#,
+        ]);
+        let found = judged(OWN, Some(5), Some(1)).unwrap();
+        assert_eq!(found.side.of, 8);
+        assert_eq!(
+            found.card(Some(5), named)[1],
+            "Standard AI: 2 draws, 6 defeats"
+        );
+        assert_eq!(
+            found.beside(),
+            "In your seat on Prince: 2 draws, 6 defeats in 8 games"
+        );
+        assert_eq!(found.share(), (0, 250, 0));
     }
 
     #[test]

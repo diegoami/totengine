@@ -2867,6 +2867,12 @@ impl HumanSession {
         self.game.log()
     }
 
+    /// The whole board, for tools that count what came of a game that somebody has played. No client may show it.
+    #[doc(hidden)]
+    pub fn whole_board(&self) -> &crate::WorldState {
+        &self.game.world
+    }
+
     /// As when a scenario exchanges its Rules during the game.
     #[cfg(any(test, feature = "test-hooks"))]
     pub fn edit_rules_for_tests(&mut self, edit: impl FnOnce(&mut Rules)) {

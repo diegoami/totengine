@@ -1051,6 +1051,7 @@ impl Client {
                     crate::programs::levels(counted.difficulty, counted.barbarians),
                     table.day,
                 );
+                let about = format!("{about} {}", counted.footing());
                 let mut y = TOP + 4.;
                 for line in plain_wrap(&about, style::TYPE_SMALL, ROOM) {
                     small(y, &line, style::TEXT, draws);

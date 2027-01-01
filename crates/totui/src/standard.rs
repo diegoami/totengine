@@ -105,17 +105,14 @@ impl Counted {
         Some((worth.0, worth.1))
     }
 
-    /// The line of a card. `decides`: the side whose objectives decide; where there is none the best side is `named`.
+    /// The line of a card. `decides`: the side whose objectives decide, else it is the best one's; it is called as `named` says.
     pub fn card(
         &self,
         decides: Option<u8>,
         named: impl Fn(u8) -> Option<String>,
     ) -> Option<String> {
         let side = self.judged(decides)?;
-        let whose = match decides {
-            Some(_) => String::new(),
-            None => named(side.civ).map_or_else(String::new, |n| format!(" as {n}")),
-        };
+        let whose = named(side.civ).map_or_else(String::new, |n| format!(" as {n}"));
         Some(match (side.won, side.drawn) {
             (0, 0) => "No AI wins this yet".into(),
             (0, drawn) => format!("Standard AI · draws {drawn} of {}{whose}", side.of),
@@ -123,16 +120,34 @@ impl Counted {
         })
     }
 
+    /// What a computer's side has before a person's at that level, for the figures are a computer's: it never pays for its
+    /// buildings, and what it builds costs 13 rows less the level ([`engine::production`]) in place of 10, two more at the easiest.
+    pub fn footing(&self) -> String {
+        let levels = crate::programs::levels(self.difficulty, self.barbarians);
+        let level = levels.split(" with ").next().unwrap_or_default();
+        match self.difficulty {
+            4.. => format!(
+                "A computer's side has advantages on {level} that yours has not: no upkeep, cheaper building."
+            ),
+            3 => format!(
+                "A computer's side has an advantage on {level} that yours has not: no upkeep."
+            ),
+            _ => format!(
+                "A computer's side is not on your footing on {level}: it pays no upkeep, but building costs it more."
+            ),
+        }
+    }
+
     /// The sentence about a side. Points are said only of a side that is judged by its own.
     pub fn sentence(&self, civ: u8, decides: Option<u8>) -> Option<String> {
         let side = self.side(civ)?;
         if side.won > 0 {
             return Some(format!(
-                "The standard AI wins {} of {} games with this side",
+                "As a computer's side the standard AI wins {} of {} games with it",
                 side.won, side.of
             ));
         }
-        let mut out = "The standard AI never wins with it".to_string();
+        let mut out = "As a computer's side the standard AI never wins with it".to_string();
         if side.drawn > 0 {
             out += &format!(", and draws {} of {} games", side.drawn, side.of);
         }
@@ -180,7 +195,7 @@ mod tests {
         let card = |decides| counted.card(decides, named).unwrap();
         assert_eq!(card(Some(1)), "No AI wins this yet");
         assert_eq!(card(Some(2)), "Standard AI · draws 3 of 12");
-        assert_eq!(card(Some(3)), "Standard AI · wins 11 of 12");
+        assert_eq!(card(Some(3)), "Standard AI · wins 11 of 12 as Greeks");
         assert_eq!(card(None), "Standard AI · wins 11 of 12 as Greeks");
         // A side that was not counted has nothing to say.
         assert_eq!(counted.card(Some(5), named), None);
@@ -188,18 +203,35 @@ mod tests {
         let said = |civ, decides| counted.sentence(civ, decides).unwrap();
         assert_eq!(
             said(3, None),
-            "The standard AI wins 11 of 12 games with this side"
+            "As a computer's side the standard AI wins 11 of 12 games with it"
         );
         assert_eq!(
             said(1, None),
-            "The standard AI never wins with it: best 24 of 32 points"
+            "As a computer's side the standard AI never wins with it: best 24 of 32 points"
         );
         // Another side's points decide.
-        assert_eq!(said(1, Some(3)), "The standard AI never wins with it");
+        assert_eq!(
+            said(1, Some(3)),
+            "As a computer's side the standard AI never wins with it"
+        );
         assert_eq!(
             said(2, Some(2)),
-            "The standard AI never wins with it, and draws 3 of 12 games: best 20 of 32 points"
+            "As a computer's side the standard AI never wins with it, and draws 3 of 12 games: best 20 of 32 points"
         );
+        let footing = |difficulty| {
+            let level = Counted {
+                difficulty,
+                ..Counted::default()
+            };
+            level.footing()
+        };
+        assert_eq!(
+            footing(5),
+            "A computer's side has advantages on Deity that yours has not: no upkeep, cheaper building."
+        );
+        assert!(footing(4).contains("Emperor") && footing(4).contains("cheaper"));
+        assert!(footing(3).ends_with("on King that yours has not: no upkeep."));
+        assert!(footing(2).contains("costs it more"));
         assert!(counted.share(Some(3)) > counted.share(Some(2)));
         assert!(counted.share(Some(2)) > counted.share(Some(1)));
     }

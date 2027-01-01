@@ -741,6 +741,7 @@ fn the_cards_say_what_the_standard_ai_wins() {
     let f = Fixture::new();
     let mut save = engine::tests_support::synthetic_save_bytes();
     save[660] = 0x50;
+    save[680] = 1;
     save.extend([0; 1453 + 60 + 100]);
     for name in ["Draws", "Never", "Uncounted", "Wins"] {
         let to = f.rules_root().join("Scenario").join(name);
@@ -785,6 +786,38 @@ fn the_cards_say_what_the_standard_ai_wins() {
     button(&mut c, "what the AI wins");
     assert_eq!(cards(&c), ["Wins", "Draws", "Never", "Uncounted"]);
     assert_eq!(f.client().card_sort, Sort::Wins, "kept");
+    // Whose victory it is, where a person is meant to play another side: also in a narrow window.
+    let mut all = (*c.catalogue()).clone();
+    let wins = all
+        .scenarios
+        .iter_mut()
+        .find(|s| s.title == "Wins")
+        .unwrap();
+    (wins.decides, wins.meant) = (Some(1), Some(2));
+    c.catalogue.replace(Some(std::rc::Rc::new(all.clone())));
+    for (w, line) in [
+        (1365., "Standard AI · wins 11 of 12 as Testers"),
+        (1024., "Standard AI · wins 11 of 12 as"),
+    ] {
+        c.stage_w = w;
+        assert!(shows(&c, line), "{:?}", texts_of(&c));
+    }
+    let never = all.scenarios.iter_mut().find(|s| s.title == "Never");
+    let never = never.unwrap();
+    (never.decides, never.meant) = (Some(1), Some(2));
+    c.catalogue.replace(Some(std::rc::Rc::new(all.clone())));
+    c.stage_w = 1365.;
+    assert!(shows(&c, "Standard AI · never wins as Testers") && !shows(&c, "No AI wins"));
+    let wins = all
+        .scenarios
+        .iter_mut()
+        .find(|s| s.title == "Wins")
+        .unwrap();
+    wins.meant = Some(1);
+    c.catalogue.replace(Some(std::rc::Rc::new(all)));
+    c.stage_w = 1365.;
+    assert!(shows(&c, "Standard AI · wins 11 of 12"));
+    assert!(!shows(&c, "wins 11 of 12 as"));
     // With partners: they stand before all others.
     let Some(home) = home() else { return };
     let scratch = tempfile::tempdir().unwrap();

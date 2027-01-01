@@ -521,8 +521,8 @@ when a later fix added breakages.
 | `valor.json` | `crates/totui/src/client/valor.rs` | `valor` (`-p totui --lib`) | 5 |
 | `autosave.json` | `crates/totui/src/client/autosave.rs` | `reports_and_saves` (`-p totui --lib`) | 2 |
 | `autosave-files.json` | `crates/totui/src/client/storage.rs` | `reports_and_saves` (`-p totui --lib`) | 4 |
-| `start-screen.json` | `crates/totui/src/client/gallery.rs` | `tests::gallery` (`-p totui --lib`) | 16 |
-| `standard.json` | `crates/totui/src/standard.rs` | `standard` (`-p totui --lib`) | 5 |
+| `start-screen.json` | `crates/totui/src/client/gallery.rs` | `tests::gallery` (`-p totui --lib`) | 17 |
+| `standard.json` | `crates/totui/src/standard.rs` | `standard` (`-p totui --lib`) | 6 |
 | `scenario-versions.json` | `crates/totui/src/resources/gallery.rs` | `resources::gallery` (`-p totui --lib`) | 4 |
 | `scenario-dates.json` | `crates/totui/src/resources/dates.rs` | `dates` (`-p totui --lib`) | 4 |
 | `scenario-page.json` | `crates/totui/src/client/front.rs` | `tests::front` (`-p totui --lib`) | 12 |

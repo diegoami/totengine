@@ -1018,7 +1018,7 @@ Then choose how you want to play. Each button begins at once:
   plays every side; beside a partner **Watch the original's AI play every side** below does that.
 
 **Your side** has all civilizations, and ♦ marks the one that a partner knows; the page opens with it. Elsewhere it
-chooses a side that the author means a person to play. The line below says which those are, and you may take any other. Where it was counted it says too how often the standard AI wins with that side; **The standard AI's games** at the foot has the whole count. With a side that no partner knows, one
+chooses a side that the author means a person to play. The line below says which those are, and you may take any other. Where it was counted it says too how often the standard AI wins with that side as a computer's side. That is not your footing: a computer's side pays no upkeep, and on Emperor and Deity its building is cheaper. **The standard AI's games** at the foot has the whole count. With a side that no partner knows, one
 button brings you back to the one it does.
 
 **Settings** begin as the author made them, and a click, or Tab and Enter, takes the next value; what you have changed is gold, and the author's stands in the line above.

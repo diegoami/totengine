@@ -232,7 +232,7 @@ impl WorldState {
     /// pass's (`0x5f6912`), as the original reads it.
     ///
     /// Engine policy: the draws come from the AI block's own stream, through a CRT generator seeded from it.
-    fn choose_native_research(&mut self, rules: &Rules, civ: u8) {
+    pub(crate) fn choose_native_research(&mut self, rules: &Rules, civ: u8) {
         let c = usize::from(civ);
         let ai = self.native_ai.as_mut().expect("a civ run natively");
         let mut rng = CrtRand::new(ai.rng.next_u32());

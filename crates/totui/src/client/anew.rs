@@ -3,7 +3,7 @@
 //! made as the first page of a scenario is ([`super::front`]), and every button is drawn where it is placed.
 
 use super::front::{
-    capital, frame, size_for, wide, Look, Sheet, GAP, GROUND, HEAD, LINE, PICTURED, SMALL, TITLES,
+    capital, frame, size_for, wide, Look, Sheet, GAP, HEAD, LINE, PICTURED, SMALL, TITLES,
 };
 use super::gallery::{picture_name, EDGE};
 use super::saves::fit;
@@ -111,7 +111,7 @@ impl Client {
         let chosen = about(w.kind);
         let wide_stage = self.stage_w;
         let mut s = Sheet {
-            draws: vec![rect(0., 0., wide_stage, 768., GROUND)],
+            draws: vec![rect(0., 0., wide_stage, 768., style::page())],
             buttons: Vec::new(),
             focus: self.focus_button,
         };
@@ -155,7 +155,7 @@ impl Client {
         links.push(("Back [Esc]", Action::Cancel));
         if let Some(why) = &w.said {
             let why = fit(why, style::TYPE_BODY, wide_stage - 2. * EDGE);
-            s.words(EDGE, 742., &why, style::TYPE_BODY, style::GOLD);
+            s.words(EDGE, 742., &why, style::TYPE_BODY, style::gold());
         }
         for (label, action) in links {
             x = s.link(x, middle, label, style::TYPE_BODY, action) + 26.;
@@ -192,9 +192,9 @@ impl Client {
                 w - 24.,
             );
             let color = if chosen {
-                style::GOLD
+                style::gold()
             } else {
-                style::TEXT_BRIGHT
+                style::text_bright()
             };
             let below = y + picture;
             s.words(x + 12., below + 10., about.title, size, color);
@@ -206,14 +206,14 @@ impl Client {
             );
             let facts = fit(about.facts, style::TYPE_SMALL, w - 24.);
             let low = y + h - 24.;
-            s.words(x + 12., low, &facts, style::TYPE_SMALL, style::TEXT_DIM);
+            s.words(x + 12., low, &facts, style::TYPE_SMALL, style::text_dim());
         }
     }
 
     /// The band at the top: the kind that is chosen, with its picture.
     fn new_head(&self, about: &About, pack: Option<&Modpack>, s: &mut Sheet) {
         let w = self.stage_w;
-        s.draws.push(rect(0., 0., w, HEAD, style::NIGHT));
+        s.draws.push(rect(0., 0., w, HEAD, style::night()));
         let pictured = (w * PICTURED).floor();
         s.draws.push(Draw::Sprite {
             x: w - pictured,
@@ -222,18 +222,18 @@ impl Client {
             h: HEAD,
             sprite: picture_name("head", &format!("s{}", about.scene as u32), pictured, HEAD),
         });
-        s.draws.push(rect(0., HEAD, w, 1., style::GOLD_DIM));
+        s.draws.push(rect(0., HEAD, w, 1., style::gold_dim()));
         let room = (w * (1. - PICTURED)).floor() - EDGE - 8.;
-        s.words(EDGE, 22., "New game", style::TYPE_BODY, style::TEXT_DIM);
+        s.words(EDGE, 22., "New game", style::TYPE_BODY, style::text_dim());
         let title = pack.map_or(about.title, |p| &p.title);
         let size = size_for(title, &TITLES, room);
-        s.words(EDGE, 46., title, size, style::GOLD);
+        s.words(EDGE, 46., title, size, style::gold());
         let facts = match pack {
             Some(_) => format!("{} · {}", about.title, about.facts),
             None => about.facts.into(),
         };
         let facts = fit(&facts, style::TYPE_BODY, room);
-        s.words(EDGE, 100., &facts, style::TYPE_BODY, style::TEXT_BRIGHT);
+        s.words(EDGE, 100., &facts, style::TYPE_BODY, style::text_bright());
         let told = pack.map(packs::told);
         let told: Vec<&str> = match &told {
             Some(told) => told.iter().map(String::as_str).collect(),
@@ -243,13 +243,13 @@ impl Client {
             .iter()
             .flat_map(|t| brief::plain_wrap(t, style::TYPE_BODY, room))
             .collect();
-        s.lines((EDGE, 130.), &lines, style::TYPE_BODY, style::TEXT);
+        s.lines((EDGE, 130.), &lines, style::TYPE_BODY, style::text());
     }
 }
 
 fn new_settings(cells: Vec<Cell>, s: &mut Sheet, w: f64, y: f64) {
     let head = "Settings";
-    s.words(EDGE, y - 4., head, style::TYPE_BODY, style::TEXT_BRIGHT);
+    s.words(EDGE, y - 4., head, style::TYPE_BODY, style::text_bright());
     let between = GAP / 2.;
     let step = ((w - 2. * EDGE + between) / cells.len().max(1) as f64).floor();
     let room = step - between - 16.;
@@ -260,10 +260,10 @@ fn new_settings(cells: Vec<Cell>, s: &mut Sheet, w: f64, y: f64) {
         frame(&mut s.draws, place, focused, false);
         let x = place.0 + 8.;
         let small = style::TYPE_SMALL;
-        s.words(x, place.1 + 6., cell.what, small, style::TEXT_DIM);
+        s.words(x, place.1 + 6., cell.what, small, style::text_dim());
         let color = match cell.other {
-            true => style::GOLD,
-            false => style::TEXT_BRIGHT,
+            true => style::gold(),
+            false => style::text_bright(),
         };
         // One line as large as it can be, else two small ones.
         let (size, lines) = match wide(&cell.value, style::TYPE_BODY) <= room {

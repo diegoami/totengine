@@ -36,8 +36,8 @@
  ],
  [
   "land around a city shows unknown squares",
-  "        let mut rgba = [UNKNOWN[0], UNKNOWN[1], UNKNOWN[2], 255]",
-  "        let mut rgba = [if borders { 30 } else { UNKNOWN[0] }, UNKNOWN[1], UNKNOWN[2], 255]"
+  "        let mut rgba = [unknown[0], unknown[1], unknown[2], 255]",
+  "        let mut rgba = [if borders { 30 } else { unknown[0] }, unknown[1], unknown[2], 255]"
  ],
  [
   "units are there when off",
@@ -66,8 +66,8 @@
  ],
  [
   "the unit in hand does not blink",
-  "            draws.push(chart.dot(at, style::WHITE, true));",
-  "            draws.push(chart.dot(at, style::WHITE, false));"
+  "            draws.push(chart.dot(at, style::fixed::WHITE, true));",
+  "            draws.push(chart.dot(at, style::fixed::WHITE, false));"
  ],
  [
   "the capital is as large as the others",
@@ -116,7 +116,7 @@
  ],
  [
   "what counts looks like the rest",
-  "            draws.push(chart.dot([l, t, r, t + 1.], GOAL, false));",
+  "            draws.push(chart.dot([l, t, r, t + 1.], style::goal(), false));",
   "            draws.push(chart.dot([l, t, r, t + 1.], EDGE, false));"
  ],
  [

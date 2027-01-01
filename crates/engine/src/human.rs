@@ -5156,6 +5156,8 @@ mod draft;
 mod foreign;
 mod given;
 pub use draft::{Attempt, Draft, Unknown};
+mod standard;
+pub use standard::{Advice, Part, Standard};
 mod seen;
 pub use finds::Find;
 pub use foreign::{ForeignCity, ForeignCiv, ForeignReport, Intelligence};

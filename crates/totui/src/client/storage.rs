@@ -571,6 +571,9 @@ pub struct Enhancements {
     pub overview_scale: u8,
     #[serde(default)]
     pub overview_marks: u16,
+    /// The colour scheme, by its name; none is the dark one.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub colours: String,
 }
 
 pub const ENHANCEMENTS_FORMAT: &str = "totengine-enhancements 1";

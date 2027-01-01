@@ -103,13 +103,13 @@ impl Client {
         // A city's name goes on with what it does; a unit's move has its way after a colon.
         let colon = if d.heap.is_some() { " " } else { ": " };
         match heap {
-            Some(_) => parts.push(Part::new("  each …", style::GOLD)),
+            Some(_) => parts.push(Part::new("  each …", style::gold())),
             None if !d.way.is_empty() => {
-                parts.push(Part::new(format!("{colon}{}", d.way), style::TEXT_DIM));
+                parts.push(Part::new(format!("{colon}{}", d.way), style::text_dim()));
             }
             None => {
                 let first = d.lines.first().map(|l| format!("{colon}{}", l.0));
-                parts.extend(first.map(|l| Part::new(l, style::TEXT_DIM)));
+                parts.extend(first.map(|l| Part::new(l, style::text_dim())));
             }
         }
         let sign = if d.odds.is_some() {

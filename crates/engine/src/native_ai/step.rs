@@ -19,6 +19,7 @@
 //! * arriving clears the orders, and spends the movement of a ship, or of a unit refused ten times this
 //!   turn with no rival beside it (`0x4a34a0`).
 
+use super::lent::Told;
 use super::run::refused_orders;
 use super::{ARRIVED, FORTIFY};
 use crate::caravan::ROLE_CARAVAN;
@@ -147,6 +148,7 @@ impl WorldState {
                 return false;
             }
             self.tally(|t| t.bribes += 1);
+            self.tells(Told::Bribe(to));
             // An event may have taken the envoy.
             if self.units[unit].id != id {
                 return false;
@@ -204,6 +206,7 @@ impl WorldState {
             }
             TreatyStep::Expel { envoy } => {
                 self.expel_envoy(rules, civ, envoy);
+                self.tells(Told::Expel(to));
                 self.turned_back(rules, unit);
                 return false;
             }
@@ -250,9 +253,13 @@ impl WorldState {
         let count = self.unit_count();
         let persons_city =
             rival_city.is_some_and(|c| self.is_human(self.cities[c].owner as u8 & 15));
+        self.tells(Told::Step(order));
         let result = self.apply_order(rules, events.as_deref_mut(), civ, order);
         if let Some(ai) = &mut self.native_ai {
             ai.surprise = false;
+        }
+        if let OrderResult::MissionDone { detail, .. } = result {
+            self.tells(Told::Mission(detail));
         }
         let fought = matches!(result, OrderResult::Attacked { .. });
         if let Some(rival) = rival.filter(|&o| self.is_human(o)) {

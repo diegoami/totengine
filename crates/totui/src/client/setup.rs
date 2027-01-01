@@ -1600,7 +1600,7 @@ impl Client {
                 places.notes + i as f64 * 20.,
                 line,
                 style::TYPE_SMALL,
-                style::TEXT,
+                style::text(),
             ));
         }
         if w.step().is_typed() {
@@ -1610,7 +1610,7 @@ impl Client {
                 places.rows,
                 &what,
                 style::TYPE_BODY,
-                style::TEXT,
+                style::text(),
             ));
         }
     }

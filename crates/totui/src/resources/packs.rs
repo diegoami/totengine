@@ -480,8 +480,8 @@ impl Modpack {
         self.own.iter().any(|o| o.old)
     }
 
-    /// Some of its units, side by side on dark ground, for its card.
-    pub fn picture(&self, w: u32, h: u32) -> Option<RgbaImage> {
+    /// Some of its units, side by side on ground of this colour, for its card.
+    pub fn picture(&self, w: u32, h: u32, [r, g, b]: [u8; 3]) -> Option<RgbaImage> {
         let path = self.file(&["units.bmp", "units.gif"]).ok()??;
         let mut sheet = decode(&read(&path).ok()?).ok()?;
         if path
@@ -490,7 +490,7 @@ impl Modpack {
         {
             sheet = old_sheets::modern("units", &sheet, None);
         }
-        let mut out = RgbaImage::from_pixel(w, h, image::Rgba([24, 30, 26, 255]));
+        let mut out = RgbaImage::from_pixel(w, h, image::Rgba([r, g, b, 255]));
         let ground = Mask {
             keyed: true,
             unit: true,

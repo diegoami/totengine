@@ -16,6 +16,7 @@ use std::path::Path;
 
 pub mod draft;
 pub mod record;
+pub mod standard;
 pub mod voice;
 pub mod words;
 

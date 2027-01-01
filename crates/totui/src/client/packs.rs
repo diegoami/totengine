@@ -2,7 +2,7 @@
 //! is to say of each. What a modpack is and how it is read stands in [`crate::resources::packs`].
 
 use super::anew::short;
-use super::front::{frame, size_for, Look, Sheet, GAP, GROUND, LINE, SMALL};
+use super::front::{frame, size_for, Look, Sheet, GAP, LINE, SMALL};
 use super::gallery::{picture_name, EDGE};
 use super::saves::fit;
 use super::setup::{Step, Wizard};
@@ -129,7 +129,7 @@ impl Client {
     pub(super) fn modpack_picture(&self, mark: &str, w: u32, h: u32) -> Option<atlas::Sprite> {
         let found = &self.wizard.as_ref()?.found;
         let pack = found.packs.iter().find(|p| pictured(p) == mark)?;
-        let picture = pack.picture(w, h)?;
+        let picture = pack.picture(w, h, style::rgb(style::inset()))?;
         Some(atlas::Sprite {
             w: picture.width(),
             h: picture.height(),
@@ -303,9 +303,9 @@ impl Client {
         let wide = self.stage_w;
         let mut s = Sheet {
             draws: vec![
-                rect(0., 0., wide, 768., GROUND),
-                rect(0., 0., wide, TOP - 20., style::NIGHT),
-                rect(0., TOP - 20., wide, 1., style::GOLD_DIM),
+                rect(0., 0., wide, 768., style::page()),
+                rect(0., 0., wide, TOP - 20., style::night()),
+                rect(0., TOP - 20., wide, 1., style::gold_dim()),
             ],
             buttons: Vec::new(),
             focus: self.focus_button,
@@ -316,7 +316,7 @@ impl Client {
                 return s;
             }
         }
-        s.words(EDGE, 20., "Modpacks", style::TYPE_TITLE, style::GOLD);
+        s.words(EDGE, 20., "Modpacks", style::TYPE_TITLE, style::gold());
         let room = wide - 2. * EDGE;
         let folder = packs::own_folder(&self.saves);
         let add = format!(
@@ -326,10 +326,10 @@ impl Client {
         );
         let lines = brief::plain_wrap(&add, style::TYPE_SMALL, room / style::WIDEST);
         let lines: Vec<String> = lines.into_iter().take(2).collect();
-        let end = s.lines((EDGE, 56.), &lines, style::TYPE_SMALL, style::TEXT);
+        let end = s.lines((EDGE, 56.), &lines, style::TYPE_SMALL, style::text());
         if let Some(said) = &w.shelf.said {
             let said = fit(said, style::TYPE_SMALL, room);
-            s.words(EDGE, end + 4., &said, style::TYPE_SMALL, style::GOLD);
+            s.words(EDGE, end + 4., &said, style::TYPE_SMALL, style::gold());
         }
         let packs = w.found.packs.len();
         let cards = packs + w.found.archives.len();
@@ -346,7 +346,7 @@ impl Client {
         }
         if cards == 0 {
             let none = "There are none yet.";
-            s.words(EDGE, TOP + 8., none, style::TYPE_BODY, style::TEXT_BRIGHT);
+            s.words(EDGE, TOP + 8., none, style::TYPE_BODY, style::text_bright());
         }
         let mut x = EDGE;
         let pages = cards.div_ceil(on_page);
@@ -367,20 +367,20 @@ impl Client {
         }
         if pages > 1 {
             let page = format!("Page {} of {pages}", w.shelf.page + 1);
-            s.words(x, FOOT + 2., &page, style::TYPE_BODY, style::TEXT_DIM);
+            s.words(x, FOOT + 2., &page, style::TYPE_BODY, style::text_dim());
         }
         s
     }
 
     fn shelf_readme(&self, pack: &Modpack, page: usize, s: &mut Sheet) {
-        s.words(EDGE, 20., &pack.title, style::TYPE_TITLE, style::GOLD);
+        s.words(EDGE, 20., &pack.title, style::TYPE_TITLE, style::gold());
         let names: Vec<&str> = pack.readme.iter().map(|r| r.name.as_str()).collect();
         let names = names.join(", ");
-        s.words(EDGE, 60., &names, style::TYPE_BODY, style::TEXT_DIM);
+        s.words(EDGE, 60., &names, style::TYPE_BODY, style::text_dim());
         let pages = readme(pack);
         let none = Vec::new();
         let lines = pages.get(page).unwrap_or(&none);
-        s.lines((EDGE, TOP), lines, style::TYPE_BODY, style::TEXT);
+        s.lines((EDGE, TOP), lines, style::TYPE_BODY, style::text());
         let turn = |by| Action::Modpacks(ShelfAct::Turn(by));
         let mut x = s.link(
             EDGE,
@@ -396,12 +396,12 @@ impl Client {
             x = s.link(x, FOOT, "Page before [PgUp]", style::TYPE_BODY, turn(-1)) + 26.;
         }
         let said = format!("Page {} of {}", page + 1, pages.len().max(1));
-        s.words(x, FOOT + 2., &said, style::TYPE_BODY, style::TEXT_DIM);
+        s.words(x, FOOT + 2., &said, style::TYPE_BODY, style::text_dim());
     }
 
     /// The row of the modpacks on the page of a new game, with the way to all of them.
     pub(super) fn modpack_row(&self, w: &Wizard, y: f64, s: &mut Sheet) {
-        s.words(EDGE, y, "Modpacks", style::TYPE_BODY, style::TEXT_BRIGHT);
+        s.words(EDGE, y, "Modpacks", style::TYPE_BODY, style::text_bright());
         let row = in_the_row(w);
         let many = w.found.packs.len() + w.found.archives.len();
         let step = ((self.stage_w - 2. * EDGE + GAP) / (ROW + 1) as f64).floor();
@@ -417,9 +417,9 @@ impl Client {
             let sizes = [style::TYPE_BODY, style::TYPE_SMALL];
             let size = size_for(&pack.title, &sizes, room);
             let color = if chosen {
-                style::GOLD
+                style::gold()
             } else {
-                style::TEXT_BRIGHT
+                style::text_bright()
             };
             let name = fit(&pack.title, size, room);
             s.words(x + 10., top + 8., &name, size, color);
@@ -430,7 +430,7 @@ impl Client {
                 top + 34.,
                 &what,
                 style::TYPE_SMALL,
-                style::TEXT_DIM,
+                style::text_dim(),
             );
             x += step;
         }
@@ -493,16 +493,16 @@ fn shelf_card(w: &Wizard, n: usize, place: (f64, f64, f64, f64), s: &mut Sheet) 
     let beside = if pictured_here { room - picture } else { room };
     let size = size_for(&pack.title, &[style::TYPE_BODY, style::TYPE_SMALL], beside);
     let color = match (chosen, good) {
-        (true, _) => style::GOLD,
-        (_, true) => style::TEXT_BRIGHT,
-        _ => style::TEXT_DIM,
+        (true, _) => style::gold(),
+        (_, true) => style::text_bright(),
+        _ => style::text_dim(),
     };
     let name = fit(&pack.title, size, beside);
     s.words(x + 12., y + 10., &name, size, color);
     let small = style::TYPE_SMALL;
     if let Some(by) = &pack.by {
         let by = fit(&format!("by {by}"), small, beside);
-        s.words(x + 12., y + 36., &by, small, style::TEXT_DIM);
+        s.words(x + 12., y + 36., &by, small, style::text_dim());
     }
     let mut lines: Vec<(String, &str)> = Vec::new();
     let mut add = |words: &str, most: usize, color| {
@@ -514,33 +514,33 @@ fn shelf_card(w: &Wizard, n: usize, place: (f64, f64, f64, f64), s: &mut Sheet) 
         }
     };
     match &pack.fault {
-        Some(why) => add(why, 3, style::GOLD),
-        None => add(&format!("{}.", changes(pack)), 2, style::TEXT),
+        Some(why) => add(why, 3, style::warn()),
+        None => add(&format!("{}.", changes(pack)), 2, style::text()),
     }
     if good && pack.scripted {
         let story = "Its story is missing here: scripts tell it, and they are not run.";
-        add(story, 1, style::GOLD);
+        add(story, 1, style::warn());
     }
     if good && pack.for_a_scenario {
         let made = match pack.changes.contains(&"rules") {
             true => "Made for one scenario: its rules and units are that one's.",
             false => "Made for one scenario: its units are that one's.",
         };
-        add(made, 1, style::TEXT);
+        add(made, 1, style::text());
     }
     if good && pack.is_old() {
         let old = "Older rules, completed from Test of Time's own.";
-        add(old, 1, style::TEXT);
+        add(old, 1, style::text());
     }
     if !pack.unused.is_empty() {
         add(
             &format!("Not used here: {}.", pack.unused.join(", ")),
             2,
-            style::TEXT_DIM,
+            style::text_dim(),
         );
     }
     if let Some(about) = &pack.about {
-        add(&format!("“{about}”"), 2, style::TEXT_DIM);
+        add(&format!("“{about}”"), 2, style::text_dim());
     }
     let low = y + CARD_H - 26.;
     let fits = ((low - y - 70.) / SMALL).floor() as usize;
@@ -564,14 +564,14 @@ fn archive_card(w: &Wizard, n: usize, place: (f64, f64, f64, f64), s: &mut Sheet
         y + 10.,
         &name,
         style::TYPE_BODY,
-        style::TEXT_BRIGHT,
+        style::text_bright(),
     );
     let words = match archive.zip {
         true => "An archive. It is unpacked into a folder beside it, without the programs in it.",
         false => "An archive of a kind that is not unpacked here. Unpack it into a folder beside it, then look again.",
     };
     let lines = brief::plain_wrap(words, style::TYPE_SMALL, room / style::WIDEST);
-    s.lines((x + 12., y + 40.), &lines, style::TYPE_SMALL, style::TEXT);
+    s.lines((x + 12., y + 40.), &lines, style::TYPE_SMALL, style::text());
     if archive.zip {
         let key = (x + 12., y + h - LINE - 22., 150., 34.);
         let act = Action::Modpacks(ShelfAct::Unpack(n));

@@ -289,7 +289,7 @@ impl Client {
             119.,
             title,
             style::TYPE_TITLE,
-            style::TEXT_BRIGHT,
+            style::text_bright(),
         ));
         if let Some(picture) = &view.picture {
             let (x, y, w, h) = PICTURE;
@@ -304,7 +304,7 @@ impl Client {
         let x = view.figures_x();
         let mut y = 150.;
         for line in &view.figures {
-            draws.push(text(x, y, line, style::TYPE_BODY, style::TEXT));
+            draws.push(text(x, y, line, style::TYPE_BODY, style::text()));
             y += 21.;
         }
         let wide = if view.picture.is_some() { 308. } else { 600. };
@@ -313,7 +313,7 @@ impl Client {
             let whole = watch::coloured(note, &[]);
             for line in style::wrap_parts(&whole, style::TYPE_SMALL, wide) {
                 let line: String = line.iter().map(|p| p.text.as_str()).collect();
-                draws.push(text(x, y, &line, style::TYPE_SMALL, style::TEXT_DIM));
+                draws.push(text(x, y, &line, style::TYPE_SMALL, style::text_dim()));
                 y += 17.;
             }
         }

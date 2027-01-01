@@ -517,21 +517,21 @@ impl Client {
         let Modal::Ending(s) = modal else { return };
         for (i, line) in s.words.iter().enumerate() {
             let y = 156. + i as f64 * WORDS_LINE;
-            draws.push(text(212., y, line, style::TYPE_BODY, style::TEXT_BRIGHT));
+            draws.push(text(212., y, line, style::TYPE_BODY, style::text_bright()));
         }
         let top = match s.words.len() {
             0 => 156.,
             n => 168. + n as f64 * WORDS_LINE,
         };
         if let Some(foot) = &s.foot {
-            draws.push(text(212., 576., foot, style::TYPE_SMALL, style::TEXT_DIM));
+            draws.push(text(212., 576., foot, style::TYPE_SMALL, style::text_dim()));
         }
         // Up to 21 lines fit between the title and the foot.
         for (i, (heading, line)) in s.lines.iter().enumerate() {
             let color = if *heading {
-                style::TEXT_BRIGHT
+                style::text_bright()
             } else {
-                style::TEXT
+                style::text()
             };
             draws.push(text(
                 212.,

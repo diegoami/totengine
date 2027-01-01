@@ -1,5 +1,7 @@
 # Scenarios played to win
 
+**Stuck with an AI that does not win? [Common fixes, and how to try them](common-fixes.md).**
+
 [Campaign tools and replay diagnostics](campaign-tools/README.md) · [City care for custom players](campaign-tools/city-care.md) · [Alexander and Babylon retry instructions](campaign-tools/validation.md)
 
 One seat of a scenario is played as a person would play it: first by hand, turn by turn, with a diary; then a program

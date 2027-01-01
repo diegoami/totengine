@@ -16,7 +16,7 @@ use std::path::Path;
 use tot_kit::Rules;
 use totui::resources::edition::Edition;
 use totui::resources::{Resources, ScenarioFiles};
-use totui::seat::{self, voice::Voice};
+use totui::seat::{self, standard::Adviser, voice::Voice};
 
 struct Files {
     resources: Resources,
@@ -75,6 +75,7 @@ impl Files {
 
 struct Seat {
     f: Files,
+    adviser: Adviser,
     voice: Voice,
     s: HumanSession,
     over: bool,
@@ -121,6 +122,9 @@ impl Seat {
             let mut q = asked.said(&self.voice, &self.s);
             // What was said before the question belongs to it.
             q["messages"] = json!(std::mem::take(&mut told));
+            if let Some(answer) = self.adviser.answer(&self.s) {
+                q["standard"] = answer;
+            }
             loop {
                 self.say(&q);
                 let a = lines.next()?;
@@ -162,6 +166,7 @@ impl Seat {
                 match text.and_then(|t| self.f.restore(&t)) {
                     Ok(s) => {
                         self.s = s;
+                        self.adviser.forget();
                         self.voice.heard(&self.s);
                         self.over = false;
                         self.say(&json!({"type": "result", "action": action, "ok": true}));
@@ -178,6 +183,12 @@ impl Seat {
                     Ok(v) => v,
                     Err(why) => error(why),
                 });
+                return Ok(());
+            }
+            // What the standard AI would order now.
+            "standard" => {
+                let out = self.adviser.hear(&self.s, a);
+                self.say(&out);
                 return Ok(());
             }
             "board" if self.again => {
@@ -291,6 +302,7 @@ fn main() -> Result<(), String> {
     let voice = Voice::new(&f.resources, &f.files.path, &f.files.bytes, civ)?;
     let mut seat = Seat {
         f,
+        adviser: Adviser::default(),
         voice,
         s,
         over: false,

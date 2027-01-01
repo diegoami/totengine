@@ -1,8 +1,9 @@
 # Playing together with a program
 
 You play a scenario, and a program that knows it plays with you: it proposes, you decide. The whole game is written down, and
-the next version of the program is made from what you did otherwise. Three programs can do this: the **West Romans** of The Fall of Rome, the
-**British** of the Falklands War (the scenario is a download of the Scenario League) and the **Carthaginians** of Hannibal.
+the next version of the program is made from what you did otherwise. Four programs can do this: the **West Romans** of The Fall of Rome, the
+**British** of the Falklands War (the scenario is a download of the Scenario League) the **Carthaginians** of Hannibal
+and the **Confederates** of the American Civil War (from Multiplayer Gold, [how to install it](../scenarios.md)).
 
 ## Play
 
@@ -157,6 +158,7 @@ not worse. Its row in [`players.json`](players.json) then gets the new figure wi
 - `docs/play/players.json` is the table of the programs, read by both clients. Only programs that are built into ToTEngine are ever started,
   as `python3 -I` without a shell; their text goes over the pipe and nothing is read from the disk. A scenario can bring nothing.
 - `tools/player/beside.py` runs an unchanged program beside a person. `crates/totui/src/seat/voice.rs` tells it the game, the same
-  code as for `examples/seat.rs`: it hears nothing that the person's side does not see.
+  code as for `examples/seat.rs`: it hears nothing that the person's side does not see. The one exception is the Confederates' partner: it is the game's own AI
+  with fixes ([its plan](civil-war-south/strategy.md)), and that AI chooses its marches with the whole board before it, as the computer's sides do. So a proposal of its can hint at what you do not see.
 - `crates/totui/src/client/together.rs` holds the proposals, `crates/totui/src/seat/record.rs` the record.
 - `tools/player/disturbed.py` plays a program with somebody who interrupts it all the time, to see whether it still plays sensibly.

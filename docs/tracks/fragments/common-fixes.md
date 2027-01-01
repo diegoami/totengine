@@ -14,6 +14,11 @@ Owner, 2027-01-01: save the common remedies for custom AIs as a library, with a 
 - **`why_lost.py`** measures disorder, hunger, units gone without a battle and blows at bad odds, and prints `try:`. `whole_game` writes for it: of a city disorder, food box and shields left after its units; of a unit its home;
   and each round who is gone. Kept games of before are played anew (`FORM`).
 
+- **The standard AI beside a person** (`client/together.rs`): the client keeps a `seat::standard::Adviser`, answers the action `standard` at once (it is no proposal and in no record) and puts its answer into each question.
+  A copy is kept as each day begins: a day that begins again has it back, and the day on the copy (`plan::Drafting`) has one of its own. Without that the AI would think its units had been spoken of already.
+- **Programs of several folders** (`together/link.rs`): a module that has others under it is given as a package. `programs::SOURCES` needs every file by its name with points, and the folder itself.
+- **Judged:** the Confederates with `guard_objectives`, `spend_gold` and `calm_cities`, 24 of 24 at Prince. [The page](../../play/civil-war-south/judged.md).
+
 ## AGENTS.md
 
 **Common fixes for custom AIs** (`tools/player/fixes/`, `try_fixes.py`): a program or the standard AI is corrected by a list of names, each tried on the same seeds; `why_lost.py` says which to try. Every trial adds a line to

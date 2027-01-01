@@ -155,6 +155,16 @@ class Fixes(unittest.TestCase):
         k.memory.send(sent, (8, 4), "guard_objectives")
         self.assertEqual([k.before(b, {"action": "move", "unit": u["index"], "to": [5, 5]}) for u in (sent, other)], [False, None])
 
+    def test_a_copy_of_the_player_keeps_no_view_of_the_board(self):
+        import copy
+        from fixes.common import board
+        b = Board()
+        first = board(b)
+        self.assertIs(board(b), first)
+        b.look()
+        self.assertIsNot(board(b), first)
+        self.assertIsNone(copy.deepcopy(b.__dict__["_glance"]).view)
+
     def test_money_is_spent_within_the_purse(self):
         b = Board()
         b.state["civ"]["gold"] = 400

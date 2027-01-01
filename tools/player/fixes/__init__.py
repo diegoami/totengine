@@ -14,7 +14,8 @@ import time
 from importlib import import_module
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.dirname(HERE))
+if __name__ == "__main__":  # else whoever asks for the fixes has found them, and beside a client nothing is read from the disk
+    sys.path.insert(0, os.path.dirname(HERE))
 
 STUBBORN = 3    # so many refusals of the same order, and the unit's day is over: a program may ask for ever
 HOPELESS = 50   # so many, and the order is given after all
@@ -68,14 +69,20 @@ class Fix:
 
 
 def names():
+    """All that are there. In a client there are no files: the fixes of its programs are built in, and nobody asks for a list."""
+    if not os.path.isdir(HERE):
+        return []
     return sorted(f[:-3] for f in os.listdir(HERE) if f.endswith(".py") and f not in ("__init__.py", "common.py"))
 
 
 def fix(name):
     """The class of a fix."""
-    if name not in names():
-        raise ValueError(f"no fix is called {name!r}; there are {', '.join(names())}")
-    return import_module(f"fixes.{name}").FIX
+    try:
+        return import_module(f"fixes.{name}").FIX
+    except ModuleNotFoundError as e:
+        if e.name != f"fixes.{name}":
+            raise
+        raise ValueError(f"no fix is called {name!r}; there are {', '.join(names())}") from None
 
 
 def parsed(uses):

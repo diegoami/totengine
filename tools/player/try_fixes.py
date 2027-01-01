@@ -257,9 +257,12 @@ def climb(trials, uses, least, rounds, say=print):
         say(f"\nKept: {called(kept)}")
     say(f"\nAfter {tries} tries on {n} seeds: {called(kept)}.")
     if kept:
+        t = trials.a
+        seat = f"STANDARD_SEAT='{json.dumps([t.scenario, t.civ])}' " if t.player == "standard" else ""
+        levels = "".join(f" --{k} {v}" for k, v in (("difficulty", getattr(t, "difficulty", None)), ("barbarians", getattr(t, "barbarians", None))) if v is not None)
+        judge = f"{seat}python3 tools/player/judge.py {t.player} FRESH-SEEDS{levels}"
         say("This is practice. The best of many tries looks better than it is, for part of its lead is luck on these seeds. Write down the criterion now, "
-            f"then judge once on at least 24 seeds that nobody has played:\n  python3 tools/player/judge.py {trials.a.player} FRESH-SEEDS --use '{json.dumps(kept)}'\n"
-            f"  python3 tools/player/judge.py {trials.a.player} FRESH-SEEDS          (the program alone, the same seeds)")
+            f"then judge once on at least 24 seeds that nobody has played, with the fixes and without:\n  {judge} --use '{json.dumps(kept)}'\n  {judge}")
     return kept
 
 

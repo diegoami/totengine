@@ -67,7 +67,7 @@ fn each_civ_gets_its_own_bot_in_the_start_box() {
     assert_no_overlaps(&c, "start box");
     button(&mut c, "Who plays whom");
     assert_no_overlaps(&c, "who plays whom");
-    assert!(shows(&c, "Anglo-Saxons") && !shows(&c, "Begin"));
+    assert!(shows(&c, "Anglo-Saxons") && !shows(&c, "Play alone"));
     c.action(Action::Seats(Choice::Civ(3))).unwrap();
     c.action(Action::Seats(Choice::Civ(7))).unwrap();
     let odd = LineUp::from(OriginalUnits1)
@@ -83,8 +83,8 @@ fn each_civ_gets_its_own_bot_in_the_start_box() {
 
     // Back keeps it, for playing and watching alike, and the first page names them.
     key(&mut c, "Enter");
-    assert!(shows(&c, "Watch: each civ with its own bot"));
-    assert!(shows(&c, "Begin") && shows(&c, "opponents each its own AI"));
+    assert!(shows(&c, "Watch each side with its own AI"));
+    assert!(shows(&c, "Play alone") && shows(&c, "Opponents Each its own AI"));
     assert!(shows(
         &c,
         "Against you: the original's AI; but Francs: ToTEngine's own AI."
@@ -169,7 +169,7 @@ fn a_seat_without_the_originals_ai_has_no_page() {
     ));
     c.start_box_page(brief::Page::Front);
     c.action(Action::Seats(Choice::Open)).unwrap();
-    assert!(shows(&c, "Begin"));
+    assert!(shows(&c, "Play alone"));
 }
 
 /// The same page for a new world, from the setup screen; the open demo has it too.
@@ -442,7 +442,7 @@ fn an_earlier_line_up_is_taken_as_far_as_it_goes() {
     assert_eq!(choice.one_for_all(), None);
     choice.take_seats(BuiltIn2.into());
     assert_eq!(choice.one_for_all(), Some(BuiltIn2));
-    assert!(shows(&c, "opponents ToTEngine's new AI"));
+    assert!(shows(&c, "Opponents ToTEngine's new AI"));
     let kept = |line: &str| vec![("a.scn".to_string(), line.to_string())];
     assert_eq!(storage::seats_of(&kept("nobody")), []);
     let one = LineUp::from(BuiltIn1);

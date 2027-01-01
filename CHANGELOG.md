@@ -37,6 +37,10 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   of the towns (**Shift+W**); a click takes you there.
 - **Why the standard AI does not win**: `tools/player/why_lost.py` prints for a scenario and a side which objectives were lost, when and to whom, which
   were never attacked, and how many soldiers and how much gold lay idle ([how to read it](docs/play/why-lost.md)).
+- **The page of a scenario** is new and fills the window: play together with an AI partner that knows the scenario, with the number of test games it
+  has won, play alone, or watch. Each button begins at once. Your side and the settings stand below with the author's values.
+- **The start screen has a scroll bar** and sorts the scenarios by when they were played last, by the time in which they play, or by name. Those with
+  an AI partner come first and say how often it has won. Dates before Christ say so, and several versions of one scenario share a card.
 
 ### Fixed
 

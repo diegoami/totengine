@@ -614,9 +614,7 @@ impl Client {
         add(left, 316., half, 42., quick, Action::QuickStart);
         add(right, 316., half, 42., start.into(), Action::Start);
         let boxes = "New game…".into();
-        add(left, 366., half, 36., boxes, Action::NewGameBoxes(false));
-        let world = "Customize World…".into();
-        add(right, 366., half, 36., world, Action::NewGameBoxes(true));
+        add(left, 366., half, 36., boxes, Action::NewGameBoxes);
         add(left, 474., half, 36., watch.into(), Action::WatchGame);
         add(right, 474., half, 36., who.into(), seats);
         let open = "Open scenario (experimental)".into();
@@ -670,10 +668,10 @@ impl Client {
                         }
                     }
                     None if !all.installed => self.act(Action::Start)?,
-                    None => self.act(Action::NewGameBoxes(false))?,
+                    None => self.act(Action::NewGameBoxes)?,
                 }
             }
-            Go::NewGame => self.act(Action::NewGameBoxes(false))?,
+            Go::NewGame => self.act(Action::NewGameBoxes)?,
             Go::Load => self.act(Action::Load)?,
             Go::To(stage) => {
                 if self.stage == Stage::Options {
@@ -991,6 +989,15 @@ impl Client {
             return None;
         }
         let home = Path::new(self.home.trim());
+        if whose.starts_with('m') {
+            let none = || atlas::Sprite {
+                w: 1,
+                h: 1,
+                rgba: vec![0; 4],
+            };
+            let picture = self.modpack_picture(whose, w, h);
+            return Some(picture.unwrap_or_else(none));
+        }
         let whole = match whose.strip_prefix('s') {
             Some(n) => {
                 let n: u32 = n.parse().ok()?;
@@ -1015,6 +1022,8 @@ impl Client {
         let out = match what {
             "hero" => pictures::banner(&whole, room, style::rgb(style::night())),
             "head" => pictures::beside_words(&whole, room, style::rgb(style::night())),
+            // A kind of game on its low card: the middle of its scene.
+            "card" if whose.starts_with('s') => pictures::filling(&whole, room, 0.35),
             // Of a painting the upper part matters, of a scene the ground.
             _ if whose.starts_with('s') => pictures::filling(&whole, room, 0.9),
             _ => pictures::filling(&whole, room, 1. / 3.),
@@ -1373,7 +1382,7 @@ impl Client {
 
     /// What a pointer over a button of the start screen brightens.
     pub(super) fn lit(&self) -> Vec<Tip> {
-        if !self.at_start() && !self.front_open() {
+        if !self.at_start() && !self.whole_page() {
             return Vec::new();
         }
         let one = |b: Button| {

@@ -5,12 +5,12 @@
 - `tools/player/why_lost.py` makes a page of facts from games that the standard AI plays by itself: points by turn, which objectives were lost to whom and how
   they were held, which were never attacked, idle soldiers, unused gold, and whose objectives decide ([why-lost.md](docs/play/why-lost.md)).
 - The standard AI (`original-units-1`) can lead a **person's** seat: the seat answers `{"action": "standard"}` with the order it would give next, and a short Python file says where it is to do otherwise.
-  Ten ready-made tweaks, a worked example, a guide for somebody new ([protocol.md](docs/play/protocol.md)). Its orders are ordinary ones and stand in the record.
+  Eleven ready-made tweaks, a worked example, a guide for somebody new ([protocol.md](docs/play/protocol.md)). Its orders are ordinary ones and stand in the record.
 - What a computer's side is given at each level and a person's is not, from the rules, with measured games ([levels.md](docs/play/levels.md)).
 
 ## For docs/evidence/mutations/README.md
 
-- `standard-seat.json`: `crates/engine/src/native_ai/lent.rs`, filter `standard`, `-p engine --lib`, @@MUT@@
+- `standard-seat.json`: `crates/engine/src/native_ai/lent.rs`, filter `standard`, `-p engine --lib`, 13 rows, all killed
 
 ## For the Makefile
 

@@ -465,7 +465,7 @@ pub fn boot_all_maps(sav: &tot_kit::SaveFile, rng_seed: u64) -> WorldState {
 }
 
 impl MapState {
-    fn append(&mut self, mut other: MapState) {
+    pub(crate) fn append(&mut self, mut other: MapState) {
         self.other_seeds.push(other.resource_seed);
         self.terrain.append(&mut other.terrain);
         self.landmass.append(&mut other.landmass);

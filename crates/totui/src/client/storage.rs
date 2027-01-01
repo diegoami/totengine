@@ -445,6 +445,15 @@ pub struct NewGameMemory {
     pub tribe: u8,
     pub name: Option<String>,
     pub style: Option<u8>,
+    /// Which of the four games, by its word in a setup line; nothing for the Original game.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+    /// The name of a modpack.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pack: Option<String>,
+    /// The policy of the opponents, if somebody chose others than the usual ones.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opponents: Option<String>,
 }
 
 impl NewGameMemory {

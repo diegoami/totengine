@@ -1,0 +1,27 @@
+[
+ [
+  "who plays as a rule",
+  "pub(super) const USUAL_OPPONENTS: AiPolicy = AiPolicy::OriginalUnits1;",
+  "pub(super) const USUAL_OPPONENTS: AiPolicy = AiPolicy::BuiltIn1;"
+ ],
+ [
+  "nobody gives way",
+  "        true => AiPolicy::BuiltIn1,\n        false => wants,",
+  "        true => wants,\n        false => wants,"
+ ],
+ [
+  "the choice is forgotten",
+  "(w.chosen.policy != USUAL_OPPONENTS).then(",
+  "(false && w.chosen.policy != USUAL_OPPONENTS).then("
+ ],
+ [
+  "it is always the one that is kept",
+  ".filter(|_| self.opponents == USUAL_OPPONENTS)",
+  ".filter(|_| false)"
+ ],
+ [
+  "the note is the usual one",
+  "Step::Competition if self.opponents() != self.chosen.policy => &[",
+  "Step::Competition if false && self.opponents() != self.chosen.policy => &["
+ ]
+]

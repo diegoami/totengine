@@ -21,5 +21,6 @@
  ["the program does not wait for a list out of sight", "            && !self.plan_waits()\n            && self.modal.is_none()", "            && !self.plan_open()\n            && self.modal.is_none()"],
  ["Escape goes on one by one", "\"Escape\" if !self.moving => return Some(self.together_does(Do::Close)),", "\"Escape\" if !self.moving => return Some(self.together_does(Do::OneByOne)),"],
  ["a heap is not read before the next move", "            } else if waits && self.heap_is_open() && !self.may_go_on() {", "            } else if false && self.heap_is_open() && !self.may_go_on() {"],
- ["an attack is fought before it is told", "                if waits && !heap {", "                if false && !heap {"]
+ ["an attack is fought before it is told", "                if waits && !heap {", "                if false && !heap {"],
+ ["the last choice is not kept", "                    t.span = span;\n                }\n                self.keep_stops();", "                    t.span = span;\n                }"]
 ]

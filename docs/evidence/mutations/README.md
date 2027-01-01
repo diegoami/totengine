@@ -563,16 +563,24 @@ when a later fix added breakages.
 | `audience-talk.json` | `crates/engine/src/native_ai/parley.rs` | `native_audience` | 10 |
 | `audience-session.json` | `crates/engine/src/human/dispatch.rs` | `an_audience` (`--test person_against_ai`) | 4 |
 | `audience-log.json` | `crates/engine/src/player.rs` | `an_audience` (`--test person_against_ai`) | 1 |
-| `together.json` | `crates/totui/src/client/together.rs` | `together` (`-p totui --lib`) | 23 |
+| `together.json` | `crates/totui/src/client/together.rs` | `together` (`-p totui --lib`) | 24 |
 | `edition.json` | `crates/totui/src/resources/edition.rs` | `edition` (`-p totui --lib`) | 11 |
 | `overview.json` | `crates/totui/src/client/overview.rs` | `overview` (`-p totui --lib`) | 25 |
+| `further-maps.json` | `crates/engine/src/further_maps.rs` | `native_further_maps` | 25 |
+| `kinds.json` | `crates/engine/src/kinds.rs` | `kinds::` (needs the installation) | 7 |
+| `standard-events.json` | `crates/engine/src/player.rs` | `a_standard_game` (needs the installation) | 3 |
+| `client-new-page.json` | `crates/totui/src/client/setup.rs` | `kinds` (`-p totui --lib new_game`, needs the installation) | 8 |
+| `packs.json` | `crates/totui/src/resources/packs.rs` | `packs` (`-p totui --lib`) | 10 |
+| `packs-zip.json` | `crates/totui/src/resources/packs/zip.rs` | `resources::packs` (`-p totui --lib`) | 15 |
+| `usual-opponents.json` | `crates/totui/src/client/setup.rs` | `opponents` (`-p totui --lib gives_way`) | 5 |
 | `together-keeper.json` | `crates/totui/src/client/together/keeper.rs` | `together` (`-p totui --lib`) | 3 |
 | `together-record.json` | `crates/totui/src/seat/record.rs` | `record` (`-p totui --lib`) | 8 |
 | `together-words.json` | `crates/totui/src/seat/words.rs` | `seat::words` (`-p totui --lib`) | 12 |
 | `together-draft.json` | `crates/engine/src/human/draft.rs` | `draft` | 8 |
 | `together-plan.json` | `crates/totui/src/client/together/plan.rs` | `together` (`-p totui --lib`) | 10 |
-| `teller.json` | `crates/totui/src/client/teller.rs` | `tests::` (`-p totui --lib`) | 10 |
-| `together-play.json` | `crates/totui/src/client/together/play.rs` | `tests::playing` (`-p totui --lib`) | 14 |
+| `teller.json` | `crates/totui/src/client/teller.rs` | `tests::playing` (`-p totui --lib`) | 9 |
+| `teller-options.json` | `crates/totui/src/client/teller.rs` | `options` (`-p totui --lib`) | 1 |
+| `together-play.json` | `crates/totui/src/client/together/play.rs` | `tests::playing` (`-p totui --lib`) | 13 |
 | `together-strip.json` | `crates/totui/src/client/together/plan_draw.rs` | `tests::playing` (`-p totui --lib`) | 5 |
 | `together-given.json` | `crates/engine/src/human/given.rs` | `human::given` | 6 |
 | `audience-window.json` | `crates/totui/src/client/audience.rs` | `audience` (`-p totui --lib`) | 8 |

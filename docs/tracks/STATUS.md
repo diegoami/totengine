@@ -437,6 +437,8 @@ Pull request 1037 merged: a recorded game names the edition of its scenario. Gat
 
 Pull request 1038 merged: a larger map of the world with switches, and a page of facts about the standard AI's games. Gate at 7f00f7c9: Rust 2255 passed, 0 failed, 34 ignored; desktop 698 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Looked at in the real desktop window at 2000x1170.
 
+Pull request 1039 merged: the page of a scenario puts the AI partner first; the start screen sorts and scrolls; corrections of the overview map. Gate at 2e877685: Rust 2274 passed, 0 failed, 34 ignored; desktop 718 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Looked at in the real desktop window at 1882x1063 with 30 scenarios.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

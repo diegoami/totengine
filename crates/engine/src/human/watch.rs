@@ -419,7 +419,7 @@ impl HumanSession {
         }
         let game = Game::generated(config, rules)?;
         let seed = u64::from(config.gameplay_seed);
-        let origin = Origin::Generated(config);
+        let origin = Origin::Generated(Box::new(config));
         Self::watch(game, origin, viewer, lineup, seed, slots, (false, 0))
     }
 

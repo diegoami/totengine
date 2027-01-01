@@ -157,7 +157,7 @@ impl HumanSession {
         let origin = if setup.starts_with("scenario ") {
             Origin::Scenario(ScenarioOrigin::parse(setup).ok_or("invalid scenario setup")?)
         } else {
-            Origin::Generated(NewGameConfig::from_descriptor(setup)?)
+            Origin::Generated(Box::new(NewGameConfig::from_descriptor(setup)?))
         };
         let human = lines
             .next()
@@ -212,7 +212,7 @@ impl HumanSession {
                 {
                     let policy = seats.alike().filter(|_| sheet.is_none());
                     let policy = policy.ok_or(NO_SUCH_OPPONENTS)?;
-                    Self::generated_with_policy(config, rules, human, policy)?
+                    Self::generated_with_policy(*config, rules, human, policy)?
                 }
             }
             Origin::Scenario(o) => {

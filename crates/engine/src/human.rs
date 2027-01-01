@@ -719,7 +719,7 @@ pub struct HumanSession {
 /// Where a session's initial state comes from; recorded in checkpoints.
 #[derive(Debug, Clone)]
 enum Origin {
-    Generated(NewGameConfig),
+    Generated(Box<NewGameConfig>),
     /// Experimental scenario entry (decision 0008, 2026-11-18).
     Scenario(ScenarioOrigin),
 }
@@ -995,7 +995,7 @@ impl HumanSession {
         let seed = u64::from(config.gameplay_seed);
         Self::with_game(
             game,
-            Origin::Generated(config),
+            Origin::Generated(Box::new(config)),
             human,
             policy,
             seed,

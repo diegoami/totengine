@@ -9,8 +9,10 @@ Practice used seeds 1–8 on engine `3947b48f`, at Prince (2) with the author's 
 | Side | Standard AI | Your program | Judged or given up |
 | --- | ---: | --- | --- |
 | British | 1/8 | `take_objectives` 1/8. Charlestown landing and garrison 0/8. | Given up. Both ideas finished below 3/8. |
-| Americans | 6/8 | Unchanged standard AI, 6/8 | Qualified for judgement. |
+| Americans | 6/8 | Unchanged standard AI, 6/8 practice and 9/24 judged | Judged, missed. |
 
 The British scored 7–24 with the standard AI, 7–32 with `take_objectives`, and 6–17 with the landing. The landing took Charlestown on turn 2 in seed 1 and held it through turn 60. Philadelphia was still American then. The two Prince wins were the [standard AI on seed 3](orders/british-standard-3.orders) and [coordinated land assaults on seed 5](orders/british-take-objectives-5.orders). The earlier [hand win](../independence/hand-seed41.orders) was played under different settings.
+
+The frozen American standard player (`878f3058`) won 9 of 24, drew 12 and lost 3. Every game reached turn 78. The British finished with 10–29 points. [Per-seed results](judged-americans.jsonl) · [Win 54501](orders/americans-54501.orders) · [Win 54506](orders/americans-54506.orders) · [Win 54512](orders/americans-54512.orders)
 
 [Judgement criteria and reserved seeds](judgement-plan.md)

@@ -251,7 +251,11 @@ fn the_healed_have_their_moves() {
         let u = &world.units[unit];
         assert_eq!((u.owner, usize::from(u.type_id)), (1, swift));
         let whole = world.movement_allowance(&rules, swift, 1, u.damage);
-        assert!(u.damage < hurt && whole > before, "{asks} turn {} {u:?} {whole} {before} hits {hits}", world.turn);
+        assert!(
+            u.damage < hurt && whole > before,
+            "{asks} turn {} {u:?} {whole} {before} hits {hits}",
+            world.turn
+        );
         assert_eq!(u.moves_left, whole);
         whole
     };

@@ -73,7 +73,12 @@ pub struct Player {
     pub adjective: Option<Name>,
     /// The leader's title under each government, Anarchy first; `None`: that of the Rules. Only shown.
     pub titles: [Option<Name>; TITLES],
+    /// The leaders of the other civs, by their slots ascending; `None` is one by lot.
+    pub rivals: [Option<u8>; RIVALS],
 }
+
+/// The most civs there are beside the player's.
+pub const RIVALS: usize = 6;
 
 /// The governments that have a title each.
 pub const TITLES: usize = 7;
@@ -89,6 +94,7 @@ impl Player {
             people: None,
             adjective: None,
             titles: [None; TITLES],
+            rivals: [None; RIVALS],
         }
     }
 }
@@ -130,6 +136,13 @@ impl Options {
             }
             if p.style.is_some_and(|s| s >= CITY_STYLES) {
                 return Err("the city style is 0..3".into());
+            }
+            if p.rivals
+                .iter()
+                .flatten()
+                .any(|&l| usize::from(l) >= LEADERS)
+            {
+                return Err("the leader id is 0..20".into());
             }
         }
         Ok(())
@@ -175,6 +188,11 @@ impl Options {
                         encode(title)
                     });
                     words.push(format!("titles={}", titles.collect::<Vec<_>>().join(",")));
+                }
+                if let Some(last) = p.rivals.iter().rposition(Option::is_some) {
+                    let rival = |r: &Option<u8>| r.map_or_else(|| "-".into(), |l| l.to_string());
+                    let rivals: Vec<String> = p.rivals[..=last].iter().map(rival).collect();
+                    words.push(format!("rivals={}", rivals.join(",")));
                 }
             }
         }
@@ -230,7 +248,7 @@ impl Options {
             "tribe" => {
                 self.tribes = Tribes::Player(Player::of(number()?));
             }
-            "female" | "style" | "name" | "people" | "adjective" | "titles" => {
+            "female" | "style" | "name" | "people" | "adjective" | "titles" | "rivals" => {
                 let Tribes::Player(mut p) = self.tribes else {
                     return Err("invalid generated-game setup".into());
                 };
@@ -247,6 +265,19 @@ impl Options {
                         for (title, text) in p.titles.iter_mut().zip(given) {
                             if !text.is_empty() {
                                 *title = Some(Name::new(&decode(text)?)?);
+                            }
+                        }
+                    }
+                    "rivals" => {
+                        let given: Vec<&str> = value.split(',').collect();
+                        if given.len() > RIVALS || given.last() == Some(&"-") {
+                            return Err("invalid generated-game setup".into());
+                        }
+                        p.rivals = [None; RIVALS];
+                        for (rival, leader) in p.rivals.iter_mut().zip(given) {
+                            if leader != "-" {
+                                let leader = leader.parse();
+                                *rival = Some(leader.map_err(|_| "invalid generated-game setup")?);
                             }
                         }
                     }
@@ -356,7 +387,26 @@ fn warmed(seed: u32) -> CrtRand {
     rng
 }
 
+/// An opponent to choose: its slot, and the tribes that can take it.
+pub type Opponent = (u8, Vec<Tribe>);
+
 impl NewGameConfig {
+    /// The civs beside the player's, in the order of [`Player::rivals`] (`0x4172e8`).
+    pub fn opponents(&self, rules: &Rules) -> Result<Vec<Opponent>, String> {
+        let human = self
+            .tribe_slot(rules)
+            .ok_or("choose your own tribe first")?;
+        let all = tribes(rules);
+        let of = |slot| {
+            all.iter()
+                .filter(move |t| t.slot == slot)
+                .cloned()
+                .collect()
+        };
+        let slots = self.slots(rules)?.into_iter().filter(|&c| c != human);
+        Ok(slots.map(|slot| (slot, of(slot))).collect())
+    }
+
     /// The civ slot of the player's tribe, when one is chosen.
     pub fn tribe_slot(&self, rules: &Rules) -> Option<u8> {
         match self.options.tribes {
@@ -419,15 +469,21 @@ fn leader_name(row: &LeaderRow, female: bool) -> &str {
 }
 
 /// The new-civ initializer's pick (`0x488f02..0x489127`): the slot's colour, one draw among its leaders, and
-/// the default gender flipped one time in three.
-fn pick_leader(rows: &[LeaderRow; LEADERS], civ: u8, rng: &mut CrtRand) -> Option<(usize, bool)> {
+/// the default gender flipped one time in three. A `chosen` leader (`0x489034`) takes the place of the drawn one.
+fn pick_leader(
+    rows: &[LeaderRow; LEADERS],
+    civ: u8,
+    chosen: Option<u8>,
+    rng: &mut CrtRand,
+) -> Option<(usize, bool)> {
     let list: Vec<usize> = (0..LEADERS)
         .filter(|&l| rows[l].colour == i16::from(civ))
         .collect();
     if list.is_empty() {
         return None;
     }
-    let leader = list[rng.rand() as usize % list.len()];
+    let drawn = list[rng.rand() as usize % list.len()];
+    let leader = chosen.map_or(drawn, usize::from);
     let female = rows[leader].female != (rng.rand().is_multiple_of(3));
     Some((leader, female))
 }
@@ -445,7 +501,7 @@ pub(crate) fn apply(
         let rows = leader_rows(rules);
         let mut rng = warmed(!config.gameplay_seed);
         for &civ in slots {
-            if let Some((leader, _)) = pick_leader(&rows, civ, &mut rng) {
+            if let Some((leader, _)) = pick_leader(&rows, civ, None, &mut rng) {
                 world.ai_state.leader_ids[usize::from(civ)] = leader as i16;
             }
         }
@@ -475,9 +531,20 @@ pub(crate) fn apply(
             }
         }
     }
+    let mut chosen = match config.options.tribes {
+        Tribes::Player(p) => p.rivals,
+        _ => [None; RIVALS],
+    }
+    .into_iter();
     let mut rng = warmed(!config.gameplay_seed);
     for &civ in slots.iter().filter(|&&c| Some(c) != human) {
-        let Some((leader, female)) = pick_leader(&rows, civ, &mut rng) else {
+        let chosen = chosen.next().flatten();
+        if chosen.is_some_and(|l| rows[usize::from(l)].colour != i16::from(civ)) {
+            return Err(format!(
+                "the opponent in slot {civ} must be a leader of that slot"
+            ));
+        }
+        let Some((leader, female)) = pick_leader(&rows, civ, chosen, &mut rng) else {
             continue;
         };
         let row = &rows[leader];
@@ -489,6 +556,9 @@ pub(crate) fn apply(
             female,
             leader_name(row, female),
         );
+    }
+    if chosen.flatten().next().is_some() {
+        return Err("more opponents are chosen than there are".into());
     }
     Ok(())
 }

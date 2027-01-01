@@ -12060,6 +12060,58 @@ mod new_game {
         assert!(!line.contains("people="), "{line}");
     }
 
+    /// "Select Computer Opponents": a box for each of them after one's own tribe, the three leaders of its slot and Random.
+    #[test]
+    fn a_game_has_the_opponents_that_are_chosen() {
+        let f = Fixture::new();
+        let mut c = open(&f, "New game");
+        walk_to(&mut c, Step::Barbarians);
+        button(&mut c, "Select Computer Opponents: off");
+        walk_to(&mut c, Step::CityStyle);
+        assert!(c.buttons().iter().any(|b| b.label == "OK [Enter]"));
+        key(&mut c, "Enter");
+        assert_eq!(step(&c), Step::Opponent(0));
+        let rows = |c: &Client| {
+            let buttons = c.buttons().into_iter();
+            let rows = buttons.filter(|b| matches!(b.action, Action::Pick(_)));
+            rows.map(|b| b.label).collect::<Vec<_>>()
+        };
+        assert_eq!(rows(&c).len(), 4);
+        assert!(rows(&c)[0].starts_with("● Random"), "{:?}", rows(&c));
+        assert!(rows(&c)[1].contains(" (Leader "), "{:?}", rows(&c));
+        key(&mut c, "Enter");
+        assert_eq!(step(&c), Step::Opponent(1));
+        key(&mut c, "ArrowDown");
+        key(&mut c, "ArrowDown");
+        let chosen = rows(&c)[2].clone();
+        let people = chosen.trim_start_matches("● ");
+        let people = people.split(" (").next().unwrap().to_string();
+        // Back and forth again: the choice is kept.
+        for back in ["Escape", "Escape", "Enter", "Enter"] {
+            key(&mut c, back);
+        }
+        assert_eq!((step(&c), &rows(&c)[2]), (Step::Opponent(1), &chosen));
+        assert!(c.buttons().iter().any(|b| b.label == "Start game [Enter]"));
+        key(&mut c, "Enter");
+        assert!(c.loaded.is_some(), "{}", c.status);
+        let leader: u8 = people.trim_start_matches("People ").parse().unwrap();
+        let line = setup_line(&c);
+        assert!(line.ends_with(&format!(" rivals=-,{leader}")), "{line}");
+
+        // Left out again, nothing is asked and nothing written.
+        let mut c = open(&f, "New game");
+        walk_to(&mut c, Step::Barbarians);
+        button(&mut c, "Select Computer Opponents: off");
+        walk_to(&mut c, Step::Opponent(0));
+        key(&mut c, "ArrowDown");
+        while step(&c) != Step::Barbarians {
+            key(&mut c, "Escape");
+        }
+        button(&mut c, "Select Computer Opponents: on");
+        finish(&mut c);
+        assert!(!setup_line(&c).contains("rivals"), "{}", setup_line(&c));
+    }
+
     /// The other custom features, and a world of one's own size: refused outside the original's bounds, and left again by
     /// choosing a row.
     #[test]

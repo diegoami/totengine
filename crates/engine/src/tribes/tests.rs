@@ -275,6 +275,71 @@ fn a_people_of_ones_own() {
     assert_eq!(title(&back, 3, 6).as_deref(), Some("Speaker"));
 }
 
+/// The chosen leader takes the place of the drawn one (`0x489034`); who is left to the lot gets whom he would have got.
+#[test]
+fn opponents_are_chosen_for_their_slots() {
+    let rules = rules();
+    let lot = config(player(9));
+    let given = |rivals: &[Option<u8>]| {
+        let mut c = lot;
+        let Tribes::Player(p) = &mut c.options.tribes else {
+            panic!()
+        };
+        p.rivals[..rivals.len()].copy_from_slice(rivals);
+        c
+    };
+    let leaders = |c| {
+        let g = Game::generated(c, rules.clone())?;
+        let world = g.world;
+        let slots = c.slots(&rules).unwrap();
+        let of = |&s: &u8| world.ai_state.leader_ids[usize::from(s)] as u8;
+        let names = (1..8).filter_map(|s| world.civs.iter().find(|e| e.id == s));
+        let names: Vec<String> = names.map(|e| e.names[1].clone()).collect();
+        Ok::<_, String>((slots.iter().map(of).collect::<Vec<u8>>(), names))
+    };
+    let slots = lot.slots(&rules).unwrap();
+    let list = lot.opponents(&rules).unwrap();
+    let of: Vec<u8> = list.iter().map(|o| o.0).collect();
+    assert_eq!(
+        of,
+        slots.into_iter().filter(|&s| s != 3).collect::<Vec<_>>()
+    );
+    let ids: Vec<u8> = list[1].1.iter().map(|t| t.leader).collect();
+    assert_eq!(ids, [list[1].0 - 1, list[1].0 + 6, list[1].0 + 13]);
+
+    let (drawn, _) = leaders(lot).unwrap();
+    let at = |slot: u8| {
+        let slots = lot.slots(&rules).unwrap();
+        slots.iter().position(|&s| s == slot).unwrap()
+    };
+    for &leader in &ids {
+        let c = given(&[None, Some(leader)]);
+        let (now, names) = leaders(c).unwrap();
+        let mut want = drawn.clone();
+        want[at(list[1].0)] = leader;
+        assert_eq!(now, want);
+        assert!(names.contains(&format!("People {leader}")), "{names:?}");
+        let line = c.descriptor();
+        assert!(line.contains(&format!(" rivals=-,{leader}")), "{line}");
+        assert_eq!(NewGameConfig::from_descriptor(&line).unwrap(), c);
+        for wrong in [
+            "rivals=-",
+            "rivals=,1",
+            "rivals=1,-",
+            "rivals=1,2,3,4,5,6,7",
+            "rivals=21",
+        ] {
+            let other = line.replace(&format!("rivals=-,{leader}"), wrong);
+            assert!(NewGameConfig::from_descriptor(&other).is_err(), "{wrong}");
+        }
+    }
+    assert!(!lot.descriptor().contains("rivals"));
+    // One of another slot, and one more than there are.
+    assert!(leaders(given(&[Some(ids[0])])).is_err());
+    assert!(leaders(given(&[None, None, Some(1)])).is_err());
+    assert!(config(Options::default()).opponents(&rules).is_err());
+}
+
 #[test]
 fn a_tribe_session_replays_from_its_checkpoint() {
     let rules = rules();

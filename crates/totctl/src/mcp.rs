@@ -1623,6 +1623,7 @@ fn choices_prop() -> Value {
             "people": {"type": "string", "maxLength": 23, "description": "what the player's people are called, as Romans"},
             "adjective": {"type": "string", "maxLength": 23, "description": "what is theirs, as Roman"},
             "titles": {"type": "array", "minItems": 7, "maxItems": 7, "items": {"type": "string", "maxLength": 23}, "description": "the leader's titles under the governments, Anarchy first; an empty one keeps that of the rules"},
+            "opponents": {"type": "array", "maxItems": 6, "items": {"type": ["integer", "null"], "minimum": 0, "maximum": 20}, "description": "the leaders of the other civilizations, by their slots ascending; null is one by lot. Each slot has three leaders of its own"},
             "land_form": {"type": "integer", "minimum": -1, "maximum": 1},
             "climate": {"type": "integer", "minimum": -1, "maximum": 1},
             "temperature": {"type": "integer", "minimum": -1, "maximum": 1},
@@ -1927,6 +1928,18 @@ mod tests {
             text.contains("barbarians=2 tribe=9 female=1 name=Ada people=Sea%20Folk adjective=Salty titles=,,Queen,,,, climate=1 race=0 combat=simple world=flat restart=0"),
             "{text}"
         );
+        // The last opponent of this seed is in slot 5: leaders 4, 11 and 18.
+        let with = |opponents: Value| {
+            let choices = json!({"tribe": 9, "opponents": opponents});
+            call(
+                &s,
+                "campaign_run",
+                json!({"rules": rules, "turns": 1, "seed": 7, "civs": 3, "choices": choices}),
+            )
+        };
+        let chosen = with(json!([null, 11]));
+        assert!(result_text(&chosen).contains(" tribe=9 rivals=-,11"));
+        assert!(error_text(&with(json!([null, 10]))).contains("a leader of that slot"));
         // The agent plays the slot of its tribe (leader 9, slot 3).
         let game = call(
             &s,

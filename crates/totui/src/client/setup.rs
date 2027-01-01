@@ -9,7 +9,9 @@
 
 use std::path::Path;
 
-use engine::tribes::{self, Name, Options, Player, Tribe, Tribes, NAME_CHARS, TITLES};
+use engine::tribes::{
+    self, Name, Opponent, Options, Player, Tribe, Tribes, NAME_CHARS, RIVALS, TITLES,
+};
 use engine::worldgen::{Shape, WorldConfig};
 
 use super::ending::{game_box, GameBox};
@@ -27,12 +29,16 @@ const OWN_RULE: &str =
 
 /// The lines of the original's "Select Custom Features" (`@ADVANCED`) that are here, by their place among its six. They are
 /// asked anew for each game.
-const FEATURES: [(usize, &str); 4] = [
+const FEATURES: [(usize, &str); 5] = [
     (0, "Simplified Combat"),
     (1, "Flat World"),
+    (2, "Select Computer Opponents"),
     (4, "Bloodlust (No spaceships allowed)"),
     (5, "Don't Restart Eliminated Players"),
 ];
+
+/// "Select Computer Opponents" among [`FEATURES`].
+const OPPONENTS: usize = 2;
 
 /// The columns and rows of one's own size: two numbers with anything but digits between them.
 fn own_size(typed: &str) -> Option<(u16, u16)> {
@@ -85,6 +91,8 @@ pub(super) enum Step {
     Title(u8),
     LeaderName,
     CityStyle,
+    /// One opponent after the other, by their slots (`0x417347`).
+    Opponent(u8),
 }
 
 impl Step {
@@ -121,7 +129,7 @@ pub(super) struct Wizard {
     pub(super) civs: u8,
     pub(super) barbarians: u8,
     /// Which of [`FEATURES`] are on.
-    pub(super) features: [bool; 4],
+    pub(super) features: [bool; 5],
     pub(super) female: bool,
     pub(super) tribe: usize,
     /// `None`: the tribe's own name for the gender.
@@ -131,6 +139,10 @@ pub(super) struct Wizard {
     adjective: Option<String>,
     titles: [Option<String>; TITLES],
     pub(super) style: u8,
+    /// The slots to choose opponents for, with the tribes of each, once the player's own tribe is settled.
+    opponents: Vec<Opponent>,
+    /// The chosen leaders; `None` is "Random".
+    rivals: [Option<u8>; RIVALS],
 }
 
 impl Wizard {
@@ -204,6 +216,7 @@ impl Wizard {
             | Step::Title(_)
             | Step::LeaderName => Scene::Book,
             Step::CityStyle => Scene::Palace,
+            Step::Opponent(_) => Scene::Joust,
         }
     }
 
@@ -347,6 +360,19 @@ impl Wizard {
                     .unwrap_or_else(|| "Please Enter Your Name".into()),
                 Vec::new(),
             ),
+            Step::Opponent(n) => {
+                let found = self.box_of("OPPONENT");
+                let title = found.as_ref().and_then(|b| b.title.clone());
+                let title = title.unwrap_or_else(|| "Select Opponent #%NUMBER0".into());
+                let random = found.and_then(|b| b.options.into_iter().next());
+                let random = random.unwrap_or_else(|| "Random".into());
+                let tribes = self.rivals_for(n).iter();
+                let tribes = tribes.map(|t| format!("{} ({})", t.plural, t.male_name));
+                (
+                    title.replace("%NUMBER0", &(n + 1).to_string()),
+                    std::iter::once(random).chain(tribes).collect(),
+                )
+            }
             Step::CityStyle => {
                 let ours = [
                     "Bronze Age Monolith",
@@ -422,6 +448,13 @@ impl Wizard {
             // Nothing is chosen among the titles: a row opens its box.
             Step::Titles => usize::MAX,
             Step::CityStyle => usize::from(self.style),
+            Step::Opponent(n) => {
+                let chosen = self.rivals[usize::from(n) % RIVALS];
+                let at = self.rivals_for(n).iter();
+                at.map(|t| Some(t.leader))
+                    .position(|l| l == chosen)
+                    .map_or(0, |at| at + 1)
+            }
             _ => 0,
         }
     }
@@ -455,7 +488,40 @@ impl Wizard {
                 }
             }
             Step::CityStyle => self.style = row as u8,
+            Step::Opponent(n) => {
+                let tribe = row.checked_sub(1).and_then(|r| self.rivals_for(n).get(r));
+                self.rivals[usize::from(n) % RIVALS] = tribe.map(|t| t.leader);
+            }
             _ => {}
+        }
+    }
+
+    /// The tribes that can be opponent `n`.
+    fn rivals_for(&self, n: u8) -> &[Tribe] {
+        self.opponents.get(usize::from(n)).map_or(&[], |o| &o.1)
+    }
+
+    /// Whether the features that need tribes can be chosen.
+    fn offers(&self, feature: usize) -> bool {
+        feature != OPPONENTS || !self.tribes.is_empty()
+    }
+
+    /// The opponents are asked for after the last of the other boxes.
+    fn asks_for_opponents(&self) -> bool {
+        self.step() == Step::CityStyle && self.features[OPPONENTS]
+    }
+
+    /// A box for each opponent of this game. A choice made before holds where the slot is the same still.
+    fn ask_for(&mut self, opponents: Vec<Opponent>) {
+        self.steps.truncate(self.at + 1);
+        let slots = 0..opponents.len() as u8;
+        self.steps.extend(slots.map(Step::Opponent));
+        let chosen = self.rivals;
+        let was = std::mem::replace(&mut self.opponents, opponents);
+        self.rivals = [None; RIVALS];
+        for (rival, (slot, _)) in self.rivals.iter_mut().zip(&self.opponents) {
+            let before = was.iter().position(|o| o.0 == *slot);
+            *rival = before.and_then(|n| chosen[n]);
         }
     }
 
@@ -552,6 +618,11 @@ impl Wizard {
                     people: own(&self.people)?,
                     adjective: own(&self.adjective)?,
                     titles,
+                    rivals: if self.features[OPPONENTS] {
+                        self.rivals
+                    } else {
+                        [None; RIVALS]
+                    },
                 })
             }
         };
@@ -560,8 +631,8 @@ impl Wizard {
             tribes,
             shape,
             simple_combat: self.features[0],
-            bloodlust: self.features[2],
-            no_restart: self.features[3],
+            bloodlust: self.features[3],
+            no_restart: self.features[4],
         })
     }
 }
@@ -605,7 +676,10 @@ impl Wizard {
             _ => self.page().1.len(),
         };
         let extra = match step {
-            Step::Barbarians => 36. * FEATURES.len() as f64 + 8.,
+            Step::Barbarians => {
+                let offered = (0..FEATURES.len()).filter(|&f| self.offers(f)).count();
+                36. * offered as f64 + 8.
+            }
             Step::Competition => 44.,
             _ if self.offers_shape() => 44.,
             _ => 0.,
@@ -748,7 +822,7 @@ impl Client {
             difficulty: self.difficulty,
             civs: self.civs,
             barbarians: m.barbarians,
-            features: [false; 4],
+            features: [false; 5],
             female: m.female,
             tribe,
             name: m.name,
@@ -756,6 +830,8 @@ impl Client {
             adjective: None,
             titles: Default::default(),
             style,
+            opponents: Vec::new(),
+            rivals: [None; RIVALS],
         }));
         self.editing.clear();
         self.open(Modal::Wizard);
@@ -813,6 +889,9 @@ impl Client {
             Action::Feature(which) => {
                 if let Some(on) = w.features.get_mut(which) {
                     *on = !*on;
+                }
+                if !w.features[OPPONENTS] {
+                    w.steps.retain(|s| !matches!(s, Step::Opponent(_)));
                 }
                 Ok(())
             }
@@ -892,6 +971,13 @@ impl Client {
                 if w.step() == Step::OwnSize {
                     w.own_size = Some(own_size(&self.entry).ok_or(OWN_RULE)?);
                 }
+                if w.asks_for_opponents() {
+                    let config = self.wizard_config()?;
+                    let w = self.wizard.as_deref_mut().ok_or("no new game")?;
+                    let opponents = config.opponents(&w.resources.rules)?;
+                    w.ask_for(opponents);
+                }
+                let w = self.wizard.as_deref_mut().ok_or("no new game")?;
                 if w.at + 1 < w.steps.len() {
                     w.at += 1;
                     self.enter_step();
@@ -1001,7 +1087,7 @@ impl Client {
                 action,
             })
         };
-        let last = w.at + 1 == w.steps.len();
+        let last = w.at + 1 == w.steps.len() && !w.asks_for_opponents();
         add(
             212.,
             240.,
@@ -1061,9 +1147,10 @@ impl Client {
             });
         }
         if step == Step::Barbarians {
-            out.extend((0..FEATURES.len()).map(|which| Button {
+            let offered = (0..FEATURES.len()).filter(|&f| w.offers(f));
+            out.extend(offered.enumerate().map(|(row, which)| Button {
                 x: 212.,
-                y: places.extra + which as f64 * 36.,
+                y: places.extra + row as f64 * 36.,
                 w: 600.,
                 h: 32.,
                 label: w.feature_label(which),
@@ -1100,19 +1187,18 @@ impl Client {
         }
     }
 
-    fn start_wizard_game(&mut self) -> Result<(), String> {
+    /// The game that the boxes describe.
+    fn wizard_config(&self) -> Result<NewGameConfig, String> {
         let seed = self
             .seed
             .parse::<u32>()
             .map_err(|_| "Seed must be a whole number from 0 to 4294967295")?;
-        let Some(w) = self.wizard.as_deref() else {
-            return Ok(());
-        };
+        let w = self.wizard.as_deref().ok_or("no new game")?;
         let (width, height) = match w.own_size {
             Some((x, y)) => (2 * x, y),
             None => SIZES[w.size.min(2)],
         };
-        let config = NewGameConfig {
+        Ok(NewGameConfig {
             world: WorldConfig {
                 width,
                 height,
@@ -1123,6 +1209,13 @@ impl Client {
             civilizations: w.civs,
             difficulty: w.difficulty,
             options: w.options()?,
+        })
+    }
+
+    fn start_wizard_game(&mut self) -> Result<(), String> {
+        let config = self.wizard_config()?;
+        let Some(w) = self.wizard.as_deref() else {
+            return Ok(());
         };
         let human = config
             .tribe_slot(&w.resources.rules)

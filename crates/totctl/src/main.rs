@@ -41,7 +41,7 @@ fn main() -> ExitCode {
         _ => {
             eprintln!(
                 "usage: {prog} worldgen <out.mp> [--seed S] [--width W] [--height H] [--land-percent P]\n\
-                        {prog} campaign <Rules.txt> [--policy ai-v1|builtin-1|original-units-1] [--turns N] [--seed S] [--civs C] [--difficulty D] [--width W] [--height H] [--land-percent P] [--barbarians 0..3] [--tribes on|off] [--tribe 0..20 [--female on|off] [--city-style 0..3] [--leader-name NAME] [--people NAME] [--adjective NAME] [--titles A,B,C,D,E,F,G]] [--land-form|--climate|--temperature|--age -1|0|1] [--bloodlust|--simplified-combat|--flat-world|--restart-eliminated on|off] [--checkpoint OUT] [--resume FILE] [--log OUT] [--stream OUT] [--record OUT.totrec [--record-every K]]\n\
+                        {prog} campaign <Rules.txt> [--policy ai-v1|builtin-1|original-units-1] [--turns N] [--seed S] [--civs C] [--difficulty D] [--width W] [--height H] [--land-percent P] [--barbarians 0..3] [--tribes on|off] [--tribe 0..20 [--female on|off] [--city-style 0..3] [--leader-name NAME] [--people NAME] [--adjective NAME] [--titles A,B,C,D,E,F,G] [--opponents L,-,L]] [--land-form|--climate|--temperature|--age -1|0|1] [--bloodlust|--simplified-combat|--flat-world|--restart-eliminated on|off] [--checkpoint OUT] [--resume FILE] [--log OUT] [--stream OUT] [--record OUT.totrec [--record-every K]]\n\
                         {prog} experiment check <manifest.json> | run <manifest.json> --out <new-folder>\n\
                         \x20                        — validate or run a headless experiment manifest (#203)\n\
                         {prog} experiment resume <manifest.json> --out <folder> | compare <a.totrec> <b.totrec> | report <folder> [--json] [--stall-rounds N]\n\
@@ -671,6 +671,9 @@ pub(crate) struct Choices {
     /// The leader's titles under the seven governments, Anarchy first; "" keeps that of the rules.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub titles: Option<Vec<String>>,
+    /// The leaders of the other civs, by their slots ascending; null is one by lot.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opponents: Option<Vec<Option<u8>>>,
     /// World shape, each -1, 0 or 1.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub land_form: Option<i8>,
@@ -717,10 +720,11 @@ impl Choices {
             || self.city_style.is_some()
             || names.iter().any(|n| n.is_some())
             || self.titles.is_some()
+            || self.opponents.is_some()
         {
             let Tribes::Player(mut player) = options.tribes else {
                 return Err(
-                    "female, city_style, leader_name, people, adjective and titles need a tribe"
+                    "female, city_style, leader_name, people, adjective, titles and opponents need a tribe"
                         .into(),
                 );
             };
@@ -745,6 +749,13 @@ impl Choices {
                         given => Some(Name::new(given)?),
                     };
                 }
+            }
+            if let Some(opponents) = &self.opponents {
+                if opponents.len() > player.rivals.len() {
+                    return Err("there are six opponents at most".into());
+                }
+                player.rivals = Default::default();
+                player.rivals[..opponents.len()].copy_from_slice(opponents);
             }
             options.tribes = Tribes::Player(player);
         }
@@ -842,6 +853,14 @@ fn cmd_campaign(args: &[String]) -> ExitCode {
                 "--titles" => {
                     choices.titles = Some(value.split(',').map(String::from).collect());
                 }
+                "--opponents" => {
+                    let one = |l: &str| match l {
+                        "-" => Some(None),
+                        l => l.parse().ok().map(Some),
+                    };
+                    let all: Option<Vec<_>> = value.split(',').map(one).collect();
+                    choices.opponents = Some(all.ok_or_else(bad)?);
+                }
                 "--land-form" => choices.land_form = Some(value.parse().map_err(|_| bad())?),
                 "--climate" => choices.climate = Some(value.parse().map_err(|_| bad())?),
                 "--temperature" => choices.temperature = Some(value.parse().map_err(|_| bad())?),
@@ -866,6 +885,7 @@ fn cmd_campaign(args: &[String]) -> ExitCode {
                 "--people",
                 "--adjective",
                 "--titles",
+                "--opponents",
                 "--land-form",
                 "--climate",
                 "--temperature",

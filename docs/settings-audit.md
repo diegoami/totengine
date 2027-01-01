@@ -23,10 +23,11 @@ The program asks, one box after another (`0x418453` to `0x418993`): the scenario
 | Land mass, land form, climate, temperature, age | yes, with a world generator of our own |
 | Difficulty, number of civilizations, barbarians | yes |
 | Man or woman, tribe, name, city style | yes |
-| **One's own leader, people and adjective** (`CUSTOMTRIBE`) | **no** |
+| One's own leader, people, adjective and titles (`CUSTOMTRIBE`) | yes, since 2027-01-01 |
 | Custom rules (`ADVANCED`): Bloodlust | yes |
 | Simplified Combat, Flat World, Don't Restart Eliminated Players | yes, since 2026-12-31 |
-| **Select Computer Opponents, Accelerated Startup** | **no** |
+| Select Computer Opponents | yes, since 2027-01-01 |
+| **Accelerated Startup** | **no** |
 | **A ready-made world** (`MAINMENU2`) | **no** |
 | **Science Fiction, Fantasy and Extended Original game** (`MAINMENU`) | **no**; Midgard as a scenario, yes |
 

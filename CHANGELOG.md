@@ -32,6 +32,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 - **Settlers and Engineers can join a city**, as in the original: **B** in it, or Orders > Join City. The city has one citizen more and the unit is gone. It works only below the size that needs an aqueduct (8 in the usual rules). A city that is not yours takes them too, after a question. Programs that play a seat have it as `join_city`.
 - **A recorded game names the edition of its scenario.** If you watch a record and have other files under the same name, ToTEngine says which part
   differs, the rules or the events for example, and asks whether to show it all the same. Before, such a game just broke off somewhere.
+- **A larger map of the world** at the top of the right column, in place of the small disc. Each town is one square in its owner's colour; small signs
+  below show or hide towns, armies, fleets, objectives, lands, roads and resources. Drag its lower edge, fold it, or open it large with the names
+  of the towns (**Shift+W**); a click takes you there.
+- **Why the standard AI does not win**: `tools/player/why_lost.py` prints for a scenario and a side which objectives were lost, when and to whom, which
+  were never attacked, and how many soldiers and how much gold lay idle ([how to read it](docs/play/why-lost.md)).
 
 ### Fixed
 

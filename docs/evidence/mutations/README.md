@@ -558,6 +558,7 @@ when a later fix added breakages.
 | `audience-log.json` | `crates/engine/src/player.rs` | `an_audience` (`--test person_against_ai`) | 1 |
 | `together.json` | `crates/totui/src/client/together.rs` | `together` (`-p totui --lib`) | 18 |
 | `edition.json` | `crates/totui/src/resources/edition.rs` | `edition` (`-p totui --lib`) | 11 |
+| `overview.json` | `crates/totui/src/client/overview.rs` | `overview` (`-p totui --lib`) | 25 |
 | `together-keeper.json` | `crates/totui/src/client/together/keeper.rs` | `together` (`-p totui --lib`) | 3 |
 | `together-record.json` | `crates/totui/src/seat/record.rs` | `record` (`-p totui --lib`) | 8 |
 | `together-words.json` | `crates/totui/src/seat/words.rs` | `seat::words` (`-p totui --lib`) | 12 |

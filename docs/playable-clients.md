@@ -119,9 +119,8 @@ the target is the original's top-band frame ([decision 0009](decisions/0009-clie
 - The **top band** (decision 0009) shows your population, cities/units with the
   date, gold with the tax/luxury/science digits and research on the left; the
   mode, the inspected tile and terrain, the selected unit, the end-of-turn
-  prompt (**Enter**) and horizontal scroll keys in the middle; and a **circular
-  overview** of what your civilization has seen on the right (a click centres
-  the map there). The map runs full width below the band.
+  prompt (**Enter**) and horizontal scroll keys in the middle. Right of it, at the top of the side column, stands the **small map**
+  of what your civilization has seen (a click centres the map there). The map runs full width below the band.
 
 - Click an own ready unit to select it and enter Moving, in either mode.
   Selection takes priority over movement: clicking another own unit never moves

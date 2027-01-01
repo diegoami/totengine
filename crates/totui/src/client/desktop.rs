@@ -408,6 +408,39 @@ fn letters<'t>(
     Ok(())
 }
 
+/// The place on whole device pixels; a little over, or a rounding error makes it one smaller.
+fn on_pixels((x, y, w, h): (f64, f64, f64, f64), sharp: f32) -> FRect {
+    let near = |v: f64| (v as f32 * sharp).round();
+    let (left, top) = (near(x), near(y));
+    let whole = |v: f32| (v + 0.01) / sharp;
+    let (w, h) = (near(x + w) - left, near(y + h) - top);
+    FRect::new(whole(left), whole(top), whole(w), whole(h))
+}
+
+/// A picture by its name, made once; `None` where there is none.
+fn texture<'a, 't>(
+    sprites: &'a mut BTreeMap<String, sdl2::render::Texture<'t>>,
+    tc: &'t sdl2::render::TextureCreator<sdl2::video::WindowContext>,
+    client: &Client,
+    sprite: &str,
+) -> Result<Option<&'a sdl2::render::Texture<'t>>, String> {
+    if !sprites.contains_key(sprite) {
+        if let Some(s) = client.picture(sprite) {
+            let mut t = tc
+                .create_texture_static(PixelFormatEnum::RGBA32, s.w, s.h)
+                .map_err(|e| e.to_string())?;
+            t.set_blend_mode(BlendMode::Blend);
+            if sprite.starts_with(super::brief::TITLE) {
+                t.set_scale_mode(sdl2::render::ScaleMode::Linear);
+            }
+            t.update(None, &s.rgba, s.w as usize * 4)
+                .map_err(|e| e.to_string())?;
+            sprites.insert(sprite.to_string(), t);
+        }
+    }
+    Ok(sprites.get(sprite))
+}
+
 /// How often what waits for an order goes and comes.
 fn blinked(began: Instant) -> bool {
     !(began.elapsed().as_millis() / 500).is_multiple_of(2)
@@ -476,6 +509,32 @@ impl Painter<'_> {
                     }
                 }
             }
+            Draw::Dot {
+                x,
+                y,
+                w,
+                h,
+                color: s,
+                blink,
+            } => {
+                if !blink || still || !blinked(began) {
+                    canvas.set_draw_color(color(&s));
+                    canvas.fill_frect(on_pixels((x, y, w, h), sharp))?;
+                }
+            }
+            Draw::Piece {
+                x,
+                y,
+                w,
+                h,
+                sprite,
+                from: [left, top, wide, high],
+            } => {
+                if let Some(t) = texture(sprites, tc, client, &sprite)? {
+                    let from = Rect::new(left as i32, top as i32, wide, high);
+                    canvas.copy_f(t, from, on_pixels((x, y, w, h), sharp))?;
+                }
+            }
             Draw::Map { x, y, w, h } => {
                 canvas.set_clip_rect(Rect::new(x as i32, y as i32, w as u32, h as u32));
             }
@@ -535,21 +594,7 @@ impl Painter<'_> {
             | Draw::UnitSprite {
                 x, y, w, h, sprite, ..
             } => {
-                if !sprites.contains_key(&sprite) {
-                    if let Some(s) = client.picture(&sprite) {
-                        let mut t = tc
-                            .create_texture_static(PixelFormatEnum::RGBA32, s.w, s.h)
-                            .map_err(|e| e.to_string())?;
-                        t.set_blend_mode(BlendMode::Blend);
-                        if sprite.starts_with(super::brief::TITLE) {
-                            t.set_scale_mode(sdl2::render::ScaleMode::Linear);
-                        }
-                        t.update(None, &s.rgba, s.w as usize * 4)
-                            .map_err(|e| e.to_string())?;
-                        sprites.insert(sprite.clone(), t);
-                    }
-                }
-                if let Some(t) = sprites.get(&sprite) {
+                if let Some(t) = texture(sprites, tc, client, &sprite)? {
                     // What is meant for a whole device pixel must not fall short of it by a
                     // rounding error, or a seam shows between two tiles.
                     let near = |v: f64| {
@@ -656,6 +701,8 @@ fn moved(mut draw: Draw, by: (f64, f64)) -> Draw {
         | Draw::Words { x, y, .. }
         | Draw::Sprite { x, y, .. }
         | Draw::UnitSprite { x, y, .. }
+        | Draw::Piece { x, y, .. }
+        | Draw::Dot { x, y, .. }
         | Draw::Cursor { x, y, .. }
         | Draw::Map { x, y, .. } => (*x, *y) = (*x - by.0, *y - by.1),
         Draw::Line { x, y, x2, y2, .. } => {
@@ -1252,8 +1299,13 @@ pub fn run(mut client: Client) -> Result<(), String> {
                         drag = None;
                     }
                     // A press on a border is no click.
-                    if matches!(grip, Some(Grip::Band | Grip::Side)) {
+                    if matches!(grip, Some(Grip::Band | Grip::Side | Grip::Divide)) {
                         press = None;
+                    }
+                    if clicks == 2 && !press_skips && grip == Some(Grip::Divide) {
+                        drag = None;
+                        let (to, done) = (None, true);
+                        looks.push(Input::Divide { to, done });
                     }
                     // A double click on a border gives the bar its usual size back.
                     if clicks == 2 && !press_skips && matches!(grip, Some(Grip::Band | Grip::Side))
@@ -1494,7 +1546,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
             under = client.hand().and_then(|h| h.at(x, y));
         }
         let shape = match going.or(under) {
-            Some(Grip::Band) => 2,
+            Some(Grip::Band | Grip::Divide) => 2,
             Some(Grip::Side) => 3,
             Some(Grip::Map | Grip::Overview) if going.is_some() => 1,
             _ => 0,

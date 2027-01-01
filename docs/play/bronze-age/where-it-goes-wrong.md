@@ -1,4 +1,4 @@
-# Bronze Age: where Egyptian play goes wrong
+# Where Egyptian play goes wrong in Bronze Age
 
 **Setup.** Ancient Empires 1200 BC, Egyptians (civilization 5), engine
 `983c90f7`, seeds 1–8, `original-units-1` in every seat. Native Deity (5) and

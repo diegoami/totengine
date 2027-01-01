@@ -190,6 +190,8 @@ class View:
 
     def field(self, domain, start, flags=0, goal=None, budget=None, careful=False, reverse=False, passage=False):
         """Known squares only. Reverse search prices each forward edge, including its destination."""
+        if start not in self.squares:   # a town one has only heard of: no way is known to lead there
+            return {start: 0}, {}
         if domain == LAND and self.land_steps is not None:
             return self.land_field(start, flags, goal, budget, careful, reverse, passage)
         best, via, heap = {start: 0}, {}, [(0, start)]

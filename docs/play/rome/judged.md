@@ -212,3 +212,17 @@ enemies beside it, and the last twenty turns are played anew ([the plan](strateg
   on the 24 pairs (`character_judge.chance`, two-sided) under 0.05.
 - **It is as good as it was before the order changed** if arm 1 wins at least as many games as arm 3 and at least 21 of 24.
 - Crashes and hangs count as lost. Nothing is changed in the program between these games, and no game is left out.
+
+## Result, 2027-01-01
+
+| 24 seeds, 27301 to 27324 | Objectives | Won | Decisive |
+|---|---:|---:|---:|
+| 1. The new program, cities as each turn begins | 41.46 | 18 | 14 |
+| 2. The old program, the same order | 36.92 | 12 | 5 |
+| 3. The old program, the old order | 38.25 | 12 | 6 |
+
+- **The new program is better than the old:** 4.5 objectives more, chance alone 0.047. Ten seeds only it won, four only the old one.
+- **The second criterion is not met:** it wins more games than the yardstick, 18 against 12, but not the 21 that were asked.
+  Lost: 27304, 27311, 27312, 27315, 27320 and 27322. No crash, no hang.
+
+Lines per game: `new-program-27301.jsonl`. Build `4d95aed0`, with the correction switched off in arm 3.

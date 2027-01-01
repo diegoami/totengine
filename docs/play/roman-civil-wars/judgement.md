@@ -17,7 +17,12 @@ The engine is `bb95bc463f8bcf46274a6fdf52c8a118b5de4271`. The control is `standa
 | Side | Standard AI | Candidate | Status |
 | --- | --- | --- | --- |
 | Roman Senate | 0/8, 13–15 points | Ranked purchases 0/8, 15–18 points | Given up after two eight-game trials |
+| Parthians | 0/8, 7–10 points | Corridor purchases 0/8, 2–13 points | Given up after two eight-game trials |
 
 The Senate's `Targets` trial at `d7ac87f1` called troops from as far away as Tarsus and could not assemble its army at Cyrene. It won 0/8, with 15, 15, 15, 15, 16, 14, 15 and 14 points in seed order. A Catapult pilot with `take_objectives` reached 16 on seed 1 and finished with all four Nile objectives still in Egyptian hands.
 
 A pilot with `buy_towns` played in the morning and finished at 16, 18 and 15 points on seeds 1–3. The eight-game version ranked all eligible towns together from turn 95 and finished at 17, 18, 15, 17, 16, 18, 17 and 16. The gain averaged 2.5 points over the standard AI. The purchases brought in single-point towns, while the Nile objectives stayed Egyptian in all eight games. The Senate stopped six points short at best. The judgement seeds remain unused.
+
+The Parthian `Targets` trial put Artaxata first, with a reach of 12 and one defender left in each town. It finished at 9, 4, 8, 6, 7, 6, 4 and 7 points. Artaxata stayed outside Parthian hands throughout. Edessa fell at least once in every game, first falling between turns 5 and 78. Babylon fell in three games. The mean score fell by two points from the standard AI.
+
+Buying along the corridor into Syria scored 7, 2, 13, 13, 10, 9, 9 and 8. The gain averaged half a point. Both Syrian objectives fell in the two 13-point games, but the campaign still lacked Artaxata and all nine Nile points. The judgement seeds remain unused.

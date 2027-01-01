@@ -12,3 +12,14 @@ The hand game on seed 20101 scored 28 of 52 on Prince with Villages Only (0). It
 | 150 | At least 30 objective points |
 
 A missed milestone pauses that game for diagnosis and a continuation from a checkpoint. At least two wins open the 24-seed judgment on 51601–51624 against the plain standard AI on the same seeds. If no game reaches 26 points, stop. Between those outcomes, make one further change and use seeds 5–8 to make the same decision.
+
+## First coastal attempt
+
+| Seed | First muster at Pelusium | Points on turn 45 | Towns on the coast held on turn 60 | Points on turn 60 | Rewind |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | Turn 36, 12 IVs | 9 | 0 of 8 | 5 | Turn 40 |
+| 2 | Turn 31, 12 IVs | 10 | 0 of 8 | 9 | Turn 40 |
+| 3 | Turn 36, 12 IVs | 11 | 0 of 8 | 9 | Turn 55 |
+| 4 | Turn 33, 12 IVs | 9 | 0 of 8 | 7 | Turn 40 |
+
+The first muster put 12 healthy chariots in Pelusium in every game. All four first columns were destroyed by turn 60. The losses followed stops on exposed land near enemy stacks. The coastal continuation uses one change to keep columns under cover between attacks, break off stalled attacks, and fortify when they stop. Turn 55 still had an active second column on seed 3. The other three games needed the turn-40 save to preserve either a column or time to assemble the next one.

@@ -86,7 +86,11 @@ class ChariotMuster(Tweak):
             q = towns.get(name)
             if q and (name == 'Tanis' or not any(p.apart(p.at(u), q) <= 1 for u in p.enemies())):
                 return q
-        return towns.get('Pelusium') or towns.get('Gaza')
+        if towns.get('Pelusium') or towns.get('Gaza'):
+            return towns.get('Pelusium') or towns['Gaza']
+        # If the lower Delta is gone, regroup at an owned depot to defend what's left.
+        bases = [towns[name] for name in EGYPTIAN_DEPOTS if name in towns]
+        return max(bases, key=lambda q: (len(self.infantry(p, q)), len(p.here(q, LAND)), q), default=None)
 
     def morning(self, p):
         p.blocked.clear()
@@ -95,7 +99,15 @@ class ChariotMuster(Tweak):
         own = {self.key(u): u for u in self.chariots(p)}
         p.mine.update(u['index'] for u in own.values())
         self.rally = self.rally_town(p)
-        marching = {ident for wave in self.waves for ident in wave['ids']}
+        marching = set()
+        for i, wave in enumerate(self.waves):
+            alive = [own[key] for key in wave['ids'] if key in own]
+            need = self.first_size if not i else self.second_size
+            if len(alive) < need // 2:
+                wave['reforming'] = True
+            if wave.get('reforming') and self.rally and all(p.at(u) == self.rally for u in alive):
+                wave['ids'] = []
+            marching.update(wave['ids'])
         reserve = [u for ident, u in own.items() if ident not in marching]
         if self.rally:
             self.gather(p, reserve)
@@ -109,11 +121,16 @@ class ChariotMuster(Tweak):
                 p.go(u, self.rally)
         ids = {self.key(u) for u in reserve}
         ready = [u for u in self.chariots(p) if p.at(u) == self.rally and self.full(p, u) and self.key(u) in ids]
-        need = self.first_size if not self.waves else self.second_size
-        if len(self.waves) < 2 and len(ready) >= need:
+        vacancy = next((i for i, wave in enumerate(self.waves) if not wave['ids']), len(self.waves))
+        need = self.first_size if not vacancy else self.second_size
+        if vacancy < 2 and len(ready) >= need:
             self.departures.append((p.state['turn'], len(ready), self.rally))
-            self.waves.append({'ids': [self.key(u) for u in ready[:15]], 'anchor': self.rally,
-                               'healing': False, 'goal': None})
+            wave = {'ids': [self.key(u) for u in ready[:15]], 'anchor': self.rally,
+                    'healing': False, 'goal': None}
+            if vacancy == len(self.waves):
+                self.waves.append(wave)
+            else:
+                self.waves[vacancy] = wave
 
     def towns(self, p, names):
         public = {o['city']: (o['x'], o['y']) for o in p.hello['scenario']['objectives']}
@@ -155,13 +172,13 @@ class ChariotMuster(Tweak):
                 wave['healing'] = False
             elif 2 * hurt >= len(group):
                 wave['healing'] = True
-            if wave['healing'] and p.city_at(start):
+            if wave['healing'] and p.city_at(start) and not wave.get('reforming'):
                 break
             ready = [u for u in group if u['moves_left'] > 0]
             if not ready:
                 break
             view = View(p)
-            if not wave['healing']:
+            if not wave['healing'] and not wave.get('reforming'):
                 for goal in self.goals(p, i, start):
                     step = self.next_step(p, start, goal)
                     if step and (p.foes_at(step) or self.covered(view, group, step)):
@@ -174,7 +191,10 @@ class ChariotMuster(Tweak):
                 if not wave['healing']:
                     continue
             # Break off a stalled attack before the column can be picked off in the open.
-            retreats = sorted(view.home, key=lambda q: (p.apart(start, q), -len(self.infantry(p, q)), q))
+            if wave.get('reforming') and self.rally:
+                retreats = [self.rally]
+            else:
+                retreats = sorted(view.home, key=lambda q: (p.apart(start, q), -len(self.infantry(p, q)), q))
             for town in retreats:
                 step = self.next_step(p, start, town)
                 if step and not p.foes_at(step) and self.advance(p, group, step, wave):

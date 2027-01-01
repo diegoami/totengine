@@ -559,7 +559,7 @@ fn a_persons_game_is_recorded_and_shown_again() {
         }
         if c.plan_open() {
             // One by one, for this game is written down in the middle of a turn.
-            key(&mut c, "Escape");
+            c.together_does(together::Do::OneByOne).unwrap();
             continue;
         }
         let v = c.view().unwrap();

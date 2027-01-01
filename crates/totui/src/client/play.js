@@ -604,7 +604,7 @@ function followHand(x, y) {
   ++lookSerial;
   const { disc, off } = press;
   if (disc?.track) {
-    const [sx, sy, w, h] = disc.place, part = w > h ? (x - sx) / w : (y - sy) / h;
+    const [sx, sy, w, h] = disc.place, part = w > h ? (x - sx - disc.spare) / (w - 2 * disc.spare) : (y - sy - disc.spare) / (h - 2 * disc.spare);
     look.at = { type: "slide", track: disc.track, part: Math.min(1, Math.max(0, part)) };
   } else if (disc === "overview") look.at = { type: "overview", x, y };
   else if (disc === "across" || disc === "down") look.at = { type: "scroll", down: disc === "down", to: (disc === "down" ? y : x) - off };

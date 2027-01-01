@@ -670,7 +670,8 @@ fn map_count(c: &Client, such: impl Fn(&Draw) -> bool) -> usize {
 /// The tips of the map; those of the top bar are always there.
 fn on_the_map(c: &Client) -> Vec<Tip> {
     let tips = c.frame().tips.into_iter();
-    tips.filter(|t| t.y >= c.frame_top()).collect()
+    tips.filter(|t| t.y >= c.frame_top() && !c.on_the_panel(t.x, t.y))
+        .collect()
 }
 /// What the box with great news says that is open.
 fn great_lines(c: &Client) -> &[String] {
@@ -4162,16 +4163,20 @@ fn turn_feedback_banner_and_title_round() {
     // An open box has the place of the strip.
     c.modal = None;
     c.stage_w = stage;
-    // While the opponents run, a framed strip explains the wait (#283).
+    // While the opponents run, the panel explains the wait (#283), and nothing lies on the map.
     c.advancing = true;
     let has = |c: &Client, s: &str| {
-        c.frame()
-            .draws
-            .iter()
-            .any(|d| matches!(d, Draw::Text{text,..} if text.starts_with(s)))
+        let words = |d: &Draw| match d {
+            Draw::Words { parts, .. } => parts.iter().any(|p| p.text.starts_with(s)),
+            Draw::Text { text, .. } => text.starts_with(s),
+            _ => false,
+        };
+        c.frame().draws.iter().any(words)
     };
-    assert!(has(&c, "Opponents are moving"));
-    c.advancing = false;
+    let mut c = f.client();
+    start(&mut c);
+    c.order(Command::EndTurn).unwrap();
+    assert!(has(&c, "The others move"), "{:?}", c.panel_parts());
     assert!(!has(&c, "Opponents are moving"));
 }
 

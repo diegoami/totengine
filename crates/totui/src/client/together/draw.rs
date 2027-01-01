@@ -142,7 +142,7 @@ impl Client {
             }
             let mut keys = vec![key("Yes", Do::Yes), key("No", Do::No)];
             if let Some(sort) = p.sort() {
-                keys.push((format!("Yes to all {}", sort.name()), Do::YesToAll));
+                keys.push((format!("All {}", sort.name()), Do::YesToAll));
             }
             keys.push(key("I play", Do::ByHand));
             return keys;
@@ -341,6 +341,9 @@ impl Client {
             Some((_, false)) => out.push(("Leave this city to me", Do::LeaveCity)),
             Some((_, true)) => out.push(("Give this city back", Do::LeaveCity)),
             None => {}
+        }
+        if self.keeper.is_some() {
+            out.push(("Write a remark", Do::Remark));
         }
         if self.together.is_some() {
             out.push(("Play without the program", Do::Off));

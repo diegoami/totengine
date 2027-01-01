@@ -1033,8 +1033,7 @@ pub(super) const HELP: [&[(&str, &str)]; 2] = [
         ("", ""),
         ("With a program", ""),
         ("Enter / n", "Do it / no"),
-        ("Shift+J", "Let the AI play"),
-        ("Shift+L / j", "Plan of the day / go on"),
+        ("Shift+J / L", "Autoplay / plan of the day"),
     ],
     &[
         ("Advisors", ""),
@@ -1068,8 +1067,7 @@ pub(super) const HELP: [&[(&str, &str)]; 2] = [
         ("", ""),
         ("City window", ""),
         ("PgUp / PgDn", "Previous / next city"),
-        ("Arrows", "Pick a tile"),
-        ("Space", "Toggle its worker"),
+        ("Arrows, Space", "Pick a tile, its worker"),
         ("Esc", "Back to the map"),
     ],
 ];

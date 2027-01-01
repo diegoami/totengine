@@ -12,19 +12,11 @@ fn plays_until(c: &mut Client, enough: impl Fn(&Client) -> bool) {
             t.boxed = t.boxed.map(|b| b - Duration::from_secs(9));
         }
         c.shown_move = None;
+        // Each wait is over as soon as it has begun.
+        c.teller.hurry_up();
         send(c, Input::Tick);
     }
     panic!("it never ends: {}", c.status);
-}
-
-fn press(c: &mut Client, label: &str) {
-    let button = c.buttons().into_iter().find(|b| b.label.starts_with(label));
-    let button = button.unwrap_or_else(|| panic!("no {label}"));
-    let (x, y) = (button.x + 5., button.y + 5.);
-    if let Some(p) = c.together.as_mut().and_then(|t| t.waiting.as_mut()) {
-        p.since -= Duration::from_secs(1);
-    }
-    send(c, Input::Click { x, y });
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -75,11 +67,10 @@ fn each_choice(seed: u64, from: From) {
     let Some(mut c) = rome(scratch.path(), seed, true) else {
         return;
     };
-    c.stops.speed = watch::Speed::Fastest;
+    c.stops.pace = teller::Pace::AT_ONCE;
     into_state(&mut c, from);
     let day = turn(&c);
-    press(&mut c, "Let the AI play");
-    press(&mut c, "This turn");
+    let_play(&mut c, Span::Turn);
     assert!(c.program_plays_on(), "{from:?}: {}", c.status);
     let begun = session(&c).inputs();
     plays_until(&mut c, |c| !c.program_plays_on());
@@ -88,8 +79,7 @@ fn each_choice(seed: u64, from: From) {
     assert!(session(&c).inputs() > begun + 20, "{from:?}");
     assert!(card(&c).iter().any(|w| w.contains("All of this turn")));
     // Once more there is nothing left, and the turn does not end by it.
-    press(&mut c, "Let the AI play");
-    press(&mut c, "This turn");
+    let_play(&mut c, Span::Turn);
     assert!(!c.program_plays_on() && c.proposes_the_end());
     yes(&mut c);
 
@@ -100,8 +90,7 @@ fn each_choice(seed: u64, from: From) {
             c.stops.flip(m);
         }
     }
-    press(&mut c, "Let the AI play");
-    press(&mut c, "Until something important");
+    let_play(&mut c, Span::Important);
     plays_until(&mut c, |c| !c.program_plays_on());
     assert!(c.proposes_the_end() && turn(&c) == day, "{from:?}");
     yes(&mut c);
@@ -109,22 +98,20 @@ fn each_choice(seed: u64, from: From) {
     into_state(&mut c, from);
     let day = turn(&c);
     // All of it is ticked, and nothing stops it all the same.
-    press(&mut c, "Let the AI play");
-    press(&mut c, "Until I stop it");
+    let_play(&mut c, Span::Always);
     plays_until(&mut c, |c| {
         let human = c.view().unwrap().phase == Phase::Human;
         turn(c) == day + 1 && c.modal.is_none() && human && seat::asked(session(c)).is_none()
     });
     assert!(c.program_plays_on(), "{from:?}: {}", c.status);
-    press(&mut c, "Stop, I play");
+    press(&mut c, "AI plays for me");
     assert!(!c.program_leads() && !c.program_plays_on());
     // What was chosen last is the first thing to choose, also in the next game.
     assert_eq!(Stops::load(&c.saves).span, Span::Always);
-    press(&mut c, "Let the AI play");
-    key(&mut c, "Enter");
+    press(&mut c, "AI plays for me");
     assert!(c.program_plays_on() && c.together.as_ref().unwrap().span == Span::Always);
     // The record says from where to where nobody was asked, and plays to the same board.
-    key(&mut c, " ");
+    key(&mut c, "v");
     let r = record(&c);
     let alone = r["together"]["plays_on"].as_array().unwrap();
     let hows: Vec<&str> = alone.iter().map(|p| p["how"].as_str().unwrap()).collect();
@@ -176,11 +163,10 @@ fn it_is_let_play_where_nobody_sits_yet() {
     while c.modal.is_some() {
         key(&mut c, "Escape");
     }
-    press(&mut c, "Let the AI play");
-    press(&mut c, "Back");
+    press(&mut c, "Configure autoplay");
+    press(&mut c, "Done");
     assert!(c.together.is_none(), "only the box was opened");
-    press(&mut c, "Let the AI play");
-    press(&mut c, "This turn");
+    let_play(&mut c, Span::Turn);
     assert!(c.program_plays_on());
 }
 
@@ -194,11 +180,11 @@ fn until_it_is_stopped_it_plays_its_own_game() {
     // From the list, as the person begins it.
     assert!(until_the_plan(&mut c));
     let last = turn(&c) + 4;
-    c.stops.speed = watch::Speed::Fastest;
+    c.stops.pace = teller::Pace::AT_ONCE;
     let_play(&mut c, Span::Always);
     // To the first order of that turn, which is not given any more.
     plays_until(&mut c, |c| turn(c) == last);
-    key(&mut c, " ");
+    key(&mut c, "v");
     while !until_the_plan(&mut c) {
         yes(&mut c);
     }
@@ -225,7 +211,7 @@ fn what_is_not_ticked_is_left_alone_as_it_plays() {
         panic!("a unit's row");
     };
     plan.tick(n);
-    c.stops.speed = watch::Speed::Fastest;
+    c.stops.pace = teller::Pace::AT_ONCE;
     let_play(&mut c, Span::Turn);
     plays_until(&mut c, |c| !c.program_plays_on());
     let r = record(&c);
@@ -243,6 +229,8 @@ fn moving_the_map_does_not_stop_it() {
         return;
     };
     c.stage_w = 1366.;
+    // Time goes by in this test.
+    c.teller.hurry = false;
     assert!(until_the_plan(&mut c));
     let_play(&mut c, Span::Always);
     for _ in 0..5 {
@@ -269,10 +257,15 @@ fn moving_the_map_does_not_stop_it() {
     }
     assert_eq!(c.pan, pan, "the map stays where the person looks");
     assert!(c.program_plays_on(), "{}", c.status);
-    press(&mut c, "Slow");
-    assert!(c.program_plays_on() && c.pace() == Some(watch::Speed::Slow));
-    key(&mut c, "3");
+    key(&mut c, "4");
     assert!(c.program_plays_on() && c.slides_fast());
+    let slider = c.hand().unwrap().slides[0];
+    let (x, y, w, h) = slider.place;
+    let mut drag = hand::Drag::begin(&c.hand().unwrap(), true, x + w - 1., y + h / 2.).unwrap();
+    let fifth = x + slider.spare + (w - 2. * slider.spare) / 5.;
+    let input = drag.to(&c.hand().unwrap(), fifth, y, false).unwrap();
+    send(&mut c, input);
+    assert_eq!((c.pace().name(), c.program_plays_on()), ("Slow", true));
     press(&mut c, "Remark");
     assert!(matches!(c.modal, Some(Modal::Together(Sheet::Remark))));
     let inputs = session(&c).inputs();
@@ -306,7 +299,9 @@ fn moving_the_map_does_not_stop_it() {
         title: "News",
         lines: vec!["Something has happened.".into()],
     });
-    press(&mut c, "Stop, I play");
+    let (x, y, ..) = c.panel_parts().unwrap().switch.unwrap();
+    let (x, y) = (x + 20., y + 15.);
+    send(&mut c, Input::Click { x, y });
     assert!(c.modal.is_none() && !c.program_leads());
 }
 
@@ -442,9 +437,12 @@ fn nothing_overlaps_beside_the_list() {
                 if stage >= 1228. {
                     assert!(w >= bars::MAP_LEAST, "{what}: the map has {w}");
                 }
-                let (_, top, _, high) = c.card_rect();
-                for b in c.card_keys_now() {
-                    assert!(b.y >= top + 52. && b.y + b.h <= top + high, "{what}");
+                if let Some(p) = c.panel_parts() {
+                    let (x, y, w, h) = p.whole;
+                    for b in c.teller_buttons() {
+                        assert!(b.x >= x && b.x + b.w <= x + w, "{what}: {}", b.label);
+                        assert!(b.y >= y && b.y + b.h <= y + h, "{what}: {}", b.label);
+                    }
                 }
             }
         }
@@ -455,8 +453,10 @@ fn nothing_overlaps_beside_the_list() {
     let town = c.plan().unwrap().of(plan::Group::Cities).next().unwrap().0;
     c.choose_row(town);
     sound(&mut c, "list and city");
-    key(&mut c, "Shift+j");
-    sound(&mut c, "choice");
+    c.together_does(Do::More).unwrap();
+    sound(&mut c, "more");
+    press(&mut c, "Configure autoplay");
+    sound(&mut c, "configure");
     key(&mut c, "Escape");
     press(&mut c, "»");
     sound(&mut c, "strip");
@@ -468,7 +468,7 @@ fn nothing_overlaps_beside_the_list() {
     sound(&mut c, "proposal");
     let_play(&mut c, Span::Always);
     sound(&mut c, "playing");
-    press(&mut c, "Stop, I play");
+    press(&mut c, "AI plays for me");
     sound(&mut c, "by hand");
 }
 
@@ -500,7 +500,7 @@ fn only_what_is_near_a_city_threatens_it() {
 fn how_often_something_important_comes() {
     let scratch = tempfile::tempdir().unwrap();
     let mut c = rome(scratch.path(), 26241, true).unwrap();
-    c.stops.speed = watch::Speed::Fastest;
+    c.stops.pace = teller::Pace::AT_ONCE;
     until_it_asks(&mut c);
     let begun = turn(&c);
     let mut stops = 0;
@@ -606,4 +606,123 @@ fn a_talk_is_asked_once_a_turn() {
     c.together.as_mut().unwrap().talks = Some(-1);
     words.unit = None;
     assert_eq!(stops(&c, &words), Some(Matter::Treaty), "another turn");
+}
+
+/// An attack says its chance before it is fought, the very figure of the card that asks; then what came of it, in the same
+/// place. Each move of ours and theirs stands for the time of the pace.
+#[test]
+fn an_attack_is_told_with_its_chance_before_it_is_fought() {
+    let scratch = tempfile::tempdir().unwrap();
+    // The same game twice: once it asks, once it plays.
+    let Some(mut asks) = rome(scratch.path(), 26234, true) else {
+        return;
+    };
+    until_it_asks(&mut asks);
+    while !waiting(&asks).words.matters.contains(&Matter::Attack) {
+        assert!(!asks.proposes_the_end(), "a seed without an attack");
+        yes(&mut asks);
+        until_it_asks(&mut asks);
+    }
+    let asked = waiting(&asks).words.chance.clone().expect("a chance");
+    let order = waiting(&asks).order.clone();
+
+    let other = tempfile::tempdir().unwrap();
+    let mut c = rome(other.path(), 26234, true).unwrap();
+    until_it_asks(&mut c);
+    (c.teller.hurry, c.stops.pace) = (false, teller::Pace::default());
+    let_play(&mut c, Span::Turn);
+    let attack = |c: &Client| {
+        let t = c.together.as_ref().unwrap();
+        t.auto && t.waiting.as_ref().is_some_and(|p| p.order == order)
+    };
+    for _ in 0..200_000 {
+        if attack(&c) {
+            break;
+        }
+        // Only the attack is waited for.
+        c.teller.hurry_up();
+        send(&mut c, Input::Tick);
+    }
+    assert!(attack(&c));
+    let (wait, came) = c.told_for_tests();
+    assert_eq!((wait.as_millis(), came.as_str()), (1800, ""));
+    let told = c.last_deed().unwrap();
+    assert_eq!(told.odds.as_ref(), Some(&asked));
+    let inputs = session(&c).inputs();
+    for _ in 0..20 {
+        send(&mut c, Input::Tick);
+    }
+    assert_eq!(session(&c).inputs(), inputs, "it stands to be read");
+    c.teller.hurry_up();
+    send(&mut c, Input::Tick);
+    assert!(session(&c).inputs() > inputs);
+    let (wait, came) = c.told_for_tests();
+    assert_eq!(wait.as_millis(), 1800);
+    assert!(came.contains("hit points left"), "{came}");
+    assert_eq!(c.last_deed().unwrap().odds.as_ref(), Some(&asked));
+}
+
+/// Standing still, the next move comes for a key; the moves before are only looked at.
+#[test]
+fn it_goes_step_by_step_and_looks_back() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path(), 26235, true) else {
+        return;
+    };
+    until_it_asks(&mut c);
+    (c.teller.hurry, c.stops.pace) = (false, teller::Pace::AT_ONCE);
+    let_play(&mut c, Span::Turn);
+    key(&mut c, " ");
+    assert!(c.stands_still() && c.program_plays_on());
+    let what = |c: &Client| card(c).join(" ");
+    let mut told = Vec::new();
+    for _ in 0..4 {
+        let before = session(&c).inputs();
+        for _ in 0..30 {
+            send(&mut c, Input::Tick);
+        }
+        assert_eq!(session(&c).inputs(), before, "nothing comes by itself");
+        key(&mut c, " ");
+        for _ in 0..3000 {
+            send(&mut c, Input::Tick);
+            std::thread::sleep(Duration::from_micros(100));
+        }
+        told.push(what(&c));
+    }
+    told.dedup();
+    assert!(told.len() >= 3, "{told:?}");
+    let inputs = session(&c).inputs();
+    key(&mut c, "Backspace");
+    assert!(c.looks_back() && what(&c).contains("1 move back"));
+    key(&mut c, "Backspace");
+    assert!(what(&c).contains("2 moves back"));
+    key(&mut c, " ");
+    key(&mut c, " ");
+    assert!(!c.looks_back() && c.stands_still());
+    assert_eq!(session(&c).inputs(), inputs, "only looked at");
+    key(&mut c, "Enter");
+    assert!(!c.stands_still() && c.program_plays_on());
+}
+
+/// The pace is nothing to the game: the same orders, the same board.
+#[test]
+fn a_pace_changes_nothing() {
+    let mut games = Vec::new();
+    for pace in [teller::Pace::default(), teller::Pace::AT_ONCE] {
+        let scratch = tempfile::tempdir().unwrap();
+        let Some(mut c) = rome(scratch.path(), 26236, true) else {
+            return;
+        };
+        until_it_asks(&mut c);
+        (c.teller.hurry, c.stops.pace) = (false, pace);
+        let last = turn(&c) + 2;
+        let_play(&mut c, Span::Always);
+        plays_until(&mut c, |c| turn(c) == last);
+        c.teller.hurry = true;
+        key(&mut c, "v");
+        until_it_asks(&mut c);
+        games.push((plain(&record(&c)), session(&c).board()));
+    }
+    assert!(games[0].0.len() > 100);
+    assert_eq!(games[0], games[1]);
 }

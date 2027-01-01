@@ -820,6 +820,7 @@ impl Client {
 
     #[cfg(test)]
     pub(super) fn show_fights_for_tests(&mut self, fights: Vec<Fight>, look: Look) {
+        self.tell_fights(&fights);
         self.show_fights(fights, look, Instant::now());
     }
 

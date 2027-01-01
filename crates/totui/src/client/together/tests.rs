@@ -94,24 +94,36 @@ fn until_it_asks(c: &mut Client) {
     panic!("nothing comes: {}", c.status);
 }
 
-/// The words that the program's card has.
+/// The words that the panel has, its list aside.
 fn card(c: &Client) -> Vec<String> {
     let mut draws = Vec::new();
-    c.program_draw(&mut draws);
+    c.teller_draw(&mut draws);
     let words = draws.into_iter().filter_map(|d| match d {
         Draw::Words { parts, .. } => Some(parts.into_iter().map(|p| p.text).collect()),
+        Draw::Text { text, .. } => Some(text),
         _ => None,
     });
     words.collect()
 }
 
-/// As the person does it: the box, and the digit in it.
+/// As the person does it: how far, in the box, and the key of the switch.
 fn let_play(c: &mut Client, span: Span) {
+    c.together_does(Do::Configure).unwrap();
+    press(c, span.name());
+    key(c, "Escape");
+    assert!(c.modal.is_none() && !c.program_plays_on(), "{}", c.status);
     key(c, "Shift+j");
-    assert!(matches!(c.modal, Some(Modal::Together(Sheet::Play))));
-    let n = Span::ALL.iter().position(|s| *s == span).unwrap();
-    key(c, &(n + 1).to_string());
-    assert!(c.modal.is_none(), "{}", c.status);
+}
+
+/// A click on a key, by the beginning of its words.
+fn press(c: &mut Client, label: &str) {
+    let button = c.buttons().into_iter().find(|b| b.label.starts_with(label));
+    let button = button.unwrap_or_else(|| panic!("no {label}"));
+    let (x, y) = (button.x + 5., button.y + 5.);
+    if let Some(p) = c.together.as_mut().and_then(|t| t.waiting.as_mut()) {
+        p.since -= Duration::from_secs(1);
+    }
+    send(c, Input::Click { x, y });
 }
 
 fn waiting(c: &Client) -> &Proposal {
@@ -358,7 +370,7 @@ fn a_whole_game_of_proposals_is_the_programs_own() {
     let plays = std::env::var("TOTENGINE_LET_PLAY").is_ok();
     if plays {
         // Or nobody is asked at all.
-        c.stops.speed = watch::Speed::Fastest;
+        c.stops.pace = teller::Pace::AT_ONCE;
         until_it_asks(&mut c);
         let_play(&mut c, Span::Always);
     }
@@ -1838,7 +1850,7 @@ fn who_knows_the_scenario_can_be_read_asked_and_watched() {
         c.shown_move = None;
         send(&mut c, Input::Tick);
     }
-    key(&mut c, " ");
+    key(&mut c, "v");
     assert!(!c.program_plays_on() && c.program_leads());
     until_the_plan(&mut c);
     let orders = record(&c);
@@ -1899,16 +1911,25 @@ fn an_attack_says_against_whom() {
             let p = t.waiting.as_mut().unwrap();
             p.words.lines[0] = "Horse Archer (veteran), Grassland, shield beside Sirmium".into();
             let whom = p.words.lines[1].clone();
-            assert!(whom.starts_with("attacks "), "{whom}");
-            assert!(card(&c).contains(&whom), "{:?}", card(&c));
+            let whom = whom
+                .strip_prefix("attacks ")
+                .expect("whom")
+                .replace(": ", " ");
+            let said = card(&c).join(" ");
+            assert!(said.contains(&whom), "{whom}: {said}");
+            assert!(said.contains(" %"), "the chance: {said}");
+            let now = c.panel_parts().unwrap().now;
             let mut draws = Vec::new();
-            c.program_draw(&mut draws);
+            c.teller_draw(&mut draws);
             let lowest = draws.iter().filter_map(|d| match d {
                 Draw::Words { y, size, .. } => Some(y + f64::from(*size)),
                 _ => None,
             });
-            let keys = c.card_buttons().into_iter().map(|b| b.y);
-            let (lowest, keys) = (lowest.fold(0., f64::max), keys.fold(f64::MAX, f64::min));
+            let within = now.1..now.1 + now.3;
+            let keys = c.teller_buttons().into_iter().map(|b| b.y);
+            let keys = keys.filter(|y| within.contains(y)).fold(f64::MAX, f64::min);
+            assert!(keys < f64::MAX, "the answers");
+            let lowest = lowest.filter(|y| within.contains(y)).fold(0., f64::max);
             assert!(lowest <= keys, "{lowest} under {keys}");
         }
         if !c.proposes_the_end() {

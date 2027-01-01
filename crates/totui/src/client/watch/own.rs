@@ -81,8 +81,7 @@ impl Client {
         let Some(v) = self.whole_view().filter(|_| self.own_list()) else {
             return;
         };
-        let ours = d.civ == v.observation.civ;
-        if d.worth == teller::Worth::Nothing || !ours && !d.came.is_empty() {
+        if d.worth == teller::Worth::Nothing || !d.came.is_empty() {
             return;
         }
         let mut parts = vec![of(d.civ, d.what.clone())];

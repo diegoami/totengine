@@ -204,13 +204,19 @@ pub enum Track {
 pub struct Slide {
     pub track: Track,
     pub place: Area,
+    /// At both ends so much of the place only makes it easier to catch.
+    pub spare: f64,
 }
 
 impl Slide {
     /// Which part of the track is there, from its left or upper end.
     pub fn part(&self, x: f64, y: f64) -> f64 {
         let (left, top, w, h) = self.place;
-        let part = if w > h { (x - left) / w } else { (y - top) / h };
+        let along = |at: f64, long: f64| (at - self.spare) / (long - 2. * self.spare);
+        let part = match w > h {
+            true => along(x - left, w),
+            false => along(y - top, h),
+        };
         part.clamp(0., 1.)
     }
 }
@@ -249,6 +255,16 @@ impl Teller {
     }
 }
 
+#[cfg(test)]
+impl Teller {
+    /// The time of what is shown now has passed.
+    pub(super) fn hurry_up(&mut self) {
+        if let Some(wait) = &mut self.wait {
+            wait.time = Duration::ZERO;
+        }
+    }
+}
+
 impl Client {
     // ---- the pace -------------------------------------------------------------------------------------------------
 
@@ -262,7 +278,7 @@ impl Client {
     }
 
     pub(super) fn slides_fast(&self) -> bool {
-        self.options.fast_slide || self.pace().is_fast()
+        self.options.fast_slide || self.something_plays() && self.pace().is_fast()
     }
 
     /// Nothing is shown step by step.
@@ -329,7 +345,13 @@ impl Client {
     /// Shows a deed from now on, and has the game wait for it.
     pub(super) fn tell(&mut self, deed: Deed) {
         self.list_the_deed(&deed);
-        let time = deed.worth.of(self.pace());
+        // "No pause after enemy moves", a row of the Game Options.
+        let others = self.view().is_some_and(|v| v.observation.civ != deed.civ);
+        let none = self.options.no_pause && self.together.is_none() && others;
+        let time = match none {
+            true => Duration::ZERO,
+            false => deed.worth.of(self.pace()),
+        };
         let t = &mut self.teller;
         if t.back > 0 {
             t.back += 1;
@@ -626,7 +648,15 @@ impl Client {
     pub(super) fn sliders(&self) -> Vec<Slide> {
         let mut out = Vec::new();
         let mut add = |track, place: Option<Area>| {
-            out.extend(place.map(|place| Slide { track, place }));
+            let spare = match track {
+                Track::Pace | Track::BoxPace => 9.,
+                _ => 0.,
+            };
+            out.extend(place.map(|(x, y, w, h)| Slide {
+                track,
+                place: (x - spare, y - spare / 3., w + 2. * spare, h + spare),
+                spare,
+            }));
         };
         if self.map_surface() {
             add(Track::Pace, self.pace_track());
@@ -740,11 +770,18 @@ impl Client {
         );
         add((x + 96., y + 9., 32., 34.), "The next move", key(Key::Next));
         let (x, y, _, h) = p.links;
-        let mut at = x + 6.;
-        for (label, action) in self.links() {
-            let wide = ledger::width(&label, style::TYPE_SMALL) + 10.;
-            add((at, y + 4., wide, h - 8.), &label, action);
-            at += wide + 6.;
+        let mut at = x + 4.;
+        let links = self.links();
+        let wide = |l: &(String, Action)| ledger::width(&l.0, style::TYPE_SMALL) + 10.;
+        // In a narrow column without the one that stands behind "More" as well.
+        let all: f64 = links.iter().map(wide).sum();
+        for l in links {
+            if all > w - 8. && matches!(l.1, Action::Together(Do::Remark)) {
+                continue;
+            }
+            let wide = wide(&l);
+            add((at, y + 4., wide, h - 8.), &l.0, l.1);
+            at += wide;
         }
         out
     }
@@ -781,6 +818,9 @@ impl Client {
 
     /// What its keys do, where the pointer rests.
     pub(super) fn recorder_tips(&self) -> Vec<Tip> {
+        if self.menu.is_some() {
+            return Vec::new();
+        }
         let plays = self.something_plays() && !self.stands_still();
         let words = |b: &Button| -> Option<&'static str> {
             Some(match b.action {
@@ -1161,4 +1201,14 @@ pub(super) fn bar_draw(draws: &mut Vec<Draw>, (x, y, w, h): Area, from: f64, lon
     draws.push(rect(x, y, w, h, "#24271f"));
     draws.push(rect(x + 1., from, w - 2., long, LIT));
     draws.push(rect(x + 2., from + 1., w - 4., long - 2., "#8d8a72"));
+}
+
+#[cfg(test)]
+impl Client {
+    /// How long the game waits now, and what the panel says last.
+    pub(super) fn told_for_tests(&self) -> (Duration, String) {
+        let wait = self.teller.wait.map_or(Duration::ZERO, |w| w.time);
+        let came = self.last_deed().map(|d| d.came.join(" "));
+        (wait, came.unwrap_or_default())
+    }
 }

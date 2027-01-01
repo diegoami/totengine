@@ -970,11 +970,13 @@ fn the_keys_below_the_folded_map_are_drawn() {
     c.stage_w = 1365.;
     for folded in [false, true] {
         c.enhancements.overview_folded = folded;
-        let keys = c.card_buttons();
+        let keys = c.teller_buttons();
         assert!(!keys.is_empty() && keys[0].x > c.band_end());
         assert_eq!(keys[0].y < chrome::MENU_H + c.band(), folded);
         let draws = c.frame().draws;
-        for k in keys {
+        // Those with words; the others are drawn as shapes.
+        let links = c.panel_parts().unwrap().links.1;
+        for k in keys.into_iter().filter(|k| k.y >= links) {
             let said = |d: &Draw| matches!(d, Draw::Text { text, .. } if *text == k.label);
             assert!(draws.iter().any(said), "{folded}: {}", k.label);
         }

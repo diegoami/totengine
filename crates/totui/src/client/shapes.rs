@@ -168,8 +168,8 @@ mod tests {
     fn each_shape_has_a_picture_of_its_own() {
         let mut seen: Vec<Vec<u8>> = Vec::new();
         for (_, name) in SHAPES {
-            let p = picture(&format!("{NAME}{name}-30-30-d9b85a")).expect(name);
-            assert_eq!((p.w, p.h, p.rgba.len()), (30, 30, 3600), "{name}");
+            let p = picture(&format!("{NAME}{name}-60-30-d9b85a")).expect(name);
+            assert_eq!((p.w, p.h, p.rgba.len()), (60, 30, 7200), "{name}");
             let full = p.rgba.as_chunks::<4>().0.iter().filter(|c| c[3] == 255);
             assert!(full.count() > 20, "{name}");
             // Not a square without corners: something of it is seen through.

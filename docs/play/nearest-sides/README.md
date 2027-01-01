@@ -9,7 +9,7 @@ native barbarians. The plain AI and the tweaked AI in the seat both use
 | --- | --- | --- | --- |
 | Federals | 0/8, 22–31 of 46 points | 0/8, up to 38 | Stopped after four trials |
 | Japanese | 0/8, 10–20 of 28 points | 0/8, up to 26 | Stopped after four trials |
-| Allies | 0/8, Axis at 17–20 | In progress | Pending the practice threshold |
+| Allies | 0/8, Axis at 17–20 | 0/8, lowest Axis score 17 | Pending the practice threshold |
 | Vandals | Pending | Pending | Pending |
 
 ## Federals
@@ -94,3 +94,7 @@ Seed 1, followed order by order to the same final board as the baseline.
 - Turn 40 still found one soldier each in Alexandria and Tobruk, three in Suez, and five each in Manchester and Edinburgh. The fleet had kept a transport at Scapa Flow throughout.
 - Opening gold on turns 10, 20 and 40 was 1,234, 1,158 and 395. The AI spent 1,431 gold on 19 rush buys and raised 180 from three sales.
 - Tripoli had two visible defenders on turn 20 and no walls. A Cruiser lost on turn 3, then the turn-19 Armor attack failed while a Bomber won. Of five attacks on Tripoli, two succeeded, and the Allies never occupied it. No Allied unit attacked Oslo in this seed.
+
+| Practice change | Wins | Final Axis points by seed | What happened |
+| --- | ---: | --- | --- |
+| [Concentrate the Egyptian force on Tobruk and Tripoli](allies-egypt.jsonl) | 0/8 | 19, 18, 17, 18, 17, 23, 18, 17 | Mean Axis score rose from 18.00 to 18.38. The sixth seed ended with 11 Allied points and 23 Axis points. |

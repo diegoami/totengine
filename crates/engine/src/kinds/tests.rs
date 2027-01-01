@@ -319,7 +319,7 @@ fn what_the_events_of_the_kinds_lack() {
     for (kind, lacks) in [
         (Kind::Extended, 2),
         (Kind::ScienceFiction, 2),
-        // The third is a word of its author: a people called ELVES, in the file's own @IF.
+        // The third is a slip of its author: `who=Elves` stands before its FLAG, and the original passes it over too.
         (Kind::Fantasy, 3),
     ] {
         let Some(events) = events(kind) else {

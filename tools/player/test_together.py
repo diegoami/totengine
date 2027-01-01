@@ -4,6 +4,7 @@ import os
 import tempfile
 import unittest
 
+import seat
 from together import Fates, Names, instead, report
 
 ORDERS = [
@@ -37,6 +38,99 @@ def said(game, **k):
     finally:
         os.unlink(f.name)
     return lines
+
+
+# Stands for the engine: its game has one turn, refuses `dig`, and has the edition of the environment's EDITION.
+STANDS_FOR_THE_ENGINE = """#!/usr/bin/env python3
+import json, os, sys
+say = lambda **m: print(json.dumps(m), flush=True)
+here = json.loads(os.environ["EDITION"])
+named = next((json.loads(a[8:]) for a in sys.argv if a.startswith("edition=")), None)
+other = {"said": "Its rules differ.", "cause": "That is the likely cause."} if named and named != here else None
+say(type="hello", edition=here, unit_types=[], move_fragments=1, map={"width": 4, "flat": True}, corrections=0, commit="abcdef0",
+    difficulty=2, barbarian_level=1, **({"other_edition": other} if other else {}))
+turn = dict(type="turn", squares=[], units=[], cities=[], seen_cities=[], seen_units=[], civ={"gold": 1}, turn=1)
+say(**turn)
+for line in sys.stdin:
+    action = json.loads(line)["action"]
+    if action == "dig":
+        say(type="result", action=action, ok=False, error="130 is not there")
+    elif action == "board":
+        say(type="result", action=action, ok=True, board="00")
+    elif action == "state":
+        say(**{**turn, "type": "state"})
+    elif action == "save":
+        say(type="result", action=action, ok=True)
+    else:
+        say(type="result", action=action, ok=True)
+        say(**turn)
+"""
+HERE = {"scenario": "0" * 16, "rules": "1" * 16}
+
+
+class EditionTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.engine = os.path.join(self.folder.name, "engine")
+        with open(self.engine, "w") as f:
+            f.write(STANDS_FOR_THE_ENGINE)
+        os.chmod(self.engine, 0o755)
+        self.before = dict(os.environ)
+        os.environ.update(SEAT=self.engine, EDITION=json.dumps(HERE))
+
+    def tearDown(self):
+        os.environ.clear()
+        os.environ.update(self.before)
+        self.folder.cleanup()
+
+    def record(self, edition=None, orders=("end_turn",), **more):
+        game = {"scenario": "A/a.scn", "civ": 1, "seed": 7, "policy": "builtin-1", "position": "00", "together": {},
+                "orders": [{"action": a} for a in orders], **more}
+        if edition:
+            game["edition"] = edition
+        path = os.path.join(self.folder.name, "game.orders")
+        with open(path, "w") as f:
+            json.dump(game, f)
+        return path
+
+    def test_the_same_edition_says_nothing(self):
+        seat.replay(self.record(HERE)).close()
+        with self.assertRaises(ValueError) as no:
+            seat.replay(self.record(HERE, ("dig",)))
+        self.assertEqual(str(no.exception), "refused on replay: 130 is not there")
+
+    def test_another_edition_stops_before_the_first_order(self):
+        path = self.record({**HERE, "rules": "2" * 16})
+        with self.assertRaises(seat.OtherEdition) as no:
+            seat.replay(path)
+        self.assertEqual(str(no.exception), "Its rules differ. To play it all the same: --anyway")
+        seat.replay(path, anyway=True).close()
+
+    def test_what_breaks_then_names_the_cause(self):
+        with self.assertRaises(ValueError) as no:
+            seat.replay(self.record({**HERE, "rules": "2" * 16}, ("dig",)), anyway=True)
+        self.assertEqual(str(no.exception), "refused on replay: 130 is not there. That is the likely cause.")
+
+    def test_an_older_record_plays_as_before_and_its_failing_says_what_it_lacks(self):
+        seat.replay(self.record()).close()
+        for path in (self.record(orders=("dig",)), self.record(position="11")):
+            with self.assertRaises(ValueError) as no:
+                seat.replay(path)
+            self.assertNotIsInstance(no.exception, seat.OtherEdition)
+            self.assertIn("The record does not name the edition of the scenario", str(no.exception))
+
+    def test_every_record_names_the_edition_it_was_played_with(self):
+        save = os.path.join(self.folder.name, "save")
+        seat.resume(self.record(HERE), save).close()
+        with open(save + ".orders") as f:
+            self.assertEqual(json.load(f)["edition"], HERE)
+
+    def test_the_report_of_another_edition_has_numbers_only(self):
+        game = {**GAME, "edition": {**HERE, "rules": "2" * 16}}
+        os.environ["CIVTOT_HOME"] = self.folder.name
+        lines = []
+        report(self.record(game["edition"], **{k: v for k, v in GAME.items() if k not in ("orders", "position")}), out=lines.append)
+        self.assertIn("ANOTHER EDITION: Its rules differ.", lines[0])
 
 
 class TogetherTest(unittest.TestCase):

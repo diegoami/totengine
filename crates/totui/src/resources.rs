@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use image::{ImageFormat, ImageReader, Limits, RgbaImage};
 
 pub mod backdrops;
+pub mod edition;
 pub mod gallery;
 pub mod intro;
 mod maps;
@@ -121,6 +122,9 @@ pub struct Source {
     pub relative: String,
     pub bytes: usize,
     pub fingerprint: u64,
+    /// What a file that decides the game says, for the mark of its [`edition`]: of a text the same however its lines end.
+    /// None for a picture or a text that changes no rule, and where the file itself is not there any more.
+    pub content: Option<u64>,
 }
 
 pub struct Resources {
@@ -146,6 +150,8 @@ pub struct Resources {
     scripts: Option<(usize, u64)>,
     /// The same of the parts of a scenario whose author exchanges its events during the game.
     parts: Option<(usize, u64)>,
+    /// What the scripts say, for the mark of the edition.
+    scripts_mark: Option<u64>,
     /// What the maps are called, in a game on several ([`Resources::on_all_maps`]).
     pub map_names: Vec<String>,
     /// The pictures of the scenario's folder that its scripts name, by their path as [`engine::scripts::plain`] has it. They
@@ -395,6 +401,7 @@ fn own_events(
                     relative: format!("{folder}/{name}"),
                     bytes: data.len(),
                     fingerprint: fingerprint(&data),
+                    content: Some(edition::of_text(&data)),
                 },
                 it: sets::events_of(&data, true),
             },
@@ -593,6 +600,7 @@ impl Resources {
                         .replace('\\', "/"),
                     bytes: bytes.len(),
                     fingerprint: fingerprint(&bytes),
+                    content: (key == "rules").then(|| edition::of_text(&bytes)),
                 },
             );
             Ok(bytes)
@@ -632,6 +640,7 @@ impl Resources {
                         .replace('\\', "/"),
                     bytes: bytes.len(),
                     fingerprint: fingerprint(&bytes),
+                    content: None,
                 },
             );
             Some(bytes)
@@ -670,6 +679,7 @@ impl Resources {
             text_sources,
             scripts: None,
             parts: None,
+            scripts_mark: None,
             isotrident: None,
             pedia,
             labels,
@@ -699,6 +709,7 @@ impl Resources {
                 relative: "rules.txt".into(),
                 bytes: bytes.len(),
                 fingerprint: fingerprint(&bytes),
+                content: None,
             },
         )]);
         let data = read(&contained(&root, root.join("atlas.json"))?)?;
@@ -718,6 +729,7 @@ impl Resources {
                 relative: "atlas.json".into(),
                 bytes: data.len(),
                 fingerprint: fingerprint(&data),
+                content: None,
             },
         );
         let mut sheets = BTreeMap::new();
@@ -741,6 +753,7 @@ impl Resources {
                         relative: sprite.sheet.clone(),
                         bytes: data.len(),
                         fingerprint: fingerprint(&data),
+                        content: None,
                     },
                 );
                 sheets.insert(
@@ -768,6 +781,7 @@ impl Resources {
             text_sources: BTreeMap::new(),
             scripts: None,
             parts: None,
+            scripts_mark: None,
             profile: if rules_path.is_some() {
                 "ToT rules + Isotrident"
             } else {
@@ -813,6 +827,7 @@ impl Resources {
                     relative: relative.to_string_lossy().replace('\\', "/"),
                     bytes: bytes.len(),
                     fingerprint: fingerprint(&bytes),
+                    content: Some(edition::of_text(&bytes)),
                 },
             );
             from = Some(standard);
@@ -852,6 +867,7 @@ impl Resources {
             let path = path.strip_prefix(&root).unwrap_or(path);
             path.to_string_lossy().replace('\\', "/")
         };
+        let saved = snapshot.is_some();
         let bytes = match snapshot {
             Some(bytes) => bytes,
             None => {
@@ -863,6 +879,9 @@ impl Resources {
                 read(&path)?
             }
         };
+        // A saved game has the converted file alone, which tells nothing of the one it was made from.
+        let content = (!saved || tot_kit::old_save::old_number(&bytes).is_none())
+            .then(|| fingerprint(&bytes));
         // An older edition's file is converted here, once: what a saved game keeps is the result, which says what it was.
         let bytes = tot_kit::old_save::modern_save(&bytes)
             .map_err(|e| format!("This file cannot be converted: {e}"))?
@@ -879,6 +898,7 @@ impl Resources {
                 relative: relative.clone(),
                 bytes: bytes.len(),
                 fingerprint: fingerprint(&bytes),
+                content,
             },
         );
         let mut events = sets::Events::default();
@@ -894,6 +914,7 @@ impl Resources {
                     relative: format!("{folder}/Events.txt"),
                     bytes: data.len(),
                     fingerprint: fingerprint(&data),
+                    content: Some(edition::of_text(&data)),
                 },
             );
             events = sets::events_of(&data, old);
@@ -922,6 +943,7 @@ impl Resources {
         scripts(&root, &dir, "", 0, &mut found)?;
         let found = Some(found).filter(|f| f.has_entry());
         resources.scripts = found.as_ref().map(|f| (f.iter().count(), f.mark()));
+        resources.scripts_mark = found.as_ref().map(edition::of_scripts);
         if let Some(files) = &found {
             let lua = files
                 .iter()

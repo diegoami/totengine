@@ -36,3 +36,17 @@ this: red letters of a civilization on the stone of F11 (4.30), and the
 letters of a chosen key (4.44).
 
 Another test reads the clients' sources: no colour word stands outside the table but for the civilizations' own.
+
+## Dark is as it was
+
+Both builds, the one before (`8f5e973b`) and the one with the table, ran the client's whole suite with a line for each frame that was made: a hash of
+all that the clients get, without the revision, which counts how often a test has waited, and with the same random numbers. Of 11,646 frames
+with the table 9,450 are byte for byte among those before. The other 2,196 come from 26 tests whose frames hang on the clock; 25 of them
+differ just so between two runs of the build before. The last one gives the same two pictures in both
+builds when it is repeated. The two places with the key "Colours…" are new: Game Options and Options on
+the start screen.
+
+## Checked
+
+`client/tests/colours.rs`, the lists `docs/evidence/mutations/colours.json` and `schemes.json`, and a case in `tools/check_browser_paint.cjs` for the
+page around the picture.

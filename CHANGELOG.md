@@ -62,6 +62,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   remedies: it guards the towns that count, spends its gold and keeps the towns calm. Where a partner was tested on another level than the author's, the
   scenario's page opens on the partner's and says so.
 - **Partners and the AI's figures are found in a folder of any name**, by what the scenario is.
+- **The Rise of Rome is solved on Prince**: the Ptolemies, led by the standard AI with wonders, walls and guards, won 14 of 24 fresh games, the standard AI
+  alone none of them (`docs/play/rise-of-rome/prince-judged.md`). `tools/player/wonder_points.py` is for every scenario in which wonders are points.
+- Every game computes faster, and a program in a person's seat needs a third to a half less time; the play is the same.
 
 ### Fixed
 

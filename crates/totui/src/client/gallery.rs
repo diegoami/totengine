@@ -732,6 +732,8 @@ impl Client {
         let out = match what {
             "hero" => pictures::banner(&whole, room, DARK),
             "head" => pictures::beside_words(&whole, room, DARK),
+            // A kind of game on its low card: the middle of its scene.
+            "card" if whose.starts_with('s') => pictures::filling(&whole, room, 0.35),
             // Of a painting the upper part matters, of a scene the ground.
             _ if whose.starts_with('s') => pictures::filling(&whole, room, 0.9),
             _ => pictures::filling(&whole, room, 1. / 3.),

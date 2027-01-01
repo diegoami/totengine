@@ -221,22 +221,29 @@ impl Client {
         }
         self.write_the_record();
         let scenario = HumanSession::checkpoint_scenario(&text);
+        let kind = HumanSession::checkpoint_kind(&text);
         let mut focus = None;
         if let Some(origin) = &scenario {
             focus = self.restore_scenario(origin, &text)?;
         } else if let Some(l) = self
             .loaded
             .as_mut()
-            .filter(|l| l.session.scenario_origin().is_none())
+            .filter(|l| l.session.scenario_origin().is_none() && l.session.kind() == kind)
         {
-            let restored = HumanSession::restore(l.resources.rules.clone(), &l.identity, &text)?;
+            let files = Some((&[][..], l.resources.kind_events()));
+            let rules = l.resources.rules.clone();
+            let restored = HumanSession::restore_with(rules, &l.identity, &text, files)?;
             l.session = restored;
             self.reset_notices();
             self.hearing.a_save_is_loaded();
         } else {
-            let (resources, atlas) = self.load_resources()?;
+            let (resources, atlas) = self.load_kind(kind)?;
             let identity = resources.identity();
-            let session = HumanSession::restore(resources.rules.clone(), &identity, &text)?;
+            let files = Some((&[][..], resources.kind_events()));
+            let rules = resources.rules.clone();
+            let session = HumanSession::restore_with(rules, &identity, &text, files)?;
+            let others = maps::others(&resources)?;
+            self.map_shown = 0;
             let assets = storage::nonce()?;
             self.reset_notices();
             self.hearing.a_save_is_loaded();
@@ -250,7 +257,7 @@ impl Client {
                 first_files: None,
                 city_styles: Default::default(),
                 civ_titles: Default::default(),
-                others: Vec::new(),
+                others,
             });
             self.assets = assets;
         }

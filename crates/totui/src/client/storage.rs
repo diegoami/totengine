@@ -442,6 +442,9 @@ pub struct NewGameMemory {
     pub tribe: u8,
     pub name: Option<String>,
     pub style: Option<u8>,
+    /// Which of the four games, by its word in a setup line; nothing for the Original game.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
 }
 
 impl NewGameMemory {

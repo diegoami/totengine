@@ -73,6 +73,7 @@ use engine::human::{
     Command, Decision, Entity, HumanSession, HumanView, Phase, ReportFamily, Request, TalksReply,
     TalksStage, OTHER_DECISION,
 };
+use engine::kinds::Kind;
 use engine::newgame::NewGameConfig;
 use engine::player::CityName;
 use serde::{Deserialize, Serialize};
@@ -892,6 +893,8 @@ enum Action {
     /// Open the new-game boxes; true adds the custom-world ones.
     /// Opens the page of a new game ([`anew`]).
     NewGameBoxes,
+    /// Chooses another kind of game on it.
+    Kind(Kind),
     /// Asks for one of its settings.
     Setting(setup::Setting),
     /// Its settings as they are for somebody who has chosen nothing yet.
@@ -1548,6 +1551,15 @@ impl Client {
             counted: Default::default(),
         }
     }
+    /// The files of a new game of this kind.
+    fn load_kind(&self, kind: Kind) -> Result<(Resources, Atlas), String> {
+        if kind == Kind::Original {
+            return self.load_resources();
+        }
+        let resources = Resources::load_kind(Path::new(self.home.trim()), kind)?;
+        let atlas = Atlas::load(&resources)?;
+        Ok((resources, atlas))
+    }
     fn load_resources(&self) -> Result<(Resources, Atlas), String> {
         if !self.home.trim().is_empty() {
             match Resources::load(Path::new(&self.home), "Original")
@@ -1600,6 +1612,8 @@ impl Client {
         atlas: Atlas,
     ) -> Result<(), String> {
         let identity = resources.identity();
+        let others = maps::others(&resources)?;
+        self.map_shown = 0;
         self.leave_the_record();
         self.reset_notices();
         self.loaded = Some(Loaded {
@@ -1612,7 +1626,7 @@ impl Client {
             first_files: None,
             city_styles: Default::default(),
             civ_titles: Default::default(),
-            others: Vec::new(),
+            others,
         });
         self.assets = storage::nonce()?;
         let opponents = std::mem::replace(&mut self.opponents, AiPolicy::BuiltIn1);
@@ -3314,6 +3328,7 @@ impl Client {
                 a,
                 Action::Pick(_)
                     | Action::WizardRandom
+                    | Action::Kind(_)
                     | Action::Setting(_)
                     | Action::UsualSettings
                     | Action::Opponents
@@ -3336,6 +3351,7 @@ impl Client {
             }
             Action::Pick(_)
             | Action::WizardRandom
+            | Action::Kind(_)
             | Action::Setting(_)
             | Action::UsualSettings
             | Action::Feature(_)

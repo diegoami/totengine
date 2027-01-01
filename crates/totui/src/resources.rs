@@ -13,6 +13,7 @@ pub mod backdrops;
 pub mod gallery;
 pub mod intro;
 mod maps;
+pub use maps::kinds;
 pub mod meant;
 mod old_sheets;
 pub mod original;
@@ -158,6 +159,8 @@ pub struct Resources {
     pub music: crate::sounds::SoundFiles,
     /// The scenario's scripts, if they choose the music.
     pub music_scripts: Option<std::sync::Arc<engine::scripts::ScriptFiles>>,
+    /// The `Events.txt` of a new game's kind ([`Resources::load_kind`]).
+    kind_events: sets::Events,
 }
 
 /// The scenario-specific inputs of an experimental scenario load.
@@ -679,6 +682,7 @@ impl Resources {
             sounds,
             music,
             music_scripts: None,
+            kind_events: Default::default(),
         })
     }
 
@@ -783,6 +787,7 @@ impl Resources {
             sounds: Default::default(),
             music: Default::default(),
             music_scripts: None,
+            kind_events: Default::default(),
         })
     }
 

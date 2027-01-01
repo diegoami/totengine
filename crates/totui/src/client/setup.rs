@@ -81,6 +81,7 @@ const PRESELECTED: storage::NewGameMemory = storage::NewGameMemory {
     tribe: 0,
     name: None,
     style: None,
+    kind: None,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -211,6 +212,9 @@ pub(super) struct Wizard {
     atlas: Atlas,
     words: Option<String>,
     tribes: Vec<Tribe>,
+    /// The kinds that this installation has, and the one that is chosen.
+    pub(super) kinds: Vec<Kind>,
+    pub(super) kind: Kind,
     pub(super) chosen: Chosen,
     /// The choices before a setting was clicked, and the button that has the focus again afterwards.
     before: Option<(Box<Chosen>, usize)>,
@@ -456,12 +460,14 @@ impl Wizard {
             more => format!("{} changes", more.len()),
         };
         add("Rules", rules, !on.is_empty(), Setting::Rules);
-        add(
-            "Begins in",
-            row(Step::StartYear, c.start.into()),
-            c.start != 0,
-            Setting::Start,
-        );
+        if self.kind.family() == 0 {
+            add(
+                "Begins in",
+                row(Step::StartYear, c.start.into()),
+                c.start != 0,
+                Setting::Start,
+            );
+        }
         out
     }
 
@@ -892,6 +898,7 @@ impl Wizard {
             }
         };
         Ok(Options {
+            kind: self.kind,
             barbarians: self.chosen.barbarians,
             tribes,
             shape,
@@ -932,6 +939,7 @@ impl Wizard {
     /// The custom features that are turned on and off in this box.
     fn toggles(&self) -> &'static [usize] {
         match self.step() {
+            Step::Rules if self.kind == Kind::Extended => &[SIMPLE, FLAT, NO_RESTART],
             Step::Rules => &[SIMPLE, FLAT, BLOODLUST, NO_RESTART],
             Step::Competition if !self.tribes.is_empty() => &[OPPONENTS],
             _ => &[],
@@ -1044,10 +1052,14 @@ impl Client {
         if self.loaded.is_some() {
             return Err("Start a new game from the Game menu first".into());
         }
-        let (resources, atlas) = self.load_resources()?;
+        let kinds = crate::resources::kinds(Path::new(self.home.trim()));
+        let memory = storage::load_setup_memory(&self.saves).and_then(|m| m.new_game);
+        let last = memory.as_ref().and_then(|m| m.kind.clone());
+        let last = kinds.iter().find(|k| last.as_deref() == Some(k.word()));
+        let kind = last.copied().unwrap_or_default();
+        let (resources, atlas) = self.load_kind(kind)?;
         let words = self.setup_words(&resources);
         let tribes = tribes::tribes(&resources.rules);
-        let memory = storage::load_setup_memory(&self.saves).and_then(|m| m.new_game);
         let mut chosen = Chosen::of(memory.unwrap_or(PRESELECTED), &tribes);
         (chosen.difficulty, chosen.civs, chosen.policy) =
             (self.difficulty, self.civs, self.opponents);
@@ -1058,12 +1070,38 @@ impl Client {
             atlas,
             words,
             tribes,
+            kinds,
+            kind,
             chosen,
             before: None,
         }));
         self.editing.clear();
         self.open(Modal::Wizard);
         self.enter_step();
+        Ok(())
+    }
+
+    /// Another kind of game: its own files and peoples. What is chosen for the world stays.
+    fn choose_kind(&mut self, kind: Kind) -> Result<(), String> {
+        let w = self.wizard.as_deref().ok_or("no new game")?;
+        if w.step() != Step::Page || w.kind == kind || !w.kinds.contains(&kind) {
+            return Ok(());
+        }
+        let (resources, atlas) = self.load_kind(kind)?;
+        let words = self.setup_words(&resources);
+        let tribes = tribes::tribes(&resources.rules);
+        let w = self.wizard.as_deref_mut().ok_or("no new game")?;
+        (w.resources, w.atlas, w.words, w.kind) = (resources, atlas, words, kind);
+        w.tribes = tribes;
+        let c = &mut w.chosen;
+        (c.tribe, c.name, c.start) = (0, None, 0);
+        (c.people, c.adjective, c.titles) = Default::default();
+        (c.opponents, c.rivals) = Default::default();
+        c.features[OPPONENTS] = false;
+        // The original leaves it out there (`0x4160c2`): the ship is the way to the second world.
+        c.features[BLOODLUST] &= kind != Kind::Extended;
+        c.style = w.tribes.first().map_or(0, |t| t.style);
+        self.modal_id += 1;
         Ok(())
     }
 
@@ -1148,6 +1186,7 @@ impl Client {
                 // The rows do not move; focus stays where the click or Tab put it.
                 Ok(())
             }
+            Action::Kind(kind) => self.choose_kind(kind),
             Action::Setting(setting) => {
                 self.open_setting(setting);
                 Ok(())
@@ -1304,6 +1343,7 @@ impl Client {
                         | Action::Opponents
                         | Action::OwnSize
                         | Action::OwnTitles
+                        | Action::Kind(_)
                         | Action::Setting(_)
                         | Action::UsualSettings
                         | Action::Feature(_)),
@@ -1490,10 +1530,16 @@ impl Client {
             .unwrap_or_else(|| self.human.min(w.chosen.civs));
         // A failed start (no room for every civilization, say) keeps the boxes open.
         let rules = w.resources.rules.clone();
+        let events = w.resources.kind_events();
+        let policy = w.chosen.policy;
         let mut session =
-            HumanSession::generated_with_policy(config, rules, human, w.chosen.policy)?;
-        session.ask_city_names()?;
-        session.ask_corrections()?;
+            HumanSession::generated_with_events(config, rules, events, human, policy)?;
+        if w.kind == Kind::Original {
+            session.ask_city_names()?;
+            session.ask_corrections()?;
+        } else {
+            crate::seat::before_the_first_turn(&mut session, 0)?;
+        }
         let memory = storage::NewGameMemory {
             size: w.chosen.size as u8,
             mass: w.chosen.mass as u8,
@@ -1506,6 +1552,7 @@ impl Client {
             tribe: w.chosen.tribe as u8,
             name: w.chosen.name.clone(),
             style: (!w.tribes.is_empty()).then_some(w.chosen.style),
+            kind: (w.kind != Kind::Original).then(|| w.kind.word().into()),
         };
         let (civs, difficulty) = (w.chosen.civs, w.chosen.difficulty);
         let w = self.wizard.take().ok_or("no new game")?;

@@ -14,9 +14,11 @@ use crate::resources::gallery::Scene;
 /// What the page tells of a kind of game.
 struct About {
     title: &'static str,
-    /// Short, for the line under the title.
+    /// Short, for the line under the title and for the card.
     facts: &'static str,
     told: &'static [&'static str],
+    /// What is different, on the card.
+    card: &'static str,
     scene: Scene,
 }
 
@@ -27,9 +29,55 @@ const ORIGINAL: About = About {
         "Lead a people from its first settlers to the modern age, on a world that is made anew for every game.",
         "You win when no other civilization is left, or when your spaceship is the first to reach Alpha Centauri.",
     ],
+    card: "The Earth of history: Romans, Egyptians, Mongols and eighteen peoples more.",
     scene: Scene::Planet,
 };
 
+const EXTENDED: About = About {
+    title: "Extended Original Game",
+    facts: "Two worlds · 2 to 7 civilizations",
+    told: &[
+        "The game does not end at Alpha Centauri. A spaceship that arrives lands your colonists on Centaurus, where another people may live, and opens new advances.",
+        "You win by the last of them, Transcendence, or when no other civilization is left.",
+    ],
+    card: "The Earth, and Centaurus far away, home of three strange peoples. Ships and transporters join the two.",
+    scene: Scene::Crags,
+};
+
+const SCIENCE_FICTION: About = About {
+    title: "Science Fiction Game",
+    facts: "Four worlds · 2 to 7 civilizations",
+    told: &[
+        "Human castaways and alien peoples share the planet Funestis, and build their way up to its orbit and to two worlds more.",
+        "You win with the first ship home, with the EarthGate, or when no other civilization is left.",
+    ],
+    card: "Funestis, its orbit, the planet Naumachia and the gas giant Nona. Nine of the 21 peoples are aliens.",
+    scene: Scene::Arena,
+};
+
+const FANTASY: About = About {
+    title: "Fantasy Game",
+    facts: "Four worlds · 2 to 7 civilizations",
+    told: &[
+        "Seven peoples, each with units of its own, and four worlds that lie one above the other: under the sea, under the earth, on it and in the clouds.",
+        "You win with a siege engine that breaks the fortress of Loki, or when no other civilization is left.",
+    ],
+    card: "Four worlds, one above the other. Humans, Infidels, Elves, Goblins, Merfolk, Stygians and Buteos.",
+    scene: Scene::Joust,
+};
+
+fn about(kind: Kind) -> &'static About {
+    match kind {
+        Kind::Original => &ORIGINAL,
+        Kind::Extended => &EXTENDED,
+        Kind::ScienceFiction => &SCIENCE_FICTION,
+        Kind::Fantasy => &FANTASY,
+    }
+}
+
+const CARDS: f64 = 276.;
+const CARD_H: f64 = 196.;
+const CARD_PICTURE: f64 = 74.;
 const CELL_H: f64 = 72.;
 const BEGIN_H: f64 = 48.;
 
@@ -56,19 +104,31 @@ impl Client {
 
     /// The page, on the stage as wide as it is.
     pub(super) fn new_page(&self, w: &Wizard) -> Sheet {
-        let about = &ORIGINAL;
+        let chosen = about(w.kind);
         let wide_stage = self.stage_w;
         let mut s = Sheet {
             draws: vec![rect(0., 0., wide_stage, 768., GROUND)],
             buttons: Vec::new(),
             focus: self.focus_button,
         };
-        self.new_head(about, &mut s);
-        // Without cards the two rows that are left stand in the middle of what is free, a little high.
-        let y = HEAD + 84.;
+        self.new_head(chosen, &mut s);
+        // A kind that is the only one is no choice: then the two rows stand in the middle of what is free, a little high.
+        let several = w.kinds.len() > 1;
+        let y = match several {
+            true => CARDS + CARD_H + 24.,
+            false => HEAD + 84.,
+        };
         // The first button is the one that Enter takes.
-        let begin = (EDGE, y + 24. + CELL_H + 44., 260., BEGIN_H);
+        let begin = (
+            EDGE,
+            y + 24. + CELL_H + if several { 22. } else { 44. },
+            260.,
+            BEGIN_H,
+        );
         s.key(begin, "Begin [Enter]", Action::Accept, Look::Gold);
+        if several {
+            self.new_cards(w, &mut s);
+        }
         new_settings(w.cells(), &mut s, wide_stage, y);
         let mut x = begin.0 + begin.2 + 34.;
         let middle = begin.1 + (BEGIN_H - 24.) / 2.;
@@ -84,6 +144,55 @@ impl Client {
             x = s.link(x, middle, label, style::TYPE_BODY, action) + 26.;
         }
         s
+    }
+
+    /// A card for each kind that is there.
+    fn new_cards(&self, w: &Wizard, s: &mut Sheet) {
+        let step = ((self.stage_w - 2. * EDGE + GAP) / w.kinds.len() as f64).floor();
+        for (n, &kind) in w.kinds.iter().enumerate() {
+            let about = about(kind);
+            let (x, y, w, h) = (EDGE + n as f64 * step, CARDS, step - GAP, CARD_H);
+            let place = (x, y, w, h);
+            let chosen = kind == self.wizard.as_ref().map_or(Kind::Original, |w| w.kind);
+            let focused = s.button(place, about.title, Action::Kind(kind));
+            frame(&mut s.draws, place, focused, chosen);
+            let edge = if focused || chosen { 2. } else { 1. };
+            let wide = w - 2. * edge;
+            s.draws.push(Draw::Sprite {
+                x: x + edge,
+                y: y + edge,
+                w: wide,
+                h: CARD_PICTURE,
+                sprite: picture_name(
+                    "card",
+                    &format!("s{}", about.scene as u32),
+                    wide,
+                    CARD_PICTURE,
+                ),
+            });
+            let mark = if chosen { "● " } else { "○ " };
+            let title = format!("{mark}{}", about.title);
+            let size = size_for(
+                &title,
+                &[style::TYPE_TITLE, style::TYPE_BODY, style::TYPE_SMALL],
+                w - 24.,
+            );
+            let color = if chosen {
+                style::GOLD
+            } else {
+                style::TEXT_BRIGHT
+            };
+            let below = y + CARD_PICTURE;
+            s.words(x + 12., below + 10., &title, size, color);
+            s.card_words(
+                (x + 12., below + 40.),
+                about.card,
+                (w - 24., CARD_H - CARD_PICTURE - 40. - 26.),
+            );
+            let facts = fit(about.facts, style::TYPE_SMALL, w - 24.);
+            let low = y + h - 24.;
+            s.words(x + 12., low, &facts, style::TYPE_SMALL, style::TEXT_DIM);
+        }
     }
 
     /// The band at the top: the kind that is chosen, with its picture.

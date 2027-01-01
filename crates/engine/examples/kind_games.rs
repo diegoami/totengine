@@ -103,7 +103,7 @@ fn main() {
                 of(o.units.iter().map(|u| u.y).collect()),
                 mark(s.order_log()),
                 begun.elapsed().as_secs_f64(),
-                s.ending().map_or(String::new(), |e| format!(", {e:?}")),
+                view.ending.map_or(String::new(), |e| format!(", {e:?}")),
             );
             Some(mark(s.order_log()))
         };

@@ -5,7 +5,7 @@ What the standard AI (the original's, `original-units-1`) reaches when it leads 
 | # | Scenario | Side | Result of 8 games | Points | A win needs |
 | ---: | --- | --- | --- | --- | --- |
 | 1 | The American Civil War | Confederates | 3 won, 5 draws | the Federals hold 31 to 43 | the Federals at 40 or fewer |
-| 2 | The Rise of Rome | Ptolemaic Greeks | 8 draws | 4 in every game | 9 |
+| 2 | [The Rise of Rome](rise-of-rome/prince-judged.md) | Ptolemaic Greeks | 8 draws | 4 in every game | 9 |
 | 3 | Roman Civil Wars | Roman Senate | 8 draws | 13 to 15 | 24 |
 | 4 | World War II, Europe | Axis | 7 draws, 1 defeat | 15 to 20 | 32 |
 | 5 | The American Revolution | British | 2 draws, 6 defeats | 10 to 20 | 24 |

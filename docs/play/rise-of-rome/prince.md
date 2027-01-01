@@ -1,6 +1,6 @@
 # The Rise of Rome on Prince
 
-Engine `ea8ce885`, Multiplayer Gold scenario in the Test of Time lab copy. The file sets Deity (5) and Restless Tribes (2). These experiments override the difficulty to Prince (2) and retain Restless Tribes. The scenario needs 9 points for marginal victory and 14 for decisive victory at turn 250. Completed wonders each count for one point.
+Engine `ea8ce885`, Multiplayer Gold scenario in the Test of Time lab copy. The file sets Deity (5) and Restless Tribes (2). These experiments override the difficulty to Prince (2) and retain Restless Tribes. The scenario needs 9 points for marginal victory and 14 for decisive victory at turn 250. Completed wonders each count for one point. The Ptolemaic plan later won [14 of 24 fresh games](prince-judged.md).
 
 ## Standard AI in all seven computer seats
 

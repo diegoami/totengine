@@ -1268,23 +1268,25 @@ fn a_plan_that_is_all_ticked_is_the_programs_own_day() {
     let Some(mut c) = rome_with_plans(scratch.path(), 26201) else {
         return;
     };
-    let last = turn(&c) + 3;
-    let (mut lists, mut asked) = (0, 0);
+    let first = turn(&c);
+    let last = first + 3;
+    // The turns whose lists were opened. A turn that begins without a question has its list at once, the last one's too.
+    let (mut lists, mut asked) = (Vec::new(), 0);
     while turn(&c) < last {
         if until_the_plan(&mut c) {
-            if turn(&c) == last {
-                break; // Nothing was asked before the list of the next turn.
-            }
-            lists += 1;
             let plan = c.plan().unwrap();
             assert_eq!(plan.turn, turn(&c));
+            if plan.turn == last {
+                break;
+            }
+            lists.push(plan.turn);
             assert_eq!(plan.ticked(), plan.rows.len());
             // Every unit of the person's stands in it once.
             let units = |r: &&plan::Row| matches!(r.whom, plan::Whom::Unit(_));
             let all = c.view().unwrap().units.len();
             assert_eq!(plan.rows.iter().filter(units).count(), all);
             key(&mut c, "Enter");
-            if lists == 2 {
+            if lists.len() == 2 {
                 // One turn without the slides.
                 key(&mut c, "Enter");
                 assert!(c.plan().unwrap().quick);
@@ -1299,7 +1301,9 @@ fn a_plan_that_is_all_ticked_is_the_programs_own_day() {
     while !until_the_plan(&mut c) {
         yes(&mut c);
     }
-    assert_eq!(lists, 3, "one each turn");
+    lists.push(c.plan().unwrap().turn);
+    let each: Vec<i16> = (first..=last).collect();
+    assert_eq!(lists, each, "one each turn");
     let mine = plain(&record(&c));
     let (orders, board, _) = own_game(26201, last);
     let same = mine.iter().zip(&orders).take_while(|(a, b)| a == b).count();
@@ -1626,12 +1630,13 @@ fn what_is_said_once_holds_on_all_turns() {
             yes(&mut c);
             continue;
         }
-        if turn(&c) == begun + 2 {
-            break; // Nothing was asked before the list of the next turn.
-        }
         let plan = c.plan().unwrap();
         for row in &plan.rows {
             assert!(row.orders.iter().all(|o| o["action"] != "sell"));
+        }
+        if plan.turn == begun + 2 {
+            // It is looked at no more: only two turns are played.
+            break;
         }
         let rows: Vec<usize> = plan.of(plan::Group::Cities).map(|r| r.0).collect();
         let slot = |c: &Client, n: usize| match c.plan().unwrap().rows[n].whom {
@@ -1664,7 +1669,8 @@ fn what_is_said_once_holds_on_all_turns() {
         .iter()
         .any(|o| o["action"] == "sell" || o["city"] == city));
     let plans = record["together"]["plans"].as_array().unwrap();
-    assert_eq!(plans.len(), 2);
+    let turns: Vec<_> = plans.iter().map(|p| p["turn"].clone()).collect();
+    assert_eq!(turns, [json!(begun), json!(begun + 1)], "one each turn");
     assert_eq!(plans[0]["taken_over"][0]["city"], city);
     assert!(plans[0]["rows"].as_u64().unwrap() > 20);
     assert!(plans[0]["stay"].as_u64().unwrap() > 50);

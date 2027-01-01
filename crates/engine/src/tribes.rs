@@ -99,9 +99,11 @@ impl Player {
     }
 }
 
-// One a game, and it stays `Copy`.
-#[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "a setup is made once a game and copied a few times; a box would cost it `Copy`"
+)]
 pub enum Tribes {
     /// Today's labels `Civilization N`.
     #[default]

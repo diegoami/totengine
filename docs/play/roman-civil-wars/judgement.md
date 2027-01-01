@@ -16,6 +16,8 @@ The engine is `bb95bc463f8bcf46274a6fdf52c8a118b5de4271`. The control is `standa
 
 | Side | Standard AI | Candidate | Status |
 | --- | --- | --- | --- |
-| Roman Senate | 0/8, 13–15 points | Named land targets 0/8, 14–16 points | Spy trial underway |
+| Roman Senate | 0/8, 13–15 points | Ranked purchases 0/8, 15–18 points | Given up after two eight-game trials |
 
-The Senate's `Targets` trial could not assemble its army at Cyrene. It called troops from as far away as Tarsus and finished at 15, 15, 15, 15, 16, 14, 15 and 14 points in seed order. The Catapult pilot on seed 1 reached 16 points. `take_objectives` took Melitene with the extra siege weapons, but still left all four Nile objectives in Egyptian hands on turn 164.
+The Senate's `Targets` trial at `d7ac87f1` called troops from as far away as Tarsus and could not assemble its army at Cyrene. It won 0/8, with 15, 15, 15, 15, 16, 14, 15 and 14 points in seed order. A Catapult pilot with `take_objectives` reached 16 on seed 1 and finished with all four Nile objectives still in Egyptian hands.
+
+A pilot with `buy_towns` played in the morning and finished at 16, 18 and 15 points on seeds 1–3. The eight-game version ranked all eligible towns together from turn 95 and finished at 17, 18, 15, 17, 16, 18, 17 and 16. The gain averaged 2.5 points over the standard AI. The purchases brought in single-point towns, while the Nile objectives stayed Egyptian in all eight games. The Senate stopped six points short at best. The judgement seeds remain unused.

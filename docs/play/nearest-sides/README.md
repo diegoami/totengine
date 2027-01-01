@@ -9,7 +9,7 @@ native barbarians. The plain AI and the tweaked AI in the seat both use
 | --- | --- | --- | --- |
 | Federals | 0/8, 22–31 of 46 points | 0/8, up to 38 | Stopped after four trials |
 | Japanese | 0/8, 10–20 of 28 points | 0/8, up to 26 | Stopped after four trials |
-| Allies | 0/8, Axis at 17–20 | 0/8, lowest Axis score 17 | Pending the practice threshold |
+| Allies | 0/8, Axis at 17–20 | 2/8, lowest Axis score 14 | Pending the practice threshold |
 | Vandals | Pending | Pending | Pending |
 
 ## Federals
@@ -98,3 +98,9 @@ Seed 1, followed order by order to the same final board as the baseline.
 | Practice change | Wins | Final Axis points by seed | What happened |
 | --- | ---: | --- | --- |
 | [Concentrate the Egyptian force on Tobruk and Tripoli](allies-egypt.jsonl) | 0/8 | 19, 18, 17, 18, 17, 23, 18, 17 | Mean Axis score rose from 18.00 to 18.38. The sixth seed ended with 11 Allied points and 23 Axis points. |
+| [Land Marines at Oslo with a battleship escort](allies-oslo.jsonl) | 2/8 | 18, 16, 18, 18, 14, 18, 18, 17 | Mean Axis score 17.13. In seed 1 the escort beat two defenders on turn 8. Marines occupied Oslo and two were there on turn 9. |
+
+In the first Oslo opening trace, the transport outpaced the battleships and
+disappeared between turns 6 and 7. The measured version keeps it alongside
+its strongest escort. The third experiment continues to Amsterdam once Oslo
+is held, using the same landing force and a two-defender floor at each city.

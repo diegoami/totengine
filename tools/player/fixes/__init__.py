@@ -45,6 +45,9 @@ class Fix:
     def before(self, seat, order):
         """None: the order is given. False: it is not. Another order: that one in its place."""
 
+    def answer(self, seat, question):
+        """Its answer to what the game asks, or None."""
+
     # Money: `spend` is the most a turn, `reserve` is never touched.
 
     def purse(self, seat):
@@ -142,6 +145,13 @@ class Kit:
             return verdict
         return None
 
+    def answer(self, seat, question):
+        for f in self.fixes:
+            said = f.answer(seat, question)
+            if said is not None:
+                return said
+        return None
+
     def posted(self, seat, order):
         """The fix that has sent this unit to a town that needs it: nobody else moves it until it is there."""
         if not self.memory.posts or order["action"] not in ("move", "goto", "paradrop", "airlift", "fortify", "sentry"):
@@ -174,6 +184,10 @@ def fixed(player, uses):
                 return {"type": "result", "action": action, "ok": False, "error": "kept back by a fix"}
             verdict = dict(verdict)
             return super().act(verdict.pop("action"), **verdict)
+
+        def on_question(self, q):
+            said = self.kit.answer(self, q) if self.state else None
+            return super().on_question(q) if said is None else said
 
     Fixed.__name__ = player.__name__
     return Fixed

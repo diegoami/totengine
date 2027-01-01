@@ -179,3 +179,95 @@ def garrisoned(seat, fix, place, want, floors, walls=True):
         # It pays whatever leaves so much gold as the fix may not touch.
         prepare_defense(seat, town(seat, place), infantry_needed=want if walls else max(want, len(have)), money=before - fix.purse(seat))
         fix.paid += before - seat.state["civ"]["gold"]
+
+
+def at_war(view, place):
+    """Is it a town of somebody we are at war with?"""
+    c = view.away.get(place)
+    return bool(c) and view.ties.get(c["owner"], "War") == "War"
+
+
+def unit_of(seat, ident):
+    return next((u for u in seat.state["units"] if u["id"] == ident), None)
+
+
+def today(view, u):
+    """Where a land unit can be today with something of its movement left, and how it gets there."""
+    flags = view.kind(u)["flags"] or 0
+    mark, kept = (at(u), flags & 0x202, u["moves_left"]), view.__dict__.setdefault("_today", {})
+    if mark not in kept:
+        best, via = view.field(LAND, at(u), flags, budget=u["moves_left"])
+        kept[mark] = {p: d for p, d in best.items() if p == at(u) or d < u["moves_left"] and p not in view.theirs and p not in view.away}, via
+    return kept[mark]
+
+
+def walk(seat, ident, via, goal):
+    """Steps along a search that began where the unit stands; True when it is there."""
+    u = unit_of(seat, ident)
+    steps = [goal]
+    while steps[-1] != at(u):
+        steps.append(via[steps[-1]])
+    for p in steps[-2::-1]:
+        if not seat.act("move", unit=u["index"], to=list(p)).get("ok"):
+            return False
+    u = unit_of(seat, ident)
+    return bool(u) and at(u) == goal
+
+
+def beside(view, u, target):
+    """(square, search) beside the target that the unit reaches today with movement left, on the best ground; None without one."""
+    if target in view.around(at(u)) and view.terrain(at(u)) != OCEAN:
+        return at(u), {}
+    if view.apart(at(u), target) > 12 or view.terrain(at(u)) == OCEAN:
+        return None
+    best, via = today(view, u)
+    spots = [p for p in view.around(target) if p in best and view.terrain(p) != OCEAN]
+    return (min(spots, key=lambda p: (best[p], -(view.ground(p)["defense"] or 2))), via) if spots else None
+
+
+def enter(seat, target, men, why):
+    """One of the men walks into a town where nobody is seen from beside it."""
+    for u in sorted(men, key=lambda u: board(seat).kind(u)["cost"] or 0):
+        u, view = unit_of(seat, u["id"]), board(seat)
+        if not u or u["moves_left"] <= 0 or view.foes_at(target) or target not in view.away:
+            continue
+        spot = beside(view, u, target)
+        if not spot:
+            continue
+        with seat.because(why):
+            if spot[0] != at(u) and not walk(seat, u["id"], spot[1], spot[0]):
+                continue
+            if board(seat).foes_at(target):
+                return False    # from near by somebody is seen
+            if seat.act("move", unit=u["index"], to=list(target)).get("ok"):
+                seat.look()
+                if town(seat, target):
+                    return True
+    return False
+
+
+def storm(seat, target, men, least, why):
+    """The men attack one after another, the surest first, as long as one has the odds; then somebody walks in."""
+    tired = set()
+    while not seat.over:
+        view = board(seat)
+        if target not in view.away or not view.foes_at(target):
+            break
+        able = []
+        for u in men:
+            u = unit_of(seat, u["id"])
+            if not u or u["id"] in tired or u["moves_left"] <= 0 or not view.kind(u)["attack"]:
+                continue
+            spot = beside(view, u, target)
+            odds = spot and view.duel({**u, "moves_left": u["moves_left"]}, target)["win_estimate"]
+            if odds is not None and odds and odds >= least:
+                able.append((odds, u["id"], spot))
+        if not able:
+            return False
+        _, ident, (spot, via) = max(able, key=lambda a: a[:2])
+        tired.add(ident)
+        with seat.because(why):
+            if at(unit_of(seat, ident)) != spot and not walk(seat, ident, via, spot):
+                continue
+            seat.act("move", unit=unit_of(seat, ident)["index"], to=list(target))
+    return enter(seat, target, men, why)

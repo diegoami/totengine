@@ -1,0 +1,232 @@
+"""The common fixes on a small made-up seat: flat plains of 20 by 20, a town at 4,4 and one at 8,4, movement in thirds."""
+import unittest
+from contextlib import nullcontext
+
+import try_fixes
+from fixes import Kit, fix, fixed, names, parsed
+from seat import Seat
+
+PLAIN, FOOT, TOWER, ENVOY, WORKER = 1, 0, 1, 2, 3
+
+
+def kind(i, name, attack, defense, role=0, cost=2, **more):
+    return dict(id=i, name=name, attack=attack, defense=defense, move=3, hp=1, firepower=1, cost=cost, hold=0, domain=0, role=role, range=0, flags=0, **more)
+
+
+class Board(Seat):
+    """Takes every order; the rules that matter here are in `act`."""
+
+    def __init__(self, *a, **k):
+        self.orders, self.over, self.messages, self.width, self.flat, self.parts = [], None, [], 20, True, 3
+        self.kinds = {k["id"]: k for k in (kind(FOOT, "Phalanx", 1, 2, 1), kind(TOWER, "Tower", 6, 1), kind(ENVOY, "Diplomat", 0, 0, 6), kind(WORKER, "Settlers", 0, 1, 5))}
+        ground = dict(id=PLAIN, name="Plains", move_cost=1, defense=2, food=1, shields=1, trade=0, closed=False)
+        self.hello = dict(map=dict(width=20, height=20, flat=True), terrain=[ground] * 11, ways=dict(road=1, rail=0, river=1), improvements=[dict(id=4, upkeep=1), dict(id=6, upkeep=1), dict(id=8, upkeep=0)],
+                          difficulty=3, city_squares=[[1, 1], [2, 0], [1, -1]] + [[0, 2]] * 18,
+                          scenario=dict(last_turn=50, objectives=[dict(x=8, y=4, points=3), dict(x=14, y=4, points=1)]))
+        self.squares = {(x, y): [x, y, PLAIN, 0, 0, 0] for x in range(20) for y in range(20) if (x + y) % 2 == 0}
+        self.state = dict(turn=10, civ=dict(gold=500, government=1, tax=5, luxury=0, science=5, max_rate=7), others=[dict(civ=2, name="Blues", relation="War", talks=True)], units=[],
+                          seen_units=[], seen_cities=[], cities=[self.city(1, "Ur", 4, 4), self.city(2, "Kish", 8, 4)])
+
+    @staticmethod
+    def city(i, name, x, y, **more):
+        return dict(dict(index=i, id=10 + i, name=name, x=x, y=y, size=5, food=1, food_box=10, shields=3, support=0, tax=2, happy=1, unhappy=1, disorder=False, specialists=[], worked=[0, 1, 20], improvements=[],
+                         building=dict(unit_type=TOWER, name="Tower"), shield_box=0, required=20, price=60, can_build=dict(units=[FOOT, TOWER, ENVOY], improvements=[4, 8])), **more)
+
+    def unit(self, i, kind, x, y, **more):
+        u = dict(dict(index=i, id=100 + i, type=kind, name=self.kinds[kind]["name"], x=x, y=y, moves_left=3, hp=10, hp_most=10, veteran=False, orders=-1, home_city=1), **more)
+        self.state["units"].append(u)
+        return u
+
+    def foe(self, i, kind, x, y):
+        self.state["seen_units"].append(dict(index=i, owner=2, type=kind, name="foe", x=x, y=y, veteran=False, hp=10, hp_most=10))
+
+    def look(self):
+        self.state = dict(self.state)
+        return self.state
+
+    def because(self, text):
+        return nullcontext()
+
+    def act(self, action, **what):
+        self.orders.append({"action": action, **what})
+        unit = next((u for u in self.state["units"] if u["index"] == what.get("unit")), None)
+        city = next((c for c in self.state["cities"] if c["index"] == what.get("city")), None)
+        if action == "move":
+            unit.update(x=what["to"][0], y=what["to"][1], moves_left=max(0, unit["moves_left"] - 3))
+        elif action == "build":
+            city.update(building={k: v for k, v in what.items() if k != "city"}, price=40)
+        elif action == "buy":
+            self.state["civ"]["gold"] -= city["price"]
+            city["price"] = None
+        elif action == "work":
+            city["worked"] = sorted(set(city["worked"]) ^ {what["square"]})
+            city["specialists"] = [1] * (3 - len(city["worked"]))
+            city["disorder"] = len(city["worked"]) > self.calm_at
+        return {"type": "result", "ok": True, "city": city, "unit": unit}
+
+    calm_at = 9
+
+    def given(self, *actions):
+        return [o for o in self.orders if o["action"] in actions]
+
+
+class Fixes(unittest.TestCase):
+    def test_every_fix_says_all_of_itself_and_takes_only_its_numbers(self):
+        for n in names():
+            f = fix(n)
+            self.assertEqual(f.name, n)
+            for word in (f.symptom, f.does, f.costs, f.harm):
+                self.assertGreater(len(word), 20, n)
+            with self.assertRaises(ValueError):
+                f(nonsense=1)
+        self.assertEqual(parsed(["rehome", {"hold_conquered": {"guards": 3}}]), [("rehome", {}), ("hold_conquered", {"guards": 3})])
+        with self.assertRaises(ValueError):
+            Kit(["nonsense"])
+
+    def test_every_fix_passes_a_quiet_board(self):
+        for n in names():
+            b = Board()
+            b.unit(1, FOOT, 4, 4)
+            b.unit(2, FOOT, 8, 4)
+            Kit([n]).apply(b)
+
+    def test_without_fixes_nothing_is_ordered(self):
+        b = Board()
+        Kit([]).apply(b)
+        self.assertEqual(b.orders, [])
+
+    def test_a_riot_is_calmed_by_the_fewest_entertainers_and_they_go_back(self):
+        b, k = Board(), Kit(["calm_cities"])
+        b.calm_at = 2
+        b.state["cities"][0].update(disorder=True, happy=0, unhappy=1)
+        k.apply(b)
+        self.assertEqual(len(b.given("work")), 1)
+        self.assertFalse(b.state["cities"][0]["disorder"])
+        b.calm_at = 9
+        b.state["cities"][0].update(happy=2, unhappy=0)
+        k.apply(b)
+        self.assertEqual(b.state["cities"][0]["worked"], [0, 1, 20])
+
+    def test_a_riot_that_nothing_calms_leaves_the_squares_as_they_were(self):
+        b = Board()
+        b.calm_at = -1
+        b.state["cities"][0].update(disorder=True, happy=0, unhappy=1)
+        Kit(["calm_cities"]).apply(b)
+        self.assertEqual(b.state["cities"][0]["worked"], [0, 1, 20])
+
+    def test_a_won_town_keeps_its_guards_and_others_may_go(self):
+        b, k = Board(), Kit([{"hold_conquered": {"guards": 1}}])
+        k.apply(b)
+        b.state["cities"].append(b.city(3, "Gaza", 12, 4))
+        b.unit(1, FOOT, 12, 4)
+        b.unit(2, TOWER, 12, 4)
+        b.look()
+        go = lambda i: k.before(b, {"action": "move", "unit": i, "to": [13, 5]})
+        self.assertEqual((go(1), go(2)), (False, None))
+        b.state["turn"] += 20
+        k.apply(b)
+        b.state["turn"] += 20
+        k.apply(b)
+        self.assertIsNone(go(1))
+
+    def test_a_point_town_gets_its_second_guard_from_the_town_with_three(self):
+        b, k = Board(), Kit(["guard_objectives"])
+        for i in range(3):
+            b.unit(i, FOOT, 4, 4)
+        b.unit(9, FOOT, 8, 4)
+        for _ in range(4):
+            k.apply(b)
+            for u in b.state["units"]:
+                u["moves_left"] = 3
+            b.state["turn"] += 1
+            b.look()
+        self.assertEqual(sum((u["x"], u["y"]) == (8, 4) for u in b.state["units"]), 2)
+
+    def test_a_soldier_sent_by_a_fix_is_moved_by_nobody_else(self):
+        b, k = Board(), Kit(["guard_objectives"])
+        u = b.unit(1, FOOT, 4, 4)
+        k.memory.send(u, (8, 4), "guard_objectives")
+        self.assertIs(k.before(b, {"action": "move", "unit": 1, "to": [5, 5]}), False)
+
+    def test_money_is_spent_within_the_purse(self):
+        b = Board()
+        b.state["civ"]["gold"] = 400
+        b.state["seen_cities"] = [dict(index=7, owner=2, name="Far", x=14, y=4, size=3, walled=False)]
+        b.unit(1, FOOT, 4, 4), b.unit(2, FOOT, 8, 4)
+        k = Kit([{"spend_gold": {"reserve": 200, "share": 0.5}}])
+        k.apply(b)
+        self.assertEqual((b.state["civ"]["gold"], k.report()["spend_gold"]["gold"]), (340, 60))
+        b.state["turn"] = 50
+        k.apply(b)
+        self.assertEqual(b.state["civ"]["gold"], 340)   # what is bought on the last day comes too late
+
+    def test_bad_odds_are_refused_and_a_stubborn_unit_is_skipped(self):
+        b, k = Board(), Kit(["good_odds"])
+        b.unit(1, FOOT, 6, 6)
+        b.foe(5, FOOT, 7, 7)
+        blow = {"action": "move", "unit": 1, "to": [7, 7]}
+        self.assertEqual([k.before(b, blow) for _ in range(3)], [False, False, {"action": "skip", "unit": 1}])
+        b.state["units"][0]["type"] = TOWER
+        b.look()
+        self.assertIsNone(k.before(b, blow))
+
+    def test_the_last_days_storm_and_walk_in(self):
+        b = Board()
+        b.state["turn"] = 48
+        b.state["seen_cities"] = [dict(index=7, owner=2, name="Far", x=14, y=4, size=3, walled=False)]
+        b.unit(1, TOWER, 13, 5)
+        Kit(["last_days"]).apply(b)
+        self.assertEqual(b.given("move")[-1]["to"], [14, 4])
+
+    def test_peace_with_who_has_nothing_we_need(self):
+        b, k = Board(), Kit(["keep_peace"])
+        asks = {"ask": "emissary", "section": "PROPOSEPEACE", "civ": 2, "gold": 0}
+        self.assertEqual(k.answer(b, asks), {"answer": 1})
+        b.state["seen_cities"] = [dict(index=7, owner=2, name="Far", x=14, y=4, size=3, walled=False)]
+        b.look()
+        self.assertIsNone(k.answer(b, asks))
+        self.assertIsNone(k.answer(b, {"ask": "research"}))
+
+    def test_a_program_with_fixes_gives_its_orders_through_them(self):
+        class Program(Board):
+            def play(self):
+                self.end_turn()
+        p = fixed(Program, ["rehome"])()
+        p.unit(1, FOOT, 8, 4)
+        p.state["cities"][0].update(shields=-1, support=2)
+        p.play()
+        self.assertEqual([o["action"] for o in p.orders], ["home_city", "end_turn"])
+
+
+class Tries(unittest.TestCase):
+    """The rounds, with made-up games: `a` brings two points, `b` one more on top of `a` and none alone, `c` costs one."""
+
+    def climb(self, worth):
+        class Trials:
+            class a:
+                seeds, seeds_text, player = range(8), "1-8", "made_up"
+
+            def play(self, kits):
+                return [[dict(own=10 + seed % 3 + worth(tuple(k), seed), won=False, disorder=0, seconds=1, use=k) for seed in range(8)] for k in kits]
+        said = []
+        return try_fixes.climb(Trials(), ["a", "b", "c"], 1.0, 9, said.append), "\n".join(said)
+
+    def setUp(self):
+        self.parsed, try_fixes.parsed = try_fixes.parsed, lambda uses: [(u, {}) for u in uses]
+
+    def tearDown(self):
+        try_fixes.parsed = self.parsed
+
+    def test_the_best_is_kept_and_the_rest_tried_on_top(self):
+        kept, said = self.climb(lambda k, seed: 2 * ("a" in k) + ("a" in k and "b" in k) - ("c" in k))
+        self.assertEqual(kept, ["a", "b"])
+        self.assertIn("looks better than it is", said)
+        self.assertIn("After 6 tries", said)
+
+    def test_luck_on_some_seeds_is_no_help(self):
+        kept, _ = self.climb(lambda k, seed: (3 if seed % 2 else -2.9) * len(k))
+        self.assertEqual(kept, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

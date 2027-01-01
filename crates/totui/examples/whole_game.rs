@@ -33,9 +33,9 @@ fn board(w: &WorldState) -> Value {
     let cities: Vec<Value> = cities
         .map(|(slot, c)| json!([slot, c.owner & 15, c.x, c.y, c.size, c.building]))
         .collect();
-    let units = w.units.iter().filter(|u| u.id != 0);
+    let units = w.units.iter().enumerate().filter(|(_, u)| u.id != 0);
     let units: Vec<Value> = units
-        .map(|u| json!([u.id, u.owner, u.type_id, u.x, u.y]))
+        .map(|(slot, u)| json!([u.id, u.owner, u.type_id, u.x, u.y, slot]))
         .collect();
     json!({"turn": w.turn, "points": points, "gold": w.treasury, "cities": cities, "units": units})
 }

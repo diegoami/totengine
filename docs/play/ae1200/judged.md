@@ -27,3 +27,13 @@ The mean difference is 3.6 points with a standard error of 1.6, that is 2.25 sta
 No game reached the 30 points of a victory.
 
 Lines per game: `egyptians-52301-program.jsonl`, `egyptians-52301-standard-ai.jsonl`, `egyptians-52301-no-orders.jsonl`. Program `af7107be`, engine `b0b6270d`.
+
+## Result for the Sea Peoples: passed
+
+| 24 games | Points | Wiped out | Won |
+| --- | ---: | ---: | ---: |
+| **the program** | **12.8** | 0 | 0 |
+| the standard AI alone | 8.7 | 0 | 0 |
+| no order at all | 0.7 | 8 | 0 |
+
+The mean difference is 4.2 points with a standard error of 1.5, that is 2.8 standard errors. In practice it had been 15.6 against 5.9. Lines per game: `sea-peoples-52325-program.jsonl`, `sea-peoples-52325-standard-ai.jsonl`, `sea-peoples-52325-no-orders.jsonl`.

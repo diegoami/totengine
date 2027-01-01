@@ -1,4 +1,10 @@
-# The American Revolution: how the British win
+# The American Revolution
+
+## The French on Prince
+
+The standard AI won 14 of 24 in the French seat and plays beside you as it is. Keep the British total at 15 or fewer through turn 78. Quebec, Montreal, New York, Boston, Philadelphia and Charlestown are worth three points apiece. Keeping a town in American hands serves the same goal as capturing it for France. Keep a garrison in any foothold you take from the British. [Prince results and winning records](../american-revolution/README.md)
+
+## How the British win
 
 Won by hand on the first try: Marginal Victory, 28 points where 24 are asked ([diary](diary.md)). In the scenario guide the original's AI wins none of 24 against
 its own kind. The program

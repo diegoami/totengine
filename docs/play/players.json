@@ -364,6 +364,37 @@
    ],
    "note": "It is the game's own AI with walls, guards and wonders added, and like that AI it knows the whole board when it chooses its marches. Three of the 24 games ended before the deadline.",
    "plan": "docs/play/rise-of-rome/strategy.md"
+  },
+  {
+   "id": "american-revolution-french",
+   "name": "the standard AI for the French",
+   "scenario": "Scenario/INDEPEND/independ.scn",
+   "mark": "ab4ec86bfa7be68c",
+   "civ": 3,
+   "side": "French",
+   "module": "standard",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 14,
+     "of": 24,
+     "seeds": "54301 to 54324",
+     "build": "3947b48f",
+     "day": "1 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 1,
+     "note": "four victories were decisive",
+     "page": "docs/play/american-revolution/README.md"
+    }
+   ],
+   "note": "The French partner is the unchanged standard AI. It sees the whole board when it proposes moves.",
+   "plan": "docs/play/independence/strategy.md"
   }
  ]
 }

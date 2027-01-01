@@ -1,0 +1,5 @@
+[
+ ["it is said at every move who leads", "deed.heap.is_none() && t.led != Some(turn)", "deed.heap.is_none()"],
+ ["it is never said who leads", "                    self.says_who_leads(&mut deed);\n", ""],
+ ["a proposal of the AI's alone does not say so", "        (words.why, words.standard) = (why, standard);\n        self.propose", "        words.why = why;\n        self.propose"]
+]

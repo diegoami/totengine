@@ -139,6 +139,43 @@ fn the_figure_says_what_it_does_not_hold_for() {
     assert_front(&c, "other settings");
 }
 
+/// A partner that was measured on another level than the author's: the page opens at the partner's and says so. One click
+/// takes the author's, and what the person has chosen stays, whatever side is looked at. The file is given another level here.
+#[test]
+fn the_page_opens_at_the_partners_level() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = box_of(scratch.path(), ROME) else {
+        return;
+    };
+    let side = |c: &mut Client, civ: u8| {
+        let all = &choice(c).preflight.civs;
+        let n = all.iter().position(|s| s.civ == civ).unwrap();
+        c.action(Action::ScenarioCiv(n)).unwrap();
+    };
+    let now = |c: &Client| choice(c).difficulty.now().unwrap().to_string();
+    if let Some(Modal::ScenarioStart(choice)) = &mut c.modal {
+        choice.difficulty.filed = Some(2);
+    }
+    side(&mut c, 1);
+    assert_eq!(now(&c), "Deity");
+    let head = "Settings · Deity as in the partner's test games; the author's: difficulty Prince";
+    assert!(says(&c, head) && told(&c).contains("test games won on Deity"));
+    assert_front(&c, "the partner's level");
+    side(&mut c, 3);
+    assert_eq!(now(&c), "Prince", "nobody is measured there");
+    assert!(says(&c, "Settings, as the author made them"));
+    side(&mut c, 1);
+    button(&mut c, "Difficulty: ");
+    assert_eq!(now(&c), "Prince");
+    assert!(told(&c).contains("won on Deity; not measured on Prince"));
+    side(&mut c, 3);
+    side(&mut c, 1);
+    assert_eq!(now(&c), "Prince", "it was the person's choice");
+    button(&mut c, "Difficulty: ");
+    assert_eq!(now(&c), "King");
+    assert!(says(&c, "Settings · the author's: difficulty Prince"));
+}
+
 /// Each way begins at once.
 #[test]
 fn every_way_begins_by_its_own_button() {
@@ -175,7 +212,10 @@ fn a_program_that_never_won_has_no_card() {
         .filter(|p| p.is_partner())
         .map(|p| p.id.as_str())
         .collect();
-    assert_eq!(partners, ["rome", "falklands", "hannibal-road"]);
+    assert_eq!(
+        partners,
+        ["rome", "falklands", "hannibal-road", "civil-war-south"]
+    );
     // It is the newest measurement that counts, and being able to sit there is not enough.
     let mut p: Program = all().iter().find(|p| p.id == "rome").unwrap().clone();
     p.measured[0].won = 0;

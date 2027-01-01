@@ -6,13 +6,22 @@ from tactics import View, at
 ROAM = 40       # searches for ways over the whole map that a fix may make in a turn
 
 
+class Glance:
+    """The last view of the board. It is no memory of the player's: a copy of him begins without one (`beside.py` copies him each morning)."""
+
+    def __init__(self, view=None, orders=None):
+        self.view, self.orders = view, orders
+
+    def __deepcopy__(self, memo):
+        return Glance()
+
+
 def board(seat):
     """The board as it is now. It is built again only after an order or a look."""
-    mark = (id(seat.state), len(seat.orders))
-    kept = seat.__dict__.get("_board")
-    if not kept or kept[0] != mark:
-        kept = seat._board = (mark, View(seat))
-    return kept[1]
+    kept = seat.__dict__.get("_glance")
+    if not kept or not kept.view or kept.view.state is not seat.state or kept.orders != len(seat.orders):
+        kept = seat._glance = Glance(View(seat), len(seat.orders))
+    return kept.view
 
 
 def uid(u):
@@ -50,6 +59,7 @@ class Memory:
     def __init__(self):
         self.held, self.won = None, {}      # the towns of last evening; turn in which a town became ours
         self.posts = {}                     # unit: (place, the fix that sent it)
+        self.armies = {}                    # unit: the fix whose army it marches with; nobody else sends it anywhere
 
     def since(self, seat, place):
         """Turns since the town was taken, None for one that was always ours."""
@@ -67,6 +77,7 @@ class Memory:
         self.won = {p: t for p, t in self.won.items() if p in now}
         self.held = now
         units = {uid(u): u for u in seat.state["units"]}
+        self.armies = {i: who for i, who in self.armies.items() if i in units}
         self.posts = {i: v for i, v in self.posts.items() if i in units and v[0] in now and at(units[i]) != v[0]}
 
     def evening(self, seat):
@@ -97,7 +108,7 @@ class Memory:
                 if way is None:
                     del self.posts[ident]   # no way there any more
                 continue
-            with seat.because(f"{view.home[place]['name']} needs this soldier."):
+            with seat.because(f"{view.home[place]['name']} has fewer men than it needs."):
                 for step in way:
                     if not seat.act("move", unit=u["index"], to=list(step)).get("ok"):
                         break
@@ -134,7 +145,7 @@ def call_up(seat, fix, needs, spare, days=6):
     """Sends spare soldiers, the nearest first, to the places that need some. `needs`: {place: men}, the most important first;
     `spare`: units. Who is there sooner than `days` turns only."""
     memory, view = fix.kit.memory, board(seat)
-    spare = [u for u in spare if uid(u) not in memory.posts]
+    spare = [u for u in spare if uid(u) not in memory.posts and uid(u) not in memory.armies]
     for place, n in list(needs.items())[:ROAM // 4]:
         n -= len(memory.coming(place))
         if n <= 0 or not spare:
@@ -161,7 +172,7 @@ def spare_guards(view, floors, memory):
     """Healthy foot above what each town keeps, and those who stand in the open."""
     out = []
     for place in view.home:
-        men = sorted((u for u in infantry(view, place) if uid(u) not in memory.posts), key=view.shield, reverse=True)
+        men = sorted((u for u in infantry(view, place) if uid(u) not in memory.posts and uid(u) not in memory.armies), key=view.shield, reverse=True)
         out += [u for u in men[floors[place]:] if u["moves_left"] > 0 and healthy(u)]
     return out
 
@@ -251,7 +262,7 @@ def enter(seat, target, men, why):
     return False
 
 
-def storm(seat, target, men, least, why):
+def storm(seat, target, men, least, why, sure=False):
     """The men attack one after another, the surest first, as long as one has the odds; then somebody walks in."""
     tired = set()
     while not seat.over:
@@ -274,5 +285,5 @@ def storm(seat, target, men, least, why):
         with seat.because(why):
             if at(unit_of(seat, ident)) != spot and not walk(seat, ident, via, spot):
                 continue
-            seat.act("move", unit=unit_of(seat, ident)["index"], to=list(target))
+            seat.act("move", unit=unit_of(seat, ident)["index"], to=list(target), **({"sure": True} if sure else {}))
     return enter(seat, target, men, why)

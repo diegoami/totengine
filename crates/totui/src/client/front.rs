@@ -312,6 +312,11 @@ impl ScenarioChoice {
         match (his.is_empty(), self.options_chosen()) {
             (true, false) => "Settings, as the author made them".into(),
             (true, true) => "Settings".into(),
+            _ if self.at_the_partners_level() => format!(
+                "Settings · {} as in the partner's test games; the author's: {}",
+                self.difficulty.now().unwrap_or_default(),
+                his.join(", ")
+            ),
             (false, _) => format!("Settings · the author's: {}", his.join(", ")),
         }
     }

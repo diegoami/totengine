@@ -3,6 +3,7 @@ use crate::resources::Resources;
 use crate::seat::draft::{Answer, Day, Drafted};
 use crate::seat::Recorded;
 
+mod led;
 mod playing;
 
 const ROME: &str = "FallRome/ROMFALL.scn";
@@ -54,6 +55,18 @@ fn game_of(
     companion: bool,
     others: Option<&str>,
 ) -> Option<Client> {
+    game_at(scratch, (scenario, civ), seed, companion, others, None)
+}
+
+/// The same on a level of one's own.
+fn game_at(
+    scratch: &Path,
+    (scenario, civ): (&str, u8),
+    seed: u64,
+    companion: bool,
+    others: Option<&str>,
+    level: Option<u8>,
+) -> Option<Client> {
     let mut c = Client::with_fallback(home()?, scratch.join("saves"), None);
     c.pick_scenario(scenario).unwrap();
     let Some(Modal::ScenarioStart(mut choice)) = c.modal.take() else {
@@ -68,6 +81,7 @@ fn game_of(
     assert!(!choice.companion, "nobody, until the person chooses");
     assert_eq!(choice.policy, AiPolicy::OriginalUnits1);
     choice.companion = companion;
+    choice.difficulty.choose(level);
     choice.seats = others.map(|o| engine::lineup::LineUp::parse(o).unwrap());
     c.start_scenario_with(&choice, Some(seed)).unwrap();
     c.stops.whole_way = false;
@@ -177,12 +191,23 @@ fn files() -> (Resources, crate::resources::ScenarioFiles, String) {
 
 /// The program's own game, as `examples/seat.rs` plays it, up to the beginning of `last`.
 fn own_game(seed: u64, last: i16) -> (Vec<Value>, u64, Vec<String>) {
+    own_game_of(&programs::SOURCES, "rome", seed, last)
+}
+
+/// The same of another program for the West Romans.
+fn own_game_of(
+    sources: &[(&str, &str)],
+    module: &str,
+    seed: u64,
+    last: i16,
+) -> (Vec<Value>, u64, Vec<String>) {
     let (r, f, identity) = files();
     let mut s = seat::begin(&r, &f, 1, AiPolicy::OriginalUnits1, seed, &identity).unwrap();
     let mut voice = Voice::new(&r, ROME, &f.bytes, 1).unwrap();
     let game = json!({"scenario": ROME, "civ": 1, "seed": seed});
-    let link = Link::start_with(&python(), &programs::SOURCES, "rome", &game).unwrap();
+    let link = Link::start_with(&python(), sources, module, &game).unwrap();
     link.say(&voice.hello(&s));
+    let adviser = std::cell::RefCell::new(Adviser::default());
     let hear = |link: &Link| loop {
         match link.hear() {
             Heard::Said(mut said) => {
@@ -207,6 +232,9 @@ fn own_game(seed: u64, last: i16) -> (Vec<Value>, u64, Vec<String>) {
             };
             let mut q = asked.said(voice, s);
             q["messages"] = json!(std::mem::take(&mut told));
+            if let Some(answer) = adviser.borrow_mut().answer(s) {
+                q["standard"] = answer;
+            }
             link.say(&q);
             let a = hear(&link);
             seat::reply(s, &asked, &a).unwrap();
@@ -221,6 +249,7 @@ fn own_game(seed: u64, last: i16) -> (Vec<Value>, u64, Vec<String>) {
         let a = hear(&link);
         match a["action"].as_str().unwrap() {
             "state" => link.say(&voice.state(&s, "state")),
+            "standard" => link.say(&adviser.borrow_mut().hear(&s, &a)),
             "price" => {
                 let price = voice.price(&s, &a);
                 link.say(&price.unwrap_or_else(|why| refusal(&a, &why, false)));
@@ -365,7 +394,8 @@ fn a_whole_game_of_proposals_is_the_programs_own() {
         own["civ"].as_u64().unwrap() as u8,
     );
     let seed = own["seed"].as_u64().unwrap();
-    let mut c = game_of(scratch.path(), seat, seed, true, None).unwrap();
+    let level = own["difficulty"].as_u64().map(|n| n as u8);
+    let mut c = game_at(scratch.path(), seat, seed, true, None, level).unwrap();
     let plays = std::env::var("TOTENGINE_LET_PLAY").is_ok();
     if plays {
         // Or nobody is asked at all.
@@ -1735,7 +1765,8 @@ fn whole_plans_are_the_programs_own_game() {
         own["civ"].as_u64().unwrap() as u8,
     );
     let seed = own["seed"].as_u64().unwrap();
-    let mut c = game_of(scratch.path(), seat, seed, true, None).unwrap();
+    let level = own["difficulty"].as_u64().map(|n| n as u8);
+    let mut c = game_at(scratch.path(), seat, seed, true, None, level).unwrap();
     let from: i16 = std::env::var("TOTENGINE_LISTS_FROM").map_or(0, |n| n.parse().unwrap());
     c.stops.list_first = turn(&c) >= from;
     let last = turn(&c).saturating_add(turns);

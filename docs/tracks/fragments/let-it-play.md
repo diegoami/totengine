@@ -25,12 +25,21 @@ right "instead of putting the messages in the map", slowly enough to read, with 
 - **The record** has `together.plays_on`: how, from which order and turn, to which. Orders in between had nobody's yes.
 - **How long a turn lasts** (`how_long_turns_last`, ignored): see [the page](../../play/together.md). Counted are waits, steps and fights, not the machine's own time.
 
+- **A partner that is led by the standard AI** (`tools/player/standard.py`): its sentence "the standard AI would do this" is no reason. `words::standard_alone` takes it out; the list, a proposal and one move of each turn
+  say it instead. A test holds the sentence and the program's text together.
+- **A question of the game can be given back.** With "No" the game's own box opens, and the panel's "Let it propose", its switch, J and Shift+J were refused over it. They work now (`hands_the_question_over`).
+  Before the first day (The American Civil War asks at once what to learn) the program fell over it; `beside.py` hears the question again there.
+- **The page opens at the partner's difficulty** (`ScenarioChoice::settle`), until the person chooses one. The command line keeps the author's.
+
 ## Checks
+
+- `client::together::tests::led`, `a_question_can_be_given_back`, `the_page_opens_at_the_partners_level`, and `test_beside.py`. The American Civil War is no part of the usual installation: its whole games
+  (`a_whole_game`, `whole_plans`, with `docs/play/civil-war-south/program-seed28601.orders`) need `SCENARIO/CIVILWAR` of Multiplayer Gold in `Scenario`.
 
 - `cargo test -p totui --lib client::together` (`tests/playing.rs`), `client::tests::battles`, `client::tests::great`, `client::shapes`.
 - A whole game, ignored because it takes minutes: `TOTENGINE_LET_PLAY=1 TOTENGINE_OWN_GAME=FILE cargo test --release -p totui --lib -- --ignored a_whole_game`. The Fall of Rome, seed 26240, all 111 turns: order for order and with the same last
   board as the game that `judge.py --orders` wrote.
-- `tools/check_let_it_play.cjs OUT`: The Fall of Rome in the real browser client, from the first list over strip, closing, gear, switch, pause, step, back and slider to turn 2. It found what no other test had: the
+- `tools/check_let_it_play.cjs OUT [TOTPLAY] [TURN] [TITLE]`: The Fall of Rome, or the scenario of that title, in the real browser client, from the first list over strip, closing, gear, switch, pause, step, back and slider to turn 2. It found what no other test had: the
   browser did not keep the new width, and at the fastest pace it refused the click that stops the program, because the picture had changed under it. `tools/check_play_input.js` has the edge of the list.
 - Mutations: `together-play.json`, `together-strip.json`, `teller.json`, and the new rows of `together.json`, `together-plan.json` and `together-keeper.json`.
 

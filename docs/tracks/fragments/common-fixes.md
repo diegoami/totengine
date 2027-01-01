@@ -8,11 +8,16 @@ Owner, 2027-01-01: save the common remedies for custom AIs as a library, with a 
 - **`Kit`** runs a list of them and keeps what they remember together (`common.Memory`: towns won lately, soldiers on their way to a post). `fixed(Player, uses)` puts it into a program.
 - **A refused order can come for ever**: a program that loops over its best attack asks again. After the third refusal the unit is skipped for the day, after fifty the order is let through.
 - **Searches decide the time.** `common.board` builds the `View` anew only after an order; `city_care.nearby_costs` asks one search from the town where there was one for each soldier. 67 s became 8 s with the same
-  162 orders (West Romans, seed 26301, eight turns).
+  162 orders (West Romans, seed 26301, eight turns). `tactics.LandSteps` keeps what each step on land costs from one view to the next: the fixes of the Confederates took 24 s over 41 days and take 6, same 2,589 orders.
 - **`try_fixes.py`** names each kept game by the engine's file, the program's and its imports', and the fix's: whoever changes one plays anew. Start long trials from a worktree of their own, or an edit changes
   the names between two rounds.
 - **`why_lost.py`** measures disorder, hunger, units gone without a battle and blows at bad odds, and prints `try:`. `whole_game` writes for it: of a city disorder, food box and shields left after its units; of a unit its home;
   and each round who is gone. Kept games of before are played anew (`FORM`).
+
+- **The standard AI beside a person** (`client/together.rs`): the client keeps a `seat::standard::Adviser`, answers the action `standard` at once (it is no proposal and in no record) and puts its answer into each question.
+  A copy is kept as each day begins: a day that begins again has it back, and the day on the copy (`plan::Drafting`) has one of its own. Without that the AI would think its units had been spoken of already.
+- **Programs of several folders** (`together/link.rs`): a module that has others under it is given as a package. `programs::SOURCES` needs every file by its name with points, and the folder itself.
+- **Judged:** the Confederates with `guard_objectives`, `spend_gold` and `calm_cities`, 24 of 24 at Prince. [The page](../../play/civil-war-south/judged.md).
 
 ## AGENTS.md
 

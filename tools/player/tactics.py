@@ -20,6 +20,43 @@ def ids(units):
     return [u["index"] for u in units]
 
 
+class LandSteps:
+    """What a step on land costs from each square, kept from one View of a seat to the next until a square or the rules change. A seat that
+    has one (`land_steps`) has its searches answered out of it: the same answers, sooner. It is no knowledge: a copy begins empty."""
+
+    def __init__(self):
+        self.view, self.squares, self.rules, self.steps = None, {}, None, {}
+
+    def __deepcopy__(self, memo):
+        return LandSteps()
+
+    def follow(self, view):
+        rules = [view.hello.get(k) for k in ("terrain", "terrain_of_maps", "ways")]
+        same = self.rules is not None and self.parts == view.parts and all(a is b for a, b in zip(rules, self.rules))
+        if not same or len(self.squares) != len(view.squares):
+            self.steps = {}
+        else:
+            for p, q in view.squares.items():
+                if self.squares.get(p) != q:
+                    for steps in self.steps.values():
+                        for near in (p, *view.around(p)):
+                            steps.pop(near, None)
+        self.view, self.squares, self.rules, self.parts = view, dict(view.squares), rules, view.parts
+
+    def of(self, view, flags, reverse):
+        """For each square already asked for its neighbours on land, each with the cost; `more` adds another."""
+        if self.view is not view:
+            self.follow(view)
+        flags &= 0x200
+        known = self.steps.setdefault((flags, reverse), {})
+
+        def more(p):
+            known[p] = [(q, view.cost(LAND, *((q, p) if reverse else (p, q)), flags)) for q in view.around(p)
+                        if q in view.squares and not view.ground(q).get("closed") and view.terrain(q) != OCEAN]
+            return known[p]
+        return known, more
+
+
 class View:
     """Borrow pure seat geometry and skill calculations only, without inheriting action methods."""
     step, around, apart, ground = Seat.step, Seat.around, Seat.apart, Seat.ground
@@ -28,6 +65,7 @@ class View:
 
     def __init__(self, seat):
         self.hello, self.state, self.squares = seat.hello, seat.state, seat.squares
+        self.land_steps = getattr(seat, "land_steps", None)
         self.kinds, self.parts, self.width, self.flat = seat.kinds, seat.parts, seat.width, seat.flat
         self.units = self.state["units"]
         self.home = {at(c): c for c in self.state["cities"]}
@@ -146,6 +184,8 @@ class View:
 
     def field(self, domain, start, flags=0, goal=None, budget=None, careful=False, reverse=False, passage=False):
         """Known squares only. Reverse search prices each forward edge, including its destination."""
+        if domain == LAND and self.land_steps is not None:
+            return self.land_field(start, flags, goal, budget, careful, reverse, passage)
         best, via, heap = {start: 0}, {}, [(0, start)]
         while heap:
             d, p = heapq.heappop(heap)
@@ -171,6 +211,31 @@ class View:
                 if (budget is None or n <= budget) and n < best.get(q, math.inf):
                     via[q], best[q] = p, n
                     heapq.heappush(heap, (n, q))
+        return best, via
+
+    def land_field(self, start, flags, goal, budget, careful, reverse, passage):
+        """`field` on land out of the kept steps, square for square in the same order."""
+        known, more = self.land_steps.of(self, flags, reverse)
+        best, via, heap = {start: 0}, {}, [(0, start)]
+        away, theirs, ours, zones, risk = self.away, self.theirs, self.ours, self.zones, self.risk
+        barred, fear, pop, push = not passage and not flags & 2, self.parts * 3 if careful else 0, heapq.heappop, heapq.heappush
+        while heap:
+            d, p = pop(heap)
+            if d != best[p]:
+                continue
+            if p == goal:
+                break
+            if not passage and p != start and (p in away or p in theirs) or budget is not None and d >= budget:
+                continue
+            zone = barred and p in zones
+            for q, cost in known.get(p) or more(p):
+                b = p if reverse else q
+                if zone and q in zones and b not in ours and b not in theirs:
+                    continue
+                n = d + cost + (fear if fear and b in risk else 0)
+                if (budget is None or n <= budget) and n < best.get(q, math.inf):
+                    via[q], best[q] = p, n
+                    push(heap, (n, q))
         return best, via
 
     def path(self, u, target, careful=False):

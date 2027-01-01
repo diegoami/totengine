@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 const TABLE: &str = include_str!("../../../docs/play/players.json");
 
 /// The Python files of the programs that a client can run beside itself.
-pub(crate) const SOURCES: [(&str, &str); 10] = [
+pub(crate) const SOURCES: [(&str, &str); 21] = [
     ("seat", include_str!("../../../tools/player/seat.py")),
     ("skills", include_str!("../../../tools/player/skills.py")),
     (
@@ -30,10 +30,50 @@ pub(crate) const SOURCES: [(&str, &str); 10] = [
     ),
     ("rome", include_str!("../../../tools/player/rome.py")),
     ("beside", include_str!("../../../tools/player/beside.py")),
+    ("fleet", include_str!("../../../tools/player/fleet.py")),
+    ("tactics", include_str!("../../../tools/player/tactics.py")),
+    (
+        "city_care",
+        include_str!("../../../tools/player/city_care.py"),
+    ),
+    (
+        "standard",
+        include_str!("../../../tools/player/standard.py"),
+    ),
+    (
+        "tweaks.civil_war_south",
+        include_str!("../../../tools/player/tweaks/civil_war_south.py"),
+    ),
+    (
+        "fixes",
+        include_str!("../../../tools/player/fixes/__init__.py"),
+    ),
+    (
+        "fixes.common",
+        include_str!("../../../tools/player/fixes/common.py"),
+    ),
+    (
+        "fixes.guard_objectives",
+        include_str!("../../../tools/player/fixes/guard_objectives.py"),
+    ),
+    (
+        "fixes.spend_gold",
+        include_str!("../../../tools/player/fixes/spend_gold.py"),
+    ),
+    (
+        "fixes.calm_cities",
+        include_str!("../../../tools/player/fixes/calm_cities.py"),
+    ),
+    // A folder of tweaks, without a text of its own.
+    ("tweaks", ""),
 ];
 
 /// The plans, to be read before a game.
-const PLANS: [(&str, &str); 8] = [
+const PLANS: [(&str, &str); 9] = [
+    (
+        "docs/play/civil-war-south/strategy.md",
+        include_str!("../../../docs/play/civil-war-south/strategy.md"),
+    ),
     (
         "docs/play/rome/strategy.md",
         include_str!("../../../docs/play/rome/strategy.md"),
@@ -114,7 +154,7 @@ pub struct Program {
     pub scenario: String,
     pub civ: u8,
     pub side: String,
-    /// The file of `tools/player` without its ending.
+    /// The file of `tools/player` without its ending; a point stands for a folder.
     pub module: String,
     pub uses: Vec<Use>,
     /// The newest first.
@@ -224,8 +264,12 @@ impl Program {
     }
 }
 
+pub(crate) fn level(difficulty: u8) -> &'static str {
+    let names = ["Chieftain", "Warlord", "Prince", "King", "Emperor", "Deity"];
+    names.get(usize::from(difficulty)).copied().unwrap_or("?")
+}
+
 pub(crate) fn levels(difficulty: u8, barbarians: u8) -> String {
-    let level = ["Chieftain", "Warlord", "Prince", "King", "Emperor", "Deity"];
     let wild = [
         "Villages Only",
         "Roving Bands",
@@ -233,7 +277,7 @@ pub(crate) fn levels(difficulty: u8, barbarians: u8) -> String {
         "Raging Hordes",
     ];
     let at = |names: &[&'static str], n: u8| names.get(usize::from(n)).copied().unwrap_or("?");
-    format!("{} with {}", at(&level, difficulty), at(&wild, barbarians))
+    format!("{} with {}", level(difficulty), at(&wild, barbarians))
 }
 
 pub(crate) fn opponents(policy: &str) -> &'static str {
@@ -308,7 +352,11 @@ mod tests {
         let root = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
         for p in &table.programs {
             let there = |file: &str| root.join(file).is_file();
-            assert!(there(&format!("tools/player/{}.py", p.module)), "{}", p.id);
+            assert!(
+                there(&format!("tools/player/{}.py", p.module.replace('.', "/"))),
+                "{}",
+                p.id
+            );
             assert!(there(&p.plan), "{}: {}", p.id, p.plan);
             let plan = p.plan_text();
             assert!(plan.len() > 500, "{}: its plan can be read", p.id);
@@ -389,6 +437,8 @@ mod tests {
             "functools",
             "collections",
             "re",
+            "time",
+            "importlib",
         ];
         for (name, text) in SOURCES {
             for line in text.lines() {

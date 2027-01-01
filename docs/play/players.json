@@ -265,6 +265,36 @@
    "measured": [],
    "note": "It has never won: 7 to 10 of the 21 points needed, in practice games.",
    "plan": "docs/play/alexander/strategy.md"
+  },
+  {
+   "id": "civil-war-south",
+   "name": "the Confederate program",
+   "scenario": "Scenario/CIVILWAR/civilwar.SCN",
+   "civ": 6,
+   "side": "Confederates",
+   "module": "tweaks.civil_war_south",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 24,
+     "of": 24,
+     "seeds": "28601 to 28624",
+     "build": "c0da72f",
+     "day": "1 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 1,
+     "note": "on Prince, not the author's Deity; the game's own AI in the same seat won 7",
+     "page": "docs/play/civil-war-south/judged.md"
+    }
+   ],
+   "note": "It is the game's own AI with three habits added, and like that AI it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/civil-war-south/strategy.md"
   }
  ]
 }

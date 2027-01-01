@@ -155,6 +155,32 @@ class Fixes(unittest.TestCase):
         k.memory.send(sent, (8, 4), "guard_objectives")
         self.assertEqual([k.before(b, {"action": "move", "unit": u["index"], "to": [5, 5]}) for u in (sent, other)], [False, None])
 
+    def test_a_copy_of_the_player_keeps_no_view_of_the_board(self):
+        import copy
+        from fixes.common import board
+        b = Board()
+        first = board(b)
+        self.assertIs(board(b), first)
+        b.look()
+        self.assertIsNot(board(b), first)
+        self.assertIsNone(copy.deepcopy(b.__dict__["_glance"]).view)
+
+    def test_kept_steps_find_the_same_ways_as_the_plain_search(self):
+        from tactics import LandSteps, View
+        b = Board()
+        b.hello["terrain"] = [dict(b.hello["terrain"][0], id=i, move_cost=1 + i % 3, closed=i == 7) for i in range(11)]
+        for n, q in enumerate(b.squares.values()):
+            q[2], q[4], q[5] = n * 7 % 11, n % 5 == 0, 0x10 * (n % 3 == 0)
+        b.foe(5, FOOT, 6, 8)
+        b.land_steps = LandSteps()
+        for road in (0x10, 0x30):       # the second time a railroad has been built
+            b.squares[6, 4] = [6, 4, 1, 0, 0, road]
+            b.look()
+            kept, plain = View(b), View(b)
+            plain.land_steps = None
+            for how in (dict(), dict(reverse=True), dict(careful=True), dict(budget=6), dict(flags=0x200, passage=True), dict(goal=(8, 4))):
+                self.assertEqual(kept.field(0, (4, 4), **how), plain.field(0, (4, 4), **how), how)
+
     def test_money_is_spent_within_the_purse(self):
         b = Board()
         b.state["civ"]["gold"] = 400
@@ -184,6 +210,45 @@ class Fixes(unittest.TestCase):
         b.unit(1, TOWER, 13, 5)
         Kit(["last_days"]).apply(b)
         self.assertEqual(b.given("move")[-1]["to"], [14, 4])
+
+    def test_an_army_gathers_marches_together_and_takes_the_town(self):
+        b, k = Board(), Kit(["take_objectives"])
+        b.state["seen_cities"] = [dict(index=7, owner=2, name="Far", x=14, y=4, size=3, walled=False)]
+        b.foe(5, FOOT, 14, 4)
+        for i in (1, 2):
+            b.unit(i, FOOT, 4, 4), b.unit(10 + i, FOOT, 8, 4)
+        for i in (3, 4, 5, 6):
+            b.unit(i, TOWER, 4, 4)
+        for day in range(8):
+            k.apply(b)
+            army = k.memory.armies
+            if day == 0:
+                self.assertGreaterEqual(len(army), 2)
+                feet = [u["index"] for u in b.state["units"] if u["type"] == FOOT and (u["index"], u["id"]) in army]
+                self.assertLessEqual(len(feet), 1)          # one shield for the nights, and not out of the point town
+                self.assertFalse({11, 12} & set(feet))
+                who = next(iter(army))[0]
+                self.assertIs(k.before(b, {"action": "fortify", "unit": who}), False)
+            if any(o["to"] == [14, 4] for o in b.given("move")):
+                break
+            for u in b.state["units"]:
+                u["moves_left"] = 3
+            b.state["turn"] += 1
+            b.look()
+        self.assertEqual(b.given("move")[-1]["to"], [14, 4])
+        # The guards have stayed.
+        self.assertEqual(sum((u["x"], u["y"]) == (8, 4) and u["type"] == FOOT for u in b.state["units"]), 2)
+
+    def test_no_war_on_who_has_a_treaty_unless_told(self):
+        b = Board()
+        b.state["seen_cities"] = [dict(index=7, owner=2, name="Far", x=14, y=4, size=3, walled=False)]
+        b.state["others"][0]["relation"] = "Peace"
+        for i in range(6):
+            b.unit(i, TOWER, 8, 4)
+        for numbers, war in (({}, False), ({"against": (2,)}, True)):
+            k = Kit([{"take_objectives": numbers}])
+            k.apply(b)
+            self.assertEqual(bool(k.memory.armies), war)
 
     def test_peace_with_who_has_nothing_we_need(self):
         b, k = Board(), Kit(["keep_peace"])

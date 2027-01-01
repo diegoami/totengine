@@ -408,6 +408,7 @@
   },
   {
    "scenario": "Scenario/WWII/WWII.SCN",
+   "mark": "f0b9c9512a950b56",
    "needed": 32,
    "difficulty": 5,
    "barbarians": 2,
@@ -423,6 +424,7 @@
   },
   {
    "scenario": "Scenario/ROME/ROME.SCN",
+   "mark": "ae28361df006ed0a",
    "needed": 9,
    "difficulty": 5,
    "barbarians": 2,

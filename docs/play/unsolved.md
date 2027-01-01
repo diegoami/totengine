@@ -5,7 +5,7 @@ What the standard AI (the original's, `original-units-1`) reaches when it leads 
 | # | Scenario | Side | Result of 8 games | Points | A win needs |
 | ---: | --- | --- | --- | --- | --- |
 | - | The American Civil War | Confederates | **solved at Prince: [24 of 24](civil-war-south/judged.md)** with three common fixes, 1 January 2027; the standard AI alone 7 of the same 24 | the Federals hold 30 to 40 | the Federals at 40 or fewer |
-| 2 | The Rise of Rome | Ptolemaic Greeks | 8 draws | 4 in every game | 9 |
+| - | The Rise of Rome | Ptolemaic Greeks | **solved at Prince: [14 of 24](rise-of-rome/prince-judged.md)** with walls, guards and wonders, 1 January 2027; the standard AI alone 0 of the same 24 | 2 to 11 | 9 |
 | 3 | Roman Civil Wars | Roman Senate | 8 draws | 13 to 15 | 24 |
 | 4 | World War II, Europe | Axis | 7 draws, 1 defeat | 15 to 20 | 32 |
 | 5 | The American Revolution | British | 2 draws, 6 defeats | 10 to 20 | 24 |

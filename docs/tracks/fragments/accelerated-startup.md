@@ -22,8 +22,7 @@ where two cities share a square (below). Not compared: what the new cities build
    unit stands. Then the civ knows the land of that continent in the 45 squares about the city.
 7. **With `s` a second city**, five steps away in one of the eight directions, on the same continent: grassland 4, plains 2, a river one more,
    the first best one. *A native quirk, kept:* the distance to the last unit outside a city must be 5; the smallest is reckoned too, and never
-   looked at. Size 3, two Phalanxes or Warriors and Archers, Horsemen, two squares worked, and a road to the first city if that is less than
-   23 away, none over rivers without Bridge Building, none where others stand.
+   looked at. Size 3, two Phalanxes or Warriors and Archers, Horsemen, two squares worked, and a road to the first city, none over rivers without Bridge Building, none where others stand.
    *Without a place:* Currency, Masonry, Construction, Mysticism, Code of Laws, and Monarchy (else The Wheel); size 7, a Colosseum, 25 gold more, two
    more squares, Archers, a Legion and Chariots.
 8. Who knows Monarchy has it.
@@ -52,5 +51,5 @@ The lists of the Science Fiction and Fantasy games, which the new game does not 
 
 **docs/evidence/mutations/README.md**
 
-> | `accelerated.json` | `crates/engine/src/accelerated.rs` | `accelerated` | 16 |
+> | `accelerated.json` | `crates/engine/src/accelerated.rs` | `accelerated` | 15 |
 > | `opponents.json` | `crates/engine/src/tribes.rs` | `opponents_are_chosen` | 5 |

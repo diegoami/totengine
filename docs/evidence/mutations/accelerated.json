@@ -60,11 +60,6 @@
   "0"
  ],
  [
-  "long roads",
-  "if half >= 23 {",
-  "if half >= 99 {"
- ],
- [
   "bridges before Bridge Building",
   "!self.map.river[i] || self.civ_has_tech(civ, BRIDGES)",
   "true"

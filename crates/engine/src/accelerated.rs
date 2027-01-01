@@ -333,15 +333,8 @@ impl WorldState {
         self.refresh_city_totals(rules, city, false);
     }
 
-    /// `0x48b308..0x48b4ae`: a road from the second city to the first.
+    /// `0x48b308..0x48b4ae`: a road from the second city to the first. (Not if they are 23 apart, which they never are.)
     fn join_by_road(&mut self, rules: &Rules, civ: u8, from: (u16, u16), to: (u16, u16)) {
-        let half = self.half_distance(
-            (i32::from(from.0), i32::from(from.1)),
-            (i32::from(to.0), i32::from(to.1)),
-        );
-        if half >= 23 {
-            return;
-        }
         let (mut at, mut cache) = (from, PathCache::default());
         for _ in 0..50 {
             let route = Route {

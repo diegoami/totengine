@@ -121,3 +121,17 @@ fn a_later_game_is_played() {
         assert_eq!(s.game_mut().world.turn, turn);
     }
 }
+
+/// What a civ's group may not have it does not get, whoever else does.
+#[test]
+fn a_closed_group_stays_closed() {
+    let rules = tot_kit::parse_rules(RULES);
+    let mut w = crate::boot(&crate::tests_support::synthetic_save(), 1);
+    w.techs = [[0; 32]; 8];
+    w.ai_state.leader_ids = std::array::from_fn(|c| c as i16);
+    let group = |a| crate::research::tech_group(&rules, a);
+    let advance = (0..100).find(|&a| group(a).is_some()).unwrap();
+    w.tech_groups.insert((1, group(advance).unwrap()), 2);
+    assert!(!w.learn_early(&rules, 1, advance) && w.learn_early(&rules, 2, advance));
+    assert!(!w.civ_has_tech(1, advance) && w.civ_has_tech(2, advance));
+}

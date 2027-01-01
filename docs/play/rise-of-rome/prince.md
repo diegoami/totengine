@@ -20,7 +20,7 @@ The Ptolemaic Greeks never took a foreign objective. They attacked Carthage once
 
 ## Backtracking from the Ptolemaic opening
 
-I saved the standard AI's turn-12 position on seed 1, replayed it and restored that same checkpoint for every branch. The standard AI led the Ptolemaic seat through turn 65 with the listed changes applied one branch at a time. Points at this check are the scenario's marked cities plus owned wonders. Every branch used the same six opponents.
+I saved the [standard AI's turn-12 orders](prince-orders/ptolemy-seed1-turn12.orders) on seed 1, replayed them and restored that same checkpoint for every branch. The standard AI led the Ptolemaic seat through turn 65 with the listed changes applied one branch at a time. Points at this check are the scenario's marked cities plus owned wonders. Every branch used the same six opponents.
 
 | Change after the checkpoint | Points at turn 65 | Cities | Gold | What happened |
 | --- | ---: | ---: | ---: | --- |
@@ -37,6 +37,39 @@ I saved the standard AI's turn-12 position on seed 1, replayed it and restored t
 
 The checkpoint covered the opening, so I continued the promising plans from turn 0 to see which gains survived to the deadline. The combined plan committed troops east and reached 7 points on seed 1. The simpler wonder-and-guard plan reached 10. It still lost Raphia, but finished with nine wonders and a marked city.
 
+## Full Ptolemaic practice
+
+| Plan | Seed 1 | Seed 2 |
+| --- | ---: | ---: |
+| Standard AI in the human seat | 4 | 4 |
+| Wonders and objective guards | 10 | 4 |
+| Wonders, land targets, and common fixes | 7 | 10 |
+| Wonders and guards with an early wall rush at Raphia | 9 | — |
+| Combined plan with the early wall rush | 6 | — |
+| Save gold and buy towns with Diplomats | 5 | — |
+| Wonders while seeking peace with everyone | Eliminated | — |
+| Combined plan while seeking peace with Carthage | Eliminated | — |
+| Starting walls at Raphia and Cyrene, local garrisons, and wonders | 10 | 10 |
+| Same walls and garrisons, with proactive peace with Carthage | 10 | 10 |
+
+The wonder-and-guard plan lost its remaining outlying cities by turn 80 on seed 2 and finished with Alexandria alone. The starting-walls and garrison plan held Raphia and finished with eight wonders on that seed. Seeking peace with Carthage on top of that plan produced the same deadline board on seed 2 and the same points with two fewer cities on seed 1. I kept the simpler plan for the [fresh-seed judgement](prince-judgement-plan.md). The [seed 1](prince-orders/ptolemy-seed1.orders) and [seed 2](prince-orders/ptolemy-seed2.orders) wins have replay records.
+
+## All seven human seats
+
+Each plan played seed 1 with the same six `original-units-1` opponents. The wonder-and-guard plan reserves production and protects objectives. The combined plan also directs land campaigns and calls the capture, disorder and support fixes. Bold scores are marginal victories.
+
+| Civilization | Standard AI | Wonders and guards | Combined plan | Best practice score on seed 1 |
+| --- | ---: | ---: | ---: | ---: |
+| Romans | 3 | 8 | **9** | **9** · [replay](prince-orders/romans-seed1.orders) |
+| Carthaginians | 2 | **9** | **9** | **9** · [replay](prince-orders/carthaginians-seed1.orders) |
+| Macedonian Greeks | 2 | 4 | 7 | 7 |
+| Ptolemaic Greeks | 4 | **10** | 7 | **10** · [replay](prince-orders/ptolemy-seed1.orders) |
+| Seleucid Greeks | 4 | **10** | **10** | **10** · [replay](prince-orders/seleucids-seed1.orders) |
+| Independent Greeks and Allies | 3 | 6 | 6 | 6 |
+| Celts | 2 | 4 | 5 | 5 |
+
+Rome added Milan to its starting objectives. Carthage reached 9 with two marked cities and seven wonders. The Seleucids reached 10 with Antioch, Seleucia and eight wonders in the combined game. The strongest Macedonian, Independent Greek and Celtic plans still needed two, three and four points respectively.
+
 ## Run the player
 
 Use the release `seat` example and a lab installation with the same scenario under `Scenario/ROME/ROME.SCN`. Set `RISE_OF_ROME_CIV` to a seat number from 1 to 7. The default is the Ptolemaic Greeks (4). The tweaks read the visible seat, and the underlying standard AI keeps its native view in both arms of the comparisons.
@@ -45,5 +78,7 @@ Use the release `seat` example and a lab installation with the same scenario und
 cargo build --release -p totui --example seat
 RISE_OF_ROME_CIV=2 python3 tools/player/judge.py tweaks.rise_of_rome 1-3 --difficulty 2 --barbarians 2
 ```
+
+For reproducible results and replays, set `SEAT` to the release `seat` binary built at the engine revision above.
 
 `WonderPoints` gives the standard AI a construction target, sends reachable Caravans and holds a reserve. On the land campaigns, `Targets` brings spare attackers together and regroups if an approach stalls. The city-care and common-fix libraries handle guards, newly acquired towns, support and disorder. Late wonder availability and the safety of the cities doing the building determine how many points those orders can earn.

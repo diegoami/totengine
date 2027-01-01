@@ -866,6 +866,7 @@ enum Action {
     Choice,
     /// A page of a scenario's start box.
     StartPage(brief::Page),
+    Knower(usize, brief::Knower),
     /// What its author told before it began.
     AboutScenario,
     /// What its author wrote beside it for the player.
@@ -1378,7 +1379,7 @@ pub struct Client {
     keeper: Option<together::Keeper>,
     stops: together::Stops,
     /// The record is whole, and its place has yet to be said.
-    record_is_saved: Option<String>,
+    record_is_saved: Option<(String, (usize, usize))>,
     /// The keys have chosen a button: then Enter is for that.
     tabbed: bool,
 }
@@ -2903,7 +2904,7 @@ impl Client {
                     // A click that lands on nothing while a required choice is
                     // pending gets the same visible reason the keys give
                     // (#283/#284: no silent dead zones during acceptance).
-                    self.status = "Resolve the required choice first; Esc returns to inspection, Advisors > Research reopens it.".into();
+                    self.status = self.waits_first().into();
                     Ok(())
                 } else {
                     Ok(())
@@ -3187,7 +3188,7 @@ impl Client {
                     if self.view().is_some_and(|v| v.decision.is_some())
                         && (key.starts_with('F') || key.len() == 1)
                     {
-                        self.status = "Resolve the required choice first; Esc returns to inspection, Advisors > Research reopens it.".into();
+                        self.status = self.waits_first().into();
                     }
                     Ok(())
                 }
@@ -3443,6 +3444,7 @@ impl Client {
                 }
             }
             Action::ScenarioCiv(i) => {
+                let held = self.holds_the_answer();
                 if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
                     if i < choice.preflight.civs.len() {
                         if choice.civ != i {
@@ -3453,6 +3455,9 @@ impl Client {
                         choice.seats = choice.seats.filter(|_| choice.offers_original());
                         choice.settle();
                     }
+                }
+                if held {
+                    self.focus_the_answer();
                 }
             }
             Action::AllMaps => {
@@ -4406,6 +4411,27 @@ impl Client {
                 .into();
             }
             Action::Together(what) => self.together_does(what)?,
+            Action::Knower(n, what) => {
+                let side = match &self.modal {
+                    Some(Modal::ScenarioStart(choice)) => choice.knowers().get(n).and_then(|p| {
+                        let mut civs = choice.preflight.civs.iter();
+                        civs.position(|c| c.civ == p.civ)
+                    }),
+                    _ => None,
+                };
+                let side = side.ok_or("This side is not in this start of the scenario")?;
+                self.action(Action::ScenarioCiv(side))?;
+                if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
+                    choice.companion = false;
+                    choice.next_companion();
+                    choice.looks_on = what == brief::Knower::Watch;
+                    choice.page = brief::Page::Front;
+                }
+                self.focus_the_answer();
+                if what == brief::Knower::Watch {
+                    self.action(Action::Accept)?;
+                }
+            }
             Action::PlayWith => {
                 if let Some(Modal::ScenarioStart(choice)) = &mut self.modal {
                     choice.next_companion();
@@ -4628,7 +4654,7 @@ impl Client {
             Action::Menu(m) => {
                 if self.menu == Some(m) {
                     self.menu = None;
-                } else if self.map_surface() {
+                } else if self.map_surface() || m == 0 && self.menu_over_question() {
                     self.menu = Some(m);
                 }
                 self.menu_row = None;
@@ -7062,6 +7088,7 @@ impl Client {
             "revolution-started" => "The old government has fallen. Anarchy has begun.".into(),
             "ended" => "Your turn has ended; the others move.".into(),
             "skipped" => "The unit stays where it is this turn.".into(),
+            "envoy-sent-home" => "Their envoy is sent home.".into(),
             s if s.starts_with("joined-city ") => {
                 let mut f = s
                     .split_whitespace()

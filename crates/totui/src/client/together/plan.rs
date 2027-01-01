@@ -7,7 +7,7 @@ use engine::forecast::Forecast;
 use engine::human::Unknown;
 
 /// A unit and a place, as a remark has them.
-type About = (Option<usize>, Option<(u16, u16)>);
+pub(in crate::client) type About = (Option<usize>, Option<(u16, u16)>);
 
 /// How the rows stand together, in the order of the list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -28,6 +28,8 @@ pub(super) enum Line {
     Row(usize),
     /// All that stay on one square, by the first of them.
     Place(usize),
+    /// The reason that this row and those below it have in common.
+    Why(usize),
 }
 
 impl Group {
@@ -115,6 +117,9 @@ pub(in crate::client) struct Plan {
     pub(super) opened: BTreeSet<(u16, u16)>,
     /// What is ticked is done without showing each step.
     pub(super) quick: bool,
+    /// Only rows with these letters are shown; and whether the keys are letters of it now.
+    pub(super) search: String,
+    pub(super) typing: bool,
 }
 
 /// The day on the copy as it goes on.
@@ -122,6 +127,13 @@ pub(super) struct Drafting {
     day: Day,
     /// Of each order: how it reads where it is given, and the gold after it.
     seen: Vec<(Words, i32)>,
+}
+
+impl Drafting {
+    /// How many orders it has come to by now.
+    pub(super) fn so_far(&self) -> usize {
+        self.seen.len()
+    }
 }
 
 fn entity(order: &Value, key: &str) -> Option<usize> {
@@ -206,6 +218,21 @@ impl Plan {
     /// What the list shows: headings, and the rows of those that are not folded.
     pub(super) fn lines(&self) -> Vec<Line> {
         let mut out = Vec::new();
+        if !self.search.is_empty() {
+            let wanted = self.search.to_lowercase();
+            let has = |r: &Row| {
+                let words = [&r.title, &r.detail, &r.why];
+                words.iter().any(|w| w.to_lowercase().contains(&wanted))
+            };
+            for group in Group::ALL {
+                let mut rows = self.of(group).filter(|(_, r)| has(r)).peekable();
+                if rows.peek().is_some() {
+                    out.push(Line::Head(group));
+                    out.extend(rows.map(|(n, _)| Line::Row(n)));
+                }
+            }
+            return out;
+        }
         for group in Group::ALL {
             if self.of(group).next().is_none() {
                 continue;
@@ -215,7 +242,12 @@ impl Plan {
                 continue;
             }
             if group != Group::Stays {
-                out.extend(self.of(group).map(|(n, _)| Line::Row(n)));
+                for (n, _) in self.of(group) {
+                    if self.shares_its_reason(n) == Some(n) {
+                        out.push(Line::Why(n));
+                    }
+                    out.push(Line::Row(n));
+                }
                 continue;
             }
             // They stand by their places.
@@ -235,6 +267,28 @@ impl Plan {
         out
     }
 
+    /// The first of the rows around this one that have the same reason, if there are more than one.
+    pub(super) fn shares_its_reason(&self, n: usize) -> Option<usize> {
+        let same = |a: usize, b: usize| match (self.rows.get(a), self.rows.get(b)) {
+            (Some(a), Some(b)) => a.group == b.group && a.why == b.why && !a.why.is_empty(),
+            _ => false,
+        };
+        let mut first = n;
+        while first > 0 && same(first - 1, n) {
+            first -= 1;
+        }
+        (first < n || same(n + 1, n)).then_some(first)
+    }
+
+    /// The rows from this one on that have its reason.
+    pub(super) fn with_the_reason(&self, first: usize) -> std::ops::Range<usize> {
+        let mut end = first + 1;
+        while self.shares_its_reason(end) == Some(first) {
+            end += 1;
+        }
+        first..end
+    }
+
     /// The rows of those at their posts on this square.
     pub(super) fn at(&self, at: (u16, u16)) -> impl Iterator<Item = &Row> {
         let here = move |r: &&Row| r.group == Group::Stays && r.from.unwrap_or_default() == at;
@@ -249,6 +303,17 @@ impl Plan {
                 Mark::You => Mark::You,
             };
         }
+    }
+
+    /// All with the reason of this row; or none, if all are.
+    pub(super) fn tick_those(&mut self, first: usize) {
+        let rows = self.with_the_reason(first);
+        let rows = &mut self.rows[rows];
+        let all = rows.iter().all(|r| r.mark != Mark::No);
+        let mark = if all { Mark::No } else { Mark::Yes };
+        rows.iter_mut()
+            .filter(|r| r.mark != Mark::You)
+            .for_each(|r| r.mark = mark);
     }
 
     /// All of a group; or none, if all are.
@@ -326,6 +391,57 @@ impl Client {
             _ => None,
         };
         Some((unit, row.from))
+    }
+
+    /// Letters are what the person looks for in the list, and no orders.
+    pub(in crate::client) fn plan_typing(&self) -> bool {
+        self.plan_open() && self.plan().is_some_and(|p| p.typing)
+    }
+
+    /// A key while the list stands open and the person types what to look for.
+    pub(super) fn plan_types(&mut self, key: &str) -> bool {
+        let Some(plan) = self.together.as_mut().and_then(|t| t.plan.as_mut()) else {
+            return false;
+        };
+        if key == "Shift+f" {
+            (plan.typing, plan.first) = (true, 0);
+            return true;
+        }
+        if !plan.typing {
+            // Escape first brings the whole list back.
+            let back = key == "Escape" && !plan.search.is_empty();
+            if back {
+                (plan.first, _) = (0, plan.search.clear());
+            }
+            return back;
+        }
+        let key = key.strip_prefix("Shift+").unwrap_or(key);
+        let mut letters = key.chars();
+        match (key, letters.next(), letters.next()) {
+            ("Enter", ..) => plan.typing = false,
+            ("Escape", ..) => {
+                plan.typing = false;
+                plan.search.clear();
+            }
+            ("Backspace", ..) => {
+                plan.search.pop();
+            }
+            (_, Some(c), None) if plan.search.chars().count() < 24 => plan.search.push(c),
+            // The keys that go through the list, and the mouse, work as ever.
+            _ => return false,
+        }
+        plan.first = 0;
+        true
+    }
+
+    /// Unit and place that the program's proposal is about, or the row of the list that is looked at.
+    pub(in crate::client) fn spoken_of(&self) -> Option<About> {
+        let waiting = self.together.as_ref()?.waiting.as_ref();
+        match waiting {
+            Some(p) if !p.ends_the_turn() => Some((p.words.unit.map(|u| u.slot), p.words.from)),
+            Some(_) => None,
+            None => self.plan_row_chosen().filter(|_| self.plan_open()),
+        }
     }
 
     /// It is being done, step by step.
@@ -433,6 +549,8 @@ impl Client {
             folded: BTreeSet::from([Group::Stays]),
             opened: BTreeSet::new(),
             quick: false,
+            search: String::new(),
+            typing: false,
         };
         let (Some(v), Some(after)) = (now, after) else {
             return plan;
@@ -522,11 +640,26 @@ impl Client {
         for &unit in v.units.iter().filter(|u| !moved.contains(&u.slot)) {
             plan.rows.push(self.plan_of_unit(&v, unit, &[]));
         }
+        // What has one reason stands together, in the order in which the reasons come.
+        let mut reasons: Vec<String> = Vec::new();
+        for row in &plan.rows {
+            if !reasons.contains(&row.why) {
+                reasons.push(row.why.clone());
+            }
+        }
+        let reason = |r: &Row| match r.group {
+            Group::Moves | Group::Idle => reasons.iter().position(|w| *w == r.why),
+            _ => None,
+        };
         // Those at their posts by their places, the cities first.
         let cities: BTreeSet<_> = (v.observation.cities.iter()).map(|c| (c.x, c.y)).collect();
         plan.rows.sort_by_key(|r| {
             let place = (r.group == Group::Stays).then_some(r.from).flatten();
-            (r.group, place.map(|at| (!cities.contains(&at), at)))
+            (
+                r.group,
+                reason(r),
+                place.map(|at| (!cities.contains(&at), at)),
+            )
         });
         plan
     }
@@ -749,6 +882,9 @@ impl Client {
         let (whom, at) = (row.whom.clone(), row.from);
         if let Some(at) = at {
             self.bring_into_sight(at);
+        }
+        if !again {
+            (self.inspect, self.moving) = (None, false);
         }
         match whom {
             Whom::Unit(unit) if again => {

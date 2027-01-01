@@ -1,0 +1,12 @@
+[
+ [
+  "the map stays where it is",
+  "                self.center_on(x, y);\n            }\n        }\n        self.open(Modal::Emissary",
+  "            }\n        }\n        self.open(Modal::Emissary"
+ ],
+ [
+  "Esc declares war",
+  "            war: TROOPS_OUT.contains(&key),",
+  "            war: false,"
+ ]
+]

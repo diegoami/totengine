@@ -79,6 +79,12 @@ impl Record {
         )
     }
 
+    /// How many orders are the program's, and how many the person's.
+    pub fn shares(&self) -> (usize, usize) {
+        let by = |who: &str| self.orders.iter().filter(|o| o["by"] == who).count();
+        (by("program"), by("person"))
+    }
+
     /// Up to where the game's inputs are in it.
     pub fn taken_up(&self) -> usize {
         self.seen.0

@@ -16,6 +16,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   itself. [How it is played](docs/play/together.md). Needs Python 3.
 - **The plan of the day**: each turn begins with a list of all that the program would do, with odds and reasons, and of every unit that stays. You tick
   what is to be done, or take a unit or a city over yourself. **Shift+L** makes a new one.
+- **Who knows this scenario**: the scenario's page marks the sides that a program knows with ♦ and tells of each program how often it has won and under
+  which conditions. Read its plan, play with it, or watch it play and take over at any key.
+- At the end of a scenario with objectives the result is told for your own side first: "For you: Decisive Victory".
 - **Every game of a scenario is recorded**, with a program or without: who gave each order, what you refused, and your remarks. **Game > Save the Record
   of This Game** says where the file lies; it can be watched again on the map and handed on to make the program better.
 - **Emissaries in scenarios.** Against the original's AI you can send an emissary (F3) in a scenario too, unless its author forbids you to talk to
@@ -27,6 +30,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- **The Game menu opens with the mouse while a question must be answered**, to save before the answer; only F10 did. A click beside such a question no
+  longer promises that Esc puts it aside.
 - **A crash in scenarios of objectives**: when a foreign city you had seen was destroyed and stood last in the game's list of cities, the program
   ended. It came after 0.31.0.
 - The words of the desktop client stood three to four pixels too low in their buttons, tabs and rows; they stand where the browser puts them now.
@@ -40,6 +45,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Changed
 
+- The plan of the day stands sooner late in Hannibal: the programs remember the ways they have searched, about 40% less thinking. They play the same games.
 - The turns of large scenarios are faster again: what every unit sees costs 5% where it cost 21% (measured in The Fall of Rome).
 - **The Civilopedia has pictures and links.** Every page shows its unit, improvement, wonder, advance or ground from your installation. What a thing needs, allows, replaces or becomes are links, by click or by Tab and Enter, and Esc comes back page by page. A unit's page says what it can do and until when it is built. The window is as wide as the reports, with 42 names at once instead of 12, in alphabetical order or as in the rules (O). The menu opens each of its seven parts, as in the original.
 - **The report windows look as in the original.** F1 to F9 and F11 share one wide window with a tab for each report, and behind the rows stands the dark picture that Test of Time has for that report, from your installation. City Status has the cities, their food, shields and trade and what they build as pictures. Wonders of the World is grouped by age, each wonder with its picture and in the colour of its owner, lost ones dim and struck through. The Science Advisor shows all advances you know, page by page with the icon of their kind, the flasks gathered so far and how often a discovery comes. A click on a city opens it. The Defense Minister has the units' pictures with their special abilities, and the casualties on a page of their own, with those of the civs you have an embassy with. The Attitude Advisor shows every citizen's face, the Trade Advisor what each kind of building costs you, and on a second page what your cities supply and demand. The Foreign Minister names the leaders with their titles, each in the colour of their people. Without an installation the windows stand on plain stone.

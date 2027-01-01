@@ -24,6 +24,15 @@ Owner, 2026-12-31: a decent AI for a scenario, play with it, record it, and impr
   and the plan answers for the person. All ticked is the program's own game, order for order.
 - Measured before it was built, two games of rome.py, 20 turns each: 97.8 % of the drafted orders are given in the real day, 94 % of the units do what the draft has as far as it goes, 86 % of
   the cities come to the same. City orders come in at most two blocks a turn.
+- All ticked, against the program's own game: the Falklands to the end 766 of 766 orders, The Fall of Rome 3,101 of 3,101 and Hannibal 6,504 of 6,504 over 20 turns (`whole_plans`, ignored). About
+  ten orders a turn are asked besides, of 155 in Rome and 325 in Hannibal.
+- **Who knows this scenario** (`Page::Knowers`, `Page::Plan` in `client/brief.rs`; `programs::about`): all rows of the table for the scenario. "Watch it play" runs the program live and nothing
+  stops it: a recorded game belongs to its build and would soon play otherwise.
+- How long a list takes: on a busy machine 1 to 2 s in the late Fall of Rome (100 to 134 rows) and 3 to 8 s in the late Hannibal (333 to 451 rows), 16 s at most. About two thirds of it is the program's own
+  thinking, as long as in its own games; the copies of the game are a twentieth.
+- **Ways are remembered** (`Roads` in `tools/player/skills.py`): what the step to each neighbour costs is kept until one of the two squares or the rules change. A late day of Hannibal takes the program 2.2 s in place
+  of 3.6 s on a free machine; 1.4 s of both is the game's. `test_ways.py` compares it with the plain search. 12 whole games of the Falklands, one of Rome and one of Hannibal are as before, order for order.
+- All ticked to the end, with the list on the last turns: Rome 7,358 of 7,358 orders, Hannibal 29,854 of 29,854.
 - **Reasons**: `Seat.because` in a program; only `beside.py` passes them on.
 - **What held only for rome.py**: the runner's names clashed with a program's own (`day` of hannibal.py), hence `beside_…` and a test over the whole table; and a program that learns from the
   day's news (`hear`) hears them again when its day begins again.
@@ -33,8 +42,8 @@ Owner, 2026-12-31: a decent AI for a scenario, play with it, record it, and impr
 ## Checks
 
 - `cargo test -p totui --lib`: `client::together`, `client::tests::replay::a_persons_game_is_recorded_and_shown_again`, `seat::words`, `programs`; `cargo test -p engine --lib human::given`.
-- `python3 -m unittest discover -s tools/player -p 'test_beside.py'`, part of `make test`.
-- A whole game, ignored because it takes minutes: `TOTENGINE_OWN_GAME=FILE cargo test --release -p totui --lib -- --ignored a_whole_game`.
+- `python3 -m unittest discover -s tools/player -p 'test_beside.py'` and `test_ways.py`.
+- A whole game, ignored because it takes minutes: `TOTENGINE_OWN_GAME=FILE cargo test --release -p totui --lib -- --ignored a_whole_game`, or `whole_plans` with `TOTENGINE_TURNS=20`.
 - Mutations: `together.json`, `together-record.json`, `together-words.json`, `together-given.json`, `together-keeper.json`, `together-plan.json`, `together-draft.json` (`human/draft.rs`).
 
 ## Registry texts

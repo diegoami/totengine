@@ -47,6 +47,7 @@ test: rust
 	python3 -m py_compile tools/player/seat.py tools/player/skills.py tools/player/falklands.py tools/player/judge.py tools/player/beside.py tools/player/together.py tools/player/disturbed.py tools/player/rome.py
 	python3 -m unittest discover -s tools/player -p 'test_beside.py'
 	python3 -m unittest discover -s tools/player -p 'test_together.py'
+	python3 -m unittest discover -s tools/player -p 'test_ways.py'
 	python3 -m py_compile tools/worldgen_compare.py tools/worldgen_capture_manifest.py tools/oracle/dialog_guard.py tools/ai_research_choice_check.py tools/ai_research_value_check.py tools/ai_research_adapter_check.py tools/ai_production_compare.py tools/ai_campaign_audit.py tools/capture_check.py
 	python3 -m py_compile tools/check_client_linux.py tools/check_client_selection.py tools/package_clients.py tools/citizens_check.py
 	python3 -m py_compile tools/city_production_check.py tools/happiness_stages_check.py tools/check_city_panels.py tools/check_city_open.py tools/check_government_route.py tools/pedia_inventory.py

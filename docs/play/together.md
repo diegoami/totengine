@@ -8,9 +8,13 @@ the next version of the program is made from what you did otherwise. Three progr
 
 1. The program needs **Python 3**. Under WSL and on Linux it is there: `python3 --version` shows it.
 2. On the start screen click **Fall of the Roman Empire** and choose the **West Romans**.
+   In the other scenarios a ♦ marks the side that a program knows, on the page and on the start screen's card.
 3. Click **Play with: nobody**. It becomes **Play with: the West Roman program**. How often that has won stands below it, with the
    conditions. The choice also sets the original's AI as your opponent, because the program was measured against that; the options have others.
 4. **Begin**.
+
+**Who knows this scenario** on the same page shows every program that knows it: how often each has won and under which conditions, its **plan** to read, **Play with it**,
+and **Watch it play**: then it plays its side alone and you look on. Any key or click stops it; from then on it asks you.
 
 ## The plan of the day
 
@@ -24,6 +28,7 @@ Each turn begins with a list of all that the program would do. Nothing of it is 
   then goes before the plan, and the row says "You".
 - **Enter** does what is ticked, step by step; **Enter** once more does the rest at once. What comes otherwise than in the plan is asked, and so is the
   end of the turn.
+- **Shift+F** looks for a name in the list: type a few letters, Enter keeps what is found, Esc brings the whole list back.
 - "Then as it finds it" stands where nobody can know more: the unit comes to land that is not in sight now, or dice are thrown. The program makes its plan on a copy of the
   game without anything that you do not see, so the list never gives a secret away.
 - **Leave this city to me** (click the city's row first) holds on all turns until you give it back. **The program never sells a building** is in *What stops it*. Both

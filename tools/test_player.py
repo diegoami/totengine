@@ -70,6 +70,7 @@ class Ways(unittest.TestCase):
         p = board(["ghg"])
         self.assertIsNotNone(p.way(LAND, (0, 0), (4, 0)))
         p.hello["terrain"][HILLS]["closed"] = True
+        p.roads = None  # as `learn` does when the game tells of other rules
         self.assertIsNone(p.way(LAND, (0, 0), (4, 0)))
 
     def test_another_map_has_its_own_ground_by_the_same_numbers(self):

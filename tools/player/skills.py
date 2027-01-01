@@ -52,7 +52,38 @@ def road_level(works):
     return 2 if works & 0x20 or city else 1 if works & 0x10 else 0
 
 
+class Roads:
+    """What the searches for ways remember: for each square the neighbours that can be entered, and what the step costs. It holds
+    until something is other on one of the two squares. It is no knowledge of the player's: a copy begins empty."""
+
+    def __init__(self):
+        self.squares, self.steps = None, ({}, {})
+
+    def __deepcopy__(self, memo):
+        return Roads()
+
+    def forget(self, place, around):
+        for steps in self.steps:
+            for p in (place, *around):
+                steps.pop(p, None)
+
+    def follow(self, squares, around):
+        """The squares as they are now."""
+        old = self.squares
+        if old is squares:
+            return
+        self.squares = squares
+        if old is None or len(old) != len(squares):
+            self.steps = {}, {}
+            return
+        for p, q in squares.items():
+            if old.get(p) != q:
+                self.forget(p, around(p))
+
+
 class Player(Seat):
+    roads = None  # begins with the first search
+
     def __init__(self, scenario, civ, seed, plan=None, log=None, **more):
         self.plan = plan or {}
         self.rule = {**DEFAULTS, **self.plan.get("rules", {})}
@@ -111,6 +142,10 @@ class Player(Seat):
 
     def unit(self, index):
         return next((u for u in self.units if u["index"] == index), None)
+
+    def named(self, p):
+        """What a town at this place is called, for a reason."""
+        return (self.city_at(p) or self.foreign_city_at(p) or {"name": "the town"})["name"]
 
     def city_at(self, p):
         return next((c for c in self.cities if self.at(c) == p), None)
@@ -268,15 +303,42 @@ class Player(Seat):
                 return ways[way]
         return (self.ground(b)["move_cost"] or 1) * self.parts
 
+    def learn(self):
+        super().learn()
+        self.roads = None  # the rules say what a step costs
+
+    def apply(self, order, r):
+        super().apply(order, r)
+        for q in self.roads and r.get("squares") or []:
+            self.roads.forget((q[0], q[1]), self.around((q[0], q[1])))
+
+    def steps(self, domain, p):
+        """The neighbours that `enters` lets in, whatever is blocked today and wherever ports are, each with its `cost`."""
+        known = self.roads.steps[domain == SEA]
+        if p not in known:
+            out = []
+            for q in self.around(p):
+                t = self.terrain(q)
+                if t is not None and (t == OCEAN) == (domain == SEA) and not self.ground(q).get("closed"):
+                    out.append((q, self.cost(domain, p, q)))
+            known[p] = out
+        return known[p]
+
     def field(self, domain, start, most=10 ** 6, goal=None, through=False):
         """The least cost to every place within `most`, and where each is come from. An enemy's place can only be the end,
         unless `through`: for a long way ahead, where he will not stand for ever."""
         foes = set() if through else {self.at(u) for u in self.state["seen_units"]}
         hers = {self.at(c) for c in self.state["seen_cities"]}
+        if domain == AIR:
+            return self.plain_field(domain, start, most, goal, foes | hers)
+        return self.ground_field(domain, start, most, goal, foes | hers)
+
+    def plain_field(self, domain, start, most, goal, theirs):
+        """`field`, asking anew at every step."""
         best, back, heap = {start: 0}, {}, [(0, start)]
         while heap:
             d, p = heapq.heappop(heap)
-            if d > best[p] or (p != start and (p in foes or p in hers)):
+            if d > best[p] or (p != start and p in theirs):
                 continue
             if domain == SEA and p != start and self.city_at(p):
                 continue  # a ship that calls at a port wakes its cargo there
@@ -293,6 +355,44 @@ class Player(Seat):
                 if n <= most and n < best.get(q, 10 ** 9):
                     best[q], back[q] = n, p
                     heapq.heappush(heap, (n, q))
+        return best, back
+
+    def ground_field(self, domain, start, most, goal, theirs):
+        """`plain_field` on land and water, where most of a day's thinking goes: the same answer out of `steps`. What changes from
+        hour to hour is looked at here: what is blocked, the ports, and the goal, which may be a place that cannot be entered."""
+        self.roads = self.roads or Roads()
+        self.roads.follow(self.squares, self.around)
+        ports = {self.at(c) for c in self.cities} if domain == SEA else frozenset()
+        odd = {q for q in ports if self.terrain(q) not in (None, OCEAN) and not self.ground(q).get("closed")}
+        if domain == LAND and goal is not None:
+            odd = {goal}
+        beside = {p for q in odd for p in self.around(q)}
+        best, back, heap = {start: 0}, {}, [(0, start)]
+        known, blocked, pop, push = self.roads.steps[domain == SEA], self.blocked, heapq.heappop, heapq.heappush
+        while heap:
+            d, p = pop(heap)
+            if d > best[p] or p != start and (p in theirs or p in ports):
+                continue
+            if p == goal:
+                break
+            steps = known.get(p)
+            if steps is None:
+                steps = self.steps(domain, p)
+            if p in beside:
+                more = [q for q in self.around(p) if q in odd]
+                steps = [s for s in steps if s[0] not in odd] + [
+                    (q, self.cost(domain, p, q) if self.terrain(q) is not None else self.parts) for q in more]
+            for q, step in steps:
+                if q in blocked and not (domain == LAND and q == goal):
+                    continue
+                n = d + step
+                if p == start and most < n:
+                    n = max(most, 0)  # as in `plain_field`
+                    if most < self.parts:
+                        continue
+                if n <= most and n < best.get(q, 10 ** 9):
+                    best[q], back[q] = n, p
+                    push(heap, (n, q))
         return best, back
 
     def way(self, domain, start, goal, most=10 ** 6):

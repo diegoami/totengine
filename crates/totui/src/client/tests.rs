@@ -5129,9 +5129,12 @@ fn map_tooltips_are_opt_in_describe_the_filtered_view_and_never_touch_the_game()
             moves_text(4, 3),
             moves_text(2, 3),
             moves_text(0, 3),
-            moves_text(5, 4)
+            moves_text(5, 4),
+            moves_text(5, 15),
+            moves_text(25, 15),
+            moves_text(30, 15)
         ],
-        ["1", "1 1/3", "2/3", "0", "1 1/4"]
+        ["1", "1 1/3", "2/3", "0", "1 1/4", "1/3", "1 2/3", "2"]
     );
     let f = Fixture::new();
     let mut c = f.client();

@@ -1,5 +1,5 @@
 {
- "about": "Which programs know a scenario, how often each has won its own games and under which conditions, and what each can be used for. The clients read it (crates/totui/src/programs.rs). A figure stands here only with the page that proves it; the newest measurement first. difficulty: 0 Chieftain to 5 Deity; barbarians: 0 Villages Only to 3 Raging Hordes; plays_with_me: it can sit beside a person in the clients. mark: what the scenario is in a folder of any name (programs.rs, Which); a test names the one of a new row.",
+ "about": "Which programs know a scenario, how often each has won its own games and under which conditions, and what each can be used for. The clients read it (crates/totui/src/programs.rs). A figure stands here only with the page that proves it; the newest measurement first. Measurements under the same conditions are shown as their sum; apart: one that is not to be added, for the program or the game's rules were others then. difficulty: 0 Chieftain to 5 Deity; barbarians: 0 Villages Only to 3 Raging Hordes; plays_with_me: it can sit beside a person in the clients. mark: what the scenario is in a folder of any name (programs.rs, Which); a test names the one of a new row.",
  "programs": [
   {
    "id": "rome",
@@ -32,6 +32,7 @@
      "won": 10,
      "of": 12,
      "seeds": "26101 to 26112",
+     "apart": true,
      "build": "7cac5637",
      "day": "31 December 2026",
      "against": "original-units-1",
@@ -44,6 +45,7 @@
      "won": 16,
      "of": 19,
      "seeds": "20001 to 20019",
+     "apart": true,
      "build": "fbab9f1d",
      "day": "30 December 2026",
      "against": "original-units-1",
@@ -56,6 +58,7 @@
      "won": 23,
      "of": 24,
      "seeds": "5001 to 5024",
+     "apart": true,
      "build": "81a3d6e",
      "day": "28 December 2026",
      "against": "original-units-1",
@@ -98,6 +101,7 @@
      "won": 24,
      "of": 24,
      "seeds": "10001 to 10024",
+     "apart": true,
      "build": "81a3d6e",
      "day": "28 December 2026",
      "against": "original-units-1",
@@ -140,6 +144,7 @@
      "won": 24,
      "of": 24,
      "seeds": "3701 to 3724",
+     "apart": true,
      "build": "81a3d6e",
      "day": "28 December 2026",
      "against": "original-units-1",

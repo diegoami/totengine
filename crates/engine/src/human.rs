@@ -45,6 +45,9 @@ pub enum Phase {
     GameOver,
 }
 
+/// More orders and answers than any game needs, and as many as a recorded game may hold: a side led by a program gives hundreds a turn.
+const MOST_REQUESTS: usize = 1_000_000;
+
 /// Why an order is refused while the game waits for the answer to something else.
 pub const OTHER_DECISION: &str = "required decision does not match";
 
@@ -2867,6 +2870,12 @@ impl HumanSession {
         self.game.log()
     }
 
+    /// The whole board, for tools that count what came of a game that somebody has played. No client may show it.
+    #[doc(hidden)]
+    pub fn whole_board(&self) -> &crate::WorldState {
+        &self.game.world
+    }
+
     /// As when a scenario exchanges its Rules during the game.
     #[cfg(any(test, feature = "test-hooks"))]
     pub fn edit_rules_for_tests(&mut self, edit: impl FnOnce(&mut Rules)) {
@@ -4098,7 +4107,7 @@ impl HumanSession {
         if self.phase() != Phase::Human {
             return Err("not awaiting human input");
         }
-        if self.receipts.len() >= 100_000 {
+        if self.receipts.len() >= MOST_REQUESTS {
             return Err("session request limit reached");
         }
         if self.long_move_question().is_some()
@@ -4608,7 +4617,7 @@ impl HumanSession {
     /// The commands that are not orders: retire while the game awaits the human, play on after
     /// an end that allows it, and the box "Continue moving unit?".
     fn submit_apart(&mut self, request: Request) -> Result<Response, &'static str> {
-        if self.receipts.len() >= 100_000 {
+        if self.receipts.len() >= MOST_REQUESTS {
             return Err("session request limit reached");
         }
         // The opening events come before anybody's first turn, an earlier civ's included.

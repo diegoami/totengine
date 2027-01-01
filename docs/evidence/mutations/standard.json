@@ -9,5 +9,5 @@
  ["a side's own entry is turned round", "if let Some(own) = self.side(civ) {", "if let Some(own) = self.side(civ).filter(|_| decides.is_none_or(|d| d == civ)) {"],
  ["a place where points decide", ".filter(|_| self.counted.needed.is_none())?;", "?;"],
  ["a fault although games were counted", "        true => None,\n        false => all.iter().rev()", "        true => all.iter().rev().find_map(|c| c.fault.as_deref()),\n        false => all.iter().rev()"],
- ["a computer's figure as if it were the person's", "Chair::Person => format!(\"In your seat", "Chair::Person | Chair::Computer if true => format!(\"In your seat"]
+ ["a computer's figure as if it were the person's", "; in your seat, without a computer's advantages, nobody has counted", ""]
 ]

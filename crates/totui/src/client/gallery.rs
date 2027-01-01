@@ -129,7 +129,7 @@ fn counted(s: &Scenario) -> Option<crate::standard::Found> {
 
 /// By what the cards are sorted: whether a partner is there, and the share of games won and drawn, and of the points needed.
 fn what_wins(s: &Scenario) -> (bool, Option<(u32, u32, u32)>) {
-    let measured = partner_of(s).and_then(|p| p.measured.first());
+    let measured = partner_of(s).and_then(|p| p.won());
     match measured {
         Some(m) => (true, Some((m.won * 1000 / m.of.max(1), 0, 0))),
         None => (false, counted(s).map(|f| f.share())),
@@ -267,7 +267,7 @@ impl Client {
             Sort::Name => vec![("Scenarios", out)],
             Sort::Wins => {
                 // Who has not been counted stands behind those that nobody wins.
-                out.sort_by_key(|n| std::cmp::Reverse(what_wins(of(n))));
+                out.sort_by_cached_key(|n| std::cmp::Reverse(what_wins(of(n))));
                 vec![("Scenarios", out)]
             }
         };
@@ -1077,8 +1077,8 @@ impl Client {
                 sprite: picture_name("card", &format!("{mark:x}"), w, PICTURE_H),
             });
         }
-        let won = partner_of(s).and_then(|p| p.measured.first());
-        let badge = match won {
+        let won = partner_of(s).and_then(|p| p.won());
+        let badge = match &won {
             Some(m) => Some((
                 partner_line(m, w - 16.),
                 style::primary(),

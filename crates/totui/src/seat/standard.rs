@@ -34,7 +34,7 @@ impl Adviser {
     }
 
     /// Answers `{"action": "standard"}`, with `"no": true` after an order of its that is not wanted, and the first time
-    /// `"sees": "seat"` to keep it from what the seat does not see.
+    /// `"sees": "seat"` to keep it from what the seat does not see and `"governs": true` to let it change the government.
     pub fn hear(&mut self, s: &HumanSession, said: &Value) -> Value {
         let seen = self.seat_only || said["sees"] == "seat";
         if self.it.is_none() {
@@ -42,7 +42,10 @@ impl Adviser {
         }
         let begun = match &mut self.it {
             Some(it) => Ok(it),
-            none => (s.standard(seen)).map(|it| none.insert(it)),
+            none => {
+                let governs = said["governs"] == true;
+                (s.standard(seen)).map(|it| none.insert(it.governing(governs)))
+            }
         };
         let it = match begun {
             Ok(it) => it,
@@ -123,6 +126,15 @@ mod tests {
         assert_eq!(none["order"], Value::Null);
         ai.forget();
         assert_eq!(ai.answer(&s), None);
+        // It governs for whoever asks for that in the first question.
+        for (asks, governs) in [
+            (json!({"action": "standard"}), false),
+            (json!({"action": "standard", "governs": true}), true),
+        ] {
+            let mut ai = Adviser::default();
+            assert_eq!(ai.hear(&s, &asks)["ok"], true);
+            assert_eq!(ai.it.map(|it| it.governs()), Some(governs));
+        }
         // Who keeps it to the seat's sight does so whatever the program asks for; else the program may.
         for (mut ai, asks, kept) in [
             (Adviser::of_the_seat(), json!({"action": "standard"}), true),

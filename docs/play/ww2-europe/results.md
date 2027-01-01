@@ -5,5 +5,8 @@ Practice used seeds 1–8, Prince (2), Restless Tribes (2) as set by the author,
 | Side | Standard AI | Program | Status |
 | --- | --- | --- | --- |
 | Russians | 0/8, Axis 23–30 (mean 26.1) | `guard_objectives` 0/8, Axis 20–30 (24.8). Adding `take_objectives` 0/8, Axis 20–30 (26.9). | Given up. Best game was four points short. |
+| Allies | 0/8, Axis 17–20 (mean 18.0) | `spend_gold` 0/8, Axis 18–22 (19.8). Escorted landing 0/8, Axis 17–19 (18.4). | Given up. Best game was one point short. |
 
 The Russian garrison trial kept more points away from the Axis. Adding one army with `take_objectives` (one army, 12 days of reach, four nights, up to 14 men, with the Axis as a target during cease-fire) gave up that gain. In the watched control games, Minsk and Odessa each fell to the Axis in three of four. Warsaw, Konigsberg, Krakow and Bucharest remained Axis-held at the deadline in all four. The Russian table keeps the garrison correction. There were no Russian win records, and judgement seeds 55101–55124 were left untouched.
+
+Allied transports reached Amsterdam and Oslo in practice. At Oslo three defenders stopped an early landing, and the Axis retook Amsterdam after the Allies captured it on turn 13 of seed 2. Paris remained out of reach. The landing trial is in commit `3b26d5ac`. The Allied table uses the standard AI alone because both corrections increased the average Axis score. There were no Allied win records, and judgement seeds 55601–55624 were left untouched.

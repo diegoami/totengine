@@ -194,6 +194,12 @@ impl Client {
 
     /// The square that the bar tells of: that of the unit in hand, or in Viewing Pieces the marked one.
     pub(super) fn told_square(&self, v: &HumanView) -> Option<(u16, u16)> {
+        // What a proposal or a row of the plan is about, unless the person looks at another square.
+        let spoken_of = self.spoken_of().and_then(|about| about.1);
+        let (map, at) = engine::several_maps::split(spoken_of.unwrap_or_default());
+        if spoken_of.is_some() && self.inspect.is_none() && map == self.map_shown {
+            return Some(at);
+        }
         let units = || v.observation.units.iter();
         let own = self
             .active
@@ -219,7 +225,8 @@ impl Client {
             .filter(|u| (u.x, u.y) == at)
             .cloned()
             .collect();
-        let active = self.active.map(|a| a.slot);
+        let spoken_of = self.spoken_of().and_then(|about| about.0);
+        let active = spoken_of.or(self.active.map(|a| a.slot));
         units.sort_by_key(|u| (Some(u.index) != active, place(u.index), u.index));
         units
     }
@@ -270,7 +277,11 @@ impl Client {
         let all = tips::moves_text(s.moves, parts);
         let moves = match s.guessed {
             true => all.clone(),
-            false => format!("{}/{all}", tips::moves_text(u.moves_left, parts)),
+            // "1/3 of 1", not "1/3/1".
+            false => match tips::moves_text(u.moves_left, parts) {
+                left if left.contains('/') || all.contains('/') => format!("{left} of {all}"),
+                left => format!("{left}/{all}"),
+            },
         };
         let spent = !s.guessed && u.moves_left == 0;
         vec![
@@ -634,7 +645,14 @@ impl Client {
         let large = laid(style::TYPE_BODY, LARGE_LINE);
         let (size, line, rows) = match large.1 && end - y > HIGH {
             true => (style::TYPE_BODY, LARGE_LINE, large.0),
-            false => (SMALL, LINE, laid(SMALL, LINE).0),
+            false => match laid(SMALL, LINE) {
+                (rows, true) => (SMALL, LINE, rows),
+                // Finer letters before anything is cut, on the same lines: the city window covers the band from one of them on.
+                (rows, false) => match laid(FINE, LINE) {
+                    (fine, true) => (FINE, LINE, fine),
+                    _ => (SMALL, LINE, rows),
+                },
+            },
         };
         for (n, words) in rows.iter().enumerate() {
             draws.push(text(x, y + line * n as f64, words, size, style::TEXT));

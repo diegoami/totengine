@@ -12,6 +12,7 @@ import os
 import subprocess
 import sys
 from contextlib import contextmanager
+from functools import wraps
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SIDES = ((1, -1), (2, 0), (1, 1), (0, 2), (-1, 1), (-2, 0), (-1, -1), (0, -2))
@@ -19,6 +20,17 @@ SIDES = ((1, -1), (2, 0), (1, 1), (0, 2), (-1, 1), (-2, 0), (-1, -1), (0, -2))
 
 class Over(Exception):
     """The game has ended; `args[0]` is the message."""
+
+
+def why(reason):
+    """For a method: all it orders has this reason (`Seat.because`), a text or a function of the method's own arguments."""
+    def around(method):
+        @wraps(method)
+        def said(self, *a, **k):
+            with self.because(reason if isinstance(reason, str) else reason(self, *a, **k)):
+                return method(self, *a, **k)
+        return said
+    return around
 
 
 class Seat:

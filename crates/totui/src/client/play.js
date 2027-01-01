@@ -1288,7 +1288,7 @@ addEventListener("keydown", (e) => {
   }
   // "?" (Shift+/ on most layouts) opens the keyboard help (#284).
   if (["Enter", "Escape", "Tab", "ShiftTab", "ArrowLeft", "ArrowRight",
-       "ArrowUp", "ArrowDown", "PageUp", "PageDown", "End", " ", "+", "-", "=",
+       "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " ", "+", "-", "=",
        "Ctrl+s", "Ctrl+l", "Ctrl+n", "Ctrl+z", "Ctrl+x", "Ctrl+g", "Ctrl+r", "Ctrl+o", "Shift+z", "Shift+x",
        "Shift+t", "Shift+c", "Shift+r", "Shift+d", "Shift+p", "Shift+s",
        "Backspace", "Delete", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"].includes(key) ||

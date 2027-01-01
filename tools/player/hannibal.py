@@ -7,6 +7,7 @@ from collections import Counter
 from heapq import heappop, heappush
 
 from purse import Purse
+from seat import why
 from skills import LAND, OCEAN, SEA
 
 SCENARIO, CIV = "Scenario/Hannibal/Hannibal.scn", 6
@@ -43,7 +44,8 @@ class Carthage(Purse):
     def end_day(self):
         for u in self.units:
             if self.kind(u)["domain"] == LAND and u["moves_left"] > 0 and self.kind(u)["role"] != 5 and self.kind(u)["move"] > 0:
-                self.fortify(u)
+                with self.because("Nothing else to do today: it guards where it stands."):
+                    self.fortify(u)
         self.messages.clear()
         self.end_turn()
         for m in self.messages:
@@ -141,7 +143,9 @@ class Carthage(Purse):
                 if i not in have or i == SEWER and c["size"] >= 16 or i == AQUEDUCT and c["size"] >= 8 \
                         or i == COLOSSEUM and c["size"] > 6 or i == BASILICA and c["size"] > 8:
                     continue
-                if self.act("sell", city=c["index"], improvement=i).get("ok"):
+                with self.because("It costs more than it brings, and its gold buys soldiers."):
+                    sold = self.act("sell", city=c["index"], improvement=i).get("ok")
+                if sold:
                     break
         self.look()
         # What is nearly built is bought when it sells for more than the rest costs.
@@ -149,7 +153,8 @@ class Carthage(Purse):
             b = c["building"]
             if b and "unit_type" not in b and c["price"] and c["price"] <= 0.95 * names.get(b["name"], 0) \
                     and self.state["civ"]["gold"] > c["price"] + 50:
-                self.act("buy", city=c["index"])
+                with self.because("Finished it is sold for more than the rest costs."):
+                    self.act("buy", city=c["index"])
         self.look()
 
     def wanted(self, c):
@@ -175,13 +180,17 @@ class Carthage(Purse):
             want, b = self.wanted(c), c["building"]
             if b and (b["name"] == want or "unit_type" not in b and c["shield_box"] > 15):
                 continue
-            if want == MONEY:
-                self.act("build", city=c["index"], improvement=39)
-            for t in c["can_build"]["units"]:
-                if self.kinds[t]["name"] == want:
-                    self.act("build", city=c["index"], unit_type=t)
+            reasons = {MONEY: "Enough men stand in this land: the shields become gold.", GUARD: "This town has fewer guards than it needs.",
+                       SHIP: "Ships carry the men over the water."}
+            with self.because(reasons.get(want, "Attackers for the war against Rome.")):
+                if want == MONEY:
+                    self.act("build", city=c["index"], improvement=39)
+                for t in c["can_build"]["units"]:
+                    if self.kinds[t]["name"] == want:
+                        self.act("build", city=c["index"], unit_type=t)
         self.look()
 
+    @why("Units are bought in steps: first up to the price of a cheap one, the rest on another day.")
     def buying(self, keep, cap=130):
         gold = self.state["civ"]["gold"]
         cap = 400 if gold > 2500 else 250 if gold > 1200 else cap
@@ -281,6 +290,7 @@ class Carthage(Purse):
         """Our port in Sicily that the ships from Africa go to."""
         return LILYBAEUM if self.city_at(LILYBAEUM) else None
 
+    @why("The ships bring men from Spain and Africa to Sicily and Italy.")
     def shipping(self):
         if "ships" in self.without:
             return
@@ -331,6 +341,7 @@ class Carthage(Purse):
                     out.append((o, u["index"]))
         return sorted(out, reverse=True)
 
+    @why(lambda self, q, least=0.3: f"Enough good attackers stand beside {self.named(q)}.")
     def storm(self, q, least=0.3):
         fought, name = set(), self.foreign_city_at(q)["name"]
         while self.foes_at(q) and not self.over:
@@ -343,6 +354,7 @@ class Carthage(Purse):
         self.enter(q)
         self.storms.append(f"{name} {len(fought)}{'!' if self.city_at(q) else ''}")
 
+    @why(lambda self, q: f"Wave after wave against {self.named(q)}: no single man beats it.")
     def assault(self, q):
         """Wave after wave, losses or not: for a town that no single man beats."""
         ids = [u["index"] for u in self.units if self.apart(self.at(u), q) == 1 and self.fighter(u) and u["moves_left"] >= self.parts
@@ -357,6 +369,7 @@ class Carthage(Purse):
         self.enter(q)
         self.storms.append(f"{name} assault {n}{'!' if self.city_at(q) else ''} left {len(self.foes_at(q))}")
 
+    @why(lambda self, q: f"Nobody defends {self.named(q)} any more.")
     def enter(self, q):
         if not self.over and not self.foes_at(q) and self.foreign_city_at(q) \
                 and any(self.apart(self.at(u), q) == 1 and u["moves_left"] > 0 and self.kind(u)["domain"] == LAND for u in self.units):
@@ -375,6 +388,7 @@ class Carthage(Purse):
             elif len(self.sure(q)) >= (0.7 if self.state["turn"] == 1 else 0.9) * foes:
                 self.storm(q, 0.25 if self.state["turn"] == 1 else 0.3)
 
+    @why("The odds are good, and the way must be free.")
     def clearing(self, ids, least=0.75):
         for i in ids:
             for _ in range(3):
@@ -388,6 +402,7 @@ class Carthage(Purse):
                 self.attack(u, max(t)[1])
                 self.look()
 
+    @why(lambda self, ids, q: f"To the army before {self.named(q)}.")
     def close_in(self, ids, q):
         """As near to the town as the day allows, on the strongest ground beside it."""
         near = self.nearness(q)
@@ -406,6 +421,7 @@ class Carthage(Purse):
                     self.go(u, to)
         self.look()
 
+    @why("The night is safer in a town of ours, and the hurt recover there.")
     def to_town(self, ids, reach=None):
         """To the nearest town of ours, if there is one in reach."""
         fields = {}
@@ -460,9 +476,11 @@ class Carthage(Purse):
             for i in ids:
                 u = self.unit(i)
                 if u and self.at(u) != front and u["moves_left"] > 0:
-                    self.travel(u, front)
+                    with self.because(f"The army for {self.named(q)} gathers in {self.named(front)}."):
+                        self.travel(u, front)
             self.look()
 
+    @why("This town needs its guards.")
     def posts(self, zones):
         """Who is bound to a town overseas: the foot soldiers first, more where the enemy is near."""
         bound = set()
@@ -506,6 +524,7 @@ class Carthage(Purse):
                 break
         self.look()
 
+    @why("Spain's soldiers gather and cross the mountains twenty at a time.")
     def alps(self, ids, size=20):
         """Hannibal's way: Spain's soldiers gather in Ruscino and cross the mountains twenty at a time, never fewer."""
         self.blocked = set()
@@ -534,6 +553,7 @@ class Carthage(Purse):
         """The first six in New Carthage stay for the crossing to Carthage, one a day."""
         return i in [u["index"] for u in self.waiting(NEW_CARTHAGE, False)[:6]]
 
+    @why("To the port from which the ships leave for Sicily.")
     def africa(self):
         men = [self.unit(i) for i in self.loose("africa")]
         foe = self.foreign_city_at(CIRTA)
@@ -594,6 +614,7 @@ class Carthage(Purse):
         if north:
             self.camp("north", [i for i in north if self.unit(i)], upper or lower)
 
+    @why("All gather for the storm on Rome.")
     def last_storm(self, ids, fighters):
         """Everybody gathers in Perusia; the guards go ahead to the road before Rome; then all attack on one day."""
         gather, before = (96, 48), (97, 57)
@@ -623,6 +644,7 @@ class Carthage(Purse):
                 self.travel(u, gather)
         self.look()
 
+    @why("Too many guards here: half its shields go into new archers.")
     def thin(self, ids, each=16):
         """Too many guards do not storm a wall: the surplus gives half its shields to a town that makes archers."""
         guards = [i for i in ids if self.unit(i)["name"] == GUARD]

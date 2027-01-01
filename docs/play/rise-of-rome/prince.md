@@ -70,6 +70,8 @@ Each plan played seed 1 with the same six `original-units-1` opponents. The wond
 
 Rome added Milan to its starting objectives. Carthage reached 9 with two marked cities and seven wonders. The Seleucids reached 10 with Antioch, Seleucia and eight wonders in the combined game. The strongest Macedonian, Independent Greek and Celtic plans still needed two, three and four points respectively.
 
+Carthage's wonder-and-guard plan scored 9, 8 and 9 on seeds 1–3. The combined plan tied it on seed 1 and fell to 2 on seed 2. The shipped Carthaginian profile keeps wonder production and objective guards.
+
 ## Run the player
 
 Use the release `seat` example and a lab installation with the same scenario under `Scenario/ROME/ROME.SCN`. Set `RISE_OF_ROME_CIV` to a seat number from 1 to 7. The default is the Ptolemaic Greeks (4). The tweaks read the visible seat, and the underlying standard AI keeps its native view in both arms of the comparisons.

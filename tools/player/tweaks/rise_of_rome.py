@@ -26,7 +26,6 @@ class StartingWalls(Tweak):
 
 LAND_TARGETS = {
     1: (["Milan", "La Tene", "Taras"], ["Pisae", "Heraclea"]),
-    2: (["Syracuse"], ["Lilybaeum"]),
     3: (["Delphi", "Pella", "Sparta"], ["Pella", "Demetrias"]),
     5: (["Raphia", "Alexandria", "Memphis"], ["Damascus", "Seleucia"]),
     6: (["Heraclea", "Rome", "Pisae", "Athens"], ["Taras", "Syracuse"]),
@@ -47,6 +46,9 @@ class RiseOfRome(Led):
             self.TWEAKS = (StartingWalls(("Raphia", "Cyrene")),
                            Garrison(2, ("Alexandria", "Cyrene", "Memphis", "Raphia")), *economy)
             self.USE = ("guard_objectives", "calm_cities", "rehome")
+        elif civ == 2:
+            self.TWEAKS = economy
+            self.USE = ("guard_objectives",)
         else:
             self.TWEAKS = (*economy, *land(civ))
             self.USE = ("guard_objectives", "hold_conquered", "calm_cities", "rehome")

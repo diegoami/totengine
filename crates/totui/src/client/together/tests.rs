@@ -1,5 +1,6 @@
 use super::*;
 use crate::resources::Resources;
+use crate::seat::draft::{Answer, Day, Drafted};
 use crate::seat::Recorded;
 
 const ROME: &str = "FallRome/ROMFALL.scn";
@@ -41,8 +42,18 @@ fn rome_against(
     companion: bool,
     others: Option<&str>,
 ) -> Option<Client> {
+    game_of(scratch, (ROME, 1), seed, companion, others)
+}
+
+fn game_of(
+    scratch: &Path,
+    (scenario, civ): (&str, u8),
+    seed: u64,
+    companion: bool,
+    others: Option<&str>,
+) -> Option<Client> {
     let mut c = Client::with_fallback(home()?, scratch.join("saves"), None);
-    c.pick_scenario(ROME).unwrap();
+    c.pick_scenario(scenario).unwrap();
     let Some(Modal::ScenarioStart(mut choice)) = c.modal.take() else {
         panic!("no start box");
     };
@@ -50,7 +61,7 @@ fn rome_against(
         .preflight
         .civs
         .iter()
-        .position(|c| c.civ == 1)
+        .position(|c| c.civ == civ)
         .unwrap();
     assert!(!choice.companion, "nobody, until the person chooses");
     choice.next_companion();
@@ -59,6 +70,7 @@ fn rome_against(
     choice.seats = others.map(|o| engine::lineup::LineUp::parse(o).unwrap());
     c.start_scenario_with(&choice, Some(seed)).unwrap();
     c.stops.whole_way = false;
+    c.stops.list_first = false;
     Some(c)
 }
 
@@ -78,6 +90,17 @@ fn until_it_asks(c: &mut Client) {
         std::thread::sleep(Duration::from_micros(200));
     }
     panic!("nothing comes: {}", c.status);
+}
+
+/// The words that the program's card has.
+fn card(c: &Client) -> Vec<String> {
+    let mut draws = Vec::new();
+    c.program_draw(&mut draws);
+    let words = draws.into_iter().filter_map(|d| match d {
+        Draw::Words { parts, .. } => Some(parts.into_iter().map(|p| p.text).collect()),
+        _ => None,
+    });
+    words.collect()
 }
 
 fn waiting(c: &Client) -> &Proposal {
@@ -140,7 +163,11 @@ fn own_game(seed: u64, last: i16) -> (Vec<Value>, u64, Vec<String>) {
     link.say(&voice.hello(&s));
     let hear = |link: &Link| loop {
         match link.hear() {
-            Heard::Said(v) => return v,
+            Heard::Said(mut said) => {
+                // The reason is for a person, and is no part of the order.
+                said.as_object_mut().unwrap().remove("why");
+                return said;
+            }
             Heard::Nothing => std::thread::sleep(Duration::from_micros(100)),
             Heard::Ended(why) => panic!("{why}"),
         }
@@ -265,6 +292,43 @@ fn a_game_in_which_every_proposal_is_taken_is_the_programs_own() {
     assert_eq!(replayed(&record.to_string()), board);
 }
 
+/// Each sale and most marches come with the program's reason, for the person's eyes alone.
+#[test]
+fn a_proposal_says_why() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path(), 26210, true) else {
+        return;
+    };
+    let (mut sales, mut marches, mut of_them) = (0, 0, 0);
+    loop {
+        until_it_asks(&mut c);
+        let p = waiting(&c);
+        assert!(p.order.get("why").is_none());
+        let (action, said) = (p.order["action"].as_str(), !p.words.why.is_empty());
+        match action {
+            Some("sell") => {
+                assert!(said, "a sale without a reason");
+                let words = card(&c);
+                let first = waiting(&c).words.why.split(' ').next().unwrap().to_string();
+                assert!(words.iter().any(|w| w.starts_with(&first)), "{words:?}");
+                sales += 1;
+            }
+            Some("move") => (marches, of_them) = (marches + 1, of_them + usize::from(said)),
+            Some("end_turn") => break,
+            _ => {}
+        }
+        yes(&mut c);
+    }
+    assert!(
+        sales > 10 && of_them * 4 > marches * 3,
+        "{sales} {of_them} {marches}"
+    );
+    assert!(!record(&c).to_string().contains("\"why\""));
+    assert_eq!(words::reason(Some(&json!(" a\u{7} \n b "))), "a b");
+    assert_eq!(words::reason(Some(&json!("x".repeat(999)))).len(), 160);
+    assert_eq!(words::reason(Some(&json!(3))), "");
+}
+
 /// The same to the scenario's end, against the record that `judge.py --orders` has written of the program's own game:
 /// TOTENGINE_OWN_GAME=rome-26104.orders cargo test --release -p totui --lib -- --ignored a_whole_game
 #[test]
@@ -273,10 +337,15 @@ fn a_whole_game_of_proposals_is_the_programs_own() {
     let own = std::env::var("TOTENGINE_OWN_GAME").expect("TOTENGINE_OWN_GAME");
     let own: Value = serde_json::from_str(&std::fs::read_to_string(own).unwrap()).unwrap();
     let scratch = tempfile::tempdir().unwrap();
-    let mut c = rome(scratch.path(), own["seed"].as_u64().unwrap(), true).unwrap();
+    let seat = (
+        own["scenario"].as_str().unwrap(),
+        own["civ"].as_u64().unwrap() as u8,
+    );
+    let seed = own["seed"].as_u64().unwrap();
+    let mut c = game_of(scratch.path(), seat, seed, true, None).unwrap();
     // Asked at every order, as if the person said yes each time; the boxes that only tell are closed.
     let mut asked = 0;
-    while session(&c).deadline().is_none() {
+    while session(&c).deadline().is_none() && session(&c).phase() != Phase::GameOver {
         c.shown_move = None;
         if c.modal.is_some() {
             key(&mut c, "Escape");
@@ -309,7 +378,9 @@ fn a_whole_game_of_proposals_is_the_programs_own() {
     let path = c.keeper.as_ref().unwrap().path.clone();
     let written: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
     assert_eq!(written["board"], own["board"]);
-    assert_eq!(written["together"]["turns"].as_array().unwrap().len(), 112);
+    let ended = mine.iter().filter(|o| o["action"] == "end_turn").count();
+    let turns = written["together"]["turns"].as_array().unwrap().len();
+    assert!([ended, ended + 1].contains(&turns), "{turns} {ended}");
     let mut boxes = Vec::new();
     for _ in 0..5000 {
         if let Some(Modal::Notice { title, lines }) = &c.modal {
@@ -604,6 +675,8 @@ fn the_end_of_the_turn_stops_it() {
     };
     assert!(!read(&kept).stops(Matter::Attack));
     let mut old = kept;
+    old["form"] = json!(1);
+    assert!(read(&old).stops(Matter::Attack));
     old.as_object_mut().unwrap().remove("form");
     assert!(read(&old).stops(Matter::Attack));
 }
@@ -675,13 +748,167 @@ fn a_yes_to_all_of_a_sort_is_for_that_and_for_today() {
     until_it_asks(&mut c);
     assert!(turn(&c) > day);
     // On the new day the same sorts are asked for again.
+    let today = &c.together.as_ref().unwrap().today;
+    let yesterday: Vec<_> = today.iter().map(|(_, sort)| *sort).collect();
     let mut again = 0;
     while !c.proposes_the_end() {
-        again += usize::from(waiting(&c).sort().is_some());
+        let sort = waiting(&c).sort();
+        again += usize::from(sort.is_some_and(|s| yesterday.contains(&s)));
         yes(&mut c);
         until_it_asks(&mut c);
     }
-    assert!(again > 1, "{again}");
+    assert!(again > 0, "{yesterday:?}");
+}
+
+/// The first day drafted for a game that somebody has meddled with, and all that the program was told.
+fn drafted(
+    seed: u64,
+    meddle: impl FnOnce(&mut engine::WorldState, &engine::player::Observation),
+) -> (Vec<Drafted>, Vec<String>) {
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = rome(scratch.path(), seed, false).unwrap();
+    while c.modal.is_some() {
+        key(&mut c, "Escape");
+    }
+    let l = c.loaded.as_mut().unwrap();
+    let seen = l.session.view().observation;
+    l.session.edit_world_for_tests(|w, _| meddle(w, &seen));
+    let bytes = l.scenario_snapshot.as_ref().unwrap();
+    let mut voice = Voice::new(&l.resources, ROME, bytes, 1).unwrap();
+    let game = json!({"scenario": ROME, "civ": 1, "seed": 1});
+    let link = Link::start_with(&python(), &programs::SOURCES, "rome", &game).unwrap();
+    let s = &l.session;
+    let before = (s.board(), s.inputs());
+    link.say(&voice.hello(s));
+    let mut day = Day::begin(s, &voice).unwrap();
+    link.say(&day.morning());
+    loop {
+        let mut said = match link.hear() {
+            Heard::Said(said) => said,
+            Heard::Nothing => {
+                std::thread::sleep(Duration::from_micros(100));
+                continue;
+            }
+            Heard::Ended(why) => panic!("{why}"),
+        };
+        let why = said.as_object_mut().unwrap().remove("why");
+        match day.hear(&said, words::reason(why.as_ref())) {
+            Answer::Say(answer) => link.say(&answer),
+            Answer::Over => break,
+        }
+    }
+    assert_eq!((s.board(), s.inputs()), before, "the game has none of it");
+    let told = link.told.borrow().clone();
+    (day.orders, told)
+}
+
+/// What the person does not see makes no difference to a plan, nor to a single word that the program hears: neither who
+/// stands in the fog, nor what the others have in their cities and coffers, nor how the dice will fall.
+#[test]
+fn a_plan_gives_nothing_away() {
+    if home().is_none() {
+        return;
+    }
+    let seed = 26212;
+    let (plan, told) = drafted(seed, |_, _| ());
+    assert!(plan.len() > 100, "{}", plan.len());
+    let open: BTreeSet<_> = plan.iter().filter_map(|o| o.open).collect();
+    assert!(open.contains(&engine::human::Unknown::Sight), "{open:?}");
+    let same = |other: (Vec<Drafted>, Vec<String>), what: &str| {
+        for (n, (a, b)) in told.iter().zip(&other.1).enumerate() {
+            assert!(a == b, "{what}, line {n}: {a:.300}\nis not {b:.300}");
+        }
+        assert_eq!(plan, other.0, "{what}");
+    };
+    let mut hidden = 0;
+    let fog = drafted(seed, |w, seen| {
+        // Whoever is out of sight is another one at the side of our lands, out of sight as well.
+        let ours: Vec<_> = (w.units.iter())
+            .filter(|u| u.id != 0 && u.owner == 1)
+            .map(|u| (u.x, u.y))
+            .chain(
+                (w.cities.iter())
+                    .filter(|c| c.owner & 15 == 1)
+                    .map(|c| (c.x, c.y)),
+            )
+            .collect();
+        let far = |x: u16, y: u16| {
+            let away = |o: &(u16, u16)| (x.abs_diff(o.0) + y.abs_diff(o.1)) / 2;
+            ours.iter().map(away).min().unwrap()
+        };
+        let mut rim: Vec<(u16, u16)> = (0..w.map.stored_h as u16)
+            .flat_map(|y| (0..w.map.stored_w as u16).map(move |x| (x * 2 + y % 2, y)))
+            .filter(|&(x, y)| (4..=5).contains(&far(x, y)))
+            .filter(|&(x, y)| !seen.units.iter().any(|u| (u.x, u.y) == (x, y)))
+            .filter(|&(x, y)| !w.cities.iter().any(|c| (c.x, c.y) == (x, y)))
+            .collect();
+        for slot in 0..w.units.len() {
+            let u = &w.units[slot];
+            if u.id == 0 || u.owner == 1 || seen.units.iter().any(|s| s.index == slot) {
+                continue;
+            }
+            let Some(at) = rim.pop() else { break };
+            let u = &mut w.units[slot];
+            (u.x, u.y, u.stack_pos, u.damage, u.veteran) = (at.0, at.1, 0, 0, true);
+            hidden += 1;
+        }
+    });
+    assert!(hidden > 20, "{hidden}");
+    same(fog, "who stands in the fog");
+    let secrets = drafted(seed, |w, _| {
+        for c in w.cities.iter_mut().filter(|c| c.owner & 15 != 1) {
+            c.buildings = [0xff, 0x01, 0, 0, 0];
+            c.building = 3;
+            (c.shield_box, c.food_box) = (c.shield_box + 7, 3);
+        }
+        for civ in [0, 2, 3, 4, 5, 6, 7] {
+            w.treasury[civ] += 5000;
+        }
+    });
+    same(secrets, "what the others have");
+    let dice = drafted(seed, |w, _| {
+        w.rng = engine::rng::Lcg64::new(99);
+        w.combat_rng = engine::combat::CrtRand::new(99);
+    });
+    same(dice, "other dice");
+}
+
+/// A No ends the yes to all, and the next order of that sort says so, once.
+#[test]
+fn it_says_why_it_asks_again() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path(), 26211, true) else {
+        return;
+    };
+    let said = |c: &Client| {
+        let words = c.together.as_ref().unwrap().stopped.clone();
+        words.is_some_and(|w| w.contains("ended the yes to all production"))
+    };
+    let builds = |c: &Client| waiting(c).sort() == Some(Sort::Production);
+    let mut told = Vec::new();
+    let (mut given, mut refused) = (false, false);
+    loop {
+        until_it_asks(&mut c);
+        if c.proposes_the_end() {
+            break;
+        }
+        if refused && builds(&c) {
+            told.push(said(&c));
+        } else {
+            assert!(!said(&c));
+        }
+        if !given && builds(&c) {
+            key(&mut c, "Shift+y");
+            given = true;
+        } else if given && !refused {
+            key(&mut c, "n");
+            refused = true;
+        } else {
+            yes(&mut c);
+        }
+    }
+    assert!(told.len() > 1 && told[0], "{told:?}");
+    assert!(!told[1..].contains(&true), "{told:?}");
 }
 
 /// However the client ends, what the person has said and ordered is in the file.
@@ -1041,4 +1268,337 @@ fn a_program_without_an_opinion_withdraws_the_troops() {
         assert_eq!(said.contains("it is war"), default == 1, "{said}");
         assert_eq!(said.contains(&city), default == 1, "{said}");
     }
+}
+
+/// Lets time pass until the list stands open, or something waits for the person.
+fn until_the_plan(c: &mut Client) -> bool {
+    for _ in 0..200_000 {
+        if c.modal.is_some() && c.view().unwrap().decision.is_none() {
+            key(c, "Escape");
+            continue;
+        }
+        let t = c.together.as_ref().expect("the program is gone");
+        if c.plan_open() || t.waiting.is_some() {
+            return c.plan_open();
+        }
+        c.shown_move = None;
+        send(c, Input::Tick);
+        std::thread::sleep(Duration::from_micros(200));
+    }
+    panic!("nothing comes: {}", c.status);
+}
+
+fn rome_with_plans(scratch: &Path, seed: u64) -> Option<Client> {
+    let mut c = rome(scratch, seed, true)?;
+    c.stops.list_first = true;
+    Some(c)
+}
+
+/// With everything ticked, and a yes to whatever comes besides, it is the program's own game, order for order.
+#[test]
+fn a_plan_that_is_all_ticked_is_the_programs_own_day() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome_with_plans(scratch.path(), 26201) else {
+        return;
+    };
+    let last = turn(&c) + 3;
+    let (mut lists, mut asked) = (0, 0);
+    while turn(&c) < last {
+        if until_the_plan(&mut c) {
+            lists += 1;
+            let plan = c.plan().unwrap();
+            assert_eq!(plan.turn, turn(&c));
+            assert_eq!(plan.ticked(), plan.rows.len());
+            // Every unit of the person's stands in it once.
+            let units = |r: &&plan::Row| matches!(r.whom, plan::Whom::Unit(_));
+            let all = c.view().unwrap().units.len();
+            assert_eq!(plan.rows.iter().filter(units).count(), all);
+            key(&mut c, "Enter");
+            if lists == 2 {
+                // One turn without the slides.
+                key(&mut c, "Enter");
+                assert!(c.plan().unwrap().quick);
+            }
+            assert!(!c.plan_open());
+        } else if turn(&c) < last {
+            asked += usize::from(!c.proposes_the_end());
+            yes(&mut c);
+        }
+    }
+    // What is asked as a turn begins comes before its list.
+    while !until_the_plan(&mut c) {
+        yes(&mut c);
+    }
+    assert_eq!(lists, 3, "one each turn");
+    let mine = plain(&record(&c));
+    let (orders, board, _) = own_game(26201, last);
+    let same = mine.iter().zip(&orders).take_while(|(a, b)| a == b).count();
+    assert_eq!((same, mine.len()), (orders.len(), orders.len()));
+    assert_eq!(session(&c).board(), board);
+    // Far less is asked than ordered.
+    eprintln!("{asked} asked of {}", orders.len());
+    assert!(asked * 8 < orders.len(), "{asked} of {}", orders.len());
+}
+
+/// What is not ticked is not done, and what the person does while the list stands open stays theirs.
+#[test]
+fn the_plan_is_the_persons_to_change() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome_with_plans(scratch.path(), 26213) else {
+        return;
+    };
+    assert!(until_the_plan(&mut c));
+    let day = turn(&c);
+    let slot = |r: &plan::Row| match r.whom {
+        plan::Whom::Unit(e) => Some(e.slot),
+        _ => None,
+    };
+    let plan = c.plan().unwrap();
+    let moves: Vec<usize> = plan.of(plan::Group::Moves).map(|r| r.0).collect();
+    let (no, mine) = (moves[0], moves[1]);
+    let (refused, own) = (
+        slot(&plan.rows[no]).unwrap(),
+        slot(&plan.rows[mine]).unwrap(),
+    );
+    let town = plan.of(plan::Group::Cities).next().unwrap().0;
+    let plan::Whom::City(city) = plan.rows[town].whom else {
+        panic!("a city's row");
+    };
+
+    // By clicks: the wheel brings the row into sight, the box is at its left.
+    let find = |c: &mut Client, n: usize| {
+        for _ in 0..200 {
+            if let Some((x, y)) = c.plan_place(n) {
+                return (x, y);
+            }
+            let (x, y) = c.plan_middle();
+            send(c, Input::Wheel { x, y, delta: 1 });
+        }
+        panic!("the row never comes");
+    };
+    let at = find(&mut c, town);
+    send(
+        &mut c,
+        Input::Click {
+            x: at.0 + 6.,
+            y: at.1 + 6.,
+        },
+    );
+    assert_eq!(c.plan().unwrap().rows[town].mark, plan::Mark::No);
+    let (x, y) = c.plan_middle();
+    for _ in 0..200 {
+        send(&mut c, Input::Wheel { x, y, delta: -1 });
+    }
+    let at = find(&mut c, no);
+    send(
+        &mut c,
+        Input::Click {
+            x: at.0 + 6.,
+            y: at.1 + 6.,
+        },
+    );
+    assert_eq!(c.plan().unwrap().rows[no].mark, plan::Mark::No);
+    let at = find(&mut c, mine);
+    for _ in 0..2 {
+        send(
+            &mut c,
+            Input::Click {
+                x: at.0 + 90.,
+                y: at.1 + 6.,
+            },
+        );
+    }
+    assert_eq!(c.active.map(|u| u.slot), Some(own));
+    assert!(c.plan_open() && c.moving, "{}", c.status);
+    key(&mut c, " ");
+    assert!(c.plan_open(), "{}", c.status);
+    assert_eq!(c.plan().unwrap().rows[mine].mark, plan::Mark::You);
+
+    key(&mut c, "Enter");
+    while turn(&c) == day {
+        if !until_the_plan(&mut c) {
+            yes(&mut c);
+        }
+    }
+    let record = record(&c);
+    let today = record["orders"].as_array().unwrap().iter();
+    let today: Vec<&Value> = today.take_while(|o| o["action"] != "end_turn").collect();
+    let of = |key: &str, n: usize| today.iter().filter(|o| o[key] == n).count();
+    assert_eq!(of("unit", refused), 0);
+    assert_eq!(of("city", city.slot), 0);
+    let by_me: Vec<_> = today.iter().filter(|o| o["unit"] == own).collect();
+    assert!(!by_me.is_empty() && by_me.iter().all(|o| o["by"] == "person"));
+    let refusals = record["together"]["refused"].as_array().unwrap();
+    assert!(refusals
+        .iter()
+        .any(|r| r["answer"] == "not ticked" && r["order"]["unit"] == refused));
+}
+
+/// The person ends the turn while the list stands open: nothing of it is done, and the next turn has its own.
+#[test]
+fn a_plan_is_for_its_turn_only() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome_with_plans(scratch.path(), 26214) else {
+        return;
+    };
+    assert!(until_the_plan(&mut c));
+    let day = turn(&c);
+    key(&mut c, "Ctrl+n");
+    while turn(&c) == day {
+        if c.modal.is_some() {
+            key(&mut c, "Enter");
+        }
+        c.shown_move = None;
+        send(&mut c, Input::Tick);
+    }
+    while !until_the_plan(&mut c) {
+        assert!(waiting(&c).asked.is_some(), "only what the game asks");
+        yes(&mut c);
+    }
+    assert_eq!(c.plan().unwrap().turn, turn(&c));
+    let record = record(&c);
+    let orders = record["orders"].as_array().unwrap().iter();
+    let orders: Vec<_> = orders.filter(|o| o["action"].is_string()).collect();
+    assert_eq!(orders.len(), 1, "only the person's end of the turn");
+    // One by one instead, and by hand.
+    key(&mut c, "Escape");
+    assert!(!until_the_plan(&mut c), "no second list by itself");
+    key(&mut c, "Shift+l");
+    assert!(until_the_plan(&mut c), "but when it is asked for");
+    key(&mut c, "j");
+    assert!(!c.plan_open() && !c.program_leads());
+}
+
+/// Whoever could move stands first and by himself; those at their posts are gathered by their squares. Nothing is cut off, and
+/// the bar and the keys go from one end to the other.
+#[test]
+fn the_plan_can_be_read_to_its_end() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome_with_plans(scratch.path(), 26215) else {
+        return;
+    };
+    assert!(until_the_plan(&mut c));
+    let v = c.view().unwrap();
+    let ready = c.ready_units(&v);
+    let plan = c.plan().unwrap();
+    for (_, row) in plan.of(plan::Group::Stays) {
+        let plan::Whom::Unit(unit) = row.whom else {
+            panic!("a unit's row");
+        };
+        assert!(!ready.contains(&unit), "{}", row.title);
+        assert!(!row.detail.is_empty(), "{}", row.title);
+    }
+    assert!(plan.of(plan::Group::Idle).count() > 0);
+    let folded = plan.lines().len();
+    let all = plan.of(plan::Group::Stays).count();
+    c.together
+        .as_mut()
+        .unwrap()
+        .plan
+        .as_mut()
+        .unwrap()
+        .folded
+        .clear();
+    let plan = c.plan().unwrap();
+    let gathered = plan.lines().len() - folded;
+    assert!(gathered * 3 < all * 2, "{gathered} lines for {all}");
+    let place = plan.lines().into_iter().find_map(|l| match l {
+        plan::Line::Place(n) => plan.rows[n].from,
+        _ => None,
+    });
+    let place = place.unwrap();
+    let (many, lines) = (plan.at(place).count(), plan.lines().len());
+    c.together
+        .as_mut()
+        .unwrap()
+        .plan
+        .as_mut()
+        .unwrap()
+        .opened
+        .insert(place);
+    assert_eq!(c.plan().unwrap().lines().len(), lines + many);
+
+    // Each line comes into sight on the way down.
+    let lines = c.plan().unwrap().lines();
+    let mut seen = BTreeSet::new();
+    let first = |c: &Client| c.plan().unwrap().first;
+    loop {
+        let shown = c.plan_in_sight();
+        seen.extend(first(&c)..first(&c) + shown.len());
+        let before = first(&c);
+        key(&mut c, "PageDown");
+        if first(&c) == before {
+            assert_eq!(shown.last(), lines.last());
+            break;
+        }
+    }
+    assert_eq!(seen.len(), lines.len());
+    let end = first(&c);
+    key(&mut c, "Home");
+    assert_eq!(first(&c), 0);
+    key(&mut c, "End");
+    assert_eq!(first(&c), end);
+
+    // A remark goes with the row that is looked at.
+    let n = c.plan().unwrap().of(plan::Group::Moves).next().unwrap().0;
+    c.choose_row(n);
+    let from = c.plan().unwrap().rows[n].from;
+    assert_eq!(c.remark_goes_to().1, from);
+}
+
+/// A city that is left to the person has no order of the program's, in no draft and on no turn, until it is given back; and
+/// nothing is sold where the person will not have it. The record says what was in the plan.
+#[test]
+fn what_is_said_once_holds_on_all_turns() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome_with_plans(scratch.path(), 26216) else {
+        return;
+    };
+    c.stops.never_sell = true;
+    let begun = turn(&c);
+    let mut city = None;
+    while turn(&c) < begun + 2 {
+        if !until_the_plan(&mut c) {
+            yes(&mut c);
+            continue;
+        }
+        let plan = c.plan().unwrap();
+        for row in &plan.rows {
+            assert!(row.orders.iter().all(|o| o["action"] != "sell"));
+        }
+        let rows: Vec<usize> = plan.of(plan::Group::Cities).map(|r| r.0).collect();
+        let slot = |c: &Client, n: usize| match c.plan().unwrap().rows[n].whom {
+            plan::Whom::City(e) => e.slot,
+            _ => panic!("a city's row"),
+        };
+        match city {
+            None => {
+                let first = rows[0];
+                assert!(c.city_looked_at().is_none());
+                c.choose_row(first);
+                assert_eq!(c.city_looked_at(), Some((slot(&c, first), false)));
+                c.together_does(Do::LeaveCity).unwrap();
+                city = Some(slot(&c, first));
+            }
+            Some(city) => {
+                let row = rows.iter().find(|&&n| slot(&c, n) == city).copied();
+                let n = row.expect("it can be given back");
+                let row = &c.plan().unwrap().rows[n];
+                assert_eq!((row.mark, row.orders.len()), (plan::Mark::You, 0));
+            }
+        }
+        key(&mut c, "Enter");
+    }
+    let city = city.unwrap();
+    let record = record(&c);
+    let orders = record["orders"].as_array().unwrap();
+    assert!(orders.iter().any(|o| o["action"] == "build"));
+    assert!(!orders
+        .iter()
+        .any(|o| o["action"] == "sell" || o["city"] == city));
+    let plans = record["together"]["plans"].as_array().unwrap();
+    assert_eq!(plans.len(), 2);
+    assert_eq!(plans[0]["taken_over"][0]["city"], city);
+    assert!(plans[0]["rows"].as_u64().unwrap() > 20);
+    assert!(plans[0]["stay"].as_u64().unwrap() > 50);
 }

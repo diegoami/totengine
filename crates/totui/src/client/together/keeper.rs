@@ -52,6 +52,16 @@ pub(in crate::client) struct Stops {
     passes: BTreeSet<Matter>,
     /// A yes to a unit's first step is one to the rest of its way today, as far as nothing on it matters.
     pub(super) whole_way: bool,
+    /// Each turn begins with the plan of the day.
+    #[serde(default = "yes")]
+    pub(super) list_first: bool,
+    /// The program is not to sell buildings.
+    #[serde(default)]
+    pub(super) never_sell: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 impl Default for Stops {
@@ -60,6 +70,8 @@ impl Default for Stops {
             form: FORM,
             passes: BTreeSet::new(),
             whole_way: true,
+            list_first: true,
+            never_sell: false,
         }
     }
 }

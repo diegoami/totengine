@@ -651,6 +651,7 @@ pub struct CivNames {
 /// Owns the game and opponent policies. Adapters cannot bypass recording or
 /// supply their own Player for the human. Retry receipts live for this session;
 /// changed payloads with a reused request ID are rejected, never reexecuted.
+#[derive(Clone)]
 pub struct HumanSession {
     view_cache: std::cell::RefCell<Option<(u64, HumanView)>>,
     known_tiles: Vec<Option<crate::player::TileView>>,
@@ -5135,8 +5136,10 @@ pub use watch::{Sight, Standing, WatchStep};
 mod finds;
 mod panel;
 pub use panel::{GroundLook, Stance};
+mod draft;
 mod foreign;
 mod given;
+pub use draft::{Attempt, Draft, Unknown};
 mod seen;
 pub use finds::Find;
 pub use foreign::{ForeignCity, ForeignCiv, ForeignReport, Intelligence};

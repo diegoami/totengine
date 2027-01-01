@@ -62,3 +62,10 @@ at the start. That is the scenario's own verdict, though a person would hardly c
 the AI can win too.
 
 Lines per game: `judged-10001.jsonl`, `original-ai-10001.jsonl`, `idle-10001.jsonl`.
+
+## On the engine of 31 December 2026, for playing together
+
+Fresh seeds **10101 to 10112**, the program as it is in the tree, all other seats `original-units-1`, Deity (the file's level), Villages Only: **12
+decisive victories in 12 games** (`judged-10101.jsonl`). The scenario was downloaded from the Scenario League ("The Falklands War v2.1").
+With its day begun anew at a chance moment of each turn (seeds 10201 to 10203): 3 decisive victories in 3 games.
+Played through the client with a yes to every proposal, seed 10101 is the program's own game: 766 of 766 orders, the same board at the end.

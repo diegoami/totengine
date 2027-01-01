@@ -127,3 +127,10 @@ Sicily and none came back, so the game was won on turn 203 of 204. That is a wea
 won 16 of 18. Taken back, the program plays seeds 48, 63, 65 and 3721 to the end on the same turns as the judged one (66, 184, 72, 203). Only a fetch by ship from Italy was kept, for when Lilybaeum is still Roman eight turns after its time.
 
 Lines per game: `road-judged-3701.jsonl`, `road-original-ai-3701.jsonl`, `road-idle-3701.jsonl`.
+
+## The program in the tree, on the engine of 31 December 2026
+
+Until now the tree's text had no judgement of its own: it is the judged one with the fetch by ship. Fresh seeds **38101 to 38112**, all other seats
+`original-units-1`, Emperor and Villages Only (the file's levels): **11 author's victories in 12 games**, on turns 61 to 65 (`road-judged-38101.jsonl`). Seed
+38105 is lost at the deadline with 22 points: part 2 began on turn 23 and Hadria never fell, so part 3 never began. The fetch acts only from part 4 on, so
+the judged text would have lost that game as well, and nothing speaks for taking it back.

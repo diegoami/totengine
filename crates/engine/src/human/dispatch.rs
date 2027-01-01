@@ -159,7 +159,7 @@ fn deed(detail: Detail) -> Option<Deed> {
 }
 
 /// What a session keeps of the computer civs' news and of the talk that waits.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Foreign {
     /// Since the person's last turn ended, oldest first, and how many in this session.
     pub(super) dispatches: Vec<Dispatch>,

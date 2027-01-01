@@ -1166,11 +1166,14 @@ says so. Only cities you know are marked, as you last saw them.
 
 ### Playing with a program that knows the scenario
 
-For a few sides a program has been written that has won the scenario by itself. For now you can play **with** one of them: the West
-Romans of The Fall of Rome. In the scenario's box a click on **Play with: nobody** chooses it; below stands how often it has won and under which
+For a few sides a program has been written that has won the scenario by itself. You can play **with** three of them: the West
+Romans of The Fall of Rome, the British of the Falklands War and the Carthaginians of Hannibal. In the scenario's box a click on **Play with: nobody** chooses it; below stands how often it has won and under which
 conditions. It needs Python 3.
 
-The program proposes its orders one by one in the panel at the right of the map, with an arrow on the map and the chance of an attack.
+Each turn begins with **the plan of the day**: a list of all that the program would do, and of the units that stay. Take away the ticks you do not
+want, click a row to see it on the map, click it again to give the order yourself; **Enter** does what is ticked. **Shift+L** makes a new list, **Esc** goes on without.
+
+Then, or without the list, the program proposes its orders one by one in the panel at the right of the map, with an arrow on the map and the chance of an attack.
 **Enter** does it, **N** says no, **Esc** lets you play, **J** gives the word back, **Shift+J** has it play on until something matters, and **Y**
 writes a remark. Your ordinary orders work at any time. Enter never ends the turn while a program sits beside you; Ctrl+N does.
 

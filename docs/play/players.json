@@ -64,9 +64,22 @@
    "uses": [
     "watch",
     "plays_for_me",
+    "plays_with_me",
     "read"
    ],
    "measured": [
+    {
+     "won": 12,
+     "of": 12,
+     "seeds": "10101 to 10112",
+     "build": "42ce420b",
+     "day": "31 December 2026",
+     "against": "original-units-1",
+     "difficulty": 5,
+     "barbarians": 0,
+     "note": "",
+     "page": "docs/play/falklands/judged.md"
+    },
     {
      "won": 24,
      "of": 24,
@@ -74,7 +87,7 @@
      "build": "81a3d6e",
      "day": "28 December 2026",
      "against": "original-units-1",
-     "difficulty": 0,
+     "difficulty": 5,
      "barbarians": 0,
      "note": "the original's AI in the same seat won 12",
      "page": "docs/play/falklands/judged.md"
@@ -92,9 +105,22 @@
    "uses": [
     "watch",
     "plays_for_me",
+    "plays_with_me",
     "read"
    ],
    "measured": [
+    {
+     "won": 11,
+     "of": 12,
+     "seeds": "38101 to 38112",
+     "build": "42ce420b",
+     "day": "31 December 2026",
+     "against": "original-units-1",
+     "difficulty": 4,
+     "barbarians": 0,
+     "note": "won means the author's own ending",
+     "page": "docs/play/hannibal/road.md"
+    },
     {
      "won": 24,
      "of": 24,
@@ -104,7 +130,7 @@
      "against": "original-units-1",
      "difficulty": 4,
      "barbarians": 0,
-     "note": "the program in the tree is not letter for letter the measured one",
+     "note": "an earlier text of the program",
      "page": "docs/play/hannibal/road.md"
     }
    ],

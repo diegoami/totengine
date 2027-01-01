@@ -118,7 +118,8 @@ class LandWar(Settling):
                     if not able:
                         break
                     u = max(able, key=lambda u: (odds[u["index"]] > 0.9, not self.precious(u), odds[u["index"]], -self.kind(u)["cost"]))
-                    self.attack(u, q, sure=truce)
+                    with self.because("They stand beside us: who is beaten today cannot attack tomorrow."):
+                        self.attack(u, q, sure=truce)
 
     def raid(self):
         """Out of the cities: horsemen ride out, kill and ride back the same day, and whoever reaches catapults in the open
@@ -163,7 +164,9 @@ class LandWar(Settling):
                 if not c or not c["disorder"]:
                     break
                 worked = [w for w in c["worked"] if w != 20]
-                if not worked or not self.act("work", city=c["index"], square=worked[-1]).get("ok"):
+                with self.because("The city is in disorder: one square less, one entertainer more."):
+                    done = worked and self.act("work", city=c["index"], square=worked[-1]).get("ok")
+                if not done:
                     break
 
     def busy(self):
@@ -544,7 +547,8 @@ class LandWar(Settling):
     def settle_down(self):
         for u in list(self.units):
             if self.kind(u)["domain"] == LAND and u["moves_left"] > 0 and not self.envoy(u) and self.kind(u)["role"] < 5:
-                self.fortify(u)
+                with self.because("Nothing else to do today: it guards where it stands."):
+                    self.fortify(u)
 
     # Money and workshops.
 
@@ -768,7 +772,9 @@ class LandWar(Settling):
         for i, goal in self.orders_out.items():
             u = self.unit(i)
             if u and u["moves_left"] > 0:
-                self.travel(u, goal)
+                name = (self.city_at(goal) or {}).get("name", "a city of ours")
+                with self.because(f"{name} has fewer men than it needs."):
+                    self.travel(u, goal)
         for u in list(self.units):  # nobody without a task stays outside
             u = self.unit(u["index"])
             if u and self.fighter(u) and u["index"] not in self.orders_out and u["index"] not in self.elsewhere() | self.retired \
@@ -776,7 +782,8 @@ class LandWar(Settling):
                 cost, _ = self.field(LAND, self.at(u))
                 homes = [q for q in need if q in cost]
                 if homes:
-                    self.go(u, min(homes, key=lambda q: cost[q]))
+                    with self.because("It has no task out here and goes to the nearest city of ours."):
+                        self.go(u, min(homes, key=lambda q: cost[q]))
 
     colonies = 0       # how many Settlers at once look for new land
     envoys_wanted = 0  # how many Diplomats the workshops keep

@@ -17,7 +17,7 @@ pub struct Seen {
 }
 
 /// Since the person's last turn ended, oldest first, and how many in this session.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Sights {
     pub(super) list: Vec<Seen>,
     pub(super) serial: u64,

@@ -248,6 +248,14 @@ impl Client {
         self.battles.step.is_some()
     }
 
+    /// What has just been done is not shown.
+    pub(super) fn show_nothing_of_it(&mut self) {
+        (self.battles.step, self.shown_move) = (None, None);
+        if let Some(l) = &mut self.loaded {
+            l.session.take_fights();
+        }
+    }
+
     /// After an input: takes up the battles it brought, or the step.
     pub(super) fn show_battles(&mut self, look: Look) {
         let step = self.battles.step.take();

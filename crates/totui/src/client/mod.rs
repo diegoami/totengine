@@ -2861,7 +2861,7 @@ impl Client {
                 if let Some(b) = buttons.into_iter().find(|b| b.contains(x, y)) {
                     return self.action(b.action);
                 }
-                if self.on_the_card(x, y) || self.list_click(x, y) {
+                if self.plan_click(x, y) || self.on_the_card(x, y) || self.list_click(x, y) {
                     return Ok(());
                 }
                 if matches!(self.modal, Some(Modal::Square { .. })) {
@@ -2927,7 +2927,8 @@ impl Client {
                 if !x.is_finite() || !y.is_finite() {
                     return Err("Invalid pointer position".into());
                 }
-                if !self.list_wheel(x, y, delta.signum()) {
+                if !self.plan_wheel(x, y, delta.signum()) && !self.list_wheel(x, y, delta.signum())
+                {
                     self.wheel(x, delta.signum());
                 }
                 Ok(())
@@ -2992,7 +2993,11 @@ impl Client {
         if let Some(result) = self.watch_key(key.strip_prefix("Digit").unwrap_or(key)) {
             return result;
         }
-        if self.map_surface() && self.list_shown() && matches!(key, "PageUp" | "PageDown") {
+        if self.map_surface()
+            && self.list_shown()
+            && !self.plan_open()
+            && matches!(key, "PageUp" | "PageDown")
+        {
             self.scroll_list(if key == "PageUp" { 8 } else { -8 });
             return Ok(());
         }
@@ -6252,6 +6257,7 @@ impl Client {
                 self.dock_draw(&mut draws);
                 self.side_draw(&mut draws, v);
                 self.program_draw(&mut draws);
+                self.plan_draw(&mut draws);
                 self.strip_draw(&mut draws, v);
                 if self.city_open {
                     // Decision 0009 / #439: the original's city window floats over the map screen. The map stays in view

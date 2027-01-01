@@ -90,8 +90,11 @@ class Purse(LandWar):
             u = self.unit(i)
             if not u or u["moves_left"] <= 0 or not self.foreign_city_at(t) or t not in ways:
                 continue
-            if not self.bribe(t, u):
-                self.steal_on(self.unit(i), t, ways[t])
+            with self.because(f"An envoy on the way to buy {self.foreign_city_at(t)['name']}{' back' if t in self.once else ''}."):
+                bought = self.bribe(t, u)
+                if not bought:
+                    self.steal_on(self.unit(i), t, ways[t])
+            if not bought:
                 u = self.unit(i)
                 if u:
                     self.note(f"    envoy {i} for {t} is at {self.at(u)}, {ways[t].get(self.at(u), 999) / self.kind(u)['move']:.1f} days")
@@ -131,7 +134,8 @@ class Purse(LandWar):
                 self.dashing.add(u["index"])
                 self.posted.add(u["index"])
                 if self.at(u) != q:
-                    self.steal_on(u, q, cost)
+                    with self.because("Near a city that counts an envoy waits: if it falls, it is bought back at once."):
+                        self.steal_on(u, q, cost)
 
     envoy_lack = {}
 

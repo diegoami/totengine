@@ -175,6 +175,11 @@ def power(rows, n):
     return (f"What {n} seeds can show: with the usual spread of these games only a difference of about {2.8 * errors[len(errors) // 2]:.1f} points a game or more. A smaller gain or loss in the table is not proved, nor is it disproved.")
 
 
+def luck(tries):
+    """So many standard errors the best of this many tries is ahead on average when none of them does anything."""
+    return statistics.NormalDist().inv_cdf((tries - 0.375) / (tries + 0.25)) if tries > 1 else 0.0
+
+
 def helps(c, least):
     """More points than luck of `least` standard errors would bring. All games the same is no help."""
     return c["gain"] > 0 and c["gain"] > least * c["error"]
@@ -212,6 +217,8 @@ def climb(trials, uses, least, rounds, say=print):
         if not helps(rows[best + 1], least):
             say(f"\nNothing {'more ' if kept else ''}helps by more than {least} standard errors.")
             break
+        ahead = rows[best + 1]["gain"] / rows[best + 1]["error"] if rows[best + 1]["error"] else math.inf
+        say(f"\nThe best is {ahead:.1f} standard errors ahead. Of {tries} tries that do nothing at all the best would be about {luck(tries):.1f} ahead, by luck.")
         kept = kept + [left.pop(best)]
         say(f"\nKept: {called(kept)}")
     say(f"\nAfter {tries} tries on {n} seeds: {called(kept)}.")

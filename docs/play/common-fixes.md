@@ -58,3 +58,31 @@ program (a guard that would march off). They know only what the side sees. A num
 
 What each does is the text that step 2 prints.
 
+## Where each helped and where not
+
+Every trial adds its lines, misses too. "Gained" is points a game against the program alone on the same seeds, ± one standard error. "To prove" is how many seeds a difference of that
+size would need. Read the sign of a line as a hint at most unless it is more than two standard errors from zero.
+
+### The American Revolution, British, `independence.py` (practice, seeds 28201 to 28212, 1 January 2027)
+
+The program alone: 19.33 points, 4 of 12 won; 24 points are a victory. It has guards, sieges and ships of its own.
+
+| Fix | Gained | Better / same / worse | Won | To prove | What was seen |
+| --- | ---: | --- | ---: | ---: | --- |
+| `sell_buildings` | +2.00 ± 1.40 | 7 / 2 / 3 | 6 | 47 | the best of 16 tries, and no farther ahead than the best of 16 idle tries would be by luck |
+| `no_starving` | +1.83 ± 1.82 | 7 / 0 / 5 | 4 | 94 | |
+| `hold_conquered` | +0.50 ± 1.62 | 6 / 1 / 5 | 4 | 988 | |
+| `spend_gold` | +0.50 ± 1.92 | 6 / 2 / 4 | 3 | 1388 | 1,378 gold a game |
+| `keep_peace` | +0.42 ± 1.03 | 5 / 4 / 3 | 4 | 566 | |
+| `walk_in` | +0.25 ± 0.78 | 4 / 5 / 3 | 3 | 916 | |
+| `last_days` | 0.00 ± 0.37 | 1 / 10 / 1 | 4 | - | four orders a game |
+| `calm_cities`, `escorted_ships`, `buy_towns` | 0 | 0 / 12 / 0 | 4 | - | never acted: no riots at the end of a turn, no loaded ship in danger, no Diplomats |
+| `good_odds` | -0.08 ± 1.55 | 5 / 0 / 7 | 2 | | refused 885 attacks a game |
+| `rehome` | -0.25 ± 0.76 | 5 / 2 / 5 | 3 | | |
+| `guard_objectives` | -0.25 ± 1.55 | 4 / 1 / 7 | 2 | | refused 1,832 orders a game; the program has guards of its own |
+| `brake_growth` | -0.92 ± 0.67 | 0 / 9 / 3 | 3 | | |
+| `use_idle` | -1.08 ± 1.92 | 4 / 1 / 7 | 3 | | 449 orders and 1,879 refusals a game: the program gathers its men itself |
+| `mixed_stacks` | **-4.00 ± 1.42** | 1 / 2 / 9 | 0 | 12 | the one clear result, and a harm: this program camps in large stacks on purpose ([why](independence/practice.md)) |
+
+**Criterion for the judgement of `sell_buildings`, written before any of its games (1 January 2027):** seeds 28501 to 28548, which nobody has played, the program with `["sell_buildings"]` and the program
+alone, same engine and same files. It helps if the mean gain is above zero by more than two standard errors. Anything less is a miss and is written here as one.

@@ -234,6 +234,9 @@ class Tries(unittest.TestCase):
         kept, _ = self.climb(lambda k, seed: (3 if seed % 2 else -2.9) * len(k))
         self.assertEqual(kept, [])
 
+    def test_the_best_of_many_is_ahead_by_luck(self):
+        self.assertEqual([round(try_fixes.luck(n), 1) for n in (1, 2, 16)], [0.0, 0.6, 1.8])
+
     def test_it_says_what_so_few_seeds_can_show(self):
         self.assertEqual(try_fixes.seeds_for(1.0, 1.0, 12), 95)     # (2.8 x spread of 3.46)² games for one point
         self.assertEqual(try_fixes.seeds_for(0, 0, 12), 0)

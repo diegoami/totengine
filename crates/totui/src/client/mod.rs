@@ -1,4 +1,5 @@
 //! One controller, filtered presentation and persistence for both native adapters.
+mod anew;
 mod asking;
 mod atlas;
 mod audience;
@@ -41,6 +42,7 @@ mod objectives;
 mod odds;
 mod options;
 mod overview;
+mod packs;
 mod panels;
 mod paths;
 mod result;
@@ -77,6 +79,7 @@ use engine::human::{
     Command, Decision, Entity, HumanSession, HumanView, Phase, ReportFamily, Request, TalksReply,
     TalksStage, OTHER_DECISION,
 };
+use engine::kinds::Kind;
 use engine::newgame::NewGameConfig;
 use engine::player::CityName;
 use serde::{Deserialize, Serialize};
@@ -951,7 +954,15 @@ enum Action {
     Crossing,
     BuildTransporter,
     /// Open the new-game boxes; true adds the custom-world ones.
-    NewGameBoxes(bool),
+    /// Opens the page of a new game ([`anew`]).
+    NewGameBoxes,
+    /// Chooses another kind of game on it.
+    Kind(Kind),
+    Modpacks(packs::ShelfAct),
+    /// Asks for one of its settings.
+    Setting(setup::Setting),
+    /// Its settings as they are for somebody who has chosen nothing yet.
+    UsualSettings,
     /// Select a row of the current new-game box.
     Pick(usize),
     /// The box's "Random" button.
@@ -1542,7 +1553,7 @@ impl Client {
             human: memory.as_ref().map_or(1, |m| m.human),
             difficulty: memory.as_ref().map_or(2, |m| m.difficulty),
             size: memory.as_ref().map_or(0, |m| m.size),
-            opponents: AiPolicy::BuiltIn1,
+            opponents: setup::USUAL_OPPONENTS,
             scenario_seats: (memory.as_ref())
                 .map_or_else(Vec::new, |m| storage::seats_of(&m.scenario_seats)),
             // The tests count ticks, whatever the speed of the machine.
@@ -1616,6 +1627,15 @@ impl Client {
             overview: Default::default(),
         }
     }
+    /// The files of a new game of this kind.
+    fn load_kind(&self, kind: Kind) -> Result<(Resources, Atlas), String> {
+        if kind == Kind::Original {
+            return self.load_resources();
+        }
+        let resources = Resources::load_kind(Path::new(self.home.trim()), kind)?;
+        let atlas = Atlas::load(&resources)?;
+        Ok((resources, atlas))
+    }
     fn load_resources(&self) -> Result<(Resources, Atlas), String> {
         if !self.home.trim().is_empty() {
             match Resources::load(Path::new(&self.home), "Original")
@@ -1668,6 +1688,8 @@ impl Client {
         atlas: Atlas,
     ) -> Result<(), String> {
         let identity = resources.identity();
+        let others = maps::others(&resources)?;
+        self.map_shown = 0;
         self.leave_the_record();
         self.reset_notices();
         self.loaded = Some(Loaded {
@@ -1680,10 +1702,11 @@ impl Client {
             first_files: None,
             city_styles: Default::default(),
             civ_titles: Default::default(),
-            others: Vec::new(),
+            others,
         });
         self.assets = storage::nonce()?;
-        let opponents = std::mem::replace(&mut self.opponents, AiPolicy::BuiltIn1);
+        // Chosen for one game.
+        self.opponents = setup::USUAL_OPPONENTS;
         self.advancing = self.view().is_some_and(|v| v.phase == Phase::Opponents);
         self.city_panel = CityPanel::Info;
         self.first_city_pages();
@@ -1696,8 +1719,9 @@ impl Client {
             "Generated game ready. Seed: {}. Required choices are never selected for you.",
             self.seed
         );
-        if opponents == AiPolicy::OriginalUnits1 {
-            self.status.push_str(" Opponents: the original's AI.");
+        let played_by = self.loaded.as_ref().map(|l| l.session.policy());
+        if let Some(other) = played_by.filter(|p| *p != setup::USUAL_OPPONENTS) {
+            self.status += &format!(" Opponents: {}.", watch::bot_name(other));
         }
         Ok(())
     }
@@ -3397,7 +3421,7 @@ impl Client {
             Action::Accept
                 | Action::ScenarioPick(_)
                 | Action::Scenarios
-                | Action::NewGameBoxes(_)
+                | Action::NewGameBoxes
                 | Action::Gallery(
                     gallery::Go::Card(_) | gallery::Go::Start(_) | gallery::Go::NewGame
                 )
@@ -3419,6 +3443,11 @@ impl Client {
                 a,
                 Action::Pick(_)
                     | Action::WizardRandom
+                    | Action::Kind(_)
+                    | Action::Modpacks(_)
+                    | Action::Setting(_)
+                    | Action::UsualSettings
+                    | Action::Opponents
                     | Action::Feature(_)
                     | Action::OwnSize
                     | Action::OwnTitles
@@ -3430,14 +3459,18 @@ impl Client {
         }
         match a {
             Action::Gallery(go) => self.go(go)?,
-            Action::NewGameBoxes(custom_world) => {
+            Action::NewGameBoxes => {
                 if self.at_start() {
                     self.gallery_at = self.focus_button;
                 }
-                self.open_wizard(custom_world)?;
+                self.open_wizard()?;
             }
             Action::Pick(_)
             | Action::WizardRandom
+            | Action::Kind(_)
+            | Action::Modpacks(_)
+            | Action::Setting(_)
+            | Action::UsualSettings
             | Action::Feature(_)
             | Action::OwnSize
             | Action::OwnTitles => {}
@@ -3486,11 +3519,12 @@ impl Client {
                     .parse::<u32>()
                     .map_err(|_| "Seed must be a whole number from 0 to 4294967295")?;
                 let (resources, atlas) = self.load_resources()?;
-                let mut session = HumanSession::generated_with_policy(
+                let mut session = HumanSession::generated_with_events(
                     self.setup_config(seed),
                     resources.rules.clone(),
+                    resources.kind_events(),
                     self.human,
-                    self.opponents,
+                    setup::able(self.opponents, &resources.rules),
                 )?;
                 session.ask_corrections()?;
                 self.begin(session, resources, atlas)?;
@@ -5826,7 +5860,7 @@ impl Client {
         if ledger::Page::of(modal).is_some() || matches!(modal, Modal::Pedia { .. }) {
             return ledger::WINDOW;
         }
-        if self.front_open() {
+        if self.whole_page() {
             return (-self.dx(), 0., self.stage_w, 768.);
         }
         let (x, w) = match modal {
@@ -6732,7 +6766,7 @@ impl Client {
         };
         let behind = behind.iter().map(|b| (usize::MAX, b));
         for (i, b) in behind.chain(buttons.iter().enumerate()) {
-            let drawn = self.in_gallery() || self.front_open();
+            let drawn = self.in_gallery() || self.whole_page();
             if matches!(b.action, Action::Menu(_) | Action::MenuItem(..)) || drawn {
                 continue;
             }

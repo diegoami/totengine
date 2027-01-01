@@ -19,7 +19,7 @@
 //!
 //! Evidence: `tools/site_fertility_check.py`, `docs/evidence/site-fertility.json`.
 
-use crate::terrain_work::terrain_rows;
+use crate::terrain_work::terrain_rows_from;
 use crate::yields::{grassland_shield, special, CENTRE, RADIUS_DX, RADIUS_DY};
 use crate::{MapState, WorldState};
 use tot_kit::Rules;
@@ -73,16 +73,25 @@ pub struct Terrain<'a> {
 
 /// The worth of the 11 terrains and of their first specials (`0x40331f..0x4033ed`).
 pub fn terrain_worth(rules: &Rules) -> [i32; 22] {
-    let jobs = terrain_rows(rules);
+    terrain_worth_from(rules, 0)
+}
+
+/// The same for the map whose terrains begin at row `first` of `@TERRAIN` ([`crate::several_maps::ground_row`]).
+pub(crate) fn terrain_worth_from(rules: &Rules, first: usize) -> [i32; 22] {
+    let jobs = terrain_rows_from(rules, first);
     std::array::from_fn(|row| {
         let terrain = row % 11;
-        let yields = |kind| i32::from(rules.terrain_yield(row, kind).unwrap_or(0) as i8);
+        let yields = |kind| i32::from(rules.terrain_yield(first + row, kind).unwrap_or(0) as i8);
         let results = jobs.get(terrain).map_or([-1; 2], |job| job.results);
         worth(terrain, std::array::from_fn(yields), results)
     })
 }
 
-fn worth(terrain: usize, [food, shields, trade]: [i32; 3], [water, mine]: [i8; 2]) -> i32 {
+pub(crate) fn worth(
+    terrain: usize,
+    [food, shields, trade]: [i32; 3],
+    [water, mine]: [i8; 2],
+) -> i32 {
     let shields = if terrain == usize::from(GRASSLAND) {
         0
     } else {
@@ -97,12 +106,31 @@ fn worth(terrain: usize, [food, shields, trade]: [i32; 3], [water, mine]: [i8; 2
     3 * food + trade + shields + job
 }
 
+/// The grounds that have a fertility on a map (`0x4033f2..0x40348a`): plains and grassland, but in a fantasy game other
+/// ones under the ground and in the sky.
+pub(crate) fn fertile_grounds(family: u8, map: usize) -> &'static [u8] {
+    match (family, map) {
+        (2, 2) => &[5, 3],
+        (2, 3) => &[5, 4, 3],
+        _ => &[PLAINS, GRASSLAND],
+    }
+}
+
 /// The fertility of every tile and the plains and grassland of every landmass (`0x40328f`).
 pub fn map_fertility(map: &Terrain, worth: &[i32; 22]) -> (Vec<u8>, Vec<i16>) {
+    fertility_of(map, worth, fertile_grounds(0, 0))
+}
+
+/// The same for a map with these fertile grounds.
+pub(crate) fn fertility_of(
+    map: &Terrain,
+    worth: &[i32; 22],
+    grounds: &[u8],
+) -> (Vec<u8>, Vec<i16>) {
     let mut fertility = vec![0; map.tiles.len()];
     let mut fertile_land = vec![0i16; 256];
     for (i, value) in fertility.iter_mut().enumerate() {
-        if !matches!(map.tiles[i] & 0xf, PLAINS | GRASSLAND) {
+        if !grounds.contains(&(map.tiles[i] & 0xf)) {
             continue;
         }
         *value = tile_fertility(map, worth, i);

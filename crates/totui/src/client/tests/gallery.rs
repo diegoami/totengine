@@ -414,7 +414,18 @@ fn the_other_pages_and_boxes_have_room_and_lead_back() {
     // Each box of a new game has a picture behind it.
     let mut pictures = std::collections::BTreeSet::new();
     key(&mut c, "Ctrl+n");
-    while c.loaded.is_none() {
+    laid_out(&mut c, "the page of a new game");
+    let settings = |b: Button| matches!(b.action, Action::Setting(_)).then_some(b.action);
+    let settings: Vec<Action> = c.buttons().into_iter().filter_map(settings).collect();
+    assert_eq!(settings.len(), 10);
+    let mut settings = settings.into_iter();
+    loop {
+        if c.new_page_open() {
+            let Some(next) = settings.next() else {
+                break;
+            };
+            c.action(next).unwrap();
+        }
         let back = c.frame().draws.into_iter().find_map(|d| match d {
             Draw::Sprite { sprite, .. } if sprite.starts_with("title-back-") => Some(sprite),
             _ => None,

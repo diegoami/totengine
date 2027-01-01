@@ -11686,3 +11686,7 @@ What was read in `civ2.bak` of that window (*static*, nothing executed): the row
 ## Accelerated Startup
 
 [`accelerated-start.json`](accelerated-start.json) and [`accelerated-start-vectors.txt`](accelerated-start-vectors.txt) (`tools/accelerated_start_check.py`): 675 starts of `0x48a428` after `0x487ea9`, native; 648 compared (27 have two cities on one square, which ours does not allow), in `crates/engine/src/accelerated/tests.rs`.
+
+## The further maps of a new game
+
+[`further-maps.json`](further-maps.json) and [`further-maps-vectors.txt`](further-maps-vectors.txt) (`tools/further_maps_check.py`): the further maps of a new game, native, 240 worlds of up to four maps (484 further maps); replayed by `native_further_maps`.

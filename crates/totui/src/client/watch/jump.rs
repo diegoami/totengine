@@ -33,10 +33,14 @@ impl Origin {
                 crate::watched::session(resources, files, viewer, *lineup, None, *seed)
                     .map(|s| (s, None))
             }
-            Self::World(config, lineup) => {
-                HumanSession::watch_generated(**config, resources.rules.clone(), viewer, *lineup)
-                    .map(|s| (s, None))
-            }
+            Self::World(config, lineup) => HumanSession::watch_generated_with_events(
+                **config,
+                resources.rules.clone(),
+                resources.kind_events(),
+                viewer,
+                *lineup,
+            )
+            .map(|s| (s, None)),
             Self::Recorded(files, recorded, identity) => {
                 replay::Played::begin(resources, files, recorded, identity)
                     .map(|(s, played)| (s, Some(Box::new(played))))

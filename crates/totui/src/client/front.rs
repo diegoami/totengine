@@ -412,14 +412,7 @@ impl Client {
 
     fn front_ways(choice: &ScenarioChoice, s: &mut Sheet, stage: f64, y: f64, h: f64) {
         let inner = stage - 2. * EDGE;
-        let key = |x: f64, w: f64, most: f64| {
-            (
-                x + PAD,
-                y + h - KEY_H - 14.,
-                (w - 2. * PAD).min(most),
-                KEY_H,
-            )
-        };
+        let key = |x: f64, w: f64| (x + PAD, y + h - KEY_H - 14., w - 2. * PAD, KEY_H);
         // Between the title and the key.
         let (top, room) = (y + 46., h - KEY_H - 14. - 46. - 4.);
         let title = |s: &mut Sheet, x: f64, w: f64, words: &str, color: &str| {
@@ -436,7 +429,7 @@ impl Client {
             s.card((x, y, w, h), partner.is_some());
             let name = "Play with an AI partner";
             if let Some(p) = partner {
-                title(s, x, w, name, style::GOLD);
+                title(s, x, w - FIGURE_W, name, style::GOLD);
                 let words = format!(
                     "It plays the {} with you: each turn it lists its moves, and you confirm, refuse or move yourself.",
                     p.side
@@ -448,16 +441,16 @@ impl Client {
                     let figure = format!("{} of {}", m.won, m.of);
                     let size = size_for(&figure, &[FIGURE, 32], FIGURE_W);
                     let at = |words: &str, size| middle - style::letters_width(words, size) / 2.;
-                    s.words(at(&figure, size), y + 44., &figure, size, style::GOLD);
+                    s.words(at(&figure, size), y + 10., &figure, size, style::GOLD);
                     let small = style::TYPE_SMALL;
                     let said = lines_for(&choice.figure_said(m), small, FIGURE_W);
                     for (n, line) in said.iter().enumerate() {
-                        let y = y + 94. + n as f64 * SMALL;
+                        let y = y + 58. + n as f64 * SMALL;
                         s.words(at(line, small), y, line, small, style::TEXT);
                     }
                 }
                 let label = "Play together [Enter]";
-                s.key(key(x, w, 250.), label, Action::Accept, Look::Gold);
+                s.key(key(x, w), label, Action::Accept, Look::Gold);
             } else if let Some((n, p)) = other {
                 title(s, x, w, name, style::TEXT_DIM);
                 let civ = choice.preflight.civs.get(choice.civ);
@@ -468,7 +461,7 @@ impl Client {
                 );
                 s.card_words((x + PAD, top), &words, (w - 2. * PAD, room));
                 let label = format!("Choose the {}", p.side);
-                s.key(key(x, w, 300.), &label, Action::ScenarioCiv(n), Look::Quiet);
+                s.key(key(x, w), &label, Action::ScenarioCiv(n), Look::Quiet);
             }
             x += w + GAP;
         }
@@ -495,7 +488,7 @@ impl Client {
             true => ("Play alone [Enter]", Action::Accept, Look::Gold),
             false => ("Play alone", Action::Begin(Way::Alone), Look::Quiet),
         };
-        s.key(key(x, w, 250.), label, action, look);
+        s.key(key(x, w), label, action, look);
         x += w + GAP;
 
         let w = stage - EDGE - x;
@@ -519,7 +512,7 @@ impl Client {
         };
         title(s, x, w, name, style::TEXT_BRIGHT);
         s.card_words((x + PAD, top), &words, (w - 2. * PAD, room));
-        s.key(key(x, w, 250.), "Watch", action, Look::Quiet);
+        s.key(key(x, w), "Watch", action, Look::Quiet);
     }
 
     fn front_sides(choice: &ScenarioChoice, s: &mut Sheet, w: f64, y: f64) {
@@ -533,9 +526,8 @@ impl Client {
         let many = civs.len().max(1) as f64;
         let step = ((w - 2. * EDGE + 8.) / many).min(230.).floor();
         let label = |(n, c): (usize, &engine::scenario::ScenarioCiv)| {
-            let mark = if n == choice.civ { "●" } else { "○" };
             let knows = if known.contains(&n) { " ♦" } else { "" };
-            format!("{mark} {}{knows}", c.name.trim())
+            format!("{}{knows}", c.name.trim())
         };
         let labels: Vec<String> = civs.iter().enumerate().map(label).collect();
         let room = step - 8. - 16.;

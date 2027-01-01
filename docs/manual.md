@@ -84,15 +84,19 @@ Two programs are shipped:
   side, the date and the objectives you hold. **Continue** (Enter) goes on where it
   was saved last, by you or by itself at the beginning of a turn; **Begin anew**
   opens the scenario's page again. Before your first game a scenario stands there
-  with **Play**.
+  with **Play**, if possible one with an AI partner.
 - **Below stand your scenarios as cards**. First come those that you can **play with an
   AI partner**, a program that knows the scenario; a gold line on the card says how often
-  it has won. In each group those you played last stand first, then the others by name. Type a part of a name or of a side, as `rome` or `huns`, to see only those
-  that have it; Esc shows all again. The arrows go from card to card, Page Up and
-  Page Down or the mouse wheel turn the pages, Enter opens a scenario's page. A
-  scenario without a picture has its first letters. Where a scenario has several
-  files to begin from, as The Fall of Rome, it has one card, and **Start** on its page
-  shows them all.
+  it has won. In each group those you played last stand first, then the others by name. Type
+  a part of a name or of a side, as `rome` or `huns`, to see only those that have it; Esc
+  shows all again. The arrows go from card to card, and Enter opens a scenario's page. The
+  mouse wheel, Page Up and Page Down, or the scroll bar at the right, show the others. A
+  scenario without a picture has its first letters. Where a scenario has several files to
+  begin from, as The Fall of Rome, it has one card, and **Start** on its page shows them all.
+  Two with the same name say in which folder they lie.
+- **Sort** at the right over the cards: **by age** is the order above, **by date** the time in which a
+  scenario plays, with the oldest first, a second click the other way round, and **by name**. Those whose calendar is
+  none of this world, as Midgard's, stand at the end under **No date**. Your choice is kept.
 - **New Game** (Ctrl+N) asks the original's questions, **Load** (Ctrl+L) shows your
   saved games, **Watch** lets the computer play every side, and **Options** (Ctrl+O)
   has everything else: the folder of your installation, the settings of a quick game

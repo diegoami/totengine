@@ -6,6 +6,7 @@
 //! presented as faithful scenario play (`docs/scenario-entry-contract.md`
 //! remains the faithful target).
 use super::*;
+use crate::resources::dates;
 use crate::resources::original::{retain_selectable_saves, OriginalCapture};
 use engine::city_look::CityStyles;
 use engine::scenario::Preflight;
@@ -416,11 +417,9 @@ impl Client {
             );
         }
         preflight.gaps.splice(0..0, files.not_done_yet.clone());
-        let text = |(n, style)| engine::calendar::date_text(n, style, resources.labels.as_ref());
-        let date = preflight.date.map(|start| match preflight.ends {
-            Some(end) => format!("{} to {}", text(start), text(end)),
-            None => text(start),
-        });
+        let labels = resources.labels.as_ref();
+        let date =
+            (preflight.date).map(|from| dates::span(from, preflight.ends.unwrap_or(from), labels));
         let asked = engine::scenario::is_scenario_file(&sav);
         let boxes = levels::boxes_beside(home, &files.path);
         let [hard, wild] = levels::names_in(&boxes);

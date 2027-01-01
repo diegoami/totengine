@@ -1,6 +1,6 @@
 //! The start screen, saving and loading: every state of them in its room, and what they do.
 use super::*;
-use crate::client::gallery::{Go, Stage};
+use crate::client::gallery::{Go, Sort, Stage};
 
 const ROME: &str = "FallRome/ROMFALL.scn";
 const WIDTHS: [u32; 3] = [1024, 1365, 1792];
@@ -206,31 +206,115 @@ fn an_installation_without_scenarios_offers_a_new_world() {
     assert!(c.in_gallery());
 }
 
+/// The bar beside the cards as an adapter sees it.
+fn bar(c: &Client) -> Option<crate::client::bars::Bar> {
+    c.frame().hand.and_then(|h| h.bars[1])
+}
+
+fn at_top(c: &Client) -> String {
+    cards(c).swap_remove(0)
+}
+
 #[test]
-fn a_long_list_has_pages_and_a_search() {
+fn a_long_list_has_a_scroll_bar_and_a_search() {
+    use crate::client::hand::{Drag, Grip};
     let f = Fixture::new();
     many(&f, 123);
     let mut c = f.client();
     assert_eq!(cards(&c).len(), 10);
-    assert!(shows(&c, "1 to 10 of 123"));
-    laid_out(&mut c, "the first page");
-    // The wheel, the keys and the arrows turn the pages; at the ends they stay.
+    laid_out(&mut c, "the first rows");
+    // The wheel goes by one row, the keys by as many as are seen; at the ends they stay.
     let wheel = |c: &mut Client, delta| {
         let (x, y) = (300., 500.);
         input(c, Input::Wheel { x, y, delta });
     };
     wheel(&mut c, 1);
-    assert_eq!(cards(&c)[0], "Quest010");
+    assert_eq!(at_top(&c), "Quest005");
+    key(&mut c, "PageDown");
+    assert_eq!(at_top(&c), "Quest015");
     key(&mut c, "PageUp");
     key(&mut c, "PageUp");
-    assert_eq!(cards(&c)[0], "Quest000");
+    assert_eq!(at_top(&c), "Quest000");
+    key(&mut c, "PageUp");
+    wheel(&mut c, -1);
+    assert_eq!(at_top(&c), "Quest000");
     for _ in 0..20 {
         key(&mut c, "PageDown");
     }
-    assert_eq!(cards(&c), ["Quest120", "Quest121", "Quest122"]);
-    laid_out(&mut c, "the last page");
+    let last = ["Quest115", "Quest116", "Quest117", "Quest118", "Quest119"];
+    let last = last.into_iter().chain(["Quest120", "Quest121", "Quest122"]);
+    assert_eq!(cards(&c), last.collect::<Vec<_>>());
+    laid_out(&mut c, "the last rows");
+    wheel(&mut c, 1);
+    assert_eq!(at_top(&c), "Quest115");
+
+    // The thumb stands at the end now. Dragged to the top it shows the first again, and the middle in between.
+    let end = bar(&c).unwrap();
+    let (x, y, _, h) = end.place;
+    assert!((end.from + end.long - y - h).abs() < 1. && end.long >= 28.);
+    let drag = |c: &mut Client, to: f64| {
+        let hand = c.frame().hand.unwrap();
+        let held = hand.bars[1].unwrap();
+        assert_eq!(hand.at(x + 3., held.from + 4.), Some(Grip::Down));
+        let mut d = Drag::begin(&hand, true, x + 3., held.from + 4.).unwrap();
+        let look = d.to(&hand, x + 3., to + 4., false).unwrap();
+        input(c, look);
+    };
+    drag(&mut c, y - 50.);
+    assert_eq!(at_top(&c), "Quest000");
+    assert_eq!(bar(&c).unwrap().from, y);
+    drag(&mut c, y + (h - end.long) / 2.);
+    // 25 rows, of which two are seen: 23 steps.
+    assert_eq!(at_top(&c), "Quest060");
+    // Beside the bar and the cards nothing is held.
+    assert_eq!(c.frame().hand.unwrap().at(600., 200.), None);
+
+    // By the arrows: from the end of a row to the next, and the rows come along.
     key(&mut c, "Escape");
-    assert_eq!((focused(&c).as_str(), c.card_page), ("Play", 0));
+    assert_eq!((focused(&c).as_str(), c.card_row), ("Play", 0));
+    while focused(&c) != "Quest009" {
+        let way = if focused(&c) == "Play" {
+            "ArrowDown"
+        } else {
+            "ArrowRight"
+        };
+        key(&mut c, way);
+    }
+    key(&mut c, "ArrowRight");
+    assert_eq!(
+        (focused(&c).as_str(), at_top(&c).as_str()),
+        ("Quest010", "Quest005")
+    );
+    key(&mut c, "ArrowDown");
+    assert_eq!(
+        (focused(&c).as_str(), at_top(&c).as_str()),
+        ("Quest015", "Quest010")
+    );
+    key(&mut c, "ArrowLeft");
+    assert_eq!(
+        (focused(&c).as_str(), at_top(&c).as_str()),
+        ("Quest014", "Quest010")
+    );
+    for _ in 0..2 {
+        key(&mut c, "ArrowUp");
+    }
+    assert_eq!(
+        (focused(&c).as_str(), at_top(&c).as_str()),
+        ("Quest004", "Quest000")
+    );
+    key(&mut c, "ArrowUp");
+    assert!(!focused(&c).starts_with("Quest"), "out of the cards");
+    // The frame stays on its card while that is seen.
+    typed(&mut c, "quest");
+    key(&mut c, "ArrowDown");
+    wheel(&mut c, 1);
+    assert_eq!(
+        (focused(&c).as_str(), at_top(&c).as_str()),
+        ("Quest005", "Quest005")
+    );
+    wheel(&mut c, 1);
+    assert_eq!(focused(&c), "Quest010");
+    key(&mut c, "Escape");
     // A search by typing, in any case, by digits too; Enter opens what it finds.
     typed(&mut c, "quest");
     assert_eq!(cards(&c).len(), 10);
@@ -535,7 +619,7 @@ fn every_installed_scenario_has_a_card_a_page_and_a_place_as_the_last_game() {
             s.title,
             s.sides
         );
-        let dates = s.dates.as_ref().map(|(from, to)| format!("{from} to {to}"));
+        let dates = s.dates.as_ref().map(|(_, span)| span.clone());
         assert_eq!(choice.date, dates, "{}", s.title);
         assert!(shows(&c, &s.title) || s.title.len() > 40, "{}", s.title);
         let partner = crate::programs::partner(s.path()).is_some();
@@ -600,6 +684,104 @@ fn the_cards_with_a_partner_are_a_group() {
     typed(&mut c, &shown[first].to_lowercase());
     assert_eq!(badges(&c), [""; 0]);
     assert!(shows(&c, "Scenarios") && !shows(&c, "Play with an AI partner"));
+}
+
+/// By the time in which they play, and by name: kept for the next time, and no group of partners.
+#[test]
+fn the_scenarios_are_sorted_by_date_and_by_name() {
+    let Some(home) = home() else { return };
+    let scratch = tempfile::tempdir().unwrap();
+    let saves = scratch.path().join("saves");
+    let mut c = seeded_client(home.clone(), saves.clone());
+    // Before the first game one with a partner stands above.
+    assert!(shows(&c, "Scenario") && labels(&c)[0] == "Play");
+    let first = cards(&c);
+    assert!(shows(&c, "Play with an AI partner") && shows(&c, "Sort:"));
+    button(&mut c, "by date");
+    assert!(focused(&c) == "by date, oldest first" && !shows(&c, "Play with an AI partner"));
+    laid_out(&mut c, "by date");
+    let all = c.catalogue();
+    let order = |c: &mut Client| {
+        // From the first to the last, by the arrows.
+        let mut out = vec![at_top(c)];
+        c.focus_button = c.buttons().iter().position(|b| b.y >= 392.).unwrap();
+        loop {
+            let now = focused(c);
+            if out.last() != Some(&now) {
+                out.push(now);
+            }
+            let row = c.card_row;
+            key(c, "ArrowRight");
+            if out.last() == Some(&focused(c)) && row == c.card_row {
+                return out;
+            }
+        }
+    };
+    let dated = order(&mut c);
+    assert_eq!(dated.len(), all.scenarios.len());
+    let when = |title: &String| {
+        all.scenarios
+            .iter()
+            .find(|s| s.title == *title)
+            .unwrap()
+            .when
+    };
+    let (known, none): (Vec<_>, Vec<_>) = dated.iter().partition(|t| when(t).is_some());
+    assert_eq!(
+        [known.clone(), none.clone()].concat(),
+        dated.iter().collect::<Vec<_>>()
+    );
+    assert!(known.is_sorted_by_key(|t| when(t)));
+    let place = |t: &str| dated.iter().position(|d| d == t);
+    assert!(place("Hannibal") < place("Fall of the Roman Empire"));
+    // Hel, Bor and the other months of Midgard are none of this world.
+    if let Some(midgard) = place("Midgard Scenario") {
+        assert!(none.contains(&&dated[midgard]));
+        key(&mut c, "PageDown");
+        assert!(shows(&c, "No date"));
+    }
+    // Once more, the other way round; who has no date stays at the end.
+    button(&mut c, "by date");
+    assert_eq!(c.card_sort.name(), Some("date-back"));
+    assert!(labels(&c).contains(&"by date, newest first".to_string()));
+    let back = order(&mut c);
+    assert!(back[..known.len()].iter().rev().is_sorted_by_key(when));
+    assert!(back[known.len()..].iter().eq(none.iter().copied()));
+    // The next client begins so, and a search stays in it.
+    let mut d = seeded_client(home.clone(), saves.clone());
+    assert_eq!(at_top(&d), back[0]);
+    button(&mut d, "by name");
+    typed(&mut d, "rom");
+    let found = cards(&d);
+    assert!(
+        found.len() > 1 && found.is_sorted_by_key(|t| t.to_lowercase()),
+        "{found:?}"
+    );
+    laid_out(&mut d, "by name");
+    let mut e = seeded_client(home, saves);
+    assert_eq!(e.card_sort, Sort::Name);
+    button(&mut e, "by age");
+    assert_eq!(cards(&e), first);
+}
+
+/// Before Christ a calendar of months says so, on the card and on the page; the game has it as the original.
+#[test]
+fn the_cards_say_before_christ() {
+    let Some(home) = home() else { return };
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = seeded_client(home, scratch.path().join("saves"));
+    c.stage_w = 1365.;
+    typed(&mut c, "hannibal");
+    if cards(&c).is_empty() {
+        return;
+    }
+    assert!(shows(&c, "Oct 219 to Sept 202 B.C."));
+    key(&mut c, "Enter");
+    assert!(shows(&c, "Oct 219 to Sept 202 B.C."));
+    button(&mut c, "Play alone");
+    let v = c.view().unwrap();
+    assert_eq!(c.date_label(&v.observation).as_deref(), Some("Oct 219"));
+    assert_eq!(c.about_this_game().unwrap().date, "Oct 219 B.C.");
 }
 
 #[test]

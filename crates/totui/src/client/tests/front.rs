@@ -63,7 +63,7 @@ fn the_side_with_a_partner_opens_and_enter_plays_with_it() {
         );
         assert_eq!(focused(&c), "Play together [Enter]");
         assert_eq!(choice(&c).first_way(), Way::Together);
-        assert!(has(&c, &format!("● {side} ♦")) && has(&c, "Play alone") && has(&c, "Watch"));
+        assert!(has(&c, &format!("{side} ♦")) && has(&c, "Play alone") && has(&c, "Watch"));
         let m = &partner.measured[0];
         assert!(says(&c, &format!("{} of {}", m.won, m.of)));
         assert!(says(&c, "test games won on"));
@@ -80,8 +80,14 @@ fn the_side_with_a_partner_opens_and_enter_plays_with_it() {
         key(&mut c, "Escape");
         assert_eq!(choice(&c).page, Page::Front);
 
+        let chosen = |c: &Client, name: &str| {
+            let frame = c.buttons().into_iter().find(|b| b.label == name).unwrap();
+            let gold = |d: &Draw| matches!(d, Draw::Rect { x, y, color, .. } if (*x, *y) == (frame.x, frame.y) && color == style::GOLD);
+            c.front(choice(c), c.stage_w).draws.iter().any(gold)
+        };
+        assert!(chosen(&c, &format!("{side} ♦")) && !chosen(&c, another));
         // A side that nobody knows: one line says who has one, and Enter plays alone.
-        button(&mut c, &format!("○ {another}"));
+        button(&mut c, another);
         assert_eq!(focused(&c), "Play alone [Enter]");
         assert_eq!(choice(&c).first_way(), Way::Alone);
         let line = format!("No partner for the {another} yet. One knows the {side}.");

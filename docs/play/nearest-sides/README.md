@@ -7,7 +7,7 @@ native barbarians. The plain AI and the tweaked AI in the seat both use
 
 | Side | Plain AI, seeds 1–8 | Best practice | Judgment |
 | --- | --- | --- | --- |
-| Federals | 0/8, 22–31 of 46 points | In progress | Pending the practice threshold |
+| Federals | 0/8, 22–31 of 46 points | 0/8, up to 38 | Pending the practice threshold |
 | Japanese | Pending | Pending | Pending |
 | Allies | Pending | Pending | Pending |
 | Vandals | Pending | Pending | Pending |
@@ -28,4 +28,10 @@ Seed 1, followed order by order. The trace ended on the same board as the baseli
 
 | Practice change | Wins | Final points by seed | What happened |
 | --- | ---: | --- | --- |
-| [Union Infantry in place of Field Artillery](federals-infantry.jsonl) | 0/8 | 34, 30, 19, 20, 25, 28, 28, 26 | The AI sent more units into combat. Losses in attacks with estimated odds below 10% rose from 20.25 to 51.38 per game. |
+| [Union Infantry in place of Field Artillery](federals-infantry.jsonl) | 0/8 | 34, 30, 19, 20, 25, 28, 28, 26 | The AI sent more units into combat. Losses in attacks with estimated odds below 10% rose from 20.63 to 51.38 per game. |
+| [Gather attackers with `muster`](federals-muster.jsonl) | 0/8 | 32, 30, 27, 32, 29, 28, 33, 38 | Mean points rose from 28.13 to 31.13. The best seed still finished eight short. |
+
+The seed-1 seat never offered a Diplomat or Spy in any city's production list
+through turn 83. The tactical reruns therefore used the units the seat could
+build. The third experiment tests whether garrisons can keep gains like Richmond
+and protect the three points in Washington.

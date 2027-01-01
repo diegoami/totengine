@@ -1,0 +1,4 @@
+[
+ ["as good as the standard AI is better", "filter(|p| p.mean > p.standard)?;", "filter(|p| p.mean >= p.standard)?;"],
+ ["a partner is shown as one that has not won", "self.plays_with_me() && !self.is_partner())?;", "self.plays_with_me())?;"]
+]

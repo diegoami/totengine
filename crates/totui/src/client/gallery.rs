@@ -127,12 +127,26 @@ fn counted(s: &Scenario) -> Option<crate::standard::Found> {
     (s.starts.iter()).find_map(|start| crate::standard::judged(start.which(), s.decides, s.meant))
 }
 
+/// A program for one of its sides that has reached more points than the standard AI, without a victory.
+fn better_of(s: &Scenario) -> Option<crate::programs::Points> {
+    let all = s
+        .starts
+        .iter()
+        .flat_map(|t| crate::programs::about(t.which()));
+    let points = all.filter_map(|p| Some(p.better()?.1));
+    points.max_by(|a, b| (a.mean / f64::from(a.needed)).total_cmp(&(b.mean / f64::from(b.needed))))
+}
+
 /// By what the cards are sorted: whether a partner is there, and the share of games won and drawn, and of the points needed.
 fn what_wins(s: &Scenario) -> (bool, Option<(u32, u32, u32)>) {
     let measured = partner_of(s).and_then(|p| p.won());
     match measured {
         Some(m) => (true, Some((m.won * 1000 / m.of.max(1), 0, 0))),
-        None => (false, counted(s).map(|f| f.share())),
+        None => {
+            let better = better_of(s).map(|p| (p.mean * 1000. / f64::from(p.needed)) as u32);
+            let share = counted(s).map(|f| f.share());
+            (false, share.max(better.map(|points| (0, 0, points))))
+        }
     }
 }
 
@@ -154,6 +168,15 @@ fn standard_line(s: &Scenario, room: f64) -> Option<String> {
         let at = s.civs.iter().position(|&c| c == civ)?;
         s.sides.get(at).map(|n| n.trim().to_string())
     };
+    let fits = |l: &&String| fit(l, style::TYPE_FINE, room) == **l;
+    if let Some(p) = better_of(s) {
+        let points = format!("{:.0} of {} points", p.mean, p.needed);
+        let lines = [
+            format!("Partner: {points} · standard AI {:.0}", p.standard),
+            format!("Partner: {points}"),
+        ];
+        return lines.iter().find(fits).or(lines.last()).cloned();
+    }
     let Some(found) = counted(s) else {
         let fault = s
             .starts
@@ -162,7 +185,6 @@ fn standard_line(s: &Scenario, room: f64) -> Option<String> {
         return fault.map(|_| "The standard AI cannot play it".into());
     };
     let lines = found.card(s.decides, named);
-    let fits = |l: &&String| fit(l, style::TYPE_FINE, room) == **l;
     lines.iter().find(fits).or(lines.last()).cloned()
 }
 

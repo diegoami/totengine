@@ -352,6 +352,51 @@ fn the_figure_of_the_persons_seat_comes_first() {
     assert_front(&c, "the person's seat");
 }
 
+/// A program for several sides has a row for each, and the page takes the figures of the side chosen: a victory is a partner, more
+/// points than the standard AI a card of its own without gold, and no more than that is nothing.
+#[test]
+fn a_program_has_the_figures_of_each_side() {
+    use crate::programs::{made_up, Points};
+    let f = Fixture::new();
+    let path = "Scenario/Own/Own.scn";
+    let rome = all().iter().find(|p| p.id == "rome").unwrap().clone();
+    let row = |civ: u8, side: &str, won, points| {
+        let mut p = rome.clone();
+        (p.id, p.scenario, p.mark) = (format!("own-{civ}"), path.into(), None);
+        (p.civ, p.side) = (civ, side.into());
+        p.measured.truncate(1);
+        let m = &mut p.measured[0];
+        (m.won, m.of, m.difficulty, m.points) = (won, 24, 2, points);
+        p
+    };
+    let points = |mean, standard| {
+        Some(Points {
+            mean,
+            standard,
+            needed: 30,
+        })
+    };
+    made_up(vec![
+        row(1, "Testers", 0, points(19.04, 12.)),
+        row(2, "Others", 9, points(25., 12.)),
+    ]);
+    let mut c = named_as(&f, path);
+    let side = |c: &Client| choice(c).preflight.civs[choice(c).civ].civ;
+    assert_eq!(side(&c), 2, "the page opens with the partner's");
+    assert!(told(&c).contains("9 of 24") && has(&c, "Play together [Enter]"));
+    c.action(Action::ScenarioCiv(0)).unwrap();
+    assert_eq!(side(&c), 1);
+    let said = "19 points on average in 24 test games on Prince, the standard AI 12; 30 are needed. It has not won.";
+    assert!(told(&c).contains(said), "{}", told(&c));
+    assert!(!told(&c).contains("9 of 24") && focused(&c) == "Play alone [Enter]");
+    assert!(has(&c, "Play together") && !has(&c, "Play with the standard AI"));
+    assert_eq!(choice(&c).difficulty.level(), Some(2), "its level");
+    assert_front(&c, "a program that has not won");
+    made_up(vec![row(1, "Testers", 0, points(12., 12.))]);
+    let c = named_as(&f, path);
+    assert!(!told(&c).contains("on average") && !has(&c, "Play together"));
+}
+
 /// The card of the side chosen, and the page about the count.
 #[test]
 fn the_page_says_what_the_standard_ai_does_with_a_side() {

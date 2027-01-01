@@ -138,8 +138,19 @@ pub enum Use {
     Read,
 }
 
+/// The points at the end, in the mean of the games of a measurement: its own, and the standard AI's in the same seat on the same
+/// seeds.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Points {
+    pub mean: f64,
+    pub standard: f64,
+    /// For a marginal victory.
+    pub needed: u32,
+}
+
 /// Games that were played to measure it. Never shown without its conditions.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Measured {
     pub won: u32,
@@ -153,6 +164,8 @@ pub struct Measured {
     pub against: String,
     pub difficulty: u8,
     pub barbarians: u8,
+    #[serde(default)]
+    pub points: Option<Points>,
     /// The program or the game's rules were others then: not to be added to the newer ones.
     #[serde(default)]
     pub apart: bool,
@@ -174,7 +187,7 @@ pub struct Sacrifices {
     pub page: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Program {
     pub id: String,
@@ -216,6 +229,15 @@ impl Program {
     /// It can, and it has won in its newest measurement: only such a one is offered first.
     pub fn is_partner(&self) -> bool {
         self.plays_with_me() && self.measured.first().is_some_and(|m| m.won > 0)
+    }
+
+    /// It can sit beside a person and has reached more points than the standard AI, without a victory: less than a partner, and more
+    /// than that AI.
+    pub fn better(&self) -> Option<(&Measured, Points)> {
+        let newest =
+            (self.measured.first()).filter(|_| self.plays_with_me() && !self.is_partner())?;
+        let points = newest.points.filter(|p| p.mean > p.standard)?;
+        Some((newest, points))
     }
 
     /// It has won more games with its hopeless attacks than without them.
@@ -372,8 +394,23 @@ struct Table {
     programs: Vec<Program>,
 }
 
+#[cfg(test)]
+thread_local! {
+    /// A test brings its own programs, for kinds of which none is there yet.
+    static MADE_UP: std::cell::Cell<Option<&'static [Program]>> = const { std::cell::Cell::new(None) };
+}
+
+#[cfg(test)]
+pub(crate) fn made_up(rows: Vec<Program>) {
+    MADE_UP.set(Some(rows.leak()));
+}
+
 /// All rows. A table that cannot be read has none; a test keeps it readable.
 pub fn all() -> &'static [Program] {
+    #[cfg(test)]
+    if let Some(rows) = MADE_UP.get() {
+        return rows;
+    }
     static ROWS: OnceLock<Vec<Program>> = OnceLock::new();
     ROWS.get_or_init(|| {
         let table = serde_json::from_str::<Table>(TABLE);
@@ -521,6 +558,7 @@ mod tests {
             for m in &p.measured {
                 assert!(there(&m.page), "{}: {}", p.id, m.page);
                 assert!(m.won <= m.of && m.of > 0, "{}", p.id);
+                assert!(m.points.is_none_or(|p| p.needed > 0 && p.mean >= 0.));
             }
             if p.plays_with_me() {
                 assert!(SOURCES.iter().any(|s| s.0 == p.module), "{}", p.id);

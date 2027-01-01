@@ -165,6 +165,22 @@ class Fixes(unittest.TestCase):
         self.assertIsNot(board(b), first)
         self.assertIsNone(copy.deepcopy(b.__dict__["_glance"]).view)
 
+    def test_kept_steps_find_the_same_ways_as_the_plain_search(self):
+        from tactics import LandSteps, View
+        b = Board()
+        b.hello["terrain"] = [dict(b.hello["terrain"][0], id=i, move_cost=1 + i % 3, closed=i == 7) for i in range(11)]
+        for n, q in enumerate(b.squares.values()):
+            q[2], q[4], q[5] = n * 7 % 11, n % 5 == 0, 0x10 * (n % 3 == 0)
+        b.foe(5, FOOT, 6, 8)
+        b.land_steps = LandSteps()
+        for road in (0x10, 0x30):       # the second time a railroad has been built
+            b.squares[6, 4] = [6, 4, 1, 0, 0, road]
+            b.look()
+            kept, plain = View(b), View(b)
+            plain.land_steps = None
+            for how in (dict(), dict(reverse=True), dict(careful=True), dict(budget=6), dict(flags=0x200, passage=True), dict(goal=(8, 4))):
+                self.assertEqual(kept.field(0, (4, 4), **how), plain.field(0, (4, 4), **how), how)
+
     def test_money_is_spent_within_the_purse(self):
         b = Board()
         b.state["civ"]["gold"] = 400

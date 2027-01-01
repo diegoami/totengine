@@ -113,9 +113,12 @@ class Kit:
 
     def apply(self, seat):
         """All fixes in their order; the last thing of a turn before its end."""
+        from tactics import LandSteps
         if seat.over or not self.fixes:
             return
         self.busy = True
+        if not hasattr(seat, "land_steps"):
+            seat.land_steps = LandSteps()
         try:
             seat.look()
             self.memory.morning(seat)

@@ -158,3 +158,10 @@ gone badly by chance: whatever changes them at all looks better by about a point
 
 **Criterion for the judgement, written before any of its games (1 January 2027):** seeds 28601 to 28624, which nobody has played, Prince, commit `c0da72f`, the standard AI with
 `["guard_objectives", "spend_gold", "calm_cities"]` and the standard AI alone. It is good enough with 12 wins of 24 or more, and it helps if it also wins more of the 24 than the base alone. Anything less is a miss and is written here as one.
+
+**Judged: passed.** 24 wins of 24, 15 of them decisive; the standard AI alone 7 of the same 24. 7.3 ± 0.8 points fewer for the Federals, where practice had shown 10.3. [The page](civil-war-south/judged.md).
+
+### Alexander the Great, Macedonians, the standard AI in the seat, Prince (practice, seeds 29001 to 29008, 1 January 2027)
+
+The base alone: 7 points in each of the eight games, 21 are a victory. **Nothing helps.** `guard_objectives`, `good_odds` and `sell_buildings` brought one point in one game of eight, `spend_gold` lost three in one; all others left every
+game at 7. Macedon holds what it begins with and never takes anything: that is no trouble of guards, gold or calm, but of an army that does not cross to Asia. A plan is missing there, not a fix.

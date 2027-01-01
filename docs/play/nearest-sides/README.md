@@ -9,8 +9,8 @@ native barbarians. The plain AI and the tweaked AI in the seat both use
 | --- | --- | --- | --- |
 | Federals | 0/8, 22–31 of 46 points | 0/8, up to 38 | Stopped after four trials |
 | Japanese | 0/8, 10–20 of 28 points | 0/8, up to 26 | Stopped after four trials |
-| Allies | 0/8, Axis at 17–20 | 2/8, lowest Axis score 14 | Pending the practice threshold |
-| Vandals | Pending | Pending | Pending |
+| Allies | 0/8, Axis at 17–20 | 2/8, lowest Axis score 14 | Stopped after four trials |
+| Vandals | In progress | Pending | Pending |
 
 ## Federals
 
@@ -100,6 +100,7 @@ Seed 1, followed order by order to the same final board as the baseline.
 | [Concentrate the Egyptian force on Tobruk and Tripoli](allies-egypt.jsonl) | 0/8 | 19, 18, 17, 18, 17, 23, 18, 17 | Mean Axis score rose from 18.00 to 18.38. The sixth seed ended with 11 Allied points and 23 Axis points. |
 | [Land Marines at Oslo with a battleship escort](allies-oslo.jsonl) | 2/8 | 18, 16, 18, 18, 14, 18, 18, 17 | Mean Axis score 17.13. In seed 1 the escort beat two defenders on turn 8. Marines occupied Oslo and two were there on turn 9. |
 | [Continue the Oslo convoy to Amsterdam](allies-two-landings.jsonl) | 0/8 | 19, 17, 19, 18, 17, 18, 18, 19 | Mean Axis score rose to 18.13. None of the eight finished with the Axis on 16 or fewer. |
+| [Advance from Tobruk toward Tripoli with air support](allies-tripoli.jsonl) | 2/8 | 18, 16, 18, 18, 15, 17, 18, 17 | Mean Axis score 17.13, tied with the Oslo-only trial. |
 
 In the first Oslo opening trace, the transport outpaced the battleships and
 disappeared between turns 6 and 7. The measured version keeps it alongside
@@ -110,3 +111,7 @@ The Egyptian opening's seed 6 lost Alexandria between turns 8 and 9 and Suez
 between turns 24 and 25. The final experiment leaves the standard AI in charge
 until it takes Tobruk. The Tripoli column then marches with air support when
 the army reaches the city's outskirts. It keeps the original Oslo landing.
+
+In seed 1 the Oslo convoy held the city through the deadline, but the Axis
+finished at 18. The Oslo-only version is retained as the simpler change.
+All four variants fell below 3 of 8. The 24 Allied judgment seeds are unused.

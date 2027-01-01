@@ -1,24 +1,20 @@
-"""Send the Scapa Flow landing party to Amsterdam after it secures Oslo."""
+"""Support the advance from Tobruk while the Scapa Flow fleet takes Oslo."""
 
 from skills import AMPHIBIOUS, LAND, OCEAN, SEA
-from standard import Garrison, Tweak, led
+from standard import Garrison, Only, Targets, Tweak, led
 
 
 SCENARIO, CIV = "Scenario/WWII/WWII.SCN", 6
 
 
 class OsloLanding(Tweak):
-    reason = "The fleet takes one northern objective before going on to the next"
+    reason = "A Marine landing and its naval support are concentrated on Oslo"
 
     def morning(self, p):
-        port = p.place("Scapa Flow")
-        if not port or p.state["turn"] > 22:
+        port, target = p.place("Scapa Flow"), p.place("Oslo")
+        city = target and p.foreign_city_at(target)
+        if not port or not city or city["owner"] != 3 or p.state["turn"] > 16:
             return
-        cities = (p.foreign_city_at(p.place(name)) for name in ("Oslo", "Amsterdam"))
-        city = next((c for c in cities if c and c["owner"] == 3), None)
-        if city is None:
-            return
-        target = p.at(city)
 
         ship_id = p.known.get("Oslo transport")
         if ship_id is None:
@@ -118,4 +114,20 @@ class OsloLanding(Tweak):
                 return
 
 
-PLAYER = led([OsloLanding(), Garrison(2, ["Oslo", "Amsterdam"])])
+class TripoliAdvance(Targets):
+    def morning(self, p):
+        if p.city_at(p.place("Tobruk")):
+            super().morning(p)
+
+    def march(self, p, army, target, distances):
+        if p.enemies_at(target) and any(p.apart(p.at(unit), target) == 1 for unit in army):
+            p.strike(target, least=0.45)
+        if not p.over:
+            super().march(p, army, target, distances)
+
+
+PLAYER = led([
+    OsloLanding(),
+    Only(TripoliAdvance(["Tripoli"], reach=12, leave=1), first=5, last=30),
+    Garrison(2, ["Oslo", "Tripoli"]),
+])

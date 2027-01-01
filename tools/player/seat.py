@@ -325,7 +325,7 @@ def resume(path, save, anyway=False):
     return seat
 
 
-if __name__ == "__main__":
+def main():
     words = [a for a in sys.argv[1:] if a != "--anyway"]
     anyway = len(words) < len(sys.argv) - 1
     if words[:1] == ["replay"]:
@@ -335,3 +335,10 @@ if __name__ == "__main__":
     elif words[:1] == ["resume"]:
         at = resume(words[1], words[2], anyway)
         print(f"{at.settings()}, turn {at.state['turn']}, {len(at.state['cities'])} cities, {len(at.state['units'])} units, {at.state['civ']['gold']} gold: kept in {words[2]}")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except ValueError as e:  # what a record says of itself is for a person, and no fault of this program
+        sys.exit(str(e))

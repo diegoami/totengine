@@ -255,6 +255,7 @@ impl Client {
         let civs: Vec<_> = (choice.preflight.civs.iter())
             .map(|c| (c.civ, c.name.clone()))
             .collect();
+        choice.civ = choice.usual;
         if let Some(who) = &watch.own {
             let own = named(who, &civs).ok_or_else(|| no_such("--as", who, &civs, ""))?;
             choice.civ = civs.iter().position(|c| c.0 == own).unwrap_or(choice.civ);

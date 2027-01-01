@@ -66,7 +66,6 @@ fn game_of(
         .position(|c| c.civ == civ)
         .unwrap();
     assert!(!choice.companion, "nobody, until the person chooses");
-    choice.next_companion();
     assert_eq!(choice.policy, AiPolicy::OriginalUnits1);
     choice.companion = companion;
     choice.seats = others.map(|o| engine::lineup::LineUp::parse(o).unwrap());
@@ -1816,7 +1815,7 @@ fn who_knows_the_scenario_can_be_read_asked_and_watched() {
         let (x, y) = (button.x + 5., button.y + 5.);
         send(c, Input::Click { x, y });
     };
-    press(&mut c, "Who knows");
+    press(&mut c, "About the partner");
     press(&mut c, "Read its plan");
     let mut pages = 0;
     while c.buttons().iter().any(|b| b.label.starts_with("Next")) {

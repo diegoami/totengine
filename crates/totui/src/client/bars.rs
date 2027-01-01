@@ -39,6 +39,53 @@ impl Bar {
             self.long / 2.
         }
     }
+
+    /// The part `seen` of `of` rows from the row `first` on, at this place; none where all are seen.
+    pub(super) fn of_rows(
+        place: (f64, f64, f64, f64),
+        first: usize,
+        seen: usize,
+        of: usize,
+    ) -> Option<Self> {
+        let most = of.checked_sub(seen).filter(|&most| most > 0)?;
+        let long = (place.3 * seen as f64 / of as f64).max(THUMB);
+        let from = place.1 + first.min(most) as f64 / most as f64 * (place.3 - long);
+        let round = false;
+        Some(Self {
+            place,
+            from,
+            long,
+            round,
+        })
+    }
+
+    /// The first row when the thumb begins at `to`.
+    pub(super) fn row_at(&self, to: f64, seen: usize, of: usize) -> usize {
+        let way = (self.place.3 - self.long).max(1.);
+        let share = ((to - self.place.1) / way).clamp(0., 1.);
+        (share * of.saturating_sub(seen) as f64).round() as usize
+    }
+
+    /// Across (0) or down (1).
+    pub(super) fn draw(&self, axis: usize, draws: &mut Vec<Draw>) {
+        let (x, y, w, h) = self.place;
+        draws.push(rect(x, y, w, h, style::INSET));
+        draws.push(rect(x + 1., y + 1., w - 2., h - 2., style::STATUS_BG));
+        let (start, track) = if axis == 0 { (x, w) } else { (y, h) };
+        let end = start + track;
+        let mut parts = vec![(self.from, self.long.min(end - self.from))];
+        if self.from + self.long > end {
+            parts.push((start, self.from + self.long - end));
+        }
+        for (from, long) in parts {
+            let (x, y, w, h) = match axis {
+                0 => (from, y + 2., long, h - 4.),
+                _ => (x + 2., from, w - 4., long),
+            };
+            draws.push(rect(x, y, w, h, style::BAND_KEY));
+            draws.push(rect(x, y, w, 1., style::BAND_LIGHT));
+        }
+    }
 }
 
 impl Client {
@@ -222,23 +269,7 @@ impl Client {
     pub(super) fn bars_draw(&self, draws: &mut Vec<Draw>, v: &HumanView) {
         for (axis, bar) in self.scroll_bars(&v.observation).into_iter().enumerate() {
             let Some(bar) = bar else { continue };
-            let (x, y, w, h) = bar.place;
-            draws.push(rect(x, y, w, h, style::INSET));
-            draws.push(rect(x + 1., y + 1., w - 2., h - 2., style::STATUS_BG));
-            let (start, track) = if axis == 0 { (x, w) } else { (y, h) };
-            let end = start + track;
-            let mut parts = vec![(bar.from, bar.long.min(end - bar.from))];
-            if bar.from + bar.long > end {
-                parts.push((start, bar.from + bar.long - end));
-            }
-            for (from, long) in parts {
-                let (x, y, w, h) = match axis {
-                    0 => (from, y + 2., long, h - 4.),
-                    _ => (x + 2., from, w - 4., long),
-                };
-                draws.push(rect(x, y, w, h, style::BAND_KEY));
-                draws.push(rect(x, y, w, 1., style::BAND_LIGHT));
-            }
+            bar.draw(axis, draws);
         }
         // Where the two meet.
         let (x, y, w, h) = self.map_rect();

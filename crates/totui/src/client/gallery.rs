@@ -28,7 +28,8 @@ pub(super) enum Go {
     To(Stage),
     /// A scenario by its place in the catalogue.
     Card(usize),
-    Cards(i32),
+    /// Another order of the cards; by date once more, the other way round.
+    Sort(Sort),
     /// Look into the folder that is named.
     Folder,
     /// The next card that is chosen is to be watched.
@@ -37,17 +38,63 @@ pub(super) enum Go {
     Start(String),
 }
 
+/// The order of the cards.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) enum Sort {
+    /// What was played last first, and those with an AI partner in a group before the others.
+    #[default]
+    Played,
+    /// By the time in which it plays; `back`: the latest first.
+    Date {
+        back: bool,
+    },
+    Name,
+}
+
+impl Sort {
+    /// As it is kept; the usual one is not.
+    pub(super) fn name(self) -> Option<&'static str> {
+        match self {
+            Sort::Played => None,
+            Sort::Date { back: false } => Some("date"),
+            Sort::Date { back: true } => Some("date-back"),
+            Sort::Name => Some("name"),
+        }
+    }
+
+    pub(super) fn named(name: &str) -> Option<Self> {
+        let all = [
+            Sort::Date { back: false },
+            Sort::Date { back: true },
+            Sort::Name,
+        ];
+        all.into_iter().find(|s| s.name() == Some(name))
+    }
+}
+
+/// A line of cards, and the heading of the group that begins with it.
+struct Row {
+    heading: Option<&'static str>,
+    cards: Vec<usize>,
+}
+
 /// The large picture's height: 45 of a hundred.
 const HERO: f64 = 346.;
-const EDGE: f64 = 28.;
+pub(super) const EDGE: f64 = 28.;
 const ACROSS: usize = 5;
-const DOWN: usize = 2;
-const ON_A_PAGE: usize = ACROSS * DOWN;
 const GAP: f64 = 14.;
+/// The line over the cards: the heading of what is seen first, and the order.
+const HEAD_Y: f64 = 357.;
 const CARDS_Y: f64 = 392.;
-const CARD_H: f64 = 164.;
-const CARD_STEP: f64 = 172.;
-const PICTURE_H: f64 = 112.;
+/// Where the cards end; the status line stands below.
+const CARDS_END: f64 = 736.;
+const CARD_H: f64 = 152.;
+const CARD_STEP: f64 = 160.;
+/// So much further down a row stands that has a heading over it.
+const HEADING: f64 = 30.;
+const PICTURE_H: f64 = 100.;
+/// Around the words that choose the order.
+const SORT_PAD: f64 = 6.;
 const MOST_LETTERS: usize = 40;
 /// Letters over the large picture.
 const NAME_SIZES: [u32; 4] = [48, 40, 32, 24];
@@ -77,8 +124,13 @@ fn same(a: &str, b: &str) -> bool {
     a.eq_ignore_ascii_case(b)
 }
 
+/// The program that is offered with a card.
+pub(super) fn partner_of(s: &Scenario) -> Option<&'static crate::programs::Program> {
+    (s.starts.iter()).find_map(|start| crate::programs::partner(&start.path))
+}
+
 /// The names of these pictures: what for, whose, and for which room.
-fn picture_name(what: &str, whose: &str, w: f64, h: f64) -> String {
+pub(super) fn picture_name(what: &str, whose: &str, w: f64, h: f64) -> String {
     format!("{}{what}-{whose}-{w:.0}x{h:.0}", brief::TITLE)
 }
 
@@ -103,7 +155,7 @@ impl Client {
     pub(super) fn look_again(&mut self) {
         self.catalogue.replace(None);
         self.last = storage::last_game(&self.saves);
-        self.card_page = 0;
+        self.card_row = 0;
     }
 
     /// The name of the scenario of this file.
@@ -147,13 +199,120 @@ impl Client {
         Ok(())
     }
 
-    /// The scenarios that the search leaves, those played last first, then by name.
-    fn cards(&self, all: &Catalogue) -> Vec<usize> {
+    /// The groups of the scenarios that the search leaves, in their order.
+    fn groups(&self, all: &Catalogue) -> Vec<(&'static str, Vec<usize>)> {
         let mut out: Vec<usize> = (0..all.scenarios.len())
             .filter(|&n| all.scenarios[n].answers(&self.search))
             .collect();
-        self.sort_cards(all, &mut out);
+        let of = |n: &usize| &all.scenarios[*n];
+        let mut groups = match self.card_sort {
+            Sort::Played => {
+                self.sort_cards(all, &mut out);
+                let with = |n: &usize| partner_of(of(n)).is_some();
+                let (with, without): (Vec<_>, Vec<_>) = out.into_iter().partition(with);
+                let rest = if with.is_empty() {
+                    "Scenarios"
+                } else {
+                    "Other scenarios"
+                };
+                vec![("Play with an AI partner", with), (rest, without)]
+            }
+            Sort::Date { back } => {
+                let (mut dated, none): (Vec<_>, Vec<_>) =
+                    out.into_iter().partition(|n| of(n).when.is_some());
+                // Of the same date by name, whichever way.
+                match back {
+                    true => dated.sort_by_key(|n| std::cmp::Reverse(of(n).when)),
+                    false => dated.sort_by_key(|n| of(n).when),
+                }
+                vec![("Scenarios", dated), ("No date", none)]
+            }
+            Sort::Name => vec![("Scenarios", out)],
+        };
+        groups.retain(|g| !g.1.is_empty());
+        if let Some(first) = groups.first_mut().filter(|_| self.watch_next) {
+            first.0 = "Choose a scenario to watch";
+        }
+        groups
+    }
+
+    fn rows(&self, all: &Catalogue) -> Vec<Row> {
+        let groups = self.groups(all).into_iter();
+        let row = |(n, cards): (usize, &[usize]), heading| Row {
+            heading: (n == 0).then_some(heading),
+            cards: cards.to_vec(),
+        };
+        groups
+            .flat_map(|(heading, cards)| {
+                let rows = cards.chunks(ACROSS).enumerate();
+                rows.map(|r| row(r, heading)).collect::<Vec<_>>()
+            })
+            .collect()
+    }
+
+    /// The rows that are seen when `first` is at the top, with their places.
+    fn seen_from(rows: &[Row], first: usize) -> Vec<(usize, f64)> {
+        let mut out = Vec::new();
+        let mut y = CARDS_Y;
+        for (n, row) in rows.iter().enumerate().skip(first) {
+            if n > first && row.heading.is_some() {
+                y += HEADING;
+            }
+            if y + CARD_H > CARDS_END {
+                break;
+            }
+            out.push((n, y));
+            y += CARD_STEP;
+        }
         out
+    }
+
+    /// The first row with which the last one is still seen.
+    fn last_top(rows: &[Row]) -> usize {
+        let whole = |&first: &usize| {
+            let seen = Self::seen_from(rows, first);
+            seen.last().is_none_or(|s| s.0 + 1 == rows.len())
+        };
+        (0..rows.len()).find(whole).unwrap_or(0)
+    }
+
+    fn top(&self, rows: &[Row]) -> usize {
+        self.card_row.min(Self::last_top(rows))
+    }
+
+    /// The bar beside the cards, where there are more than can be seen.
+    pub(super) fn card_bar(&self) -> Option<bars::Bar> {
+        let rows = self.rows(&self.catalogue());
+        let last = Self::last_top(&rows);
+        let place = (self.stage_w - 20., CARDS_Y, bars::BAR, CARDS_END - CARDS_Y);
+        bars::Bar::of_rows(place, self.top(&rows), rows.len() - last, rows.len())
+    }
+
+    /// The thumb of that bar begins here now.
+    pub(super) fn cards_to(&mut self, to: f64) {
+        let rows = self.rows(&self.catalogue());
+        let seen = rows.len() - Self::last_top(&rows);
+        if let Some(bar) = self.card_bar() {
+            self.scroll_cards(bar.row_at(to, seen, rows.len()));
+        }
+    }
+
+    /// Another row at the top. The frame stays on its card as long as that is seen, and on any other button.
+    pub(super) fn scroll_cards(&mut self, first: usize) {
+        let rows = self.rows(&self.catalogue());
+        let held = self.buttons().get(self.focus_button).cloned();
+        self.card_row = first.min(Self::last_top(&rows));
+        let Some(held) = held else { return };
+        let same = |b: &Button| match (&b.action, &held.action) {
+            (Action::Gallery(a), Action::Gallery(was)) => {
+                a == was && (b.y >= CARDS_Y) == (held.y >= CARDS_Y)
+            }
+            _ => false,
+        };
+        match self.buttons().iter().position(same) {
+            Some(at) => self.focus_button = at,
+            None => self.focus_first_card(),
+        }
     }
 
     fn sort_cards(&self, all: &Catalogue, cards: &mut [usize]) {
@@ -235,13 +394,16 @@ impl Client {
                 };
             }
         }
-        match all.scenarios.first() {
-            Some(first) => Hero {
+        // Before the first game: one that can be played with a partner, if there is such.
+        let partner = |s: &Scenario| partner_of(s).is_some();
+        let first = all.scenarios.iter().position(partner).unwrap_or(0);
+        match all.scenarios.get(first) {
+            Some(s) => Hero {
                 kicker: "Scenario",
-                title: first.title.clone(),
-                lines: first.lines().into_iter().take(1).collect(),
-                buttons: vec![("Play", Go::Card(0))],
-                picture: Some(0),
+                title: s.title.clone(),
+                lines: s.lines().into_iter().take(1).collect(),
+                buttons: vec![("Play", Go::Card(first))],
+                picture: Some(first),
             },
             None if all.installed => world(vec!["No two are alike.".into()]),
             None => world(vec![
@@ -251,12 +413,11 @@ impl Client {
         }
     }
 
-    fn card_place(&self, at: usize) -> (f64, f64, f64) {
+    /// Left and width of the cards in this column.
+    fn card_place(&self, col: usize) -> (f64, f64) {
         let gaps = GAP * (ACROSS - 1) as f64;
         let w = ((self.stage_w - 2. * EDGE - gaps) / ACROSS as f64).floor();
-        let (col, row) = (at % ACROSS, at / ACROSS);
-        let x = EDGE + col as f64 * (w + GAP);
-        (x, CARDS_Y + row as f64 * CARD_STEP, w)
+        (EDGE + col as f64 * (w + GAP), w)
     }
 
     fn hero_buttons_y(&self) -> f64 {
@@ -312,21 +473,32 @@ impl Client {
             add(EDGE + 652., 462., 200., 42., "Open this folder", Go::Folder);
             return out;
         }
-        let cards = self.cards(&all);
-        let pages = cards.len().div_ceil(ON_A_PAGE);
-        for (at, &n) in cards
-            .iter()
-            .skip(self.card_page * ON_A_PAGE)
-            .take(ON_A_PAGE)
-            .enumerate()
-        {
-            let (x, y, w) = self.card_place(at);
-            add(x, y, w, CARD_H, &all.scenarios[n].title, Go::Card(n));
+        let rows = self.rows(&all);
+        for (row, y) in Self::seen_from(&rows, self.top(&rows)) {
+            for (col, &n) in rows[row].cards.iter().enumerate() {
+                let (x, w) = self.card_place(col);
+                add(x, y, w, CARD_H, &all.scenarios[n].title, Go::Card(n));
+            }
         }
-        if pages > 1 {
-            let x = self.stage_w - EDGE - 208.;
-            add(x, 355., 100., 28., "Previous", Go::Cards(-1));
-            add(x + 108., 355., 100., 28., "Next page", Go::Cards(1));
+        if all.scenarios.len() > 1 {
+            let date = match self.card_sort {
+                Sort::Date { back: false } => "by date, oldest first",
+                Sort::Date { back: true } => "by date, newest first",
+                _ => "by date",
+            };
+            // From the right: what is chosen has the longer words.
+            let mut x = self.stage_w - EDGE;
+            for (label, sort) in [
+                ("by name", Sort::Name),
+                (date, Sort::Date { back: false }),
+                ("last played", Sort::Played),
+            ] {
+                let w = style::letters_width(label, style::TYPE_SMALL) * style::WIDEST;
+                let w = w.ceil() + 2. * SORT_PAD;
+                x -= w;
+                add(x, HEAD_Y, w, 24., label, Go::Sort(sort));
+                x -= 4.;
+            }
         }
         out
     }
@@ -478,14 +650,24 @@ impl Client {
                 };
             }
             Go::Card(n) => {
-                let path = self
-                    .catalogue()
-                    .scenarios
-                    .get(n)
-                    .map(|s| s.path().to_string());
+                let all = self.catalogue();
+                let path = all.scenarios.get(n).map(|s| self.first_start(s));
                 self.open_card(&path.ok_or("That scenario is no longer there")?)?;
             }
-            Go::Cards(by) => self.turn_cards(by),
+            Go::Sort(sort) => {
+                self.card_sort = match (self.card_sort, sort) {
+                    (Sort::Date { back }, Sort::Date { .. }) => Sort::Date { back: !back },
+                    _ => sort,
+                };
+                self.card_row = 0;
+                let same = |b: &Button| match (&b.action, sort) {
+                    (Action::Gallery(Go::Sort(Sort::Date { .. })), Sort::Date { .. }) => true,
+                    (Action::Gallery(Go::Sort(s)), sort) => *s == sort,
+                    _ => false,
+                };
+                self.focus_button = self.buttons().iter().position(same).unwrap_or(0);
+                self.remember_setup(None);
+            }
             Go::Folder => {
                 let before = self.home.clone();
                 self.home = before.trim().trim_matches('"').trim().to_string();
@@ -517,6 +699,18 @@ impl Client {
         Ok(())
     }
 
+    /// The file that a card opens: its own; of several versions the one played last, or one with a partner.
+    fn first_start(&self, s: &Scenario) -> String {
+        if s.versions == 0 {
+            return s.path().into();
+        }
+        let played = self.last.iter().flat_map(|l| &l.played);
+        let mut played = played.filter_map(|p| s.starts.iter().find(|t| same(&t.path, p)));
+        let partner = |t: &&pictures::Start| crate::programs::partner(&t.path).is_some();
+        let first = played.next().or_else(|| s.starts.iter().find(partner));
+        first.map_or_else(|| s.path().into(), |t| t.path.clone())
+    }
+
     fn open_card(&mut self, path: &str) -> Result<(), String> {
         self.gallery_at = self.focus_button;
         let watch = self.watch_next;
@@ -535,12 +729,23 @@ impl Client {
         self.focus_button = self.buttons().iter().position(card).unwrap_or(0);
     }
 
-    pub(super) fn turn_cards(&mut self, by: i32) {
-        let all = self.catalogue();
-        let last = self.cards(&all).len().saturating_sub(1) / ON_A_PAGE;
-        let to = self.card_page.saturating_add_signed(by as isize).min(last);
-        if to != self.card_page {
-            self.card_page = to;
+    /// By as many rows as are seen.
+    fn turn_cards(&mut self, down: bool) {
+        let rows = self.rows(&self.catalogue());
+        let top = self.top(&rows);
+        let to = match down {
+            true => top + Self::seen_from(&rows, top).len(),
+            // The one above that is seen with the one at the top now, if it has the room.
+            false => (0..top)
+                .find(|&n| {
+                    Self::seen_from(&rows, n)
+                        .last()
+                        .is_some_and(|s| s.0 + 1 >= top)
+                })
+                .unwrap_or(0),
+        };
+        self.card_row = to.min(Self::last_top(&rows));
+        if self.card_row != top {
             self.focus_first_card();
         }
     }
@@ -572,15 +777,15 @@ impl Client {
             "Ctrl+n" => return Some(self.action(Action::Gallery(Go::NewGame))),
             "Ctrl+l" => return Some(self.action(Action::Gallery(Go::Load))),
             "Ctrl+o" => return Some(self.action(Action::Gallery(Go::To(Stage::Options)))),
-            "PageDown" => self.turn_cards(1),
-            "PageUp" => self.turn_cards(-1),
+            "PageDown" => self.turn_cards(true),
+            "PageUp" => self.turn_cards(false),
             "Enter" if typed && !self.home.trim().is_empty() && self.focus_button == 0 => {
                 return Some(self.action(Action::Gallery(Go::Folder)));
             }
             "Escape" => {
                 self.watch_next = false;
                 self.search.clear();
-                self.card_page = 0;
+                self.card_row = 0;
                 self.focus_button = 0;
                 self.status = HINT.into();
             }
@@ -609,12 +814,13 @@ impl Client {
     }
 
     fn searched(&mut self) {
-        self.card_page = 0;
+        self.card_row = 0;
         self.focus_first_card();
     }
 
-    /// Moves the focus to the next button in the direction of an arrow; at the edge of the cards to their next page.
-    fn arrow(&mut self, key: &str) -> bool {
+    /// Moves the focus to the next button in the direction of an arrow; at the edge of the cards to the
+    /// next row of theirs, and from the end of one row to the beginning of the next.
+    pub(super) fn arrow(&mut self, key: &str) -> bool {
         let (dx, dy) = match key {
             "ArrowLeft" => (-1., 0.),
             "ArrowRight" => (1., 0.),
@@ -641,15 +847,61 @@ impl Client {
         let next = (0..buttons.len()).filter_map(|n| Some((away(&buttons[n])?, n)));
         let next = next.min_by(|a, b| a.0.total_cmp(&b.0)).map(|n| n.1);
         let card = matches!(from.action, Action::Gallery(Go::Card(_))) && from.y >= CARDS_Y;
-        match next {
-            // From the end of one row the arrow does not leave the cards.
-            Some(n) if !(card && dx != 0. && (buttons[n].y - from.y).abs() > 1.) => {
-                self.focus_button = n;
-            }
-            _ if card => self.turn_cards(if dx + dy > 0. { 1 } else { -1 }),
-            _ => {}
+        if card && self.in_gallery() {
+            self.card_arrow(
+                (dx, dy),
+                next.filter(|&n| dy < 0. && buttons[n].y < CARDS_Y),
+            );
+        } else if let Some(n) = next {
+            self.focus_button = n;
         }
         true
+    }
+
+    /// From a card to the next one, which may have to be drawn up first; `above` is the button over the first row.
+    fn card_arrow(&mut self, (dx, dy): (f64, f64), above: Option<usize>) {
+        let all = self.catalogue();
+        let rows = self.rows(&all);
+        let held = self.buttons().get(self.focus_button).cloned();
+        let Some(Action::Gallery(Go::Card(held))) = held.map(|b| b.action) else {
+            return;
+        };
+        let at = |(n, r): (usize, &Row)| Some((n, r.cards.iter().position(|&c| c == held)?));
+        let Some((row, col)) = rows.iter().enumerate().find_map(at) else {
+            return;
+        };
+        let to = if dx > 0. {
+            let next = rows.get(row + 1).map(|_| (row + 1, 0));
+            (rows[row].cards.len() > col + 1)
+                .then_some((row, col + 1))
+                .or(next)
+        } else if dx < 0. {
+            let before = row.checked_sub(1).map(|r| (r, rows[r].cards.len() - 1));
+            col.checked_sub(1).map(|c| (row, c)).or(before)
+        } else if dy > 0. {
+            let below = rows
+                .get(row + 1)
+                .map(|r| (row + 1, col.min(r.cards.len() - 1)));
+            below
+        } else {
+            row.checked_sub(1)
+                .map(|r| (r, col.min(rows[r].cards.len() - 1)))
+        };
+        let Some((row, col)) = to else {
+            self.focus_button = above.unwrap_or(self.focus_button);
+            return;
+        };
+        let top = self.top(&rows);
+        let seen = |first: usize| Self::seen_from(&rows, first).iter().any(|s| s.0 == row);
+        self.card_row = match row < top {
+            true => row,
+            false => (top..=row).find(|&first| seen(first)).unwrap_or(row),
+        };
+        let wanted = rows[row].cards[col];
+        let card = |b: &Button| {
+            b.y >= CARDS_Y && matches!(b.action, Action::Gallery(Go::Card(n)) if n == wanted)
+        };
+        self.focus_button = self.buttons().iter().position(card).unwrap_or(0);
     }
 
     /// The picture behind a page or a box: the scenario's whose page is open, else a scene of the installation.
@@ -697,7 +949,7 @@ impl Client {
         let (what, whose, size) = (parts.next()?, parts.next()?, parts.next()?);
         let (w, h) = size.split_once('x')?;
         let (w, h): (u32, u32) = (w.parse().ok()?, h.parse().ok()?);
-        if !["card", "hero", "back", "box"].contains(&what) || w.max(h) > 4096 {
+        if !["card", "hero", "back", "box", "head"].contains(&what) || w.max(h) > 4096 {
             return None;
         }
         let home = Path::new(self.home.trim());
@@ -710,7 +962,7 @@ impl Client {
             None => {
                 let mark = u64::from_str_radix(whose, 16).ok()?;
                 let all = self.catalogue();
-                intro::title_image(home, all.pictured(mark)?.path())
+                intro::title_image(home, &all.pictured(mark)?.picture_of)
             }
         };
         let Some(whole) = whole else {
@@ -724,6 +976,7 @@ impl Client {
         let room = (w * 3 / 2, h * 3 / 2);
         let out = match what {
             "hero" => pictures::banner(&whole, room, DARK),
+            "head" => pictures::beside_words(&whole, room, DARK),
             // Of a painting the upper part matters, of a scene the ground.
             _ if whose.starts_with('s') => pictures::filling(&whole, room, 0.9),
             _ => pictures::filling(&whole, room, 1. / 3.),
@@ -770,12 +1023,15 @@ impl Client {
                 sprite: picture_name("card", &format!("{mark:x}"), w, PICTURE_H),
             });
         }
-        if crate::programs::knows(s.path()).next().is_some() {
-            let (words, size) = ("♦ play it with a program", style::TYPE_FINE);
-            let wide = style::letters_width(words, size) * style::WIDEST + 12.;
-            let top = y + PICTURE_H - 18.;
-            draws.push(rect(x, top, wide.min(w), 18., "#000000b0"));
-            draws.push(text(x + 6., top + 2., words, size, style::GOLD));
+        if let Some(m) = partner_of(s).and_then(|p| p.measured.first()) {
+            let words = format!("♦ AI partner · won {} of {}", m.won, m.of);
+            let sizes = [style::TYPE_BODY, style::TYPE_SMALL, style::TYPE_FINE];
+            let size = front::size_for(&words, &sizes, w - 16.);
+            let (top, high) = (y + PICTURE_H - 24., 24.);
+            draws.push(rect(x, top, w, high, style::PRIMARY));
+            let down = ((high - f64::from(size) * 1.1) / 2.).round();
+            let color = style::ON_PRIMARY;
+            draws.push(text(x + 8., top + down, &words, size, color));
         }
         let (mut body, small) = (style::TYPE_BODY, style::TYPE_SMALL);
         if fit(&s.title, body, w - 16.) != s.title {
@@ -789,10 +1045,7 @@ impl Client {
             body,
             style::TEXT_BRIGHT,
         ));
-        let lines = s.lines();
-        let fits = |l: &&String| fit(l, small, w - 16.) == **l;
-        let line = lines.iter().find(fits).or(lines.last());
-        let line = fit(line.map_or("", |l| l), small, w - 16.);
+        let line = self.card_words(s, small, w - 16.);
         draws.push(text(
             x + 8.,
             y + PICTURE_H + 30.,
@@ -802,7 +1055,28 @@ impl Client {
         ));
     }
 
-    fn own_button(b: &Button, focused: bool, main: bool, draws: &mut Vec<Draw>) {
+    /// The line under a card's name: when it plays, or which of two with one name it is.
+    fn card_words(&self, s: &Scenario, size: u32, room: f64) -> String {
+        let mut lines = s.lines();
+        if let Some(folder) = &s.folder {
+            let from = s.dates.as_ref().map(|d| &d.0);
+            let when = from.filter(|_| matches!(self.card_sort, Sort::Date { .. }));
+            let head = when.map_or_else(|| "in ".into(), |d| format!("{d} · "));
+            // Where two differ stands at the end.
+            let mut tail: Vec<char> = folder.chars().collect();
+            let mut line = format!("{head}{folder}");
+            while fit(&line, size, room) != line && tail.len() > 4 {
+                tail.remove(0);
+                line = format!("{head}…{}", tail.iter().collect::<String>());
+            }
+            lines = vec![line];
+        }
+        let fits = |l: &&String| fit(l, size, room) == **l;
+        let line = lines.iter().find(fits).or(lines.last());
+        fit(line.map_or("", |l| l), size, room)
+    }
+
+    pub(super) fn own_button(b: &Button, focused: bool, main: bool, draws: &mut Vec<Draw>) {
         let (fill, color, size) = match (main, focused) {
             (true, true) => (style::PRIMARY_FOCUS, style::ON_PRIMARY, style::TYPE_TITLE),
             (true, false) => (style::PRIMARY, style::ON_PRIMARY, style::TYPE_TITLE),
@@ -845,7 +1119,7 @@ impl Client {
             sprite: picture_name("hero", &whose, w, HERO),
         });
         let color = style::BAND_EDGE;
-        draws.push(text(EDGE, 24., "ToTEngine", style::TYPE_BODY, color));
+        draws.push(text(EDGE, 38., "ToTEngine", style::TYPE_BODY, color));
         let room = w * 0.72;
         draws.push(text(EDGE, 96., hero.kicker, style::TYPE_BODY, style::GOLD));
         // Smaller rather than over the middle of the picture.
@@ -886,30 +1160,40 @@ impl Client {
                 Action::Gallery(Go::Card(card)) if b.y >= CARDS_Y => {
                     self.card_draws(&all.scenarios[*card], b, focused, draws);
                 }
+                Action::Gallery(Go::Sort(sort)) => {
+                    let chosen = match (sort, self.card_sort) {
+                        (Sort::Date { .. }, Sort::Date { .. }) => true,
+                        (a, b) => *a == b,
+                    };
+                    let color = match chosen || focused {
+                        true => style::TEXT_BRIGHT,
+                        false => style::TEXT_DIM,
+                    };
+                    let size = style::TYPE_SMALL;
+                    let x = b.x + SORT_PAD;
+                    draws.push(text(x, b.y + 5., &b.label, size, color));
+                    if chosen || focused {
+                        let wide = style::letters_width(&b.label, size).round();
+                        let line = if focused { style::WHITE } else { style::GOLD };
+                        draws.push(rect(x, b.y + 21., wide, 1., line));
+                    }
+                }
                 _ => Self::own_button(b, focused, n == 0, draws),
             }
         }
     }
 
     fn cards_head(&self, all: &Catalogue, draws: &mut Vec<Draw>) {
-        let cards = self.cards(all);
-        let title = match self.watch_next {
-            true => "Choose a scenario to watch",
-            false => "Scenarios",
-        };
-        draws.push(text(
-            EDGE,
-            357.,
-            title,
-            style::TYPE_TITLE,
-            style::TEXT_BRIGHT,
-        ));
+        let title = style::TYPE_TITLE;
         if all.scenarios.is_empty() {
+            let bright = style::TEXT_BRIGHT;
+            draws.push(text(EDGE, HEAD_Y, "Scenarios", title, bright));
             let line = "This installation has no scenarios yet. A scenario is a folder with a .scn file in it.";
             draws.push(text(EDGE, 400., line, style::TYPE_BODY, style::TEXT));
             return;
         }
-        let x = EDGE + style::letters_width(title, style::TYPE_TITLE) * style::WIDEST + 24.;
+        // Beside the name of the game, for the line over the cards names their group.
+        let x = EDGE + style::letters_width("ToTEngine", style::TYPE_BODY) * style::WIDEST + 30.;
         let search = match self.search.as_str() {
             "" => "Type to search".to_string(),
             typed => format!("Search: {typed}_"),
@@ -918,21 +1202,50 @@ impl Client {
             true => style::BAND_EDGE,
             false => style::GOLD,
         };
-        let end = self.stage_w - EDGE - 340.;
+        let end = self.stage_w - EDGE - 4. * 120. - 12.;
         let search = fit(&search, style::TYPE_BODY, end - x);
-        draws.push(text(x, 360., &search, style::TYPE_BODY, color));
-        if cards.is_empty() {
+        draws.push(text(x, 38., &search, style::TYPE_BODY, color));
+        let sorts = self.gallery_buttons();
+        let sorts = sorts
+            .iter()
+            .filter(|b| matches!(b.action, Action::Gallery(Go::Sort(_))));
+        if let Some(left) = sorts.map(|b| b.x).reduce(f64::min) {
+            let size = style::TYPE_SMALL;
+            let wide = style::letters_width("Sort:", size) * style::WIDEST + 8.;
+            draws.push(text(
+                left - wide,
+                HEAD_Y + 5.,
+                "Sort:",
+                size,
+                style::BAND_EDGE,
+            ));
+        }
+        let rows = self.rows(all);
+        if rows.is_empty() {
+            let bright = style::TEXT_BRIGHT;
+            draws.push(text(EDGE, HEAD_Y, "Scenarios", title, bright));
             let line = "No scenario has that in its name or among its sides. Esc shows all again.";
             draws.push(text(EDGE, 400., line, style::TYPE_BODY, style::TEXT));
             return;
         }
-        if cards.len() > ON_A_PAGE {
-            let first = self.card_page * ON_A_PAGE + 1;
-            let last = (first + ON_A_PAGE - 1).min(cards.len());
-            let words = format!("{first} to {last} of {}", cards.len());
-            let wide = style::letters_width(&words, style::TYPE_SMALL) * style::WIDEST;
-            let x = self.stage_w - EDGE - 220. - wide;
-            draws.push(text(x, 362., &words, style::TYPE_SMALL, style::TEXT_DIM));
+        let top = self.top(&rows);
+        for (n, y) in Self::seen_from(&rows, top) {
+            // At the top the heading stands also when its group has begun further up.
+            let heading = match n == top {
+                true => rows[..=n].iter().rev().find_map(|r| r.heading),
+                false => rows[n].heading,
+            };
+            if let Some(words) = heading {
+                let color = match words == "Play with an AI partner" {
+                    true => style::GOLD,
+                    false => style::TEXT_BRIGHT,
+                };
+                let y = if n == top { HEAD_Y } else { y - HEADING + 1. };
+                draws.push(text(EDGE, y, words, title, color));
+            }
+        }
+        if let Some(bar) = self.card_bar() {
+            bar.draw(1, draws);
         }
     }
 
@@ -994,7 +1307,7 @@ impl Client {
 
     /// What a pointer over a button of the start screen brightens.
     pub(super) fn lit(&self) -> Vec<Tip> {
-        if !self.at_start() {
+        if !self.at_start() && !self.front_open() {
             return Vec::new();
         }
         let one = |b: Button| {

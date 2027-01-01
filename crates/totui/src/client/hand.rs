@@ -308,6 +308,7 @@ impl Client {
                 self.pan = self.inside(self.pan);
                 self.hand_moved_the_camera();
             }
+            (Input::Scroll { to, .. }, Some(_)) if self.in_gallery() => self.cards_to(*to),
             (Input::Scroll { down, to }, Some(_)) => {
                 self.end_the_play();
                 self.holding.held = false;
@@ -469,6 +470,28 @@ impl Client {
     pub(super) fn hand(&self) -> Option<Hand> {
         if self.closed || self.city_open || self.menu.is_some() {
             return None;
+        }
+        if self.in_gallery() {
+            // No map: a list to be drawn by its bar.
+            let bar = self.card_bar()?;
+            return Some(Hand {
+                slides: Vec::new(),
+                list_edge: None,
+                map: (0., 0., 0., 0.),
+                over: Vec::new(),
+                unit: Vec::new(),
+                tile: Vec::new(),
+                overview: None,
+                across: None,
+                down: (0., 0.),
+                whole: None,
+                moved: self.holding.moved,
+                wheel: false,
+                bars: [None, Some(bar)],
+                borders: [None, None],
+                divide: None,
+                scene: self.revision - self.holding.looks.min(self.revision),
+            });
         }
         let v = self.view()?;
         let o = &v.observation;

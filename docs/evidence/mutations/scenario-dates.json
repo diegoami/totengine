@@ -1,0 +1,6 @@
+[
+ ["no era before Christ", "DateStyle::Months => n <= 0,", "DateStyle::Months => n <= 0 && n > 0,"],
+ ["a fantasy has a place in time", "if !usual && word(installed, at) != Some(own) {", "if false {"],
+ ["an installation's own language is a fantasy", "if !usual && word(installed, at) != Some(own) {", "if !usual {"],
+ ["years count as months", "DateStyle::Years => i64::from(n) * 12,", "DateStyle::Years => i64::from(n),"]
+]

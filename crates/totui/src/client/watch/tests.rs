@@ -92,7 +92,7 @@ fn rome(scratch: &Path) -> Option<Client> {
         choice.settle();
         choice.totpp_rules = false;
     }
-    click(&mut c, "Watch: ToTEngine's own AI plays every civ");
+    click(&mut c, "Watch ToTEngine's own AI play every side");
     Some(c)
 }
 
@@ -362,7 +362,7 @@ fn one_choice_of_bot_serves_play_and_watch() {
     assert_eq!(both(&c), (own, own));
     click(&mut c, "Opponents: ");
     assert_eq!(both(&c), (original, original));
-    click(&mut c, "Watch: the original's AI plays every civ");
+    click(&mut c, "Watch the original's AI play every side");
     assert!(
         c.watching() && c.status.contains("the original's AI"),
         "{}",
@@ -647,11 +647,17 @@ fn old_scenarios_open_play_and_restore() {
                 eprintln!("{path}: {:?}", choice.preflight.gaps);
             }
             (choice.policy, choice.picked) = (bot, true);
-            let label = match bot {
-                AiPolicy::BuiltIn1 => "Watch: ToTEngine's own AI plays every civ",
-                _ => "Watch: the original's AI plays every civ",
+            let who = match bot {
+                AiPolicy::BuiltIn1 => "ToTEngine's own AI plays every side",
+                _ => "The original's AI plays every side",
             };
-            click(&mut c, label);
+            let said = c.frame().draws.into_iter().filter_map(|d| match d {
+                Draw::Text { text, .. } => Some(text),
+                _ => None,
+            });
+            let said = said.collect::<Vec<_>>().join(" ");
+            assert!(said.contains(who), "{path}: {said}");
+            click(&mut c, "Watch");
             assert!(c.watching(), "{path}, {bot:?}: {}", c.status);
             let start = c.view().unwrap().observation.turn;
             key(&mut c, "4");

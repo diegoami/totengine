@@ -409,7 +409,7 @@ fn letters<'t>(
 }
 
 /// The place on whole device pixels; a little over, or a rounding error makes it one smaller.
-fn on_pixels((x, y, w, h): (f64, f64, f64, f64), sharp: f32) -> FRect {
+fn to_device((x, y, w, h): (f64, f64, f64, f64), sharp: f32) -> FRect {
     let near = |v: f64| (v as f32 * sharp).round();
     let (left, top) = (near(x), near(y));
     let whole = |v: f32| (v + 0.01) / sharp;
@@ -460,6 +460,19 @@ struct Painter<'t> {
     texts: BTreeMap<LettersKey, sdl2::render::Texture<'t>>,
 }
 
+/// An area from one whole pixel of the window to another: each of its edges goes to the nearest, so that what is one wide
+/// on the stage is never lost between two. A little is added against the rounding on the way.
+fn on_pixels((x, y, w, h): (f64, f64, f64, f64), sharp: f64) -> (f32, f32, f32, f32) {
+    let edge = |v: f64| (v.trunc() * sharp).round();
+    let side = |from: f64, long: f64| {
+        let (a, b) = (edge(from), edge(from.trunc() + long.trunc()));
+        let long = if long >= 1. { (b - a).max(1.) } else { 0. };
+        (((a + 0.01) / sharp) as f32, ((long + 0.01) / sharp) as f32)
+    };
+    let ((x, w), (y, h)) = (side(x, w), side(y, h));
+    (x, y, w, h)
+}
+
 impl Painter<'_> {
     fn paint(
         &mut self,
@@ -482,7 +495,8 @@ impl Painter<'_> {
                 color: s,
             } => {
                 canvas.set_draw_color(color(&s));
-                canvas.fill_rect(Rect::new(x as i32, y as i32, w as u32, h as u32))?;
+                let (x, y, w, h) = on_pixels((x, y, w, h), f64::from(sharp));
+                canvas.fill_frect(sdl2::rect::FRect::new(x, y, w, h))?;
             }
             Draw::Cursor {
                 x,
@@ -519,7 +533,7 @@ impl Painter<'_> {
             } => {
                 if !blink || still || !blinked(began) {
                     canvas.set_draw_color(color(&s));
-                    canvas.fill_frect(on_pixels((x, y, w, h), sharp))?;
+                    canvas.fill_frect(to_device((x, y, w, h), sharp))?;
                 }
             }
             Draw::Piece {
@@ -532,7 +546,7 @@ impl Painter<'_> {
             } => {
                 if let Some(t) = texture(sprites, tc, client, &sprite)? {
                     let from = Rect::new(left as i32, top as i32, wide, high);
-                    canvas.copy_f(t, from, on_pixels((x, y, w, h), sharp))?;
+                    canvas.copy_f(t, from, to_device((x, y, w, h), sharp))?;
                 }
             }
             Draw::Map { x, y, w, h } => {
@@ -1745,6 +1759,25 @@ pub fn run(mut client: Client) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What is one wide on the stage is at least one pixel in every window, and areas side by side leave no gap.
+    #[test]
+    fn a_thin_line_is_on_the_screen_at_every_size() {
+        for sharp in [1., 1063. / 768., 900. / 768., 1.05, 0.9, 2.] {
+            let device = |v: f32| (f64::from(v) * sharp).floor() as i32;
+            for at in 0..400 {
+                let at = f64::from(at) + 0.4;
+                let (x, _, w, h) = on_pixels((at, 7., 1., 30.), sharp);
+                assert!(device(w) >= 1 && device(h) >= 1, "{at} at {sharp}");
+                let (next, ..) = on_pixels((at + 1., 7., 1., 30.), sharp);
+                assert!(
+                    sharp < 1. || device(x) + device(w) == device(next),
+                    "{at} at {sharp}"
+                );
+            }
+            assert_eq!(device(on_pixels((3., 3., 0., 5.), sharp).2), 0);
+        }
+    }
 
     /// A line is as wide as its letters are, at the smallest size too.
     #[test]

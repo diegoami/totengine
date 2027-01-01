@@ -84,14 +84,21 @@ Two programs are shipped:
   side, the date and the objectives you hold. **Continue** (Enter) goes on where it
   was saved last, by you or by itself at the beginning of a turn; **Begin anew**
   opens the scenario's page again. Before your first game a scenario stands there
-  with **Play**.
-- **Below stand your scenarios as cards**, those you played last first, then by
-  name. Type a part of a name or of a side, as `rome` or `huns`, to see only those
-  that have it; Esc shows all again. The arrows go from card to card, Page Up and
-  Page Down or the mouse wheel turn the pages, Enter opens a scenario's page. A
-  scenario without a picture has its first letters. Where a scenario has several
-  files to begin from, as The Fall of Rome, it has one card, and **Start 1 of 8:
-  change** on its page shows them all.
+  with **Play**, if possible one with an AI partner.
+- **Below stand your scenarios as cards**. First come those that you can **play with an
+  AI partner**, a program that knows the scenario; a gold line on the card says how often
+  it has won. In each group those you played last stand first, then the others by name. Type
+  a part of a name or of a side, as `rome` or `huns`, to see only those that have it; Esc
+  shows all again. The arrows go from card to card, and Enter opens a scenario's page. The
+  mouse wheel, Page Up and Page Down, or the scroll bar at the right, show the others. A
+  scenario without a picture has its first letters. Where a scenario has several files to
+  begin from, as The Fall of Rome, it has one card, and **Start** on its page shows them all.
+  Two with the same name say in which folder they lie. Three or more that also begin in the same year share a card, as
+  "8 versions": **Version** on the page chooses among them, and the one you played last opens first.
+- **Sort** at the right over the cards: **last played** is the order above, **by date** the time in which a
+  scenario plays, with the oldest first, a second click the other way round, and **by name**. Those whose calendar is
+  none of this world, as Midgard's, stand at the end under **No date**. Warring States counts
+  from 116 B.C. in its file, though its script writes 351 BC, and stands there. Your choice is kept.
 - **New Game** (Ctrl+N) asks the original's questions, **Load** (Ctrl+L) shows your
   saved games, **Watch** lets the computer play every side, and **Options** (Ctrl+O)
   has everything else: the folder of your installation, the settings of a quick game
@@ -991,29 +998,50 @@ checkpoints or recordings.
 A card on the start screen opens a scenario's page before anything starts. **Open
 scenario (experimental)** under Options lists the single `.scn` and `.sav` files of
 your installation instead, and **Game > Open scenario…** during a game the scenarios
-by their names. First stands what the scenario is called and what its author tells
-about it, as in the original: the words come from the text file beside the scenario. **… more** shows the rest of a
-long text. The author's title picture stands beside them, if there is one; **Larger** shows it large. What you must know before you begin stands in orange below it. Choose your side at **You play**, then
-**Begin** (Enter). **Difficulty** and **Barbarians** stand beside your side
-with the levels the author made the scenario for; a click, or Tab and Enter, takes the next one, for playing and for
-watching. The original asks the difficulty too. It never asks the barbarians' level in a scenario: that choice is an
-addition of ToTEngine's. A saved game goes on at its own levels and has no such choice. The button under **You
-play** names your leader; it opens a page for another name, up to 23 characters, and for a man or a woman. The ruler's
-title goes with it (King or Queen), and your reports carry both. **Game > About This Scenario** and
-the last screen say at which levels a game is played, and which were its author's. Some authors also made files of their own for harder or easier games: these are **Its
-author's level** among the options, and either choice leaves the other as it is. **Options** has the author's levels, the maps, ToTPP's rules and the opponents, as far as the
-scenario has such choices; **What is different here** says what is not as in the original. During the game
-**Game > About This Scenario** shows the author's words again.
+by their names.
 
-**Its author's ReadMe** opens the ReadMe files that lie beside the scenario: whom to play, the house rules and how it
+The page fills the window. Above stands what the scenario is called, when it plays and the first lines of what its author
+tells, as in the original from the text file beside the scenario. **Read more** shows the whole text, **Larger picture** the
+author's title picture, if there is one. What you must know before you begin stands in orange below.
+
+Then choose how you want to play. Each button begins at once:
+
+- **Play together** (Enter), where an AI partner knows the side you have chosen: it lists its moves each turn, and you confirm, refuse
+  or move yourself ([below](#playing-with-a-program-that-knows-the-scenario)). The large number says how many of its own test games it has won, and at which difficulty. If you change a
+  setting, it says that it was not measured so.
+- **Play alone** (Enter in all other cases): you give every order yourself.
+- **Watch**: the partner plays its side and you look on, until a key or a click gives you the word. Without a partner the original's AI
+  plays every side; beside a partner **Watch the original's AI play every side** below does that.
+
+**Your side** has all civilizations, and ♦ marks the one that a partner knows; the page opens with it. Elsewhere it
+chooses a side that the author means a person to play. The line below says which those are, and you may take any other. With a side that no partner knows, one
+button brings you back to the one it does.
+
+**Settings** begin as the author made them, and a click, or Tab and Enter, takes the next value; what you have changed is gold, and the author's stands in the line above.
+
+- **Difficulty** and **Barbarians** hold for playing and for
+  watching. The original asks the difficulty too. It never asks the barbarians' level in a scenario: that choice is an
+  addition of ToTEngine's. A saved game goes on at its own levels and has no such choice.
+- **You are** names your leader; it opens a page for another name, up to 23 characters, and for a man or a woman. The ruler's
+  title goes with it (King or Queen), and your reports carry both.
+- **Opponents** and, where a scenario has several files to begin from, **Start**.
+- **More options** has the author's levels, the maps, ToTPP's rules and who plays whom, as far as the
+  scenario has such choices. Some authors made files of their own for harder or easier games: these are **Its
+  author's level**, and it leaves the difficulty as it is.
+
+**Game > About This Scenario** shows the author's words again during the game. It and the last screen say at which levels a game is played, and which were its author's.
+
+At the foot stand **About the partner and its plan**, with all its measurements and their conditions, the author's ReadMe, and **What is different here**, which says what is not as in the original. A program
+that has never won is no partner: it has a page there too, and its record is said on the card for watching.
+
+**The author's ReadMe** opens the ReadMe files that lie beside the scenario: whom to play, the house rules and how it
 is won often stand only there. **Next file** goes to the next one, and **Game > Read Me** opens them during the game.
 Texts, web pages, `.rtf` and old Word's `.doc` are shown; of a PDF or `.docx` you read the name. What a ReadMe asks
-you to copy, install or run is not needed in ToTEngine. At **You play** the box chooses a side that the author means a
-person to play and says which those are; you may take any other.
+you to copy, install or run is not needed in ToTEngine.
 
-**Opponents: the original's AI** plays the others when you begin a scenario. A click on it among the options changes
-to **built-in**, ToTEngine's own; the next scenario then begins with your last choice, and **Begin anew** on the start
-screen takes the opponents of the game it repeats. The button of the options names them. Of the installed scenarios the original's AI can play the Fall of Rome, Hannibal, Roman Civil Wars, AE 1200 BC,
+**Opponents: the original's AI** plays the others when you begin a scenario. A click on it changes
+to ToTEngine's own; the next scenario then begins with your last choice, and **Begin anew** on the start
+screen takes the opponents of the game it repeats. Of the installed scenarios the original's AI can play the Fall of Rome, Hannibal, Roman Civil Wars, AE 1200 BC,
 Constantine, Warring States and Midgard on all its maps. The computer civilizations then begin with the plans that are stored in the
 scenario's file. They keep off terrain its rules close to units, and do not speak to those its events forbid them to.
 Where it cannot play, as in Midgard on its first map alone, ToTEngine's own takes its place and the page says why. Nobody has compared its play on several maps with the original. A round of the others takes about 0.3 seconds in the Fall of Rome and three in Warring States, the largest here, on the machine where this was measured; it is no slower than against ToTEngine's own. A save the original made of such a scenario (`.sav`) can go on against it too, from the seat of the player who made it.
@@ -1202,7 +1230,7 @@ says so. Only cities you know are marked, as you last saw them.
 ### Playing with a program that knows the scenario
 
 For a few sides a program has been written that has won the scenario by itself. You can play **with** three of them: the West
-Romans of The Fall of Rome, the British of the Falklands War and the Carthaginians of Hannibal. In the scenario's box a click on **Play with: nobody** chooses it; below stands how often it has won and under which
+Romans of The Fall of Rome, the British of the Falklands War and the Carthaginians of Hannibal. On the scenario's page **Play together** begins with it; beside the button stands how often it has won. **About the partner and its plan** has the
 conditions. It needs Python 3.
 
 Each turn begins with **the plan of the day**: a list of all that the program would do, and of the units that stay. Take away the ticks you do not

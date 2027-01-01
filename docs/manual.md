@@ -124,17 +124,27 @@ Two programs are shipped:
 - **Custom** in the first box asks for a size of your own, as in the original: two
   numbers such as `60x90`, each from 20 to 250, with 1,000 to 10,000 squares in
   all.
-- Under the barbarian activity stand four of the original's custom features.
+- Under the barbarian activity stand the original's six custom features.
   Click one to turn it on. They are off for every new game, whatever you chose
   the last time.
   - **Simplified Combat**: one round decides a battle, and the winner is unhurt.
     Barracks also train ships and aircraft.
   - **Flat World**: the world has an east and a west edge that do not meet.
+  - **Select Computer Opponents**: after the boxes of your own tribe you are asked
+    for each opponent: one of the three tribes of its colour, or **Random**. Not
+    offered where the rules have no full table of leaders.
+  - **Accelerated Startup**: the next box asks for the year. In the later two the
+    game begins on turn 21 or 41, and every civilization has made something of
+    the years: four advances or seven, a city of size 3 or 5 with a Temple,
+    units, worked ground and some gold. On turn 41 there is a second city too,
+    or, where there is no room for one, a larger first.
   - **Bloodlust (No spaceships allowed)**: the game has no space race.
   - **Don't Restart Eliminated Players**: no new tribe takes the place of a
     destroyed one. A conquest before turn 250 then scores as one in turn 250.
-- Two of the original's custom features are not offered: Select Computer
-  Opponents and Accelerated Startup.
+- As in the original, your cities work as your turn begins, before you give orders.
+  In a scenario they have done so once when you first see the map. What you buy
+  or finish in the last turn before a scenario's deadline is not built any more;
+  the city window says so.
 - "Villages Only" means that no barbarians arrive by themselves at the end of a
   round. A village (hut) that one of your units enters can still release
   barbarian units, and they stay in the world.
@@ -144,7 +154,12 @@ Two programs are shipped:
   gives "Varied".
 - **New game…** keeps the world settings you last chose in **Customize World…**.
 - Not offered: the Extended, Fantasy and Science Fiction games, custom rules,
-  custom tribes and ready-made maps.
+  and ready-made maps.
+- **Custom** in the box of the tribes gives your people a name of their own: what
+  they are called ("Romans"), what is theirs ("Roman") and, behind **Titles**, how
+  their leader is addressed under each government. Up to 23 characters each; an
+  empty field keeps the tribe's own. New cities are still named from the tribe's
+  list. These names are not remembered for the next game.
 - **Quick Start — random map** (Options) starts immediately with the settings there
   and a fresh random seed.
 - The **seed** field is what makes a world reproducible: the same seed

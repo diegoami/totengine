@@ -49,6 +49,7 @@ pub(crate) fn player(leader: u8) -> Options {
             female: true,
             style: Some(3),
             name: Some(Name::new("Ann of 100% Fame").unwrap()),
+            ..Player::of(leader)
         }),
         ..Options::default()
     }
@@ -205,12 +206,7 @@ fn the_defaults_of_a_chosen_tribe_are_the_leaders() {
         bloodlust: false,
         barbarians: 0,
         shape: Default::default(),
-        tribes: Tribes::Player(Player {
-            leader: 6,
-            female: false,
-            style: None,
-            name: None,
-        }),
+        tribes: Tribes::Player(Player::of(6)),
         ..Options::default()
     });
     let g = Game::generated(c, rules()).unwrap();
@@ -224,6 +220,137 @@ fn tribes_need_the_leader_table() {
     let rules = tot_kit::parse_rules(CAMPAIGN);
     assert!(tribes(&rules).is_empty());
     assert!(Game::generated(config(player(1)), rules).is_err());
+}
+
+/// The people, the adjective and the titles of the player's own: said, written only when chosen, and kept in a save. The
+/// cities are named as the leader's row has them, and the world is the same but for the names.
+#[test]
+fn a_people_of_ones_own() {
+    let plain = config(player(9));
+    assert!(!plain.descriptor().contains("people") && !plain.descriptor().contains("titles"));
+    let mut c = plain;
+    let Tribes::Player(p) = &mut c.options.tribes else {
+        panic!()
+    };
+    p.people = Some(Name::new("Sea, Folk").unwrap());
+    p.adjective = Some(Name::new("Salty").unwrap());
+    p.titles[2] = Some(Name::new("Old Man, King").unwrap());
+    p.titles[6] = Some(Name::new("Speaker").unwrap());
+    let line = c.descriptor();
+    let words = " people=Sea%2C%20Folk adjective=Salty titles=,,Old%20Man%2C%20King,,,,Speaker";
+    assert!(line.contains(words), "{line}");
+    assert_eq!(NewGameConfig::from_descriptor(&line).unwrap(), c);
+    for wrong in [
+        "titles=,,,,,,",
+        "titles=King",
+        "titles=,,,,,,,a",
+        "people=",
+        "titles=,,a%0A,,,,",
+    ] {
+        let other = line.replace("titles=,,Old%20Man%2C%20King,,,,Speaker", wrong);
+        assert!(NewGameConfig::from_descriptor(&other).is_err(), "{wrong}");
+    }
+
+    let rules = rules();
+    let mut s = HumanSession::generated(c, rules.clone(), 3).unwrap();
+    let names = s.names_of(3);
+    assert_eq!(
+        (names.plural.as_str(), names.adjective.as_str()),
+        ("Sea, Folk", "Salty")
+    );
+    assert_eq!(names.leader, "Ann of 100% Fame");
+    let title = |s: &HumanSession, civ, g| s.own_title(civ, g).map(String::from);
+    assert_eq!(title(&s, 3, 2).as_deref(), Some("Old Man, King"));
+    assert_eq!((title(&s, 3, 1), title(&s, 2, 2)), (None, None));
+    let founded = |s: &mut HumanSession| {
+        let world = &mut s.game_mut().world;
+        world.next_city_name(&rules, 3)
+    };
+    let mut other = HumanSession::generated(plain, rules.clone(), 3).unwrap();
+    assert_eq!(founded(&mut s), founded(&mut other));
+
+    let s = HumanSession::generated(c, rules.clone(), 3).unwrap();
+    let back = HumanSession::restore(rules, "x", &s.checkpoint("x")).unwrap();
+    assert_eq!(back.names_of(3), s.names_of(3));
+    assert_eq!(title(&back, 3, 6).as_deref(), Some("Speaker"));
+}
+
+/// The chosen leader takes the place of the drawn one (`0x489034`); who is left to the lot gets whom he would have got.
+#[test]
+fn opponents_are_chosen_for_their_slots() {
+    let rules = rules();
+    let lot = config(player(9));
+    let given = |rivals: &[Option<u8>]| {
+        let mut c = lot;
+        let Tribes::Player(p) = &mut c.options.tribes else {
+            panic!()
+        };
+        p.rivals[..rivals.len()].copy_from_slice(rivals);
+        c
+    };
+    let leaders = |c| {
+        let g = Game::generated(c, rules.clone())?;
+        let world = g.world;
+        let slots = c.slots(&rules).unwrap();
+        let of = |&s: &u8| world.ai_state.leader_ids[usize::from(s)] as u8;
+        let names = (1..8).filter_map(|s| world.civs.iter().find(|e| e.id == s));
+        let names: Vec<String> = names.map(|e| e.names[1].clone()).collect();
+        Ok::<_, String>((slots.iter().map(of).collect::<Vec<u8>>(), names))
+    };
+    let slots = lot.slots(&rules).unwrap();
+    let list = lot.opponents(&rules).unwrap();
+    let of: Vec<u8> = list.iter().map(|o| o.0).collect();
+    assert_eq!(
+        of,
+        slots.into_iter().filter(|&s| s != 3).collect::<Vec<_>>()
+    );
+    let ids: Vec<u8> = list[1].1.iter().map(|t| t.leader).collect();
+    assert_eq!(ids, [list[1].0 - 1, list[1].0 + 6, list[1].0 + 13]);
+
+    let (drawn, _) = leaders(lot).unwrap();
+    let at = |slot: u8| {
+        let slots = lot.slots(&rules).unwrap();
+        slots.iter().position(|&s| s == slot).unwrap()
+    };
+    for &leader in &ids {
+        let c = given(&[None, Some(leader)]);
+        let (now, names) = leaders(c).unwrap();
+        let mut want = drawn.clone();
+        want[at(list[1].0)] = leader;
+        assert_eq!(now, want);
+        assert!(names.contains(&format!("People {leader}")), "{names:?}");
+        let line = c.descriptor();
+        assert!(line.contains(&format!(" rivals=-,{leader}")), "{line}");
+        assert_eq!(NewGameConfig::from_descriptor(&line).unwrap(), c);
+        for wrong in [
+            "rivals=-",
+            "rivals=,1",
+            "rivals=1,-",
+            "rivals=1,2,3,4,5,6,7",
+            "rivals=21",
+        ] {
+            let other = line.replace(&format!("rivals=-,{leader}"), wrong);
+            assert!(NewGameConfig::from_descriptor(&other).is_err(), "{wrong}");
+        }
+    }
+    assert!(!lot.descriptor().contains("rivals"));
+    // The one after a chosen one is who he was, whatever the lot.
+    for seed in 0..12 {
+        let mut lot = lot;
+        lot.gameplay_seed = seed;
+        let (slots, first) = (
+            lot.slots(&rules).unwrap(),
+            lot.opponents(&rules).unwrap()[0].clone(),
+        );
+        let last = slots.iter().rposition(|&s| s != 3).unwrap();
+        let mut c = given(&[Some(first.1[0].leader)]);
+        c.gameplay_seed = seed;
+        assert_eq!(leaders(c).unwrap().0[last], leaders(lot).unwrap().0[last]);
+    }
+    // One of another slot, and one more than there are.
+    assert!(leaders(given(&[Some(ids[0])])).is_err());
+    assert!(leaders(given(&[None, None, Some(1)])).is_err());
+    assert!(config(Options::default()).opponents(&rules).is_err());
 }
 
 #[test]
@@ -573,12 +700,7 @@ fn a_table_of_one_colour_gives_each_slot_three_leaders() {
 fn seated(slot: u8, civilizations: u8, seed: u32) -> NewGameConfig {
     let mut c = config(Options {
         bloodlust: false,
-        tribes: Tribes::Player(Player {
-            leader: slot - 1,
-            female: false,
-            style: None,
-            name: None,
-        }),
+        tribes: Tribes::Player(Player::of(slot - 1)),
         ..Options::default()
     });
     c.civilizations = civilizations;
@@ -808,6 +930,8 @@ fn the_custom_features_are_bits_of_the_options() {
         (with(|o| o.shape.flat = true), " world=flat", 0x8010),
         (with(|o| o.no_restart = true), " restart=0", 0x110),
         (with(|o| o.bloodlust = true), " race=0", 0x90),
+        (with(|o| o.start = 1), " start=1", 0x10),
+        (with(|o| o.start = 2), " start=2", 0x10),
     ] {
         let line = c.descriptor();
         assert!(line.ends_with(&format!(" 3 2{word}")), "{line}");
@@ -834,7 +958,13 @@ fn the_custom_features_are_bits_of_the_options() {
         "{line}"
     );
     assert_eq!(NewGameConfig::from_descriptor(&line).unwrap(), all);
-    for wrong in ["combat=hard", "world=round", "restart=1"] {
+    for wrong in [
+        "combat=hard",
+        "world=round",
+        "restart=1",
+        "start=0",
+        "start=3",
+    ] {
         assert!(NewGameConfig::from_descriptor(&format!("2 2 80 50 47 7 7 3 2 {wrong}")).is_err());
     }
 }

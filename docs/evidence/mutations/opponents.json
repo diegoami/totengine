@@ -1,0 +1,27 @@
+[
+ [
+  "the lot decides all the same",
+  "chosen.map_or(drawn, usize::from)",
+  "{ let _ = chosen; drawn }"
+ ],
+ [
+  "the chosen come without a draw",
+  "    let drawn = list[rng.rand() as usize % list.len()];\n    let leader = chosen.map_or(drawn, usize::from);",
+  "    let leader = match chosen {\n        Some(l) => usize::from(l),\n        None => list[rng.rand() as usize % list.len()],\n    };"
+ ],
+ [
+  "any leader in any slot",
+  "rows[usize::from(l)].colour != i16::from(civ)",
+  "rows[usize::from(l)].colour == 99"
+ ],
+ [
+  "one too many is overlooked",
+  "if chosen.flatten().next().is_some() {",
+  "if chosen.flatten().next().is_some_and(|l| l > 99) {"
+ ],
+ [
+  "the player's own slot is asked for, too",
+  ".filter(|&c| c != human);\n        Ok(slots",
+  ".filter(|&c| c != human || c == 3);\n        Ok(slots"
+ ]
+]

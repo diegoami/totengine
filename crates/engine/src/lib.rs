@@ -7,6 +7,7 @@
 //! sequencing plus a seeded [`GameRng`], with per-phase work landing in
 //! T1-3..T1-7.
 
+mod accelerated;
 pub mod ai;
 pub mod ai_caravan;
 pub mod ai_diplomat;

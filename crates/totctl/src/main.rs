@@ -41,7 +41,7 @@ fn main() -> ExitCode {
         _ => {
             eprintln!(
                 "usage: {prog} worldgen <out.mp> [--seed S] [--width W] [--height H] [--land-percent P]\n\
-                        {prog} campaign <Rules.txt> [--policy ai-v1|builtin-1|original-units-1] [--turns N] [--seed S] [--civs C] [--difficulty D] [--width W] [--height H] [--land-percent P] [--barbarians 0..3] [--tribes on|off] [--tribe 0..20 [--female on|off] [--city-style 0..3] [--leader-name NAME]] [--land-form|--climate|--temperature|--age -1|0|1] [--bloodlust|--simplified-combat|--flat-world|--restart-eliminated on|off] [--checkpoint OUT] [--resume FILE] [--log OUT] [--stream OUT] [--record OUT.totrec [--record-every K]]\n\
+                        {prog} campaign <Rules.txt> [--policy ai-v1|builtin-1|original-units-1] [--turns N] [--seed S] [--civs C] [--difficulty D] [--width W] [--height H] [--land-percent P] [--barbarians 0..3] [--tribes on|off] [--tribe 0..20 [--female on|off] [--city-style 0..3] [--leader-name NAME] [--people NAME] [--adjective NAME] [--titles A,B,C,D,E,F,G] [--opponents L,-,L]] [--land-form|--climate|--temperature|--age -1|0|1] [--bloodlust|--simplified-combat|--flat-world|--restart-eliminated on|off] [--start-turn 1|21|41] [--checkpoint OUT] [--resume FILE] [--log OUT] [--stream OUT] [--record OUT.totrec [--record-every K]]\n\
                         {prog} experiment check <manifest.json> | run <manifest.json> --out <new-folder>\n\
                         \x20                        — validate or run a headless experiment manifest (#203)\n\
                         {prog} experiment resume <manifest.json> --out <folder> | compare <a.totrec> <b.totrec> | report <folder> [--json] [--stall-rounds N]\n\
@@ -663,6 +663,17 @@ pub(crate) struct Choices {
     pub city_style: Option<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub leader_name: Option<String>,
+    /// What the player's people are called, "Romans", and what is theirs, "Roman".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub people: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub adjective: Option<String>,
+    /// The leader's titles under the seven governments, Anarchy first; "" keeps that of the rules.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub titles: Option<Vec<String>>,
+    /// The leaders of the other civs, by their slots ascending; null is one by lot.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opponents: Option<Vec<Option<u8>>>,
     /// World shape, each -1, 0 or 1.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub land_form: Option<i8>,
@@ -684,6 +695,9 @@ pub(crate) struct Choices {
     /// `false`: a destroyed civilization's place stays empty.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub restart_eliminated: Option<bool>,
+    /// The turn the game begins on, 21 or 41, with cities and advances made already; 1 is the usual beginning.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start_turn: Option<u8>,
 }
 
 impl Choices {
@@ -699,30 +713,66 @@ impl Choices {
         if let Some(leader) = self.tribe {
             let mut player = match options.tribes {
                 Tribes::Player(p) => p,
-                _ => Player {
-                    leader,
-                    female: false,
-                    style: None,
-                    name: None,
-                },
+                _ => Player::of(leader),
             };
             player.leader = leader;
             options.tribes = Tribes::Player(player);
         }
-        if self.female.is_some() || self.city_style.is_some() || self.leader_name.is_some() {
+        let names = [&self.leader_name, &self.people, &self.adjective];
+        if self.female.is_some()
+            || self.city_style.is_some()
+            || names.iter().any(|n| n.is_some())
+            || self.titles.is_some()
+            || self.opponents.is_some()
+        {
             let Tribes::Player(mut player) = options.tribes else {
-                return Err("female, city_style and leader_name need a tribe".into());
+                return Err(
+                    "female, city_style, leader_name, people, adjective, titles and opponents need a tribe"
+                        .into(),
+                );
             };
             player.female = self.female.unwrap_or(player.female);
             player.style = self.city_style.or(player.style);
-            if let Some(name) = &self.leader_name {
-                player.name = Some(Name::new(name)?);
+            for (own, given) in [
+                (&mut player.name, &self.leader_name),
+                (&mut player.people, &self.people),
+                (&mut player.adjective, &self.adjective),
+            ] {
+                if let Some(given) = given {
+                    *own = Some(Name::new(given)?);
+                }
+            }
+            if let Some(titles) = &self.titles {
+                if titles.len() != player.titles.len() {
+                    return Err("titles are seven, one for each government".into());
+                }
+                for (own, given) in player.titles.iter_mut().zip(titles) {
+                    *own = match given.as_str() {
+                        "" => None,
+                        given => Some(Name::new(given)?),
+                    };
+                }
+            }
+            if let Some(opponents) = &self.opponents {
+                if opponents.len() > player.rivals.len() {
+                    return Err("there are six opponents at most".into());
+                }
+                player.rivals = Default::default();
+                player.rivals[..opponents.len()].copy_from_slice(opponents);
             }
             options.tribes = Tribes::Player(player);
         }
         options.bloodlust = self.bloodlust.unwrap_or(options.bloodlust);
         options.simple_combat = self.simplified_combat.unwrap_or(options.simple_combat);
         options.no_restart = self.restart_eliminated.map_or(options.no_restart, |r| !r);
+        if let Some(turn) = self.start_turn {
+            options.start = match turn {
+                1 => 0,
+                21 => 1,
+                41 => 2,
+                _ => return Err("a game begins on turn 1, 21 or 41".into()),
+            };
+        }
         let shape = &mut options.shape;
         shape.flat = self.flat_world.unwrap_or(shape.flat);
         shape.form = self.land_form.unwrap_or(shape.form);
@@ -809,6 +859,19 @@ fn cmd_campaign(args: &[String]) -> ExitCode {
                 "--female" => choices.female = Some(on_off(value).ok_or_else(bad)?),
                 "--city-style" => choices.city_style = Some(value.parse().map_err(|_| bad())?),
                 "--leader-name" => choices.leader_name = Some(value.clone()),
+                "--people" => choices.people = Some(value.clone()),
+                "--adjective" => choices.adjective = Some(value.clone()),
+                "--titles" => {
+                    choices.titles = Some(value.split(',').map(String::from).collect());
+                }
+                "--opponents" => {
+                    let one = |l: &str| match l {
+                        "-" => Some(None),
+                        l => l.parse().ok().map(Some),
+                    };
+                    let all: Option<Vec<_>> = value.split(',').map(one).collect();
+                    choices.opponents = Some(all.ok_or_else(bad)?);
+                }
                 "--land-form" => choices.land_form = Some(value.parse().map_err(|_| bad())?),
                 "--climate" => choices.climate = Some(value.parse().map_err(|_| bad())?),
                 "--temperature" => choices.temperature = Some(value.parse().map_err(|_| bad())?),
@@ -816,6 +879,7 @@ fn cmd_campaign(args: &[String]) -> ExitCode {
                 "--simplified-combat" => {
                     choices.simplified_combat = Some(on_off(value).ok_or_else(bad)?);
                 }
+                "--start-turn" => choices.start_turn = Some(value.parse().map_err(|_| bad())?),
                 "--flat-world" => choices.flat_world = Some(on_off(value).ok_or_else(bad)?),
                 "--restart-eliminated" => {
                     choices.restart_eliminated = Some(on_off(value).ok_or_else(bad)?);
@@ -830,6 +894,10 @@ fn cmd_campaign(args: &[String]) -> ExitCode {
                 "--female",
                 "--city-style",
                 "--leader-name",
+                "--people",
+                "--adjective",
+                "--titles",
+                "--opponents",
                 "--land-form",
                 "--climate",
                 "--temperature",
@@ -838,6 +906,7 @@ fn cmd_campaign(args: &[String]) -> ExitCode {
                 "--simplified-combat",
                 "--flat-world",
                 "--restart-eliminated",
+                "--start-turn",
             ]
             .contains(&key)
             {

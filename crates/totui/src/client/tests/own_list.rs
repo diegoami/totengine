@@ -149,9 +149,9 @@ fn the_turns_news_is_listed_and_opens_no_box() {
     assert!(c.modal.is_none(), "{:?}", c.status);
     let there = entries(&c);
     let ours = [
+        "The world has warmed: coasts turn to swamp and jungle, other land dries out.",
         "The land near Athena is polluted.",
         "The Nuclear Plant in Athena has melted down.",
-        "The world has warmed: coasts turn to swamp and jungle, other land dries out.",
     ];
     let told: Vec<_> = there
         .iter()

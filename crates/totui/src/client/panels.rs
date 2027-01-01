@@ -506,8 +506,8 @@ impl Client {
         let turn = l.session.view().observation.turn;
         let left = self.last_turn().map(|last| (last - turn).max(0));
         let left = left.map(|n| match n {
-            0 => "last turn".to_string(),
-            1 => "1 turn left".into(),
+            // The limit is the turn whose coming ends the scenario: nobody gives orders in it.
+            0 | 1 => "last turn".to_string(),
             n => format!("{n} turns left"),
         });
         if l.scenario_snapshot.is_none() {

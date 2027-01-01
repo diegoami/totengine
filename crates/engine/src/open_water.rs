@@ -6,7 +6,18 @@ use crate::movement::NEIGHBOURS;
 use crate::original_production::state::{SEA_ACCESS, SHORE};
 use crate::WorldState;
 
+/// The correction ([`WorldState::corrections`]) by which a city that does not reach open water can build no ship at all, by
+/// whatever way it is ordered and whoever plays; an order for one was taken though no list offered it.
+pub(crate) const SHIPS_ON_THE_SHORE: u64 = 1 << 42;
+
 impl WorldState {
+    /// Whether the city must do without this unit type, a ship, because it lies inland.
+    pub(crate) fn too_far_inland(&self, rules: &tot_kit::Rules, city: usize, unit: usize) -> bool {
+        self.corrections & SHIPS_ON_THE_SHORE != 0
+            && rules.unit_domain(unit) == Some(2)
+            && !self.reaches_open_water(city)
+    }
+
     pub fn reaches_open_water(&self, city: usize) -> bool {
         let Some(c) = self.cities.get(city).filter(|c| c.city_id != 0) else {
             return false;
@@ -104,6 +115,31 @@ mod tests {
         assert!(!w.reaches_open_water(0));
         flood(&mut w, lake);
         assert!(w.reaches_open_water(0));
+        // By any order: a ship is refused inland, and nothing else is. Without the correction it was taken.
+        let rules = tot_kit::parse_rules(
+            "@UNITS\nSettlers, nil, 0, 1., 0, 0a, 1d, 1h, 1f, 3, 0, 5, nil, 000000000000000\n\
+            Trireme, nil, 2, 3., 0, 1a, 1d, 1h, 1f, 4, 2, 4, nil, 000000000000000\n",
+        );
+        w.cities[0].owner = 1;
+        let order = |w: &WorldState, item| {
+            let mut w = w.clone();
+            let order = crate::player::Order::SetProduction { city: 0, item };
+            w.apply_order(&rules, None, 1, order)
+        };
+        let set = crate::player::OrderResult::ProductionSet;
+        let mut inland = w.clone();
+        inland.map.terrain.fill(1);
+        for (corrections, refused) in [(0, false), (SHIPS_ON_THE_SHORE, true)] {
+            (w.corrections, inland.corrections) = (corrections, corrections);
+            assert_eq!(order(&inland, 0), set);
+            assert_eq!(order(&inland, 1) != set, refused);
+            assert_eq!(inland.can_build_by_rules(&rules, 1, 0, 1), !refused);
+            assert_eq!(order(&w, 1), set);
+        }
+        // One that is under way is finished: the city's own step does not ask (`0x4c6210`).
+        (inland.cities[0].building, inland.cities[0].shield_box) = (1, 900);
+        let built = inland.production_step(&rules, 0);
+        assert!(matches!(built, Some(crate::production::Built::Unit(_))));
         // The original looks once, when the city is founded.
         w.cities[0].flags = 0;
         assert!(!w.reaches_open_water(0));

@@ -16,6 +16,8 @@ use tot_kit::Rules;
 const LATER: u64 = 1 << 35 | 1 << 41;
 /// The one by which a generated game begins as the original's do: these seeds were chosen without it too.
 const AS_ORIGINAL: u64 = 1 << 36;
+/// `scripts::CITIES_FIRST`, left out for the same reason.
+const CITIES_FIRST: u64 = 1 << 40;
 
 fn rules() -> Rules {
     tot_kit::parse_rules(&format!(
@@ -90,7 +92,8 @@ fn open_questions(seed: u32, whole: bool, turns: i16, expected: &[&str]) {
     {
         let mut s = start(seed);
         if whole {
-            s.ask_corrections_but(LATER | AS_ORIGINAL).unwrap();
+            s.ask_corrections_but(LATER | AS_ORIGINAL | CITIES_FIRST)
+                .unwrap();
         }
         let mut pilot = Pilot::new(&rules(), 1, |key, id| match key {
             "EMISSARY" => id % 5 != 0,
@@ -189,7 +192,8 @@ fn an_audience_is_saved_and_replayed() {
     for (seed, turns) in [(13, 120), (164, 150)] {
         let mut s = start(seed);
         assert_eq!(s.audience(2), Err(engine::human::NO_SUCH_TALKS));
-        s.ask_corrections_but(LATER | AS_ORIGINAL).unwrap();
+        s.ask_corrections_but(LATER | AS_ORIGINAL | CITIES_FIRST)
+            .unwrap();
         assert_eq!(s.audience(1), Err("this is the person's own civilization"));
         assert_eq!(s.audience(2), Err(engine::human::NOBODY_HAS_MOVED));
         let mut pilot = Pilot::new(&rules(), 1, |_, id| id % 3 != 0);

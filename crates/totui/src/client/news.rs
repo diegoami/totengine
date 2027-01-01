@@ -178,6 +178,9 @@ impl Client {
         if let Some(own) = stored.filter(|t| !t.is_empty()) {
             return Some(own.clone());
         }
+        if let Some(own) = l.session.own_title(civ, government) {
+            return Some(own.into());
+        }
         let row = l.session.leader_row(civ);
         let [man, woman] = leader::titles(l.session.rules_in_force(), row, government)?;
         let title = if female(l) { woman } else { man };

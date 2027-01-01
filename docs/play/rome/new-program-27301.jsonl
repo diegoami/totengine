@@ -1,0 +1,72 @@
+{"seed": 27301, "program": "new", "cities_first": true, "verdict": "Decisive Victory", "won": true, "own": 48, "board": "21dc1f82c570d0c1"}
+{"seed": 27301, "program": "old", "cities_first": true, "verdict": "Marginal Victory", "won": true, "own": 37, "board": "74696b6713706a8b"}
+{"seed": 27301, "program": "old", "cities_first": false, "verdict": "Stalemate", "won": false, "own": 35, "board": "3dc7de7cf8778059"}
+{"seed": 27302, "program": "new", "cities_first": true, "verdict": "Marginal Victory", "won": true, "own": 40, "board": "295d9aea847c6d1e"}
+{"seed": 27302, "program": "old", "cities_first": true, "verdict": "Stalemate", "won": false, "own": 34, "board": "73cc61d8ddb849bc"}
+{"seed": 27302, "program": "old", "cities_first": false, "verdict": "Decisive Victory", "won": true, "own": 42, "board": "0b58b861c1a02854"}
+{"seed": 27303, "program": "new", "cities_first": true, "verdict": "Marginal Victory", "won": true, "own": 40, "board": "5033f6b14e986d09"}
+{"seed": 27303, "program": "old", "cities_first": true, "verdict": "Decisive Defeat", "won": false, "own": 22, "board": "c7bd93c84fa586df"}
+{"seed": 27303, "program": "old", "cities_first": false, "verdict": "Stalemate", "won": false, "own": 36, "board": "bcd8592ed866c0ab"}
+{"seed": 27304, "program": "new", "cities_first": true, "verdict": "Marginal Defeat", "won": false, "own": 28, "board": "ad82ab0878950d91"}
+{"seed": 27304, "program": "old", "cities_first": true, "verdict": "Marginal Victory", "won": true, "own": 41, "board": "fefa0f0ab8e3d727"}
+{"seed": 27304, "program": "old", "cities_first": false, "verdict": "Decisive Victory", "won": true, "own": 44, "board": "8f95d5d17dfd938e"}
+{"seed": 27305, "program": "new", "cities_first": true, "verdict": "Decisive Victory", "won": true, "own": 43, "board": "15d93e7b273065c9"}
+{"seed": 27305, "program": "old", "cities_first": true, "verdict": "Stalemate", "won": false, "own": 34, "board": "2781ca270bfb8896"}
+{"seed": 27305, "program": "old", "cities_first": false, "verdict": "Decisive Victory", "won": true, "own": 44, "board": "055b598c7b9cf6ce"}
+{"seed": 27306, "program": "new", "cities_first": true, "verdict": "Decisive Victory", "won": true, "own": 56, "board": "00bf411b66e199e9"}
+{"seed": 27306, "program": "old", "cities_first": true, "verdict": "Decisive Victory", "won": true, "own": 52, "board": "529b284030f075fa"}
+{"seed": 27306, "program": "old", "cities_first": false, "verdict": "Stalemate", "won": false, "own": 35, "board": "a3eb68e8caf27e03"}
+{"seed": 27307, "program": "new", "cities_first": true, "verdict": "Decisive Victory", "won": true, "own": 50, "board": "95785610f8b5a680"}
+{"seed": 27307, "program": "old", "cities_first": true, "verdict": "Decisive Victory", "won": true, "own": 48, "board": "17d59d058e67033a"}
+{"seed": 27307, "program": "old", "cities_first": false, "verdict": "Marginal Victory", "won": true, "own": 39, "board": "27cc54283a0d4aa8"}
+{"seed": 27308, "program": "new", "cities_first": true, "verdict": "Marginal Victory", "won": true, "own": 39, "board": "9cf1ff06a3aff632"}
+{"seed": 27308, "program": "old", "cities_first": true, "verdict": "Marginal Victory", "won": true, "own": 37, "board": "6b83c6029a5d5f30"}
+{"seed": 27308, "program": "old", "cities_first": false, "verdict": "Stalemate", "won": false, "own": 36, "board": "3b5bd6ccf96194ec"}
+{"seed": 27309, "program": "new", "cities_first": true, "verdict": "Decisive Victory", "won": true, "own": 46, "board": "743511d7d62f23d2"}
+{"seed": 27309, "program": "old", "cities_first": true, "verdict": "Stalemate", "won": false, "own": 35, "board": "fefdf31917940060"}
+{"seed": 27309, "program": "old", "cities_first": false, "verdict": "Stalemate", "won": false, "own": 34, "board": "0776e739cff6fe84"}
+{"seed": 27310, "program": "new", "cities_first": true, "verdict": "Decisive Victory", "won": true, "own": 53, "board": "4e62b71ec66e1589"}
+{"seed": 27310, "program": "old", "cities_first": true, "verdict": "Stalemate", "won": false, "own": 35, "board": "2f5550c8929cb579"}
+{"seed": 27310, "program": "old", "cities_first": false, "verdict": "Stalemate", "won": false, "own": 36, "board": "dd6f0a858a9d9e47"}
+{"seed": 27311, "program": "new", "cities_first": true, "verdict": "Marginal Defeat", "won": false, "own": 31, "board": "0b050816d4502a20"}
+{"seed": 27311, "program": "old", "cities_first": true, "verdict": "Marginal Victory", "won": true, "own": 37, "board": "84d84c8064c2013f"}
+{"seed": 27311, "program": "old", "cities_first": false, "verdict": "Decisive Victory", "won": true, "own": 46, "board": "03dddd8386de6697"}
+{"seed": 27312, "program": "new", "cities_first": true, "verdict": "Stalemate", "won": false, "own": 33, "board": "1e94ff29c1efa6ea"}
+{"seed": 27312, "program": "old", "cities_first": true, "verdict": "Marginal Defeat", "won": false, "own": 30, "board": "7f5d72273b89e583"}
+{"seed": 27312, "program": "old", "cities_first": false, "verdict": "Decisive Victory", "won": true, "own": 47, "board": "344942a30d0d8d8e"}
+{"seed": 27313, "program": "new", "cities_first": true, "verdict": "Decisive Victory", "won": true, "own": 46, "board": "4c4bee39c5ef09c9"}
+{"seed": 27313, "program": "old", "cities_first": true, "verdict": "Marginal Victory", "won": true, "own": 41, "board": "5de308515ef8006d"}
+{"seed": 27313, "program": "old", "cities_first": false, "verdict": "Marginal Victory", "won": true, "own": 41, "board": "ea29964a3181f8eb"}
+{"seed": 27314, "program": "new", "cities_first": true, "verdict": "Decisive Victory", "won": true, "own": 44, "board": "fefc9dfeb32de37d"}
+{"seed": 27314, "program": "old", "cities_first": true, "verdict": "Decisive Victory", "won": true, "own": 47, "board": "6bd000c4d39d62af"}
+{"seed": 27314, "program": "old", "cities_first": false, "verdict": "Marginal Victory", "won": true, "own": 41, "board": "394d3a73718e3a92"}
+{"seed": 27315, "program": "new", "cities_first": true, "verdict": "Decisive Defeat", "won": false, "own": 25, "board": "f66b1da1845471b5"}
+{"seed": 27315, "program": "old", "cities_first": true, "verdict": "Marginal Victory", "won": true, "own": 40, "board": "72777f8e2195b758"}
+{"seed": 27315, "program": "old", "cities_first": false, "verdict": "Marginal Victory", "won": true, "own": 41, "board": "29a3db68a5de902b"}
+{"seed": 27316, "program": "new", "cities_first": true, "verdict": "Marginal Victory", "won": true, "own": 39, "board": "ff028d1677ab85dd"}
+{"seed": 27316, "program": "old", "cities_first": true, "verdict": "Stalemate", "won": false, "own": 36, "board": "7babad7d8ce9fb2c"}
+{"seed": 27316, "program": "old", "cities_first": false, "verdict": "Marginal Victory", "won": true, "own": 38, "board": "b74a170376b0f6fb"}
+{"seed": 27317, "program": "new", "cities_first": true, "verdict": "Decisive Victory", "won": true, "own": 52, "board": "291d4e7b61a90c77"}
+{"seed": 27317, "program": "old", "cities_first": true, "verdict": "Marginal Defeat", "won": false, "own": 30, "board": "18e82427089d0c3f"}
+{"seed": 27317, "program": "old", "cities_first": false, "verdict": "Marginal Defeat", "won": false, "own": 29, "board": "df7d533c027d3ad9"}
+{"seed": 27318, "program": "new", "cities_first": true, "verdict": "Decisive Victory", "won": true, "own": 42, "board": "f2ac1f2beff3a14d"}
+{"seed": 27318, "program": "old", "cities_first": true, "verdict": "Marginal Defeat", "won": false, "own": 27, "board": "8aa51980773a0c57"}
+{"seed": 27318, "program": "old", "cities_first": false, "verdict": "Stalemate", "won": false, "own": 33, "board": "5a7dae47cf40b024"}
+{"seed": 27319, "program": "new", "cities_first": true, "verdict": "Decisive Victory", "won": true, "own": 50, "board": "7aab3505a4e8c52e"}
+{"seed": 27319, "program": "old", "cities_first": true, "verdict": "Decisive Victory", "won": true, "own": 43, "board": "52ec99e2b7a1f56f"}
+{"seed": 27319, "program": "old", "cities_first": false, "verdict": "Decisive Victory", "won": true, "own": 50, "board": "e447831a31ca9b25"}
+{"seed": 27320, "program": "new", "cities_first": true, "verdict": "Decisive Defeat", "won": false, "own": 26, "board": "380534d408e95690"}
+{"seed": 27320, "program": "old", "cities_first": true, "verdict": "Decisive Victory", "won": true, "own": 47, "board": "8b8e76ced6446ac1"}
+{"seed": 27320, "program": "old", "cities_first": false, "verdict": "Marginal Defeat", "won": false, "own": 31, "board": "afe2e1745903c38e"}
+{"seed": 27321, "program": "new", "cities_first": true, "verdict": "Decisive Victory", "won": true, "own": 45, "board": "02c2d0e54f99fa26"}
+{"seed": 27321, "program": "old", "cities_first": true, "verdict": "Stalemate", "won": false, "own": 32, "board": "e039cd5c088a7047"}
+{"seed": 27321, "program": "old", "cities_first": false, "verdict": "Marginal Victory", "won": true, "own": 40, "board": "056098e16b215ae6"}
+{"seed": 27322, "program": "new", "cities_first": true, "verdict": "Stalemate", "won": false, "own": 33, "board": "f0ca431bda1806bb"}
+{"seed": 27322, "program": "old", "cities_first": true, "verdict": "Marginal Defeat", "won": false, "own": 27, "board": "e77eb98898ddb6ce"}
+{"seed": 27322, "program": "old", "cities_first": false, "verdict": "Stalemate", "won": false, "own": 32, "board": "7cbdebcf5e21e714"}
+{"seed": 27323, "program": "new", "cities_first": true, "verdict": "Decisive Victory", "won": true, "own": 44, "board": "5bac48939d9ee9e1"}
+{"seed": 27323, "program": "old", "cities_first": true, "verdict": "Stalemate", "won": false, "own": 35, "board": "09c72f254f6f1d82"}
+{"seed": 27323, "program": "old", "cities_first": false, "verdict": "Stalemate", "won": false, "own": 36, "board": "ce3415c7b2ec4314"}
+{"seed": 27324, "program": "new", "cities_first": true, "verdict": "Decisive Victory", "won": true, "own": 42, "board": "e3d482d8e1de052c"}
+{"seed": 27324, "program": "old", "cities_first": true, "verdict": "Marginal Victory", "won": true, "own": 39, "board": "dc03dcd7314d601c"}
+{"seed": 27324, "program": "old", "cities_first": false, "verdict": "Stalemate", "won": false, "own": 32, "board": "2496d04400a14758"}

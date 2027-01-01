@@ -43,6 +43,12 @@ pub struct TurnSummary {
     pub warming: Vec<crate::pollution::MapWarming>,
 }
 
+#[cfg(test)]
+thread_local! {
+    /// The city turns of the test that runs: the turn, the civ, and its gold as its cities' work begins.
+    pub(crate) static WORKED: std::cell::RefCell<Vec<(i16, u8, i32)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
 impl WorldState {
     /// Run one full turn; see the module docs for what it covers.
     pub fn run_turn(&mut self, rules: &Rules, events: Option<&mut EventEngine>) -> TurnSummary {
@@ -198,6 +204,10 @@ impl WorldState {
         sum: &mut TurnSummary,
         pollution: bool,
     ) {
+        #[cfg(test)]
+        WORKED.with_borrow_mut(|all| {
+            all.push((self.turn, civ, self.treasury[usize::from(civ & 7)]));
+        });
         // The civ's turn start (`0x4725c8`) limits its treasury, then runs its
         // unit upkeep (`0x471cdf`) just before the city pass (`0x4709d1`).
         self.limit_treasury(civ);

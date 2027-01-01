@@ -1,0 +1,9 @@
+[
+ ["before the events", "        let waits = self.may_run_opening_events() || !self.world.turn_has_begun(civ);", "        let waits = !self.world.turn_has_begun(civ);"],
+ ["never in the first turn", "        self.begin_scripted_turn(civ);\n        true\n", "        let _ = civ;\n        true\n"],
+ ["a resumed turn again", "self.world.corrections & CITIES_FIRST != 0 && !self.resumed;", "self.world.corrections & CITIES_FIRST != 0;"],
+ ["always work again", "        !(self.works_cities_first() && self.scenario_limit().is_some_and(last))", "        let _ = last;\n        true"],
+ ["one turn off", "i32::from(self.turn) + 1 >= i32::from(limit)", "i32::from(self.turn) >= i32::from(limit)"],
+ ["games with scripts alone", "self.has_scripts() || self.corrections & CITIES_FIRST != 0", "self.has_scripts()"],
+ ["the healed keep the moves of their wounds", "        self.moves_of_the_healed(rules, civ, &wounds);\n", ""]
+]

@@ -4,10 +4,10 @@ use super::*;
 use crate::campaign::AiPolicy;
 use crate::scenario::is_scenario_file;
 
-pub(super) const RESOURCES: &str = "totengine-scenario-dependencies 1\n";
+pub(crate) const RESOURCES: &str = "totengine-scenario-dependencies 1\n";
 const ROME: &str = "Scenario/FallRome/ROMFALL.scn";
 
-pub(super) struct Files {
+pub(crate) struct Files {
     path: String,
     save: Vec<u8>,
     rules: Rules,
@@ -15,7 +15,7 @@ pub(super) struct Files {
 }
 
 impl Files {
-    pub(super) fn of(path: &str) -> Option<Self> {
+    pub(crate) fn of(path: &str) -> Option<Self> {
         let home = std::env::var_os("CIVTOT_HOME").map(std::path::PathBuf::from)?;
         let file = home.join(path);
         let save = std::fs::read(&file).ok()?;
@@ -37,7 +37,7 @@ impl Files {
         self.events.clone().map(crate::events::EventEngine::new)
     }
 
-    pub(super) fn input(&self) -> ScenarioInput<'_> {
+    pub(crate) fn input(&self) -> ScenarioInput<'_> {
         ScenarioInput {
             path: &self.path,
             snapshot: &self.save,

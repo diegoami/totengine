@@ -16,6 +16,18 @@
    ],
    "measured": [
     {
+     "won": 21,
+     "of": 24,
+     "seeds": "27401 to 27424",
+     "build": "4d95aed0",
+     "day": "1 January 2027",
+     "against": "original-units-1",
+     "difficulty": 5,
+     "barbarians": 3,
+     "note": "cities are worked as each turn begins, as in the original and in new games",
+     "page": "docs/play/rome/judged.md"
+    },
+    {
      "won": 10,
      "of": 12,
      "seeds": "26101 to 26112",
@@ -24,7 +36,7 @@
      "against": "original-units-1",
      "difficulty": 5,
      "barbarians": 3,
-     "note": "",
+     "note": "played when all cities still worked at the round's end",
      "page": "docs/play/rome/judged.md"
     },
     {
@@ -36,7 +48,7 @@
      "against": "original-units-1",
      "difficulty": 5,
      "barbarians": 3,
-     "note": "stopped before all 24 games were played",
+     "note": "stopped before all 24 games were played; played when all cities still worked at the round's end",
      "page": "docs/play/rome/judged.md"
     },
     {
@@ -48,7 +60,7 @@
      "against": "original-units-1",
      "difficulty": 5,
      "barbarians": 3,
-     "note": "",
+     "note": "played when all cities still worked at the round's end",
      "page": "docs/play/rome/judged.md"
     }
    ],

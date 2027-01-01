@@ -6,5 +6,7 @@
  ["Continue without a saved game", "matches!(save, Ok(Some(_))) && about.scenario", "about.scenario"],
  ["a card to watch is played", "        if watch {\n            let watch", "        if false {\n            let watch"],
  ["a spoilt picture is an error", "        let Some(whole) = whole else {\n            return Some(atlas::Sprite {\n                w: 1,\n                h: 1,\n                rgba: vec![0; 4],\n            });\n        };", "        let whole = whole?;"],
- ["nothing brightens", "self.buttons().into_iter().map(one).collect()", "Vec::new()"]
+ ["nothing brightens", "self.buttons().into_iter().map(one).collect()", "Vec::new()"],
+ ["those with a partner do not come first", "        out.sort_by_key(|&n| crate::programs::partner(all.scenarios[n].path()).is_none());\n", ""],
+ ["the badge is gone", "if let Some(m) = crate::programs::partner(s.path()).and_then(|p| p.measured.first()) {", "if let Some(m) = crate::programs::partner(s.path()).and_then(|p| p.measured.get(99)) {"]
 ]

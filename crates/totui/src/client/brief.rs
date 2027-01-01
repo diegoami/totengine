@@ -672,7 +672,7 @@ impl Client {
     pub(super) fn start_box_buttons(&self, choice: &ScenarioChoice) -> Vec<Button> {
         if choice.page == Page::Front {
             // It lies on the whole stage, and what is centred with the other boxes goes there and back.
-            let mut buttons = self.front(choice).buttons;
+            let mut buttons = self.front(choice, self.stage_w).buttons;
             for b in &mut buttons {
                 b.x -= self.dx();
             }
@@ -892,7 +892,7 @@ impl Client {
 
     pub(super) fn start_box_draws(&self, choice: &ScenarioChoice, draws: &mut Vec<Draw>) {
         if choice.page == Page::Front {
-            let mut front = self.front(choice).draws;
+            let mut front = self.front(choice, self.stage_w).draws;
             shift(&mut front, -self.dx());
             draws.extend(front);
             return;

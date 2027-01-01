@@ -6,6 +6,7 @@ mod by_name;
 mod city_window;
 mod emissary;
 mod facts;
+mod front;
 mod gallery;
 mod great;
 mod hand;

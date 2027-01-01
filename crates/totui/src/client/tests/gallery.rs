@@ -86,8 +86,12 @@ fn laid_out(c: &mut Client, what: &str) {
         // No button's words are missing, and each picture is there when it is asked for.
         for d in &frame.draws {
             if let Draw::Sprite { sprite, w, h, .. } = d {
-                let ours = ["title-card-", "title-hero-", "title-back-", "title-box-"];
-                if width == WIDTHS[0] && ours.iter().any(|o| sprite.starts_with(o)) {
+                let ours = ["card", "hero", "head", "back", "box"];
+                if width == WIDTHS[0]
+                    && ours
+                        .iter()
+                        .any(|o| sprite.starts_with(&format!("title-{o}-")))
+                {
                     let picture = c.picture(sprite).unwrap_or_else(|| panic!("{sprite}"));
                     assert!(f64::from(picture.w) <= w * 1.51 && f64::from(picture.h) <= h * 1.51);
                 }
@@ -534,7 +538,12 @@ fn every_installed_scenario_has_a_card_a_page_and_a_place_as_the_last_game() {
         let dates = s.dates.as_ref().map(|(from, to)| format!("{from} to {to}"));
         assert_eq!(choice.date, dates, "{}", s.title);
         assert!(shows(&c, &s.title) || s.title.len() > 40, "{}", s.title);
-        assert_eq!(focused(&c), "Begin [Enter]");
+        let partner = crate::programs::partner(s.path()).is_some();
+        let first = match partner {
+            true => "Play together [Enter]",
+            false => "Play alone [Enter]",
+        };
+        assert_eq!(focused(&c), first, "{}", s.title);
         key(&mut c, "Escape");
         // As the last game, without a save, with one, and with objectives held.
         let about = storage::About {
@@ -549,9 +558,48 @@ fn every_installed_scenario_has_a_card_a_page_and_a_place_as_the_last_game() {
         c.last = Some(storage::remember_game(&saves, about, None).unwrap());
         laid_out(&mut c, &format!("{} as the last game", s.title));
         assert!(shows(&c, "12 of 30 objectives held"));
-        // Played last, its card comes first.
-        assert_eq!(cards(&c)[0], s.title);
+        // Played last, its card comes first in its group; those with a partner stand before the others.
+        let with =
+            |s: &&crate::resources::gallery::Scenario| crate::programs::partner(s.path()).is_some();
+        let at = if partner {
+            0
+        } else {
+            all.scenarios.iter().filter(with).count()
+        };
+        assert_eq!(cards(&c)[at], s.title);
     }
+}
+
+/// The scenarios that one can play beside a program stand first, in a group of their own, and say how often it has won.
+#[test]
+fn the_cards_with_a_partner_are_a_group() {
+    let Some(home) = home() else { return };
+    let scratch = tempfile::tempdir().unwrap();
+    let mut c = seeded_client(home, scratch.path().join("saves"));
+    let all = c.catalogue();
+    let partner = |title: &String| {
+        let s = all.scenarios.iter().find(|s| s.title == *title).unwrap();
+        crate::programs::partner(s.path())
+    };
+    let shown = cards(&c);
+    let first = shown.iter().take_while(|t| partner(t).is_some()).count();
+    assert!(first > 0 && first < shown.len());
+    assert!(shown[first..].iter().all(|t| partner(t).is_none()));
+    let badges = |c: &Client| {
+        let words = texts_of(c).into_iter();
+        words.filter(|w| w.starts_with("♦ ")).collect::<Vec<_>>()
+    };
+    let won = |title: &String| {
+        let m = &partner(title).unwrap().measured[0];
+        format!("♦ AI partner · won {} of {}", m.won, m.of)
+    };
+    let expected: Vec<String> = shown[..first].iter().map(won).collect();
+    assert_eq!(badges(&c), expected);
+    assert!(shows(&c, "Play with an AI partner") && shows(&c, "Other scenarios"));
+    // Of the others alone there is one group, as before.
+    typed(&mut c, &shown[first].to_lowercase());
+    assert_eq!(badges(&c), [""; 0]);
+    assert!(shows(&c, "Scenarios") && !shows(&c, "Play with an AI partner"));
 }
 
 #[test]
@@ -564,7 +612,7 @@ fn a_scenario_begins_from_one_of_its_files_and_goes_on() {
     typed(&mut c, " fall");
     assert_eq!(cards(&c), ["Fall of the Roman Empire"]);
     key(&mut c, "Enter");
-    button(&mut c, "Start 1 of 8");
+    button(&mut c, "Start: ");
     laid_out(&mut c, "the starts of a scenario");
     button(&mut c, "Huns (SCN/ROMFALL_HUN)");
     let Some(Modal::ScenarioStart(choice)) = &c.modal else {
@@ -638,8 +686,8 @@ fn a_scenario_begins_against_the_originals_ai_unless_chosen_otherwise() {
     let mut c = client();
     rome(&mut c);
     assert_eq!(shown(&c), OriginalUnits1);
-    assert!(shows_label(&c, "opponents the original's AI"));
-    key(&mut c, "Enter");
+    assert!(shows_label(&c, "Opponents: The original's AI"));
+    button(&mut c, "Play alone");
     assert_eq!(played(&c), OriginalUnits1, "{}", c.status);
     // Nothing was chosen, so nothing is remembered; a new world keeps the built-in ones.
     assert_eq!(client().scenario_opponents, None);
@@ -647,7 +695,8 @@ fn a_scenario_begins_against_the_originals_ai_unless_chosen_otherwise() {
     // The other choice, on another side too, holds for this game and the next.
     let mut c = client();
     rome(&mut c);
-    button(&mut c, "Opponents: the original's AI");
+    button(&mut c, "Opponents: The original's AI");
+    assert!(shows_label(&c, "Opponents: ToTEngine's own AI"));
     c.action(Action::ScenarioCiv(3)).unwrap();
     assert_eq!(shown(&c), BuiltIn1);
     // Looked at only: nothing is remembered yet.
@@ -661,9 +710,9 @@ fn a_scenario_begins_against_the_originals_ai_unless_chosen_otherwise() {
     key(&mut c, "Enter");
     assert_eq!(shown(&c), BuiltIn1);
     // Back to the original's for this one, by hand.
-    button(&mut c, "Opponents: built-in");
-    c.start_box_page(brief::Page::Front);
-    key(&mut c, "Enter");
+    button(&mut c, "Opponents: ToTEngine's own AI");
+    assert!(shows_label(&c, "Opponents: The original's AI"));
+    button(&mut c, "Play alone");
     assert_eq!(played(&c), OriginalUnits1, "{}", c.status);
     // Begin anew goes by the game, not by what was chosen last.
     let mut c = client();
@@ -676,9 +725,9 @@ fn a_scenario_begins_against_the_originals_ai_unless_chosen_otherwise() {
     let mut c = client();
     c.scenario_opponents = Some(BuiltIn1);
     rome(&mut c);
-    assert!(labels(&c)
-        .iter()
-        .any(|l| l == "Watch: the original's AI plays every civ"));
+    assert!(shows_label(&c, "Watch the original's AI play every side"));
+    c.action(Action::ScenarioCiv(3)).unwrap();
+    assert!(shows(&c, "The original's AI plays"));
 }
 
 /// Where the original's AI cannot play, the page says so by itself, and only while it is wanted.

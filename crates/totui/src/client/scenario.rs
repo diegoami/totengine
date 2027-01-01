@@ -44,6 +44,8 @@ pub(super) struct ScenarioChoice {
     pub maps: usize,
     /// Index into `preflight.civs`.
     pub civ: usize,
+    /// The side of the command line where none is named: the file's or its author's, whoever knows another.
+    pub usual: usize,
     pub policy: AiPolicy,
     /// The seats of `preflight.civs` against which the original's AI can play this file.
     pub original: Vec<bool>,
@@ -372,6 +374,10 @@ impl Client {
             Some(&best) if !meant.contains(&civ) => best,
             _ => civ,
         };
+        // The page opens with the side that an AI partner knows.
+        let partner = preflight.civs.iter().position(|c| {
+            crate::programs::beside(&files.path, c.civ).is_some_and(|p| p.is_partner())
+        });
         let meant: Vec<String> = meant.iter().map(|&n| names[n].trim().into()).collect();
         // The original's AI, where it can play the file: a scenario's own, or a save whose round goes on.
         let blocker = |human| {
@@ -475,7 +481,8 @@ impl Client {
             preflight,
             all_maps,
             maps,
-            civ,
+            civ: partner.unwrap_or(civ),
+            usual: civ,
             policy,
             original,
             refused,

@@ -10,7 +10,7 @@ The ReadMes and title texts of the scenarios in the owner's collection, read as 
 
 | What ReadMes ask | Here |
 | --- | --- |
-| Read the ReadMe first | **done**: the start box has "Its author's ReadMe", the menu Game has "Read Me". It reads `.txt`, web pages, `.rtf` and old Word's `.doc`. **Not done**: PDF (Warring States, a tech tree of Ancient Empires) and `.docx` (Burma); there it tells the name of the file |
+| Read the ReadMe first | **done**: the start box has "The author's ReadMe", the menu Game has "Read Me". It reads `.txt`, web pages, `.rtf` and old Word's `.doc`. **Not done**: PDF (Warring States, a tech tree of Ancient Empires) and `.docx` (Burma); there it tells the name of the file |
 | Play a certain side | **done**: for 72 start files it knows the sides their authors mean, and the box chooses one of them first. Before, more than 20 began as a side that no person was meant to play, as the original does too |
 | Copy events, rules or pictures by a batch file, before the game or during it | **done** for every program that was found ([file sets](totpp.md)) |
 | Install patches 1.1 or ToTPP, remove sprites, copy sounds, menus or DLLs | **not needed** |

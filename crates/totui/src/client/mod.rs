@@ -3037,6 +3037,9 @@ impl Client {
             return result;
         }
         self.tabbed = matches!(key, "Tab" | "ShiftTab");
+        if self.front_open() && self.arrow(key) {
+            return Ok(());
+        }
         if key == "Tab" || key == "ShiftTab" {
             let count = self.buttons().len();
             if count > 0 {

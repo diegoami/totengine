@@ -1,5 +1,5 @@
 // Watches an installed scenario play itself in the browser client, as a person would: Open scenario,
-// the file, "Watch: ... plays every civ", then pause, a step, the speeds, another side's map,
+// the file, "Watch", then pause, a step, the speeds, another side's map,
 // and on to the turn asked for. Fails when the page reports an error or the game stands still.
 //
 // The screenshots show the original's art: they go to OUT, which must lie outside the repository.
@@ -43,8 +43,10 @@ const problems=[];
  for(let n=0;n<40&&!(await texts()).includes(scenario);n++){await page.keyboard.press('PageDown');await settled()}
  await click(scenario);await settled();await shot('1-start-box');
  // Who plays has its place on the box's own page of options.
- if(bot==='own'){await click('Options');await settled();for(let n=0;n<2;n++){await click('Opponents: ');await settled()}await click('Done [Enter]');await settled()}
- await click('Watch: ');
+ if(bot==='own'){await click('More options');await settled();for(let n=0;n<2;n++){await click('Opponents: ');await settled()}await click('Done [Enter]');await settled()}
+ // Beside a partner the third card shows that one alone, and a link has the computer play every side.
+ if((await texts()).some(t=>t.endsWith(' play every side')))await click(' play every side');
+ else await page.evaluate(()=>{const t=frame.draws.filter(d=>d.kind==='text'&&d.text==='Watch').pop();return [t.x,t.y,frame.width]}).then(async([x,y,w])=>{const r=await page.locator('#game').boundingBox();await page.mouse.click(r.x+(x+8)*r.width/w,r.y+(y+8)*r.height/768)});
  await until('the game begins',()=>frame.watching&&frame.turn!==null);
  await page.waitForTimeout(6000);await shot('2-normal');
  // Pause holds the picture, a step moves it.

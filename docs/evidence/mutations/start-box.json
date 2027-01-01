@@ -20,19 +20,9 @@
   "match false {"
  ],
  [
-  "a long text ends without a way to the rest",
-  "let more = lines > room;",
-  "let more = false;"
- ],
- [
   "the last page does not come",
   "Page::Words(_) if n + 1 < all",
   "Page::Words(_) if n + 2 < all"
- ],
- [
-  "the dates twice",
-  "!choice.intro.iter().any(|p| p.text.contains(d.as_str()))",
-  "!d.is_empty()"
  ],
  [
   "the first page is not left for the game's own text",
@@ -41,8 +31,8 @@
  ],
  [
   "the picture stays when the box is gone",
-  "let Some(Modal::ScenarioStart(choice)) = &self.modal else {\n            return None;\n        };\n        let picture",
-  "let Some(Modal::ScenarioStart(choice)) = &self.modal else {\n            return Some(std::borrow::Cow::Owned(atlas::Sprite { w: 1, h: 1, rgba: vec![0; 4] }));\n        };\n        let picture"
+  "            _ => return None,\n        };\n        let picture = choice",
+  "            _ => return Some(std::borrow::Cow::Owned(atlas::Sprite { w: 1, h: 1, rgba: vec![0; 4] })),\n        };\n        let picture = choice"
  ],
  [
   "the box is not wider for the picture",

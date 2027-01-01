@@ -623,7 +623,7 @@ impl Client {
     }
 
     /// Moves the focus to the next button in the direction of an arrow; at the edge of the cards to their next page.
-    fn arrow(&mut self, key: &str) -> bool {
+    pub(super) fn arrow(&mut self, key: &str) -> bool {
         let (dx, dy) = match key {
             "ArrowLeft" => (-1., 0.),
             "ArrowRight" => (1., 0.),

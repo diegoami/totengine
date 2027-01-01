@@ -63,6 +63,11 @@ fn wide(words: &str, size: u32) -> f64 {
     style::letters_width(words, size) * style::WIDEST
 }
 
+/// Words in lines that fit in the widest of the clients' faces.
+fn lines_for(words: &str, size: u32, room: f64) -> Vec<String> {
+    brief::plain_wrap(words, size, room * 1.06 / style::WIDEST)
+}
+
 /// The first of these sizes at which the words fit, or the last.
 pub(super) fn size_for(words: &str, sizes: &[u32], room: f64) -> u32 {
     let fits = |&&s: &&u32| wide(words, s) <= room;
@@ -156,10 +161,10 @@ impl Sheet {
             .into_iter()
             .find(|&s| {
                 let step = if s > style::TYPE_SMALL { LINE } else { SMALL };
-                brief::plain_wrap(words, s, room.0).len() as f64 * step <= room.1
+                lines_for(words, s, room.0).len() as f64 * step <= room.1
             });
         let size = size.unwrap_or(style::TYPE_SMALL);
-        let lines = brief::plain_wrap(words, size, room.0);
+        let lines = lines_for(words, size, room.0);
         self.lines((x, y), &lines, size, style::TEXT);
     }
 }
@@ -180,7 +185,7 @@ impl ScenarioChoice {
     }
 
     /// The places in the list of sides that have such a program.
-    fn partners(&self) -> impl Iterator<Item = (usize, &'static Program)> + '_ {
+    pub(super) fn partners(&self) -> impl Iterator<Item = (usize, &'static Program)> + '_ {
         let civs = self.preflight.civs.iter().enumerate();
         civs.filter_map(|(n, c)| {
             let knows = crate::programs::beside(&self.path, c.civ);
@@ -313,7 +318,7 @@ impl ScenarioChoice {
         };
         let lines = text
             .iter()
-            .flat_map(|t| brief::plain_wrap(t, style::TYPE_BODY, room));
+            .flat_map(|t| lines_for(t, style::TYPE_BODY, room));
         let mut lines: Vec<String> = lines.filter(|l| !l.is_empty()).collect();
         let more = lines.len() > TOLD || text.len() < new().count();
         if lines.len() > TOLD {
@@ -366,9 +371,8 @@ impl Client {
         self.start_scenario(&choice)
     }
 
-    /// The whole first page, on the stage as wide as it is.
-    pub(super) fn front(&self, choice: &ScenarioChoice) -> Sheet {
-        let w = self.stage_w;
+    /// The whole first page on a stage `w` wide.
+    pub(super) fn front(&self, choice: &ScenarioChoice, w: f64) -> Sheet {
         let mut s = Sheet {
             draws: vec![rect(0., 0., w, 768., GROUND)],
             buttons: Vec::new(),
@@ -376,14 +380,14 @@ impl Client {
         };
         // The keys come first in the order of Tab: the ways to play, and then what stands around them. So the head is
         // measured here and drawn with its links at the end.
-        let head = self.front_head(choice, &mut s.draws);
+        let head = self.front_head(choice, w, &mut s.draws);
         let parts = CARD_H + SIDES_H + SETTINGS_H + LINKS_H;
         let spare = (END - head.end - parts).max(0.);
         // Without a picture there is more room: between the parts first, then in the cards.
         let gap = (spare / 5.).clamp(8., 30.);
         let card_h = CARD_H + (spare - 5. * gap).clamp(0., 36.);
         let mut y = head.end + gap;
-        self.front_ways(choice, &mut s, y, card_h);
+        Self::front_ways(choice, &mut s, w, y, card_h);
         y += card_h + gap;
         Self::front_sides(choice, &mut s, w, y);
         y += SIDES_H + gap;
@@ -396,22 +400,18 @@ impl Client {
         }
         if choice.picture.is_some() {
             let label = "Larger picture";
-            let x = w - EDGE - wide(label, size).ceil();
+            let long = wide(label, size).ceil();
+            let x = w - EDGE - long;
             let y = head.end - 28.;
-            s.draws.push(rect(
-                x - 6.,
-                y - 2.,
-                wide(label, size) + 12.,
-                24.,
-                "#000000b0",
-            ));
+            s.draws
+                .push(rect(x - 6., y - 2., long + 12., 24., "#000000b0"));
             s.link(x, y, label, size, Action::StartPage(Page::Picture));
         }
         s
     }
 
-    fn front_ways(&self, choice: &ScenarioChoice, s: &mut Sheet, y: f64, h: f64) {
-        let inner = self.stage_w - 2. * EDGE;
+    fn front_ways(choice: &ScenarioChoice, s: &mut Sheet, stage: f64, y: f64, h: f64) {
+        let inner = stage - 2. * EDGE;
         let key = |x: f64, w: f64, most: f64| {
             (
                 x + PAD,
@@ -450,7 +450,7 @@ impl Client {
                     let at = |words: &str, size| middle - style::letters_width(words, size) / 2.;
                     s.words(at(&figure, size), y + 44., &figure, size, style::GOLD);
                     let small = style::TYPE_SMALL;
-                    let said = brief::plain_wrap(&choice.figure_said(m), small, FIGURE_W);
+                    let said = lines_for(&choice.figure_said(m), small, FIGURE_W);
                     for (n, line) in said.iter().enumerate() {
                         let y = y + 94. + n as f64 * SMALL;
                         s.words(at(line, small), y, line, small, style::TEXT);
@@ -498,7 +498,7 @@ impl Client {
         s.key(key(x, w, 250.), label, action, look);
         x += w + GAP;
 
-        let w = self.stage_w - EDGE - x;
+        let w = stage - EDGE - x;
         s.card((x, y, w, h), false);
         let (name, words, action) = match partner {
             Some(p) => (
@@ -607,32 +607,32 @@ impl Client {
         links.push((words, page(Page::Different(0))));
         // With a partner the card shows that one.
         if choice.partner().is_some() {
-            links.push(("Watch the AI play every side".into(), Action::WatchScenario));
+            let words = match choice.lineup().alike() {
+                Some(bot) => format!("Watch {} play every side", watch::bot_name(bot)),
+                None => "Watch each side with its own AI".into(),
+            };
+            links.push((words, Action::WatchScenario));
         }
         links.push(("Back [Esc]".into(), Action::Cancel));
-        let between = 26.;
+        let between = 18.;
         let gaps = between * (links.len() - 1) as f64;
         let long = |size| links.iter().map(|l| wide(&l.0, size).ceil()).sum::<f64>() + gaps;
-        let size = match long(style::TYPE_BODY) <= w - 2. * EDGE {
+        let size = match long(style::TYPE_BODY) <= w - 2. * EDGE - 8. {
             true => style::TYPE_BODY,
             false => style::TYPE_SMALL,
         };
-        let (mut x, mut end) = (EDGE, EDGE);
-        for (n, (label, action)) in links.into_iter().enumerate() {
-            if n > 0 {
-                let middle = (end + x + between) / 2. - 2.;
-                s.words(middle, y + 2., "·", size, style::TEXT_DIM);
-                x += between;
-            }
-            end = x + style::letters_width(&label, size);
-            x = s.link(x, y, &label, size, action);
+        let mut x = EDGE;
+        for (label, action) in links {
+            x = s.link(x, y, &label, size, action) + between;
         }
     }
 
     /// The band at the top, and where its parts end.
-    fn front_head(&self, choice: &ScenarioChoice, draws: &mut Vec<Draw>) -> Head {
-        let w = self.stage_w;
-        let pictured = choice.picture.is_some();
+    fn front_head(&self, choice: &ScenarioChoice, w: f64, draws: &mut Vec<Draw>) -> Head {
+        let all = self.catalogue();
+        let mark = all.of(&choice.path).and_then(|n| all.scenarios[n].picture);
+        let mark = mark.filter(|_| choice.picture.is_some());
+        let pictured = mark.is_some();
         let room = match pictured {
             true => (w * (1. - PICTURED)).floor() - EDGE - 8.,
             false => w - 2. * EDGE,
@@ -674,7 +674,7 @@ impl Client {
         // What must be known beforehand.
         y += 4.;
         let most = ((HEAD - 6. - y) / SMALL) as usize;
-        for note in choice.front_notes(self.loaded.is_some(), room, most) {
+        for note in choice.front_notes(self.loaded.is_some(), room * 1.06 / style::WIDEST, most) {
             words.push(text(EDGE, y, &note, style::TYPE_SMALL, style::WARN));
             y += SMALL;
         }
@@ -683,9 +683,7 @@ impl Client {
             false => (y + 10.).max(LOWEST_HEAD),
         };
         draws.push(rect(0., 0., w, end, style::NIGHT));
-        let all = self.catalogue();
-        let mark = all.of(&choice.path).and_then(|n| all.scenarios[n].picture);
-        if let Some(mark) = mark.filter(|_| pictured) {
+        if let Some(mark) = mark {
             let wide = (w * PICTURED).floor();
             draws.push(Draw::Sprite {
                 x: w - wide,
@@ -733,11 +731,7 @@ fn frame(draws: &mut Vec<Draw>, place: (f64, f64, f64, f64), focused: bool, chos
         _ => (1., style::GOLD_DIM),
     };
     draws.push(rect(x, y, w, h, line));
-    let ground = if focused || chosen {
-        style::SELECT
-    } else {
-        style::CARD
-    };
+    let ground = if chosen { style::SELECT } else { style::CARD };
     draws.push(rect(
         x + edge,
         y + edge,

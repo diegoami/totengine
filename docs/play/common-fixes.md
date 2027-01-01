@@ -1,0 +1,60 @@
+# Common fixes: what to try when a custom AI does not win
+
+You have an AI for one side of a scenario and it loses. Most AIs lose for the same few reasons: point towns without guards, conquered towns lost the next
+turn, riots, idle soldiers, unspent gold. Each remedy is a small file in [`tools/player/fixes/`](../../tools/player/fixes/). You switch it on by name,
+and one command tries all of them on the same games.
+
+## You are stuck: do this
+
+Run everything from the repository's folder, with `CIVTOT_HOME` naming your Test of Time installation and the seat built:
+`cargo build --release -p totui --example seat --example whole_game`.
+
+1. **Look at why it loses.** `python3 tools/player/why_lost.py "Scenario/…/NAME.SCN" CIV 1-6 --keep /tmp/games` prints a page of facts about the standard AI on that side. It ends with
+   `try: guard_objectives, use_idle`, the fixes for what it measured. ([How to read the page](why-lost.md).)
+2. **Look at what a fix does.** `python3 tools/player/fixes/__init__.py guard_objectives` says what it is for, what it costs and when it does harm.
+3. **Try them on practice seeds.** `python3 tools/player/try_fixes.py SCENARIO CIV 31001-31012 --player MODULE`. Each fix is played alone, then the best is kept and the rest are
+   tried on top. You can stop it at any time; the same command goes on. For a first look take `--fixes` with the names from step 1.
+4. **Nothing helps? Then the trouble is not one of these.** Read one lost game turn by turn and write the remedy yourself: copy the fix nearest to it, and try it the same way.
+5. **Judge once.** Write the criterion down first, then play 24 seeds that nobody has played, with and without the fixes:
+   `python3 tools/player/judge.py MODULE 32001-32024 --use '["guard_objectives"]'`. Write the result below, a miss too.
+
+**Practice is not proof.** The winner of fifteen tries on twelve seeds looks better than it is: with no real effect at all, about one try in six still beats "one standard error".
+Only step 5 says whether it helps.
+
+## How to switch a fix on
+
+In a program, one line:
+
+```python
+from fixes import fixed
+PLAYER = fixed(MyPlayer, ["rehome", "calm_cities", {"hold_conquered": {"guards": 3}}])
+```
+
+In a tweak file for the standard AI the same list stands under `"use"`. The fixes give their orders after the moves of a turn, before its end, and some refuse an order of the
+program (a guard that would march off). They know only what the side sees. A number in braces replaces a default.
+
+**Money.** A fix pays at most `spend` gold a turn and never touches `reserve`. Two fixes that buy have a purse each, so together they can spend both.
+
+## Symptom and fix
+
+| You see | Try | Its numbers | It costs | It does harm |
+| --- | --- | --- | --- | --- |
+| towns with points fall with one land unit or none in them | `guard_objectives` | `guards` 2, `front` 3, `days` 6, `spend` 150, `reserve` 50, `walls` True | Men who do not attack: `guards` for each point town. Up to `spend` gold a turn, only for towns in danger. | An army that is already too small to take what is missing. |
+| a town is taken and lost again within a few turns, with one unit or none in it | `hold_conquered` | `guards` 2, `turns` 6, `well` 0.5, `days` 3, `spend` 150, `reserve` 50, `walls` True | The army is smaller by `guards` for each conquest and waits for the wounded; up to `spend` gold a turn. | A war that is won by speed, or an army of few: then one guard, or none for towns without points. |
+| soldiers stand for many turns where nobody needs them, while towns are empty or the front waits | `use_idle` | `turns` 5, `guards` 2, `days` 10, `most` 6 | Nothing but the march; `most` soldiers a turn. | A base that gathers an army on purpose: give more `turns`. Towns that seem safe because their guards are seen. |
+| an enemy's town stands empty beside our soldiers and nobody goes in | `walk_in` | `points_only` False | No gold. The soldier stands alone in the new town at night: use it with hold_conquered. | A town that burns when it is taken at size 1, and baits. |
+| points could have been had at the end, or were lost in the last turns | `last_days` | `turns` 5, `least` 0.2, `keep` 2, `spend` 5000, `reserve` 0 | The army and the gold: nothing of it is worth anything after the last turn. | A scenario that goes on after its deadline, or one that counts units or money; attacks that fail leave a gap next turn. |
+| attackers are thrown away one by one at bad odds | `good_odds` | `least` 0.4, `wear` 0.15, `end` 3 | No gold. Attacks wait until there are more or better men. | Cheap men against dear ones, and the last `end` turns, when it lets everything through. What it does not see it lets through too. |
+| a whole stack dies at night behind a weak defender, or catapults sleep alone in the open | `mixed_stacks` | `most` 4, `shield` 2.0 | A day for those who go back; the army comes in smaller groups. | By ToTPP's rules, where a stack does not die as one, it only slows the army down. The seat is not told which rule holds. |
+| loaded transports are sunk with all aboard | `escorted_ships` | `reach` 6 | A day's voyage now and then; warships that do not hunt. | A landing that must be forced under the guns of a fleet. Submarines and ships beyond sight are not known to it. |
+| hundreds or thousands of gold lie unused | `spend_gold` | `reserve` 200, `share` 0.5, `spend` 2000, `end` 8, `dear` 4.0 | The gold, and the upkeep in shields of what it buys; nothing above `dear` gold a shield. | A plan that saves for something: buying towns with Diplomats, a government, tribute. |
+| a rich and old empire without money, in a scenario with an end | `sell_buildings` | `end` 10, `within` 120, `floor` 1000 | Research, and growth in the end. It stops while there are `floor` gold, except in the last turns. | An invention that the plan waits for; a long game; gold that nobody spends (use it with spend_gold or buy_towns). |
+| the army cannot take what is missing, but there is gold; or a point town was lost and nobody can win it back | `buy_towns` | `envoys` 2, `each` 500, `days` 8, `reserve` 50, `spend` 3000 | The price: (gold of its owner + 1000) / (distance to his capital + 3) x size, half if it was ours once; 30 shields an envoy. | No gold, no use. Capitals cannot be bought, nor towns with a Courthouse under Democracy; spend_gold takes the money away from it. |
+| units are disbanded because their home town has too few shields, or are lost with the home town | `rehome` | `spare` 1, `at_zero` False, `frail` True | No gold. The new home builds more slowly by a shield for each unit. | A town that builds what the war needs pays for somebody else's soldier; `at_zero` lost the Babylonian program a game. |
+| towns in disorder: they build nothing and pay no taxes | `calm_cities` | `entertainers` 3, `many` 4, `again` 3, `size` 4, `spend` 100, `reserve` 100 | Food, shields and taxes of the squares that nobody works; up to `spend` gold a turn for temples; 10% of the taxes for each step of luxuries. | With luxuries a small empire pays for the calm of one town; in the last turns a temple never pays (none within 15 turns of the end). |
+| towns grow into disorder: the new citizen is the unhappy one too many | `brake_growth` | `rows` None, `tries` 4 | The yield of a square for each such town, and growth. | Where size wins (taxes, points by population) or temples are cheap. A scenario with small towns hardly needs it. |
+| towns starve: they lose citizens and the Settlers or units that eat there | `no_starving` | `turns` 3, `changes` 3 | Shields and trade of the squares it leaves. | Hardly any. A town that builds the decisive unit may rather lose a citizen. |
+| war with sides that hold nothing we need, and sneak attacks by neighbours whose land we crossed | `keep_peace` | `again` 8, `tribute` 50, `all` False | Tribute up to `tribute` gold; detours. | Where the sides without points stand in the way of those with points. `all` makes peace with everybody, which also ends one's own war. |
+
+What each does is the text that step 2 prints.
+

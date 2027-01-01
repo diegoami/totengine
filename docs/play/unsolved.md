@@ -22,6 +22,7 @@ Counted on 28 December 2026, engine `ed19ae1f`, before later changes of the AI. 
 **The standard AI stays the base. We correct only where it goes wrong**: a city it leaves empty, an objective it never attacks, troops that stand idle, gold it does not spend. No whole new program, and no change of the engine or of the computer sides' play.
 
 1. Look at 8 to 12 of its games with [`why_lost.py`](why-lost.md) and write one page: which points it holds at the end, which it loses, when and to whom, which it never attacks, what stands idle.
+   It ends with the names of the [common fixes](common-fixes.md) to try; `try_fixes.py` plays them on the same seeds.
 2. Choose the two or three corrections that bring the missing points. Test the chosen way by hand where it is in doubt.
 3. Write them as a short file of tweaks on the standard AI. The base for it is being built; until it is merged, do steps 1 and 2.
 4. Judge: criterion written first, a frozen commit, at least 24 fresh seeds, the standard AI alone on the same seeds beside it. Good enough: 12 wins of 24. Write down a miss as a miss.

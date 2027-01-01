@@ -901,6 +901,8 @@ enum Action {
     Gallery(gallery::Go),
     /// To the place that great news speaks of.
     GreatPlace,
+    /// Such boxes are not to come again.
+    GreatNever,
     /// The box of a square with all its units.
     SquareAt((u16, u16)),
     /// The choice that must be made.
@@ -2823,6 +2825,10 @@ impl Client {
                 self.watch_tick();
                 Ok(())
             }
+            Input::Tick if self.great_news_passes() => {
+                self.let_great_news_pass();
+                Ok(())
+            }
             Input::Tick => {
                 if self.program_ticks() {
                     self.together_tick();
@@ -3023,13 +3029,17 @@ impl Client {
         let _ = match &self.modal {
             Some(Modal::Report { .. }) => self.report_key(key).unwrap_or(Ok(())),
             Some(Modal::Pedia { .. }) => self.pedia_key(key).unwrap_or(Ok(())),
-            Some(
-                Modal::Messages
-                | Modal::Science
-                | Modal::Load
-                | Modal::Scenarios
-                | Modal::OriginalSaves,
-            ) => self.action(Action::Page(delta)),
+            Some(Modal::Messages) => {
+                let most = self.notice_log.len().saturating_sub(MESSAGE_ROWS);
+                self.page = self
+                    .page
+                    .saturating_add_signed(3 * delta as isize)
+                    .min(most);
+                Ok(())
+            }
+            Some(Modal::Science | Modal::Load | Modal::Scenarios | Modal::OriginalSaves) => {
+                self.action(Action::Page(delta))
+            }
             Some(Modal::Square { .. }) => self.action(Action::Page(delta)),
             Some(_) if !self.current_choices().is_empty() => self.action(Action::Page(delta)),
             Some(_) => Ok(()),
@@ -3800,7 +3810,11 @@ impl Client {
                 let last = if let Some(Modal::Square { at }) = self.modal {
                     self.square_pages(at) - 1
                 } else if matches!(self.modal, Some(Modal::Messages)) {
-                    self.notice_log.len().saturating_sub(1) / MESSAGE_ROWS
+                    // By lines; a key goes on by nearly all that is in sight.
+                    let most = self.notice_log.len().saturating_sub(MESSAGE_ROWS);
+                    let by = delta as isize * (MESSAGE_ROWS as isize - 1);
+                    self.page = self.page.saturating_add_signed(by).min(most);
+                    return Ok(());
                 } else if matches!(self.modal, Some(Modal::Science)) {
                     self.science_pages() - 1
                 } else if matches!(self.modal, Some(Modal::Load)) {
@@ -4803,6 +4817,7 @@ impl Client {
             }
             Action::SquareAt(at) => self.tell_square(at),
             Action::Choice => self.required(),
+            Action::GreatNever => self.show_no_great_news()?,
             Action::GreatPlace => self.show_great_place(),
             Action::Unit(unit) => {
                 self.clicked = Some(unit);
@@ -6228,7 +6243,7 @@ impl Client {
         if self.watching() {
             return self.watch_running();
         }
-        if self.program_ticks() {
+        if self.program_ticks() || self.great_news_passes() {
             return true;
         }
         self.opponent_work_running() && self.view().is_some_and(|v| v.phase == Phase::Opponents)
@@ -6850,7 +6865,7 @@ impl Client {
             width: self.stage_w,
             fullscreen: self.fullscreen,
             watching,
-            ticks: self.program_ticks(),
+            ticks: self.program_ticks() || self.great_news_passes(),
             plays_on: self.program_plays_on(),
             typing: self.in_gallery() && self.entry_meta().is_none(),
             film: self.filming(),

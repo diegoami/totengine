@@ -394,6 +394,8 @@ impl Client {
         }
         let n = answers.len().max(1) as f64;
         let wide = (w - 2. * EDGE - 10. * (n - 1.)) / n;
+        let great = matches!(self.modal, Some(Modal::Great(_)));
+        let wide = if great { wide.min(140.) } else { wide };
         for (i, b) in answers.iter_mut().enumerate() {
             b.x = x - self.dx() + EDGE + i as f64 * (wide + 10.);
             (b.y, b.w, b.h) = (y + h - EDGE - BUTTON_H + 4., wide, BUTTON_H);
@@ -404,6 +406,22 @@ impl Client {
                 (b.x, b.w) = (x - self.dx() + EDGE, w - 2. * EDGE);
                 (b.y, b.h) = (b.y - (all - 1 - i) as f64 * BUTTON_H, BUTTON_H - 4.);
             }
+        }
+        if great {
+            // Small, and last: on the picture, or beside the title where there is none.
+            let (wide, high) = (162., 22.);
+            let at = match asking.picture {
+                Some(_) => y + TITLE_H + PICTURE.1 - high - 4.,
+                None => y + 10.,
+            };
+            answers.push(Button {
+                x: x - self.dx() + w - EDGE - wide - 4.,
+                y: at,
+                w: wide,
+                h: high,
+                label: "Do not show these again".into(),
+                action: Action::GreatNever,
+            });
         }
         let under = y + TITLE_H + LINE * asking.lines.len() as f64 + 4.;
         let choices = chosen.into_iter().take(asking.choices).enumerate();

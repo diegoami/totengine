@@ -726,3 +726,45 @@ fn a_pace_changes_nothing() {
     assert!(games[0].0.len() > 100);
     assert_eq!(games[0], games[1]);
 }
+
+/// How long the first five turns are on the screen at each pace: what each move stands, and the pictures of steps and fights;
+/// not what the machine needs besides. It prints and proves nothing:
+/// TOTENGINE_PACE=1 cargo test --release -p totui --lib -- --ignored --nocapture how_long_turns_last
+#[test]
+#[ignore = "a measurement, some minutes"]
+fn how_long_turns_last() {
+    let only = std::env::var("TOTENGINE_PACE").map(|n| n.parse::<u8>().unwrap());
+    for n in (0..6u8).filter(|n| only.as_ref().is_ok_and(|o| o == n) || only.is_err()) {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut c = rome(scratch.path(), 26242, true).unwrap();
+        until_it_asks(&mut c);
+        (c.teller.hurry, c.stops.pace) = (false, teller::Pace::from(n));
+        let begun = turn(&c);
+        let_play(&mut c, Span::Always);
+        let (mut times, mut ours) = (vec![0u128; 6], vec![0u128; 6]);
+        let mut play = None;
+        while turn(&c) < begun + 5 {
+            let day = usize::try_from(turn(&c) - begun).unwrap();
+            let own = c.view().unwrap().phase == Phase::Human;
+            let mut passed = c.teller.pass_for_tests().as_millis();
+            if c.shown_move.is_some() {
+                passed += c.shown_lengths_for_tests().0.as_millis();
+                c.shown_move = None;
+            }
+            if let Some(p) = c.play_for_tests().filter(|p| play != Some(p.serial)) {
+                play = Some(p.serial);
+                passed += u128::from(p.scenes_ms());
+            }
+            if let Some(t) = &mut c.together {
+                t.boxed = t.boxed.map(|b| b - Duration::from_secs(9));
+            }
+            times[day] += passed;
+            ours[day] += if own { passed } else { 0 };
+            send(&mut c, Input::Tick);
+        }
+        let all: Vec<String> = (times.iter().zip(&ours).take(5))
+            .map(|(t, o)| format!("{} s ({} ours)", t / 1000, o / 1000))
+            .collect();
+        eprintln!("{}: {}", teller::Pace::from(n).name(), all.join(", "));
+    }
+}

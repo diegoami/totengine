@@ -257,6 +257,16 @@ impl Teller {
 
 #[cfg(test)]
 impl Teller {
+    /// Ends the wait, and says how long it would have been.
+    pub(super) fn pass_for_tests(&mut self) -> Duration {
+        let wait = self.wait.take().map_or(Duration::ZERO, |w| w.time);
+        self.wait = Some(Wait {
+            time: Duration::ZERO,
+            since: None,
+        });
+        wait
+    }
+
     /// The time of what is shown now has passed.
     pub(super) fn hurry_up(&mut self) {
         if let Some(wait) = &mut self.wait {
@@ -714,7 +724,15 @@ impl Client {
     // ---- its keys -------------------------------------------------------------------------------------------------
 
     pub(super) fn teller_buttons(&self) -> Vec<Button> {
-        let Some(p) = self.panel_parts().filter(|_| self.map_surface()) else {
+        match self.map_surface() {
+            true => self.panel_keys(),
+            false => Vec::new(),
+        }
+    }
+
+    /// Where they are, also behind an open box.
+    fn panel_keys(&self) -> Vec<Button> {
+        let Some(p) = self.panel_parts() else {
             return Vec::new();
         };
         let mut out = Vec::new();
@@ -1102,8 +1120,7 @@ impl Client {
             self.pace_draw(draws, track, small);
         }
         // The links.
-        let buttons = self.teller_buttons();
-        for b in &buttons {
+        for b in &self.panel_keys() {
             let text_at = |draws: &mut Vec<Draw>, ink: &str| {
                 let wide = ledger::width(&b.label, small);
                 let x = b.x + (b.w - wide) / 2.;

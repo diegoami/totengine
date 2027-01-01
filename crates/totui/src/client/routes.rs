@@ -637,10 +637,7 @@ impl Client {
             }
             Modal::Options => b.extend(self.option_buttons()),
             Modal::Messages => {
-                if self.notice_log.len() > super::MESSAGE_ROWS {
-                    add(212., 529., 120., 28., "Newer".into(), Action::Page(-1));
-                    add(342., 529., 120., 28., "Older".into(), Action::Page(1));
-                }
+                // The bar at its right goes through them ([`teller`]).
             }
             Modal::Science => {
                 for sb in self.science_buttons() {
@@ -743,11 +740,10 @@ impl Client {
             ));
             return;
         }
-        let pages = self.notice_log.len().div_ceil(rows);
         draws.push(text(
-            700.,
+            600.,
             132.,
-            &format!("page {}/{}", self.page + 1, pages),
+            &format!("{} messages, the newest first", self.notice_log.len()),
             style::TYPE_SMALL,
             style::TEXT,
         ));
@@ -755,7 +751,7 @@ impl Client {
             .notice_log
             .iter()
             .rev()
-            .skip(self.page * rows)
+            .skip(self.page)
             .take(rows)
             .enumerate()
         {
@@ -772,10 +768,13 @@ impl Client {
         draws.push(text(
             212.,
             570.,
-            "Kept for this session only; checkpoints do not store messages.",
+            "Kept for this session only; saved games do not store messages.",
             style::TYPE_SMALL,
             style::TEXT_DIM,
         ));
+        if let Some(((x, y, w, h), from, long)) = self.messages_bar() {
+            teller::bar_draw(draws, (x - self.dx(), y, w, h), from, long);
+        }
     }
 
     pub(super) fn revolution_lines(&self) -> Vec<String> {

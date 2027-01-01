@@ -35,6 +35,12 @@ const problems=[];
   if(!t)throw Error('no key "'+label+'"');
   await page.mouse.click(...await at(t.x+5,t.y+6));await page.waitForTimeout(250);
  };
+ // The keys drawn as shapes: by their place in the panel, from the frame's own sprites.
+ const shape=async kind=>{
+  const d=await page.evaluate(k=>frame.draws.find(d=>d.kind==='sprite'&&d.sprite.startsWith('overview-shape-'+k+'-')),kind);
+  if(!d)throw Error('no '+kind);
+  await page.mouse.click(...await at(d.x+d.w/2,d.y+d.h/2));await page.waitForTimeout(250);
+ };
  const shot=name=>page.screenshot({path:path.join(out,name+'.png')});
  const edge=()=>page.evaluate(()=>frame.hand?.list_edge);
  const gold=()=>page.evaluate(()=>frame.draws.find(d=>d.kind==='text'&&/ gold · /.test(d.text))?.text);
@@ -50,15 +56,24 @@ const problems=[];
  await shot('1-list');
  await click('»');if(await edge())throw Error('no strip');await shot('2-strip');
  await click('«');await until('Do what is ticked');
- await click('×');await until('You look at the map');await page.waitForTimeout(1500);await shot('3-closed');
+ await click('×');await until('Show the plan');await page.waitForTimeout(1500);await shot('3-closed');
  if(await gold()!==before)throw Error('something was done while the list was closed');
  await click('Plan of the day');await until('Do what is ticked');
- await click('Let the AI play');await shot('4-choice');await click('This turn');await until('It plays');
- await click('Fastest');await shot('5-plays');
- await until('All of this turn is done');await shot('6-turn-done');
- await click('Let the AI play');await click('Until I stop it');
+ await shape('gear');await shot('4-configure');await click('This turn');await click('Done [Esc]');
+ await shape('off');await until('moves');await shot('5-plays');
+ // Standing still, a step, and back.
+ await shape('pause');await page.waitForTimeout(600);
+ await shape('next');await page.waitForTimeout(600);await shape('back');await until('1 move back');await shot('6-back');
+ // The slider's knob to the far end: at once.
+ const knob=await page.evaluate(()=>frame.hand.slides[0].place);
+ const [kx,ky]=await at(knob[0]+30,knob[1]+12),[tx]=await at(knob[0]+knob[2]-4,0);
+ await page.mouse.move(kx,ky);await page.mouse.down();await page.mouse.move(tx,ky,{steps:5});await page.mouse.up();
+ await until('At once');await shape('play');
+ await until('All of this turn is done');await shot('7-turn-done');
+ await shape('gear');await click('Until I stop it');await click('Done [Esc]');
+ await shape('off');
  await page.waitForFunction(t=>frame.turn>=t,Number(last),{timeout:120000});
- await click('Stop, I play');await until('You play');await shot('7-stopped');
+ await shape('on');await page.waitForTimeout(1500);await shot('8-stopped');
  if(await page.evaluate(()=>frame.plays_on))throw Error('it goes on');
  await browser.close();
 })().catch(e=>problems.push(e.message)).finally(()=>{

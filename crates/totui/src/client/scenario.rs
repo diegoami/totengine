@@ -31,6 +31,9 @@ pub(super) struct ScenarioChoice {
     /// What a person may take otherwise than the author ([`levels`]).
     pub difficulty: levels::Level,
     pub barbarians: levels::Level,
+    /// The person has chosen the difficulty. Before that it is the one on which the partner of this side was measured, or the
+    /// author's.
+    pub level_by_hand: bool,
     pub leader: leader::Leader,
     /// How many files a new game may begin from and how many files of events it may have, by lot; and which the person has
     /// chosen instead.
@@ -138,6 +141,24 @@ impl ScenarioChoice {
             AiPolicy::OriginalUnits1 if self.offers_original() => AiPolicy::OriginalUnits1,
             _ => self.own_ai,
         };
+        if !self.level_by_hand && self.difficulty.filed.is_some() {
+            let measured = self.partner().and_then(|p| p.measured.first());
+            self.difficulty.choose(measured.map(|m| m.difficulty));
+        }
+    }
+
+    /// The difficulty is the partner's, and another than the author's.
+    pub(super) fn at_the_partners_level(&self) -> bool {
+        !self.level_by_hand && self.difficulty.chosen.is_some()
+    }
+
+    /// A click on the difficulty: from the partner's to the author's, and then through all of them.
+    pub(super) fn next_difficulty(&mut self) {
+        match self.at_the_partners_level() {
+            true => self.difficulty.choose(None),
+            false => self.difficulty.next(),
+        }
+        self.level_by_hand = true;
     }
 
     /// Whether the original's AI can play against the seat chosen now.
@@ -473,6 +494,7 @@ impl Client {
             levels: files.levels,
             difficulty,
             barbarians,
+            level_by_hand: false,
             leader,
             starts,
             start: None,

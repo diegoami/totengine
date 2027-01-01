@@ -689,12 +689,22 @@ fn the_cards_with_a_partner_are_a_group() {
         let words = texts_of(c).into_iter();
         words.filter(|w| w.starts_with("♦ ")).collect::<Vec<_>>()
     };
-    let won = |title: &String| {
-        let m = &partner(title).unwrap().measured[0];
-        format!("♦ AI partner · won {} of {}", m.won, m.of)
-    };
-    let expected: Vec<String> = shown[..first].iter().map(won).collect();
-    assert_eq!(badges(&c), expected);
+    // With the level, on a narrow card too.
+    for (stage, begins) in [(1024., "♦ Won"), (1366., "♦ Partner won")] {
+        c.stage_w = stage;
+        let won = |title: &String| {
+            let m = &partner(title).unwrap().measured[0];
+            let level = crate::programs::level(m.difficulty);
+            format!("{begins} {} of {} on {level}", m.won, m.of)
+        };
+        let expected: Vec<String> = cards(&c)
+            .iter()
+            .filter(|t| partner(t).is_some())
+            .map(won)
+            .collect();
+        assert_eq!(badges(&c), expected, "{stage}");
+    }
+    c.stage_w = 1024.;
     assert!(shows(&c, "Play with an AI partner") && shows(&c, "Other scenarios"));
     // Of the others alone there is one group, as before.
     typed(&mut c, &shown[first].to_lowercase());

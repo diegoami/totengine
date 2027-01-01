@@ -1,0 +1,5 @@
+[
+ ["the box of the question stays", "        self.modal = None;\n        Some(self.together_does(what))", "        Some(self.together_does(what))"],
+ ["the switch is not heard over a question", "Action::Together(what @ (Do::GoOn | Do::Switch | Do::Autoplay)) => what", "Action::Together(what @ (Do::GoOn | Do::Switch)) => what"],
+ ["J is not heard over a question", "Input::Key { key } if key == \"j\" => Do::Switch,", "Input::Key { key } if key == \"jj\" => Do::Switch,"]
+]

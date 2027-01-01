@@ -580,6 +580,9 @@ when a later fix added breakages.
 | `together-plan.json` | `crates/totui/src/client/together/plan.rs` | `together` (`-p totui --lib`) | 10 |
 | `teller.json` | `crates/totui/src/client/teller.rs` | `tests::playing` (`-p totui --lib`) | 9 |
 | `teller-options.json` | `crates/totui/src/client/teller.rs` | `options` (`-p totui --lib`) | 1 |
+| `together-led.json` | `crates/totui/src/client/together.rs` | `tests::led` (`-p totui --lib`) | 3 |
+| `together-question.json` | `crates/totui/src/client/teller.rs` | `a_question_can_be_given_back` (`-p totui --lib`) | 3 |
+| `partner-level.json` | `crates/totui/src/client/scenario.rs` | `the_page_opens_at_the_partners_level` (`-p totui --lib`) | 3 |
 | `together-play.json` | `crates/totui/src/client/together/play.rs` | `tests::playing` (`-p totui --lib`) | 13 |
 | `together-strip.json` | `crates/totui/src/client/together/plan_draw.rs` | `tests::playing` (`-p totui --lib`) | 5 |
 | `together-given.json` | `crates/engine/src/human/given.rs` | `human::given` | 6 |

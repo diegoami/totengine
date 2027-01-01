@@ -136,6 +136,17 @@ fn what_wins(s: &Scenario) -> (bool, Option<(u32, u32)>) {
     }
 }
 
+/// The gold line of a card: what its partner has won, and on which level. On a narrow card the heading above says whose it is.
+pub(super) fn partner_line(m: &crate::programs::Measured, room: f64) -> String {
+    let level = crate::programs::level(m.difficulty);
+    let record = format!("{} of {} on {level}", m.won, m.of);
+    let whole = format!("♦ Partner won {record}");
+    match fit(&whole, style::TYPE_SMALL, room) == whole {
+        true => whole,
+        false => format!("♦ Won {record}"),
+    }
+}
+
 /// The quiet line on a card without a partner. Without the room the name of its side is left out, not cut.
 fn standard_line(s: &Scenario, room: f64) -> Option<String> {
     let counted = counted(s)?;
@@ -1074,7 +1085,7 @@ impl Client {
         let won = partner_of(s).and_then(|p| p.measured.first());
         let badge = match won {
             Some(m) => Some((
-                format!("♦ AI partner · won {} of {}", m.won, m.of),
+                partner_line(m, w - 16.),
                 style::primary(),
                 style::on_primary(),
             )),

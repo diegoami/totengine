@@ -264,8 +264,12 @@ impl Program {
     }
 }
 
+pub(crate) fn level(difficulty: u8) -> &'static str {
+    let names = ["Chieftain", "Warlord", "Prince", "King", "Emperor", "Deity"];
+    names.get(usize::from(difficulty)).copied().unwrap_or("?")
+}
+
 pub(crate) fn levels(difficulty: u8, barbarians: u8) -> String {
-    let level = ["Chieftain", "Warlord", "Prince", "King", "Emperor", "Deity"];
     let wild = [
         "Villages Only",
         "Roving Bands",
@@ -273,7 +277,7 @@ pub(crate) fn levels(difficulty: u8, barbarians: u8) -> String {
         "Raging Hordes",
     ];
     let at = |names: &[&'static str], n: u8| names.get(usize::from(n)).copied().unwrap_or("?");
-    format!("{} with {}", at(&level, difficulty), at(&wild, barbarians))
+    format!("{} with {}", level(difficulty), at(&wild, barbarians))
 }
 
 pub(crate) fn opponents(policy: &str) -> &'static str {

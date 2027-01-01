@@ -8,9 +8,11 @@ and the **Confederates** of the American Civil War (from Multiplayer Gold, [how 
 ## Play
 
 1. The program needs **Python 3**. Under WSL and on Linux it is there: `python3 --version` shows it.
-2. On the start screen the scenarios with an AI partner stand first, each with a gold line: "♦ AI partner · won 21 of 24". Click **Fall of the Roman Empire**.
+2. On the start screen the scenarios with an AI partner stand first, each with a gold line: "♦ Partner won 21 of 24 on Deity". Click **Fall of the Roman Empire**.
 3. The page opens with the side that the partner knows, marked with ♦. **Play together** (Enter) begins at once. The large figure beside it says how many test games the
    program has won by itself and at which difficulty. If your settings are others than in those games, or other opponents are chosen, it says so.
+   Where the partner was measured on another difficulty than the author's, the page opens on the partner's, for all ways to play, and names the author's above the settings. One click on **Difficulty** takes the
+   author's. What you have chosen stays.
 
 **Watch** on the same page has the program play its side while you look on. Any key or click stops it; from then on it asks you. **Play alone** leaves it out, and with another side chosen
 it is what Enter does.
@@ -62,7 +64,8 @@ Begun from the plan of the day, autoplay leaves alone what you have not ticked, 
 Each turn begins with a list of all that the program would do. Nothing of it is done yet.
 
 - **Attacks** with their chances, **moves**, what becomes of each **city** ("sells Library, buys Diplomat instead of WRE Roman Inf.") with the gold,
-  research and rates. Where the program gives a reason it stands below.
+  research and rates. Where the program gives a reason it stands below. Some partners are the game's own AI with a few habits added, such as the Confederates' in The American Civil War. Most of their orders have no
+  reason but that AI's: the list says so once, in its head ("Without a reason: the standard AI orders it"), and while it plays one move of each turn says it.
 - **Could move, but stay**, **No use for them today** and **At their posts**: every other unit of yours, one closed heading each with the number of units ("11 warships"). A click on a heading or a place opens it.
 - **The list can be made smaller or put away.** Drag its left edge; the width is kept, and a double click gives the usual one. **»** in its title makes it a narrow strip, **×** or **Esc** closes it. That
   means "I look at the map first": nothing of the plan is done and the program waits. **Plan of the day** in the panel (Shift+L) brings it back as it was.

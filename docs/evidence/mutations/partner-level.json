@@ -1,0 +1,5 @@
+[
+ ["the partner's level overrules the person's", "if !self.level_by_hand && self.difficulty.filed.is_some()", "if self.difficulty.filed.is_some()"],
+ ["the page keeps the author's level", "self.difficulty.choose(measured.map(|m| m.difficulty));", "self.difficulty.choose(None);"],
+ ["one click does not take the author's", "            true => self.difficulty.choose(None),", "            true => self.difficulty.next(),"]
+]

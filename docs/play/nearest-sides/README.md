@@ -64,9 +64,14 @@ Seed 1, followed order by order to the same final board as the baseline.
 | --- | ---: | --- | --- |
 | [Buy mainland objectives with Diplomats](japanese-envoys.jsonl) | 0/8 | 15, 14, 13, 16, 15, 18, 13, 14 | No successful incitements in eight order records. Seed 1's first Peking quote returned `TooClose` and Shanghai cost 2,628 against 1,227 on hand. Mean points fell from 16.38 to 14.75. |
 | [Keep two defenders in conquests](japanese-hold.jsonl) | 0/8 | 20, 19, 20, 18, 16, 19, 18, 14 | Mean 18.00. Five seeds improved, two matched the baseline and one fell. |
+| [Concentrate land and air attacks on China](japanese-china.jsonl) | 0/8 | 18, 19, 18, 20, 16, 17, 15, 16 | Mean 17.38 with conquest guards. The opening trace put five fighters on the Peking march and lost both attacks on it in the first three turns. |
 
 The defense experiment sets `hold_conquered.turns` to 45. In the baseline
 Kendari and Makassar both started turn 35 without a land fighter. Tsingtao
 opened turn 39 with one and was lost before the next turn. The third experiment
 keeps those guards and directs a land army and nearby aircraft at one Chinese
 objective at a time.
+
+The last experiment uses loaded transports already at sea. It directs Marines
+toward one enemy island in reach and tries to disembark two defenders on the
+turn of capture.

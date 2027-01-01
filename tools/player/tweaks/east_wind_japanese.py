@@ -1,37 +1,24 @@
-"""Japanese Prince practice. Buy objectives reachable by mainland Diplomats."""
+"""Concentrate Japanese land and air attacks on one Chinese objective."""
 
-from fixes.buy_towns import BuyTowns
-from standard import Tweak, led
+from standard import Targets, led
 
 
 SCENARIO, CIV = "Scenario/EASTWIND/EASTWIND.SCN", 2
 
 
-class MainlandPurchases(BuyTowns):
-    route = (
-        "Peking", "Shanghai", "Nanking", "Tsingtao", "Nanning", "Kunming",
-        "Chankiang", "Hanoi", "Hong Kong", "Vientiane", "Saigon", "Bangkok",
-        "Mandalay", "Rangoon", "Singapore",
-    )
+class MainlandOffensive(Targets):
+    reason = "The mainland army and nearby aircraft attack one objective together"
 
-    def goals(self, view):
-        places = {view.away[place]["name"]: place for place in super().goals(view)}
-        return [places[name] for name in self.route if name in places]
+    def __init__(self):
+        route = ["Peking", "Tsingtao", "Shanghai", "Nanking", "Nanning", "Kunming", "Chankiang"]
+        super().__init__(route, reach=14, leave=2, force=2)
+        self.reason = type(self).reason
 
-
-class MainlandEnvoys(Tweak):
-    reason = "Diplomats use the mainland roads to try to buy objectives"
-
-    def morning(self, p):
-        campaign = p.known.get("mainland purchases")
-        if campaign is None:
-            campaign = p.known["mainland purchases"] = MainlandPurchases(
-                envoys=8, each=900, days=6, reserve=200, spend=3000,
-            )
-        campaign.paid = 0
-        first_order = len(p.orders)
-        campaign.apply(p)
-        p.mine.update(order["unit"] for order in p.orders[first_order:] if order.get("action") == "move")
+    def march(self, p, army, target, distances):
+        if p.enemies_at(target) and any(p.apart(p.at(unit), target) == 1 for unit in army):
+            p.strike(target, least=0.5)
+        if not p.over:
+            super().march(p, army, target, distances)
 
 
-PLAYER = led([MainlandEnvoys()])
+PLAYER = led([MainlandOffensive()], use=[{"hold_conquered": {"turns": 45}}])

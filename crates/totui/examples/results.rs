@@ -1,9 +1,10 @@
 //! Lets a scenario play itself to its end and prints how each side came out, a line of JSON: for `tools/standard_results.py`, which
 //! makes `docs/play/standard.json` of it.
 //!
-//! cargo run --release -p totui --example results -- SCENARIO LINEUP SEED [difficulty=0..5] [barbarians=0..3] [seat=person [civ=1..7]]
+//! cargo run --release -p totui --example results -- SCENARIO LINEUP SEED [difficulty=0..5] [barbarians=0..3] [seat=person|idle [civ=1..7]]
 //!
-//! With `seat=person` the AI leads one side by a person's rules ([`engine::human::Standard`]), the one that its author means if none is named.
+//! With `seat=person` the AI leads one side by a person's rules ([`engine::human::Standard`]), the one that its author means if none is named;
+//! with `seat=idle` nobody gives an order there, which shows what the side is worth by itself.
 //!
 //! With the word `names` it prints the sides' names, the side that the author means and who says so, and plays nothing; with `titles` the
 //! titles of all scenarios of the installation, as the start page has them.
@@ -201,7 +202,7 @@ fn main() -> Result<(), String> {
     let at = (number("difficulty=")?, number("barbarians=")?);
     let began = Instant::now();
     let (mut s, all_maps, person) = match word("seat=") {
-        Some("person") => {
+        Some("person" | "idle") => {
             let (s, all, civ) = seated(path, lineup, seed, at, number("civ=")?)?;
             (s, all, Some(civ))
         }
@@ -229,7 +230,12 @@ fn main() -> Result<(), String> {
             if s.phase() != Phase::Human {
                 break;
             }
-            led(&mut s, ai)?;
+            if word("seat=") == Some("idle") {
+                seat::submit(&mut s, Command::EndTurn)?;
+                settle(&mut s, ai)?;
+            } else {
+                led(&mut s, ai)?;
+            }
             rounds += 1;
             continue;
         }

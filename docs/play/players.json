@@ -338,6 +338,18 @@
    ],
    "measured": [
     {
+     "won": 20,
+     "of": 24,
+     "seeds": "52201 to 52224",
+     "build": "b0b6270d",
+     "day": "1 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 2,
+     "note": "on Prince, not the author's Deity; no victory was decisive",
+     "page": "docs/play/rise-of-rome/judged-wonders.md"
+    },
+    {
      "won": 14,
      "of": 24,
      "seeds": "52101 to 52124",

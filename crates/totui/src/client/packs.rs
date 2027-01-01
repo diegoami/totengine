@@ -69,6 +69,17 @@ fn pictured(pack: &Modpack) -> String {
     format!("m{mark:x}")
 }
 
+/// Some of its units, if it has any.
+pub(super) fn samples(pack: &Modpack, (x, y): (f64, f64), (w, h): (f64, f64)) -> Option<Draw> {
+    pack.changes.contains(&"units").then(|| Draw::Sprite {
+        x,
+        y,
+        w,
+        h,
+        sprite: picture_name("card", &pictured(pack), w, h),
+    })
+}
+
 /// What a card says that a modpack changes.
 fn changes(pack: &Modpack) -> String {
     match pack.changes.split_last() {
@@ -127,8 +138,11 @@ impl Client {
 
     /// The picture of the modpack with this mark.
     pub(super) fn modpack_picture(&self, mark: &str, w: u32, h: u32) -> Option<atlas::Sprite> {
-        let found = &self.wizard.as_ref()?.found;
-        let pack = found.packs.iter().find(|p| pictured(p) == mark)?;
+        let there: &[Modpack] = match &self.modal {
+            Some(Modal::ScenarioStart(choice)) => &choice.paints,
+            _ => &self.wizard.as_ref()?.found.packs,
+        };
+        let pack = there.iter().find(|p| pictured(p) == mark)?;
         let picture = pack.picture(w, h, style::rgb(style::inset()))?;
         Some(atlas::Sprite {
             w: picture.width(),
@@ -482,13 +496,8 @@ fn shelf_card(w: &Wizard, n: usize, place: (f64, f64, f64, f64), s: &mut Sheet) 
     let picture = (wide / 2. - 12.).floor();
     let pictured_here = pack.changes.contains(&"units");
     if pictured_here {
-        s.draws.push(Draw::Sprite {
-            x: x + wide - picture - 2.,
-            y: y + 2.,
-            w: picture,
-            h: 62.,
-            sprite: picture_name("card", &pictured(pack), picture, 62.),
-        });
+        let at = (x + wide - picture - 2., y + 2.);
+        s.draws.extend(samples(pack, at, (picture, 62.)));
     }
     let beside = if pictured_here { room - picture } else { room };
     let size = size_for(&pack.title, &[style::TYPE_BODY, style::TYPE_SMALL], beside);

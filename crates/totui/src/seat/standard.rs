@@ -6,20 +6,43 @@ use serde_json::{json, Value};
 
 /// Nobody has asked it yet, or it thinks along.
 #[derive(Debug, Clone, Default)]
-pub struct Adviser(Option<Standard>);
+pub struct Adviser {
+    it: Option<Standard>,
+    /// It is to know no more than the seat does, whatever the program asks for.
+    seat_only: bool,
+    /// That is so for the one that thinks along now.
+    seen: bool,
+}
 
 impl Adviser {
+    /// One that sees only what the seat sees.
+    pub fn of_the_seat() -> Self {
+        Self {
+            seat_only: true,
+            ..Self::default()
+        }
+    }
+
+    /// It knows no more than the seat does.
+    pub fn sees_as_the_seat(&self) -> bool {
+        self.seat_only || self.seen
+    }
+
     /// Another position: it begins anew.
     pub fn forget(&mut self) {
-        self.0 = None;
+        self.it = None;
     }
 
     /// Answers `{"action": "standard"}`, with `"no": true` after an order of its that is not wanted, and the first time
     /// `"sees": "seat"` to keep it from what the seat does not see.
     pub fn hear(&mut self, s: &HumanSession, said: &Value) -> Value {
-        let begun = match &mut self.0 {
+        let seen = self.seat_only || said["sees"] == "seat";
+        if self.it.is_none() {
+            self.seen = seen;
+        }
+        let begun = match &mut self.it {
             Some(it) => Ok(it),
-            none => (s.standard(said["sees"] == "seat")).map(|it| none.insert(it)),
+            none => (s.standard(seen)).map(|it| none.insert(it)),
         };
         let it = match begun {
             Ok(it) => it,
@@ -40,7 +63,7 @@ impl Adviser {
 
     /// Its answer to what the game asks now, if it has been asked for anything and has one.
     pub fn answer(&mut self, s: &HumanSession) -> Option<Value> {
-        let command = self.0.as_mut()?.answer(s)?;
+        let command = self.it.as_mut()?.answer(s)?;
         words::of(&[Some(command)], 0)
     }
 }
@@ -100,5 +123,18 @@ mod tests {
         assert_eq!(none["order"], Value::Null);
         ai.forget();
         assert_eq!(ai.answer(&s), None);
+        // Who keeps it to the seat's sight does so whatever the program asks for; else the program may.
+        for (mut ai, asks, kept) in [
+            (Adviser::of_the_seat(), json!({"action": "standard"}), true),
+            (
+                Adviser::default(),
+                json!({"action": "standard", "sees": "seat"}),
+                true,
+            ),
+            (Adviser::default(), json!({"action": "standard"}), false),
+        ] {
+            assert_eq!(ai.hear(&s, &asks)["ok"], true);
+            assert_eq!((ai.seen, ai.sees_as_the_seat()), (kept, kept));
+        }
     }
 }

@@ -10,9 +10,10 @@ use std::sync::OnceLock;
 const TABLE: &str = include_str!("../../../docs/play/standard.json");
 
 /// The games of one side.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 pub struct Side {
     pub civ: u8,
+    /// By the verdict for this side.
     pub won: u32,
     #[serde(default)]
     pub drawn: u32,
@@ -20,33 +21,73 @@ pub struct Side {
     /// The most points it had at the end, where points decide.
     #[serde(default)]
     pub best: Option<i32>,
+    /// The mean, if it is known, the fewest and the most; only where its own points decide.
+    #[serde(default)]
+    pub points: Option<[Option<f64>; 3]>,
+    /// How many at the beginning, and at the end in the mean.
+    #[serde(default)]
+    pub cities: Option<[f64; 2]>,
+    /// Its mean place by score among the sides that began.
+    #[serde(default)]
+    pub place: Option<f64>,
 }
 
 impl Side {
     /// Better is more won, then more drawn, then more points.
     fn worth(&self) -> (u32, u32, i32) {
         let part = |n: u32| n * 1000 / self.of.max(1);
-        (part(self.won), part(self.drawn), self.best.unwrap_or(0))
+        (part(self.won), part(self.drawn), self.most().unwrap_or(0))
+    }
+
+    pub fn most(&self) -> Option<i32> {
+        let most = self.points.and_then(|p| p[2]).map(|n| n as i32);
+        most.or(self.best)
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+/// Whose seat the AI led in these games.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Chair {
+    #[default]
+    Computer,
+    /// A person's, which has none of a computer's advantages.
+    Person,
+}
+
+/// The games of a scenario on one level, in one seat.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 pub struct Counted {
     /// As the installation has it: `FallRome/ROMFALL.scn`.
     pub scenario: String,
-    /// What that is in any other folder ([`Which`]).
+    /// What it is, in a folder of any name ([`Which`]).
     #[serde(default, deserialize_with = "crate::programs::hex")]
     pub mark: Option<u64>,
-    /// The points of a marginal victory.
+    /// The points of a marginal victory; none where no points decide.
     #[serde(default)]
     pub needed: Option<i32>,
     pub difficulty: u8,
     pub barbarians: u8,
+    #[serde(default)]
+    pub seat: Chair,
+    /// Of these games; else of the whole table.
+    #[serde(default)]
+    pub build: Option<String>,
+    #[serde(default)]
+    pub day: Option<String>,
+    #[serde(default)]
+    pub seeds: Option<String>,
+    /// How many sides there were, where not all of them stand here.
+    #[serde(default)]
+    pub of_sides: Option<usize>,
+    /// Why it could not be played.
+    #[serde(default)]
+    pub fault: Option<String>,
     pub sides: Vec<Side>,
 }
 
 /// All of them, and under which conditions they were played.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 pub struct Table {
     pub build: String,
     pub day: String,
@@ -81,10 +122,206 @@ pub(crate) fn made_up(text: &str) {
     ))));
 }
 
-/// The count of a scenario.
+/// All entries of a scenario, as they stand in the file.
+fn rows<'a>(which: impl Into<Which<'a>>) -> Vec<&'static Counted> {
+    let all: &'static [Counted] = &table().scenarios;
+    which.into().rows(all, |c| (&c.scenario, c.mark))
+}
+
+/// The newest count of all sides of a scenario, each led as a computer's.
 pub fn of<'a>(which: impl Into<Which<'a>>) -> Option<&'static Counted> {
-    let rows = (which.into()).rows(&table().scenarios, |c| (&c.scenario, c.mark));
-    rows.into_iter().find(|c| !c.sides.is_empty())
+    let mut all = rows(which).into_iter();
+    all.rfind(|c| c.seat == Chair::Computer && !c.sides.is_empty())
+}
+
+/// What is known of one side, and from which games.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Found {
+    pub counted: &'static Counted,
+    pub side: Side,
+}
+
+/// The games of a side: in the person's seat before a computer's, then on this level, then the newest.
+pub fn side_of<'a>(
+    which: impl Into<Which<'a>>,
+    civ: u8,
+    decides: Option<u8>,
+    level: Option<u8>,
+) -> Option<Found> {
+    let found = rows(which)
+        .into_iter()
+        .enumerate()
+        .filter_map(|(n, counted)| {
+            let side = counted.ended(civ, decides)?;
+            let rank = (counted.seat, Some(counted.difficulty) == level, n);
+            Some((rank, Found { counted, side }))
+        });
+    found.max_by_key(|f| f.0).map(|f| f.1)
+}
+
+/// Why a scenario could not be played by the AI, where it was tried and nothing else is known.
+pub fn fault<'a>(which: impl Into<Which<'a>>) -> Option<&'static str> {
+    let all = rows(which);
+    match all.iter().any(|c| !c.sides.is_empty()) {
+        true => None,
+        false => all.iter().rev().find_map(|c| c.fault.as_deref()),
+    }
+}
+
+/// The side of which a card speaks: `person`, which is meant to be played, where one side's objectives decide for all or where it
+/// was played in the person's seat; else, where each is judged by its own, the best one.
+pub fn judged<'a>(
+    which: impl Into<Which<'a>>,
+    decides: Option<u8>,
+    person: Option<u8>,
+) -> Option<Found> {
+    let which = which.into();
+    if let Some(deciding) = decides {
+        return side_of(which, person.unwrap_or(deciding), decides, None);
+    }
+    let meant = person.and_then(|civ| side_of(which, civ, None, None));
+    if let Some(found) = meant.filter(|f| f.counted.seat == Chair::Person) {
+        return Some(found);
+    }
+    (1..8u8)
+        .filter_map(|civ| side_of(which, civ, None, None))
+        .max_by_key(|f| (f.side.worth(), std::cmp::Reverse(f.side.civ)))
+}
+
+/// "1 draw", "2 draws".
+fn some(n: u32, one: &str, many: &str) -> Option<String> {
+    match n {
+        0 => None,
+        1 => Some(format!("1 {one}")),
+        n => Some(format!("{n} {many}")),
+    }
+}
+
+fn ordinal(n: u32) -> String {
+    let end = match (n % 10, n % 100) {
+        (_, 11..=13) => "th",
+        (1, _) => "st",
+        (2, _) => "nd",
+        (3, _) => "rd",
+        _ => "th",
+    };
+    format!("{n}{end}")
+}
+
+impl Found {
+    fn lost(&self) -> u32 {
+        let s = &self.side;
+        s.of.saturating_sub(s.won + s.drawn)
+    }
+
+    /// "13 to 15 of 24 points", where its own points decide.
+    fn points(&self) -> Option<String> {
+        let needed = self.counted.needed?;
+        Some(match (self.side.points, self.side.best) {
+            (Some([_, Some(least), Some(most)]), _) if least == most => {
+                format!("{most:.0} of {needed} points")
+            }
+            (Some([_, Some(least), Some(most)]), _) => {
+                format!("{least:.0} to {most:.0} of {needed} points")
+            }
+            (_, Some(best)) => format!("best {best} of {needed} points"),
+            _ => return None,
+        })
+    }
+
+    /// "2nd of 7", where no points decide.
+    fn place(&self) -> Option<String> {
+        let place = self.side.place.filter(|_| self.counted.needed.is_none())?;
+        let sides = (self.counted.of_sides).unwrap_or(self.counted.sides.len());
+        Some(format!("{} of {sides}", ordinal(place.round() as u32)))
+    }
+
+    fn cities(&self) -> Option<String> {
+        let [_, end] = self.side.cities?;
+        some(end.round() as u32, "city", "cities").or(Some("no city".into()))
+    }
+
+    /// The result in a few words: "wins 3 of 8", "13 to 15 of 24 points · draw", "ends 2nd of 7 · 9 cities".
+    fn result(&self) -> String {
+        if let Some(place) = self.place() {
+            let cities = self
+                .cities()
+                .map_or_else(String::new, |c| format!(" · {c}"));
+            return format!("ends {place}{cities}");
+        }
+        let s = &self.side;
+        let verdict = match (s.won, s.drawn, self.lost()) {
+            (1.., ..) => return format!("wins {} of {}", s.won, s.of),
+            (_, 1.., 0) => "draw".to_string(),
+            (_, 1.., lost) => {
+                let parts = [
+                    some(s.drawn, "draw", "draws"),
+                    some(lost, "defeat", "defeats"),
+                ];
+                parts.into_iter().flatten().collect::<Vec<_>>().join(", ")
+            }
+            _ => "defeat".into(),
+        };
+        match self.points() {
+            Some(points) => format!("{points} · {verdict}"),
+            None => verdict,
+        }
+    }
+
+    /// The line of a card, the longest first: with the side's name, where it is not the one that is played and decides as well,
+    /// without it, and the result alone.
+    pub fn card(&self, decides: Option<u8>, named: impl Fn(u8) -> Option<String>) -> [String; 3] {
+        let civ = self.side.civ;
+        let whose = named(civ).filter(|_| decides != Some(civ));
+        let whose = whose.map_or_else(String::new, |n| format!(" as {n}"));
+        let result = self.result();
+        let mut letters = result.chars();
+        let first = letters.next().into_iter().flat_map(char::to_uppercase);
+        [
+            format!("Standard AI{whose}: {result}"),
+            format!("Standard AI: {result}"),
+            first.chain(letters).collect(),
+        ]
+    }
+
+    /// By what the scenarios are sorted: the share of games that it won, then drew, then of the points needed.
+    pub fn share(&self) -> (u32, u32, u32) {
+        let worth = self.side.worth();
+        let points = self.counted.needed.filter(|n| *n > 0).map_or(0, |needed| {
+            self.side.most().unwrap_or(0).max(0) * 1000 / needed
+        });
+        (worth.0, worth.1, points as u32)
+    }
+
+    /// How it fares beside a person. A computer's side has advantages, so a figure of one says that it is one.
+    pub fn beside(&self) -> String {
+        let s = &self.side;
+        let level = crate::programs::level(self.counted.difficulty);
+        let did = match self.place() {
+            Some(place) => {
+                let cities = self
+                    .cities()
+                    .map_or_else(String::new, |c| format!(" with {c}"));
+                format!("it ends {place}{cities}")
+            }
+            None => {
+                let parts = [
+                    some(s.won, "victory", "victories"),
+                    some(s.drawn, "draw", "draws"),
+                    some(self.lost(), "defeat", "defeats"),
+                ];
+                let parts: Vec<String> = parts.into_iter().flatten().collect();
+                let points = self.points().map_or_else(String::new, |p| format!(", {p}"));
+                format!("{} in {} games{points}", parts.join(", "), s.of)
+            }
+        };
+        match self.counted.seat {
+            Chair::Person => format!("In your seat on {level}: {did}"),
+            Chair::Computer => format!(
+                "As a computer's side on {level}: {did}; in your seat, without a computer's advantages, nobody has counted"
+            ),
+        }
+    }
 }
 
 impl Counted {
@@ -92,59 +329,21 @@ impl Counted {
         self.sides.iter().find(|s| s.civ == civ && s.of > 0)
     }
 
-    /// How the games ended for a civilization. Where another one's objectives decide, its defeats are this one's victories
-    /// and the other way round, as the engine's verdict has it (`engine::victory::objective_verdict`).
+    /// How the games ended for a civilization. Where another one's objectives decide and only that one was written down, its
+    /// defeats are this one's victories and the other way round, as the engine's verdict has it
+    /// (`engine::victory::objective_verdict`).
     pub fn ended(&self, civ: u8, decides: Option<u8>) -> Option<Side> {
-        let deciding = decides.filter(|&d| d != civ).and_then(|d| self.side(d));
-        let Some(other) = deciding else {
-            return self.side(civ).cloned();
-        };
+        if let Some(own) = self.side(civ) {
+            return Some(own.clone());
+        }
+        let other = self.side(decides.filter(|&d| d != civ)?)?;
         Some(Side {
             civ,
             won: other.of.saturating_sub(other.won + other.drawn),
             drawn: other.drawn,
             of: other.of,
             // The points are the other's.
-            best: None,
-        })
-    }
-
-    /// The side of which a card speaks: `person`, which is meant to be played, where one side's objectives decide for all;
-    /// where each is judged by its own, the best one.
-    fn judged(&self, decides: Option<u8>, person: Option<u8>) -> Option<Side> {
-        match decides {
-            Some(deciding) => self.ended(person.unwrap_or(deciding), decides),
-            None => (self.sides.iter())
-                .filter(|s| s.of > 0)
-                .max_by_key(|s| (s.worth(), std::cmp::Reverse(s.civ)))
-                .cloned(),
-        }
-    }
-
-    /// By what the scenarios are sorted: the share of games that it won, then drew.
-    pub fn share(&self, decides: Option<u8>, person: Option<u8>) -> Option<(u32, u32)> {
-        let worth = self.judged(decides, person)?.worth();
-        Some((worth.0, worth.1))
-    }
-
-    /// The line of a card. The side is called as `named` says, unless it is the one that is played and decides as well.
-    pub fn card(
-        &self,
-        decides: Option<u8>,
-        person: Option<u8>,
-        named: impl Fn(u8) -> Option<String>,
-    ) -> Option<String> {
-        let side = self.judged(decides, person)?;
-        let plain = decides == Some(side.civ);
-        let whose = named(side.civ).filter(|_| !plain);
-        let whose = whose.map_or_else(String::new, |n| format!(" as {n}"));
-        let of = side.of;
-        Some(match (side.won, side.drawn) {
-            // Of a side that decides, or of all: then it is nobody's.
-            (0, 0) if plain || decides.is_none() => "No AI wins this yet".into(),
-            (0, 0) => format!("Standard AI · never wins{whose}"),
-            (0, drawn) => format!("Standard AI · draws {drawn} of {of}{whose}"),
-            (won, _) => format!("Standard AI · wins {won} of {of}{whose}"),
+            ..Side::default()
         })
     }
 
@@ -165,25 +364,6 @@ impl Counted {
             ),
         }
     }
-
-    /// The sentence about a side. Points are said only of a side that is judged by its own.
-    pub fn sentence(&self, civ: u8, decides: Option<u8>) -> Option<String> {
-        let side = self.ended(civ, decides)?;
-        if side.won > 0 {
-            return Some(format!(
-                "As a computer's side the standard AI wins {} of {} games with it",
-                side.won, side.of
-            ));
-        }
-        let mut out = "As a computer's side the standard AI never wins with it".to_string();
-        if side.drawn > 0 {
-            out += &format!(", and draws {} of {} games", side.drawn, side.of);
-        }
-        if let (Some(best), Some(needed)) = (side.best, self.needed) {
-            out += &format!(": best {best} of {needed} points");
-        }
-        Some(out)
-    }
 }
 
 #[cfg(test)]
@@ -196,76 +376,143 @@ mod tests {
         let table: Table = serde_json::from_str(text).expect("standard.json");
         for c in &table.scenarios {
             assert!(c.difficulty < 6 && c.barbarians < 4, "{}", c.scenario);
+            assert!(!c.sides.is_empty() || c.fault.is_some(), "{}", c.scenario);
             for s in &c.sides {
                 assert!((1..8).contains(&s.civ) && s.won + s.drawn <= s.of);
+                if let Some([mean, Some(least), Some(most)]) = s.points {
+                    assert!(least <= most && mean.is_none_or(|m| least <= m && m <= most));
+                }
             }
         }
         let counted = !table.scenarios.is_empty();
         assert!(!counted || !table.build.is_empty() && !table.day.is_empty());
     }
 
+    const OWN: &str = "Scenario/Own/Own.scn";
+
+    /// Entries for one scenario, each `"seat":…, "difficulty":…, …, "sides":[…]`.
+    fn given(entries: &[&str]) {
+        let all = entries.iter();
+        let all: Vec<String> = all
+            .map(|e| format!(r#"{{"scenario":"{OWN}","barbarians":1,{e}}}"#))
+            .collect();
+        made_up(&format!(
+            r#"{{"build":"b","day":"d","against":"a","scenarios":[{}]}}"#,
+            all.join(",")
+        ));
+    }
+
+    fn named(civ: u8) -> Option<String> {
+        (civ == 3).then(|| "Greeks".to_string())
+    }
+
     #[test]
-    fn what_is_said_is_what_was_counted() {
-        let side = |civ, won, drawn, best| Side {
-            civ,
-            won,
-            drawn,
-            of: 12,
-            best: Some(best),
+    fn a_card_has_a_result() {
+        given(&[
+            r#""needed":32,"difficulty":5,"sides":[{"civ":1,"won":0,"of":12,"best":24},
+            {"civ":2,"won":0,"drawn":3,"of":12,"best":20},{"civ":3,"won":11,"of":12,"best":40}]"#,
+        ]);
+        let card = |decides, person: u8| {
+            judged(OWN, decides, Some(person))
+                .unwrap()
+                .card(decides, named)
         };
-        let counted = Counted {
-            needed: Some(32),
-            sides: vec![side(1, 0, 0, 24), side(2, 0, 3, 20), side(3, 11, 0, 40)],
-            ..Counted::default()
-        };
-        let named = |civ| (civ == 3).then(|| "Greeks".to_string());
-        let card = |decides, person| counted.card(decides, person, named).unwrap();
-        assert_eq!(card(Some(1), Some(1)), "No AI wins this yet");
-        assert_eq!(card(Some(2), Some(2)), "Standard AI · draws 3 of 12");
-        assert_eq!(card(Some(3), Some(3)), "Standard AI · wins 11 of 12");
-        assert_eq!(card(Some(3), None), "Standard AI · wins 11 of 12");
-        assert_eq!(card(None, Some(1)), "Standard AI · wins 11 of 12 as Greeks");
-        // Where another side decides, its defeats are victories and its victories defeats.
         assert_eq!(
-            card(Some(1), Some(3)),
-            "Standard AI · wins 12 of 12 as Greeks"
+            card(Some(1), 1)[0],
+            "Standard AI: best 24 of 32 points · defeat"
         );
         assert_eq!(
-            card(Some(2), Some(3)),
-            "Standard AI · wins 9 of 12 as Greeks"
+            card(Some(2), 2)[0],
+            "Standard AI: best 20 of 32 points · 3 draws, 9 defeats"
         );
-        assert_eq!(card(Some(3), Some(1)), "Standard AI · wins 1 of 12");
-        let all = Counted {
-            sides: vec![side(2, 12, 0, 50)],
-            ..counted.clone()
-        };
-        let card = all.card(Some(2), Some(3), named).unwrap();
-        assert_eq!(card, "Standard AI · never wins as Greeks");
-        // A side that was not counted has nothing to say.
-        assert_eq!(counted.card(Some(5), Some(5), named), None);
-        assert_eq!(counted.sentence(5, None), None);
-        let said = |civ, decides| counted.sentence(civ, decides).unwrap();
+        assert_eq!(card(Some(3), 3)[0], "Standard AI: wins 11 of 12");
+        // Where each is judged by its own it is the best one.
+        let best = card(None, 1);
+        assert_eq!(best[0], "Standard AI as Greeks: wins 11 of 12");
+        assert_eq!(best[1..], ["Standard AI: wins 11 of 12", "Wins 11 of 12"]);
+        // A side with no entry of its own has the other one's defeats as victories.
+        let other = judged(OWN, Some(1), Some(6)).unwrap();
         assert_eq!(
-            said(3, None),
-            "As a computer's side the standard AI wins 11 of 12 games with it"
+            (other.side.won, other.side.drawn, other.side.best),
+            (12, 0, None)
         );
+        assert_eq!(judged(OWN, Some(5), Some(6)), None);
+        let share = |civ| judged(OWN, Some(civ), Some(civ)).unwrap().share();
+        assert_eq!(share(1), (0, 0, 750));
+        assert!(share(3) > share(2) && share(2) > share(1));
+    }
+
+    #[test]
+    fn the_persons_seat_comes_first_then_the_level_then_the_newest() {
+        given(&[
+            r#""needed":24,"difficulty":5,"sides":[{"civ":1,"won":3,"of":12}]"#,
+            r#""needed":24,"difficulty":2,"sides":[{"civ":1,"won":1,"of":12},{"civ":2,"won":7,"of":12}]"#,
+            r#""needed":24,"difficulty":5,"sides":[{"civ":1,"won":2,"of":12}]"#,
+            r#""needed":24,"difficulty":2,"seat":"person","sides":[{"civ":1,"won":0,"drawn":8,"of":8,"points":[14.1,13,15]}]"#,
+        ]);
+        let of = |civ, level| side_of(OWN, civ, None, level).unwrap();
         assert_eq!(
-            said(1, None),
-            "As a computer's side the standard AI never wins with it: best 24 of 32 points"
+            of(1, Some(5)).beside(),
+            "In your seat on Prince: 8 draws in 8 games, 13 to 15 of 24 points"
         );
-        // Another side's points decide, and none are said.
+        assert!(of(2, Some(5)).beside().starts_with(
+            "As a computer's side on Prince: 7 victories, 5 defeats in 12 games; in your seat,"
+        ));
+        let card = judged(OWN, None, Some(1)).unwrap().card(None, named);
+        assert_eq!(card[0], "Standard AI: 13 to 15 of 24 points · draw");
+        // The side that is meant was not led in a person's seat: the best one of all.
+        assert_eq!(judged(OWN, None, Some(3)).unwrap().side.civ, 2);
         assert_eq!(
-            said(1, Some(3)),
-            "As a computer's side the standard AI wins 1 of 12 games with it"
+            super::of(OWN).unwrap().sides[0].won,
+            2,
+            "the newest count of all sides"
         );
+        given(&[
+            r#""needed":24,"difficulty":5,"sides":[{"civ":1,"won":3,"of":12}]"#,
+            r#""needed":24,"difficulty":2,"sides":[{"civ":1,"won":1,"of":12}]"#,
+            r#""needed":24,"difficulty":5,"sides":[{"civ":1,"won":2,"of":12}]"#,
+        ]);
+        assert_eq!(of(1, Some(5)).side.won, 2);
+        assert_eq!(of(1, Some(2)).side.won, 1);
+        assert_eq!(of(1, None).side.won, 2);
+    }
+
+    #[test]
+    fn where_no_points_decide_it_has_a_place() {
+        given(&[
+            r#""difficulty":2,"sides":[{"civ":1,"won":0,"of":4,"cities":[12,9.4],"place":2.3},{"civ":2,"won":0,"of":4,"cities":[1,1],"place":1}]"#,
+            r#""difficulty":2,"seat":"person","of_sides":7,"sides":[{"civ":1,"won":0,"of":4,"cities":[12,0],"place":6.6}]"#,
+        ]);
+        let person = judged(OWN, None, Some(1)).unwrap();
+        assert_eq!(person.card(None, named)[2], "Ends 7th of 7 · no city");
         assert_eq!(
-            all.sentence(5, Some(2)).unwrap(),
-            "As a computer's side the standard AI never wins with it"
+            person.beside(),
+            "In your seat on Prince: it ends 7th of 7 with no city"
         );
+        let other = side_of(OWN, 2, None, None).unwrap();
         assert_eq!(
-            said(2, Some(2)),
-            "As a computer's side the standard AI never wins with it, and draws 3 of 12 games: best 20 of 32 points"
+            other.card(None, named)[0],
+            "Standard AI: ends 1st of 2 · 1 city"
         );
+        let all: Vec<String> = [1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal).into();
+        assert_eq!(all.join(" "), "1st 2nd 3rd 4th 11th 12th 13th 21st 22nd");
+    }
+
+    #[test]
+    fn what_could_not_be_played_says_why_as_long_as_nothing_else_is_known() {
+        let broken = r#""difficulty":2,"fault":"It stops in the first turn.","sides":[]"#;
+        given(&[broken]);
+        assert_eq!(fault(OWN), Some("It stops in the first turn."));
+        assert!(of(OWN).is_none() && judged(OWN, None, Some(1)).is_none());
+        given(&[
+            broken,
+            r#""difficulty":5,"sides":[{"civ":1,"won":3,"of":12}]"#,
+        ]);
+        assert_eq!(fault(OWN), None);
+    }
+
+    #[test]
+    fn a_computers_side_has_advantages() {
         let footing = |difficulty| {
             let level = Counted {
                 difficulty,
@@ -280,8 +527,5 @@ mod tests {
         assert!(footing(4).contains("Emperor") && footing(4).contains("cheaper"));
         assert!(footing(3).ends_with("on King that yours has not: no upkeep."));
         assert!(footing(2).contains("costs it more"));
-        let share = |decides| counted.share(Some(decides), Some(decides));
-        assert!(share(3) > share(2) && share(2) > share(1));
-        assert!(counted.share(Some(1), Some(3)) > share(3));
     }
 }

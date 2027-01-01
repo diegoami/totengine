@@ -644,7 +644,7 @@ impl Client {
                 false => "About this scenario and Read Me",
             }
         );
-        if choice.companion && choice.program().is_some() {
+        if choice.companion {
             // Without it the game is there all the same.
             if let Err(why) = self.program_on() {
                 self.open(Modal::Notice {

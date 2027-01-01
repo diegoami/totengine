@@ -189,16 +189,18 @@ pub(super) enum Sheet {
 }
 
 impl Client {
-    /// The program that can sit beside the person in the running game.
+    /// The program that can sit beside the person in the running game: the one that knows the scenario, or the standard AI.
     pub(super) fn program_here(&self) -> Option<&'static Program> {
         if self.watching() {
             return None;
         }
         let l = self.loaded.as_ref()?;
         let session = &l.session;
-        let origin = session.scenario_origin()?;
-        let which = programs::Which::of(&origin.path, l.resources.known_by);
-        programs::beside(which, session.glance().observation.civ)
+        let knows = session.scenario_origin().and_then(|origin| {
+            let which = programs::Which::of(&origin.path, l.resources.known_by);
+            programs::beside(which, session.glance().observation.civ)
+        });
+        knows.or_else(|| session.standard(false).is_ok().then(programs::standard))
     }
 
     /// A program sits beside the person and has the word: it proposes, or plays on.
@@ -297,22 +299,53 @@ impl Client {
             .program_here()
             .ok_or("No program knows this side of this game")?;
         let l = self.loaded.as_ref().ok_or("Start a game first")?;
-        let origin = l.session.scenario_origin().ok_or("no scenario")?;
-        let bytes = l.scenario_snapshot.as_deref().ok_or("no scenario")?;
         let civ = l.session.glance().observation.civ;
-        let mut voice = Voice::new(&l.resources, &origin.path, bytes, civ)?;
+        let origin = l.session.scenario_origin();
+        let mut voice = match (origin, l.scenario_snapshot.as_deref()) {
+            (Some(origin), Some(bytes)) => Voice::new(&l.resources, &origin.path, bytes, civ)?,
+            _ => Voice::of_a_world(&l.resources, &l.city_styles, civ),
+        };
         let paid = paid_today(&l.session);
-        let game = json!({"scenario": origin.path, "civ": civ, "seed": origin.seed, "paid": paid});
+        let (path, seed) = (origin.map(|o| &o.path), origin.map_or(1, |o| o.seed));
+        let game = json!({"scenario": path, "civ": civ, "seed": seed, "paid": paid});
         let link = Link::start(&program.module, &game)
             .map_err(|why| format!("{} cannot play: {why}.", capital(&program.name)))?;
         link.say(&voice.hello(&l.session));
+        // On a black map its advice is not to give away what lies there. A scenario is known to all, and the games that were
+        // counted were played with the whole board.
+        let blind = origin.is_none() && l.session.standard(true).is_ok();
         if let Some(k) = &mut self.keeper {
             k.record.person(&l.session);
             k.record.program_on(&l.session, &program.id);
         }
         self.sit_down(program, link, voice);
+        if let Some(t) = self.together.as_mut().filter(|_| blind) {
+            t.adviser = Adviser::of_the_seat();
+            t.dawn.1 = t.adviser.clone();
+        }
         self.status = format!("{} plays with you.", capital(&program.name));
+        if let Some(more) = self.what_it_sees().filter(|_| program.is_standard()) {
+            self.status += &format!(" {more}");
+        }
         Ok(())
+    }
+
+    /// What the standard AI knows in the running game, for the switch.
+    pub(super) fn what_it_sees(&self) -> Option<&'static str> {
+        let l = self.loaded.as_ref()?;
+        self.program_here().filter(|p| p.is_standard())?;
+        let scenario = l.session.scenario_origin().is_some();
+        let blind = match &self.together {
+            Some(t) => t.adviser.sees_as_the_seat(),
+            None => !scenario && l.session.standard(true).is_ok(),
+        };
+        Some(match (scenario, blind) {
+            (_, true) => "It sees only what you see.",
+            (true, _) => "It sees the whole board, as the computer's sides do.",
+            (false, _) => {
+                "It sees the whole board: in a game with scripts it cannot be kept from that."
+            }
+        })
     }
 
     fn sit_down(&mut self, program: &'static Program, link: Link, voice: Voice) {
@@ -1085,7 +1118,8 @@ impl Client {
         if t.drafting.is_some() {
             return self.draft_goes_on(&said, why);
         }
-        let standard = words::standard_alone(&mut why);
+        // Of the standard AI itself it need not be said.
+        let standard = words::standard_alone(&mut why) && !t.program.is_standard();
         if let Some(asked) = t.asked.take() {
             if !action.is_empty() {
                 t.asked = Some(asked);

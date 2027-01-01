@@ -4,7 +4,7 @@ Neither the standard AI (the original's, `original-units-1`) nor a player progra
 
 | # | Scenario | Side | Points | Needed | Of 24 games | Turns | Who works on it |
 | ---: | --- | --- | ---: | ---: | --- | ---: | --- |
-| 1 | The Rise of Rome | Ptolemaic Greeks | 7 | 9 | 24 draws | 250 | the pilot, in Claude |
+| 1 | The Rise of Rome | Ptolemaic Greeks | 7 | 9 | 24 draws | 250 | free |
 | 2 | Bronze Age, Ancient Empires 1200 BC | Assyrians (or Egyptians, 23) | 24 | 30 | 4 draws, 20 defeats | 150 | free |
 | 3 | World War II, Europe | Axis | 24 | 32 | 24 draws | 46 | free |
 | 4 | Roman Civil Wars | Roman Senate | 16 | 24 | 24 draws | 164 | free |

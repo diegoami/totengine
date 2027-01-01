@@ -122,3 +122,39 @@ The base alone: 3.25 points a game (0 to 5), 9 are a victory. **No game was won 
 `use_idle` and `spend_gold` together bring +1.75 ± 0.77 on top of it, with `last_days` and `walk_in` +1.88 ± 0.74. That is about what the targets had cost.
 
 **Bundles without targets** on the same seeds: `use_idle` and `spend_gold` +1.12 ± 0.67 (4 / 3 / 1), with `last_days` and `walk_in` the same. Less than `guard_objectives` alone.
+
+### The American Civil War, Confederates, the standard AI in the seat, Prince (practice, seeds 29001 to 29012, 1 January 2027)
+
+The Federals' points decide: with 40 or fewer at the end the Confederates win. The base alone leaves them 41.83 on average and wins 2 of 12. "Gained" is points fewer for the Federals.
+
+| Fix | Gained | Better / same / worse | Won of 12 | To prove | What was seen |
+| --- | ---: | --- | ---: | ---: | --- |
+| `guard_objectives` + `spend_gold` + `calm_cities` | +10.25 ± 1.09 | 12 / 0 / 0 | 12 of 12 | 2 |  |
+| `guard_objectives` | +8.75 ± 1.32 | 12 / 0 / 0 | 12 of 12 | 3 |  |
+| `guard_objectives` + `spend_gold` | +8.25 ± 1.31 | 11 / 1 / 0 | 12 of 12 | 3 |  |
+| `guard_objectives` + `use_idle` | +4.83 ± 1.22 | 11 / 0 / 1 | 10 of 12 | 7 |  |
+| `spend_gold` | +2.58 ± 0.63 | 9 / 2 / 1 | 8 of 12 | 6 |  |
+| `brake_growth` | +2.17 ± 0.72 | 8 / 3 / 1 | 7 of 12 | 11 |  |
+| `good_odds` | +2.08 ± 0.69 | 8 / 3 / 1 | 7 of 12 | 11 |  |
+| `calm_cities` | +1.67 ± 0.73 | 7 / 2 / 3 | 6 of 12 | 19 |  |
+| `use_idle` + `hold_conquered {"guards": 2}` | +1.50 ± 1.00 | 5 / 4 / 3 | 4 of 12 | 42 |  |
+| `hold_conquered` | +1.42 ± 0.70 | 6 / 3 / 3 | 5 of 12 | 24 |  |
+| `sell_buildings` | +1.17 ± 0.49 | 8 / 2 / 2 | 5 of 12 | 17 |  |
+| `mixed_stacks` | +1.17 ± 0.63 | 4 / 8 / 0 | 4 of 12 | 28 |  |
+| `walk_in` | +1.00 ± 0.49 | 7 / 2 / 3 | 3 of 12 | 23 |  |
+| `use_idle` | +0.92 ± 0.57 | 7 / 3 / 2 | 4 of 12 | 37 |  |
+| `no_starving` | +0.75 ± 0.55 | 6 / 1 / 5 | 4 of 12 | 51 |  |
+| `rehome` | +0.50 ± 0.65 | 7 / 3 / 2 | 5 of 12 | 157 |  |
+| `last_days` | +0.17 ± 0.11 | 2 / 10 / 0 | 2 of 12 | 43 |  |
+| `buy_towns` | +0.00 ± 0.00 | 0 / 12 / 0 | 2 of 12 | - | never acted in two games, not played on |
+| `escorted_ships` | +0.00 ± 0.00 | 0 / 12 / 0 | 2 of 12 | - | never acted in two games, not played on |
+| `keep_peace` | +0.00 ± 0.00 | 0 / 12 / 0 | 2 of 12 | - | never acted in two games, not played on |
+
+**What to read from it.** Guards in the point towns win this scenario in practice: 12 of 12, with every game better. That is far beyond luck. With `spend_gold` and `calm_cities` it is as good or better, and towns in disorder fall from
+2.4 to 0.1. `use_idle` beside it takes some of the gain away.
+
+**Do not read the small gains as gains.** Nearly every line is above zero, also those of fixes that gave one or two orders a game (`mixed_stacks`, `rehome`). All are measured against the same twelve games of the base, and those seem to have
+gone badly by chance: whatever changes them at all looks better by about a point here.
+
+**Criterion for the judgement, written before any of its games (1 January 2027):** seeds 28601 to 28624, which nobody has played, Prince, commit `c0da72f`, the standard AI with
+`["guard_objectives", "spend_gold", "calm_cities"]` and the standard AI alone. It is good enough with 12 wins of 24 or more, and it helps if it also wins more of the 24 than the base alone. Anything less is a miss and is written here as one.

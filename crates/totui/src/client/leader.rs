@@ -124,21 +124,19 @@ impl Leader {
         self.name.as_ref().map_or(filed, Name::as_str)
     }
 
-    /// The button beside "You play", in the room there is.
-    pub(super) fn button(&self, civ: usize, room: f64) -> Option<String> {
+    /// Name and sex, in the room there is.
+    pub(super) fn said(&self, civ: usize, room: f64) -> Option<String> {
         self.filed.get(civ)?;
         let sex = self.sexes[usize::from(self.is_woman(civ))].to_lowercase();
         let name = match self.name(civ) {
             "" => "a nameless leader",
             name => name,
         };
-        let fits = |t: &String| style::letters_width(t, style::TYPE_SMALL) * 1.06 <= room;
-        let whole = format!("as {name} ({sex}) ▸");
-        Some(
-            Some(whole)
-                .filter(fits)
-                .unwrap_or_else(|| format!("as {name} ▸")),
-        )
+        let whole = format!("{name} ({sex})");
+        Some(match saves::fit(&whole, style::TYPE_SMALL, room) == whole {
+            true => whole,
+            false => name.into(),
+        })
     }
 
     fn drafted(&self, civ: usize) -> bool {

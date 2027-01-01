@@ -152,6 +152,25 @@ fn broken_in(words: &str, size: u32, room: &dyn Fn(usize) -> f64) -> Vec<String>
     out
 }
 
+/// A line of the realm in fewer words where it is too long, or else in two; nothing of it is cut.
+fn shorter(line: &str, room: f64) -> Vec<String> {
+    let fits = |l: &str| ledger::width(l, SMALL) <= room;
+    if fits(line) {
+        return vec![line.into()];
+    }
+    let less = match line.starts_with("Tax ") {
+        true => {
+            let bare = line.replace(" %", "");
+            bare.replace("luxury", "lux").replace("science", "sci") + " %"
+        }
+        false => line.replace(" turns left", " turns"),
+    };
+    match fits(&less) {
+        true => vec![less],
+        false => broken(&line.replace(" · ", "\u{a0}· "), SMALL, room),
+    }
+}
+
 fn bar(draws: &mut Vec<Draw>, (x, y, w, h): Area, part: f64, color: &str) {
     draws.push(rect(x, y, w, h, style::INSET));
     let full = ((w - 2.) * part.clamp(0., 1.)).round();
@@ -702,7 +721,8 @@ impl Client {
             style::TEXT_BRIGHT,
         );
         bar(draws, (tx, y + 36., wide, 5.), part, "#6fb7e8");
-        Self::lines_draw(draws, &lines[2..], (x, y + 43., room), end, None);
+        let lines: Vec<_> = lines[2..].iter().flat_map(|l| shorter(l, room)).collect();
+        Self::lines_draw(draws, &lines, (x, y + 43., room), end, None);
     }
 
     fn unit_panel_draw(
@@ -774,8 +794,14 @@ impl Client {
     fn figure_places(&self, (x, y, w, h): Area) -> [Area; 5] {
         let size = portrait(w, h);
         let left = x + PAD + size + 8.;
-        let each = (x + w - PAD - left) / 5.;
-        std::array::from_fn(|i| ((left + i as f64 * each).floor(), y + 25., each, 32.))
+        let room = x + w - PAD - left;
+        // As wide as their names are.
+        let mut from = left;
+        [0.18, 0.2, 0.19, 0.205, 0.225].map(|part: f64| {
+            let place = (from.floor(), y + 25., room * part, 32.);
+            from += room * part;
+            place
+        })
     }
 
     fn ground_draw(

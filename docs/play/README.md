@@ -1,6 +1,6 @@
 # Scenarios played to win
 
-[Campaign tools and replay diagnostics](campaign-tools/README.md) · [Alexander and Babylon retry instructions](campaign-tools/validation.md)
+[Campaign tools and replay diagnostics](campaign-tools/README.md) · [City care for custom players](campaign-tools/city-care.md) · [Alexander and Babylon retry instructions](campaign-tools/validation.md)
 
 One seat of a scenario is played as a person would play it: first by hand, turn by turn, with a diary; then a program
 is written that follows the plan by itself, and it is judged on games nobody has looked at. The other seats are played by
@@ -15,6 +15,7 @@ the original's AI (`original-units-1`).
 | Scenario | Seat | Difficulty / barbarians | By hand | The program | Read |
 | --- | --- | --- | --- | --- | --- |
 | Ancient Empires 3500 BC | All seven seats | Prince (2) / Roving Bands (1), staged | Babylon 5/7 at the deadline. Four other seats reached 2/7 in practice. Persia and the Minoans held 1/7. | Advisor-assisted hand practice and replay comparisons | [Prince review reports](ae3500-prince-review/README.md) |
+| Ancient Empires 3500 BC, five-year turns | All seven seats | Prince (2) / Roving Bands (1), side-specific events | Greece, Egypt and Persia reached 2/7 in unfinished runs. | Bounded city-care trials on matched checkpoints. | [Walkthrough and saved positions](ae3500-five-year/README.md) |
 | Ancient Empires 3500 BC | Six non-Babylonian seats | Prince (2) / Roving Bands (1), staged | Six hand openings to T40, three to six cities | No new automation | [Plans and records](ae-openings/README.md) |
 | Alexander the Great | Macedonian Greeks (1) | Chieftain to Prince / Restless Tribes (2) | Four Warlord attempts, best 20/29 | Development wins on Chieftain (2) and Warlord (1), none on Prince | [Walkthroughs](campaign-climb/diary.md) · [Readiness checks](campaign-climb/README.md) |
 | Ancient Empires 3500 BC | Assyrians | 5 Deity / Raging Hordes | Opening only | 0/24 on seeds 23501–23524. No second capital. | [plan](ae3500/strategy.md), [diary](ae3500/diary.md), [judgement](ae3500/judged.md) |
@@ -56,4 +57,3 @@ python3 tools/player/seat.py replay docs/play/falklands/program-seed1001.orders
 
 It gives the recorded orders to a new game and prints the result. A record belongs to its build: when computer play changes, the same orders
 meet another game and are refused. The program's game is recorded anew then; the Falklands by hand (`hand-seed1.orders`) can be seen again at commit `4e8d53db`, Hannibal by hand (`hannibal/hand-seed31.orders`) at `00fc4a2`, the American Revolution (`independence/hand-seed41.orders`) at `31b4e9b`: keep the file, `git checkout` that commit and give `--replay` the file's path. [How a program or a person at a prompt takes a seat](protocol.md).
- 

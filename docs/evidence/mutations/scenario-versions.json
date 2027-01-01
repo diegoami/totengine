@@ -1,0 +1,6 @@
+[
+ ["two share a card", "if card.len() < 3 {", "if card.len() < 2 {"],
+ ["another year is a version too", "(folded(&s.title), year, words", "(folded(&s.title), year.map(|_| 0), words"],
+ ["the versions stand in any order", "card.sort_by_cached_key(|s| folder_of(s.path()).to_lowercase());", "card.reverse();"],
+ ["the picture of another version is not taken", "(whole.picture, whole.picture_of) = (mark, of);", "let _ = (mark, of);"]
+]

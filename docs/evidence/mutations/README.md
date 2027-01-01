@@ -476,7 +476,7 @@ when a later fix added breakages.
 | `submarine-step.json` | `crates/engine/src/air.rs` | `native_submarine_step` | 3 |
 | `submarine-port.json` | `crates/engine/src/combat.rs` | `native_submarine_step` | 1 |
 | `starts-by-lot.json` | `crates/totui/src/resources/sets.rs` | `resources::sets` (`-p totui --lib`); needs the League's scenarios in `CIVTOT_HOME` | 3 |
-| `start-box.json` | `crates/totui/src/client/brief.rs` | `start_box` (`-p totui --lib`) | 11 |
+| `start-box.json` | `crates/totui/src/client/brief.rs` | `start_box` (`-p totui --lib`) | 9 |
 | `crowded-city.json` | `crates/engine/src/citizens.rs` | `native_crowded_city` | 2 |
 | `crowded-city-mood.json` | `crates/engine/src/happiness.rs` | `native_crowded_city` | 2 |
 | `small-sounds.json` | `crates/totui/src/client/sound.rs` | `-p totui --lib`, see the fragment | 4 |
@@ -521,7 +521,11 @@ when a later fix added breakages.
 | `valor.json` | `crates/totui/src/client/valor.rs` | `valor` (`-p totui --lib`) | 5 |
 | `autosave.json` | `crates/totui/src/client/autosave.rs` | `reports_and_saves` (`-p totui --lib`) | 2 |
 | `autosave-files.json` | `crates/totui/src/client/storage.rs` | `reports_and_saves` (`-p totui --lib`) | 4 |
-| `start-screen.json` | `crates/totui/src/client/gallery.rs` | `tests::gallery` (`-p totui --lib`) | 8 |
+| `start-screen.json` | `crates/totui/src/client/gallery.rs` | `tests::gallery` (`-p totui --lib`) | 15 |
+| `scenario-versions.json` | `crates/totui/src/resources/gallery.rs` | `resources::gallery` (`-p totui --lib`) | 4 |
+| `scenario-dates.json` | `crates/totui/src/resources/dates.rs` | `dates` (`-p totui --lib`) | 4 |
+| `scenario-page.json` | `crates/totui/src/client/front.rs` | `tests::front` (`-p totui --lib`) | 11 |
+| `scenario-partner.json` | `crates/totui/src/programs.rs` | `tests::front` (`-p totui --lib`) | 2 |
 | `saves.json` | `crates/totui/src/client/saves.rs` | `tests::gallery` (`-p totui --lib`) | 5 |
 | `city-reports.json` | `crates/totui/src/client/city_reports.rs` | `reports_and_saves` (`-p totui --lib`) | 4 |
 | `city-fetch.json` | `crates/engine/src/original_production/effects.rs` | `native_city_fetch` | 8 |

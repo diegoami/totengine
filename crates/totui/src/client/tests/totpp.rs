@@ -24,7 +24,7 @@ fn follows(c: &Client) -> bool {
 fn the_start_box_asks_and_the_game_does_as_told() {
     let scratch = tempfile::tempdir().unwrap();
     for off in [false, true] {
-        for start in ["Begin", "Watch"] {
+        for start in ["Play alone", "Watch"] {
             let Some(mut c) = client(scratch.path(), ASKS) else {
                 return;
             };

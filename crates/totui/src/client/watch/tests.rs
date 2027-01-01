@@ -647,17 +647,27 @@ fn old_scenarios_open_play_and_restore() {
                 eprintln!("{path}: {:?}", choice.preflight.gaps);
             }
             (choice.policy, choice.picked) = (bot, true);
-            let who = match bot {
-                AiPolicy::BuiltIn1 => "ToTEngine's own AI plays every side",
-                _ => "The standard AI (the original's) plays every side",
+            // A partner is known in a folder of any name; its card watches itself, and a line below watches the AI.
+            let (who, watch) = match (choice.partner().is_some(), bot) {
+                (true, bot) => {
+                    let line = format!("Watch {} play every side", bot_name(bot));
+                    (line.clone(), line)
+                }
+                (false, AiPolicy::BuiltIn1) => {
+                    ("ToTEngine's own AI plays every side".into(), "Watch".into())
+                }
+                (false, _) => (
+                    "The standard AI (the original's) plays every side".into(),
+                    "Watch".into(),
+                ),
             };
             let said = c.frame().draws.into_iter().filter_map(|d| match d {
                 Draw::Text { text, .. } => Some(text),
                 _ => None,
             });
             let said = said.collect::<Vec<_>>().join(" ");
-            assert!(said.contains(who), "{path}: {said}");
-            click(&mut c, "Watch");
+            assert!(said.contains(&who), "{path}: {said}");
+            click(&mut c, &watch);
             assert!(c.watching(), "{path}, {bot:?}: {}", c.status);
             let start = c.view().unwrap().observation.turn;
             key(&mut c, "4");

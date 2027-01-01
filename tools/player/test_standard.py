@@ -190,15 +190,20 @@ class WithTweaks(unittest.TestCase):
             def before(self, seat, order):
                 return False if order["action"] == "sell" else None
 
+            def answer(self, seat, question):
+                return {"answer": 9}
+
             def apply(self, seat):
                 seat.act("fortify", unit=1)
         library = types.ModuleType("fixes")
         library.Kit = Kit
         with unittest.mock.patch.dict(sys.modules, fixes=library):
-            e = Engine([{"action": "sell", "city": 0, "improvement": 8}, {"action": "buy", "city": 0}], [(1, 0, HOME)])
+            e = Engine([{"action": "sell", "city": 0, "improvement": 8}, {"action": "buy", "city": 0}], [(1, 0, HOME)],
+                       questions=[{"type": "question", "ask": "ransom", "options": [], "messages": []}])
             p = led(use=["rehome"])("a.scn", 1, 1, program=e)
             p.turn()
-        self.assertEqual([o["action"] for o in e.orders()], ["buy", "fortify"])
+        self.assertEqual([o["action"] for o in e.orders() if "action" in o], ["buy", "fortify"])
+        self.assertIn({"answer": 9}, e.asked)
         self.assertEqual(p.TWEAKS[-1].kit.names, ["rehome"])
 
     def test_it_can_sit_beside_a_person(self):

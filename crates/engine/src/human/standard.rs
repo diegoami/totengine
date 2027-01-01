@@ -22,6 +22,8 @@ const SURE: u8 = 3;
 const SETTLED: i16 = 25;
 /// With plenty of gold, so many turns are to be lived on it.
 const LASTS: i32 = 30;
+/// Gold for a shield that is paid where no city is in danger.
+const FAIR: i32 = 3;
 /// Turns between two audiences with the same civ.
 const TALKS: i16 = 8;
 /// The lines of `DIPLOMACYMENU`.
@@ -330,13 +332,15 @@ impl Standard {
                 let city = city(w, c);
                 cities(Command::Sell { city, quote })
             }
-            Wish::Buy { city: c, saved } => {
+            Wish::Buy { city: c, urgent } => {
                 let quote = w.quote_hurry(rules, us, c).ok()?;
                 let city = city(w, c);
                 let kept = quote.treasury - upkeep(w, rules, us);
-                let enough = quote.price > 0 && quote.price <= saved.min(kept);
-                enough.then(|| {
-                    self.mind.bought((c, city.id));
+                let missing = i32::from(quote.required) - i32::from(quote.stored);
+                let fair = urgent || quote.price <= FAIR * missing;
+                let paid = i64::from(quote.price) <= self.mind.purse();
+                (quote.price > 0 && quote.price <= kept && fair && paid).then(|| {
+                    self.mind.spent(quote.price);
                     cities(Command::Buy { city, quote })
                 })?
             }

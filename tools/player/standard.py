@@ -20,7 +20,7 @@ import sys
 
 from skills import LAND, OCEAN, Player
 
-__all__ = ["Led", "led", "Tweak", "Garrison", "Stay", "Targets", "Send", "Keep", "NoSale", "Peace", "Build", "Rates", "Only", "Use", "LAND", "OCEAN"]
+__all__ = ["Led", "led", "Tweak", "Garrison", "Stay", "Targets", "Send", "Keep", "NoSale", "Sell", "Peace", "Build", "Rates", "Only", "Use", "LAND", "OCEAN"]
 MOST = 4000  # advice in one turn, beyond what any side could need
 
 
@@ -168,6 +168,9 @@ class Use(Tweak):
 
     def judge(self, p, order, part):
         return self.kit.before(p, order)
+
+    def question(self, p, q):
+        return self.kit.answer(p, q)
 
     def evening(self, p):
         self.kit.apply(p)
@@ -399,6 +402,32 @@ class NoSale(Tweak):
 
     def judge(self, p, order, part):
         return False if order["action"] == "sell" else None
+
+
+class Sell(Tweak):
+    """Buildings that cost more than they bring are sold, those named first and one a turn in each city, while there is less gold than `below`. A computer's side
+    pays no upkeep, so the AI keeps them all; a person's can be eaten up by it."""
+
+    def __init__(self, things, below=10 ** 9, cities=None):
+        self.things, self.below, self.cities = things, below, cities
+        self.reason = "its upkeep is more than it brings"
+
+    def morning(self, p):
+        for c in list(p.cities):
+            if p.state["civ"]["gold"] >= self.below:
+                return
+            if self.cities is not None and p.at(c) not in [p.place(n) for n in self.cities]:
+                continue
+            there = {i["name"]: i["id"] for i in c["improvements"] if not i["wonder"]}
+            first = next((n for n in self.things if n in there), None)
+            if first:
+                p.act("sell", city=c["index"], improvement=there[first])
+
+    def judge(self, p, order, part):
+        if order["action"] != "build" or "improvement" not in order:
+            return None
+        names = {i["id"]: i["name"] for i in p.hello["improvements"]}
+        return False if names.get(order["improvement"]) in self.things else None
 
 
 class Peace(Tweak):

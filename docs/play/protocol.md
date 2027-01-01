@@ -155,6 +155,7 @@ scenario's rules; sides by name or number. Of two tweaks that speak about the sa
 | `Send(n, kind, to, frm=None, start=0, until=...)` | so many units of a kind (`None`: who fights) go there by land and stay |
 | `Keep(gold, but=())` | nothing is bought that leaves less gold |
 | `NoSale()` | no building is sold |
+| `Sell(things, below=..., cities=None)` | these buildings are sold, one a turn in each city, while there is less gold than `below`, and not built again. In The Fall of Rome it did not help |
 | `Peace(side, ...)` | peace that they offer is signed, they are asked for it every sixth turn, and no order breaks a treaty with them. Without a name: everybody |
 | `Build(things, cities=None, once=None)` | the first of these units and improvements that can be built, before what the AI wants |
 | `Rates(tax, science)` | fixed shares, in tenths |
@@ -194,17 +195,18 @@ index): the AI then keeps its hands off it in this turn. `p` is the player of `s
 
 ### How near it comes to the computer's own side
 
-**It thinks the same.** On the same board and with the same dice every unit goes where the computer would send it (the test `what_it_says_is_what_a_computer_does`), and in the seven scenarios
-looked at every city keeps or changes its item likewise on the first turn. **It is not as strong**, since a person's side goes by a person's rules:
+**It thinks the same.** On the same board and with the same dice every unit goes where the computer would send it (the test `the_standard_ai_says_what_a_computer_does`), and the cities are asked by the
+same chooser. **It is not as strong**, since a person's side goes by a person's rules:
 
-- a computer's side **pays nothing for its buildings** and **builds cheaper** on the upper levels; its units cost less support, its citizens are more content, and science
-  costs it otherwise. It buys a part of an item for a part of its gold each turn; a person buys all or nothing. So on Deity a led side gets a third to a half of the new units.
+- a computer's side **pays nothing for its buildings**, above King it **builds cheaper**, its cities are calmer and barbarians hit it less hard. It puts a part of its gold into an item each
+  turn and loses no shields when it changes its mind; a person buys all or nothing and loses half. So on Deity a led side gets a third to a half of the new units. The whole list, level by level: [levels.md](levels.md).
 - it changes its government **without an anarchy**, upgrades units and fetches some over the map. A person cannot, so those are left out; a revolution is only made when the AI has wanted one for
   three turns, and not twice in 25.
-- below King an attack on a person's units is weaker, and some events of a scenario are for a person's side alone.
+- on Chieftain and Warlord a computer's attack on a person's units counts half, and some events of a scenario are for a person's side alone.
 - two computer sides settle war and peace at once. A person has to ask for an audience, and the other may say no.
 
-Where that alone would ruin a side, the engine keeps house by a person's rules: taxes that pay the upkeep, luxuries when cities riot, and one turn's upkeep that is never spent.
+So that this alone does not ruin a side, the engine keeps house by a person's rules: taxes that pay the upkeep, luxuries when cities riot, one turn's upkeep that is never spent, and of the purchases the AI wants
+those first that save a city, then those where a shield costs least.
 
 @@TABLE@@
 

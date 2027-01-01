@@ -36,6 +36,15 @@ class WhyLost(unittest.TestCase):
         self.assertIn("Lost with one land unit or none in it: Gate.", page)
         self.assertIn("Never attacked and never ours: Port (1 point, 10 from ours, Blues).", page)
 
+    def test_it_says_whose_objectives_decide_and_what_then_is_a_win(self):
+        lines = game()
+        lines[0]["thresholds"]["protagonist"] = 2
+        page = "\n".join(why_lost.page([why_lost.Game(lines, 1)]))
+        self.assertIn("Reds is not the side whose objectives decide. Those of Blues (civ 2) decide for everybody", page)
+        self.assertIn("Blues must have 2 points or fewer (a marginal victory for Reds), or 1 or fewer", page)
+        self.assertIn("they begin with 2 and had 5 at the end", page)
+        self.assertIn("For Blues a marginal victory needs 4 points", page)
+
     def test_a_soldier_is_idle_after_ten_turns_and_a_settler_never(self):
         g = why_lost.Game(game(), 1)
         g.boards = [{**g.boards[0], "units": [[7, 1, 1, 0, 10, 0], [7, 1, 0, 0, 10, 1]]}] * 12

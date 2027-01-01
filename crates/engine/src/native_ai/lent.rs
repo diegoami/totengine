@@ -10,11 +10,13 @@
 //!
 //! **Engine policy**, for a person's side is not ruled as a computer's:
 //! * the cities are asked as a computer's are in their city pass, but when the person's turn has begun;
-//! * a computer pays a part of its gold towards an item every turn, a person buys it whole: what it would have paid is added up for
-//!   the city, and the item is bought when that would do;
+//! * a computer pays a part of its gold towards an item every turn, a gold for a shield; a person buys it whole, and dearly where
+//!   much is missing. So what it would have paid is put into one purse, and of the cities it pays for those are served first that
+//!   stand in danger, then those where a shield costs least;
 //! * upgrades, units fetched by a city and roads made as a present are the computer's alone, and are left out.
 
 use super::NativeAi;
+use crate::ai_purchase::DEFENDER_LOST;
 use crate::combat::CrtRand;
 use crate::diplomat::Detail;
 use crate::human::Standing;
@@ -110,10 +112,10 @@ pub(crate) enum Wish {
         city: usize,
         improvement: u8,
     },
-    /// So much gold is put aside for the city's item by now.
+    /// To be paid out of the purse. `urgent`: nobody is in the city, or it has just lost a defender.
     Buy {
         city: usize,
-        saved: i32,
+        urgent: bool,
     },
     Rates {
         science: u8,
@@ -157,6 +159,9 @@ struct Mark {
     goto: Option<(u16, u16)>,
 }
 
+/// What a turn leaves of a city: its item, box and buildings, and who stands in it.
+type Left = (i8, u16, [u8; 5], Vec<Named>);
+
 /// A unit or a city: its slot and its number.
 pub(crate) type Named = (usize, u32);
 
@@ -168,9 +173,12 @@ pub(crate) struct Mind {
     /// The units that are done for the turn. By slot and number, here and below: older files have one number for many.
     rest: BTreeSet<Named>,
     runs: BTreeMap<Named, u32>,
-    /// For each city the gold put aside, and its item, box and buildings as the last turn left them.
-    saved: BTreeMap<Named, i64>,
-    cities: BTreeMap<Named, (i8, u16, [u8; 5])>,
+    /// The gold put aside for purchases.
+    purse: i64,
+    /// The cities it pays for today, and whether that is urgent.
+    paid: Vec<(usize, bool)>,
+    /// The cities as the last turn left them.
+    cities: BTreeMap<Named, Left>,
 }
 
 impl Mind {
@@ -181,7 +189,8 @@ impl Mind {
             marks: BTreeMap::new(),
             rest: BTreeSet::new(),
             runs: BTreeMap::new(),
-            saved: BTreeMap::new(),
+            purse: 0,
+            paid: Vec::new(),
             cities: BTreeMap::new(),
         }
     }
@@ -191,9 +200,13 @@ impl Mind {
         self.rest.insert(unit);
     }
 
-    /// Gold for an item that has been bought.
-    pub fn bought(&mut self, city: Named) {
-        self.saved.remove(&city);
+    /// Gold for purchases.
+    pub fn purse(&self) -> i64 {
+        self.purse
+    }
+
+    pub fn spent(&mut self, gold: i32) {
+        self.purse -= i64::from(gold);
     }
 
     /// The board on which the civ is a computer's. `seen`: what is hidden has been taken out of `real`, so nobody else's plans are
@@ -290,11 +303,8 @@ impl Mind {
                 city: slot,
                 improvement,
             }));
-            if let Some(&saved) = self.saved.get(&(slot, city.city_id)) {
-                let saved = saved.min(i32::MAX.into()) as i32;
-                wishes.push(Wish::Buy { city: slot, saved });
-            }
         }
+        wishes.extend(self.purchases(&w, rules));
         if w.governments[c] != real.governments[c] {
             wishes.push(Wish::Government(w.governments[c]));
         }
@@ -324,8 +334,8 @@ impl Mind {
             let city = &w.cities[slot];
             let (id, item, stock) = (city.city_id, city.building, city.shield_box);
             let finished = match before.get(&(slot, id)) {
-                Some(&(was, held, buildings)) => {
-                    was == item && stock < held || buildings != city.buildings
+                Some((was, held, buildings, _)) => {
+                    *was == item && stock < *held || *buildings != city.buildings
                 }
                 // Founded or taken since; what a scenario begins with is its author's choice, until it is finished.
                 None => !first || stock == 0,
@@ -336,12 +346,22 @@ impl Mind {
             if asks {
                 w.ask_production(rules, slot);
             }
+            // A computer's city turn takes this mark away again, a person's never does.
+            let fell = before.get(&(slot, id)).is_some_and(|(.., there)| {
+                let gone = |&(u, id): &Named| real.units.get(u).is_none_or(|u| u.id != id);
+                there.iter().any(gone)
+            });
+            let city = &mut w.cities[slot];
+            city.flags = city.flags & !DEFENDER_LOST | if fell { DEFENDER_LOST } else { 0 };
+            let (x, y) = (city.x, city.y);
+            let urgent = fell || w.tile_stack(x, y).is_empty();
             let gold = w.treasury[usize::from(civ)];
             let rows = w.shield_rows(rules, civ);
             w.buy_native_production(rules, slot, &totals, rows);
             let paid = i64::from(gold) - i64::from(w.treasury[usize::from(civ)]);
             if paid > 0 {
-                *self.saved.entry((slot, id)).or_default() += paid;
+                self.purse += paid;
+                self.paid.push((slot, urgent));
             }
             // Who came by air for it.
             for (unit, u) in real.units.iter().enumerate() {
@@ -361,15 +381,41 @@ impl Mind {
             w.finish_production_city(civ, slot);
         }
         w.finish_civ_pass(rules, civ);
-        let living: BTreeSet<Named> = own_cities(real, civ).map(|(i, c)| (i, c.city_id)).collect();
-        self.saved.retain(|city, _| living.contains(city));
+        let gold = i64::from(real.treasury[usize::from(civ)]);
+        self.purse = self.purse.min(gold.max(0));
         wishes
+    }
+
+    /// The cities it pays for, those in danger first and then by what a shield costs a person there: the fewer are missing the
+    /// less each costs, and twice as much where the box is empty.
+    fn purchases(&mut self, w: &WorldState, rules: &Rules) -> Vec<Wish> {
+        let dear = |slot: usize| {
+            let city = &w.cities[slot];
+            let cost = match usize::try_from(city.building) {
+                Ok(unit) => rules.unit_cost(unit),
+                Err(_) => rules.improvement_cost(city.building.unsigned_abs().into()),
+            };
+            let whole = cost.unwrap_or(0) as i32 * rules.cosmic_row(4).unwrap_or(10) as i32;
+            let missing = whole - i32::from(city.shield_box as i16);
+            (city.shield_box == 0, missing)
+        };
+        let mut paid = std::mem::take(&mut self.paid);
+        paid.sort_by_key(|&(slot, urgent)| (!urgent, dear(slot), slot));
+        let wishes = paid.into_iter();
+        wishes
+            .map(|(city, urgent)| Wish::Buy { city, urgent })
+            .collect()
     }
 
     /// The person's turn is over: the cities as they are left.
     pub fn night(&mut self, real: &WorldState) {
         self.cities = own_cities(real, self.civ)
-            .map(|(i, c)| ((i, c.city_id), (c.building, c.shield_box, c.buildings)))
+            .map(|(i, c)| {
+                let there = real.tile_stack(c.x, c.y).into_iter();
+                let there = there.map(|u| (u, real.units[u].id)).collect();
+                let left = (c.building, c.shield_box, c.buildings, there);
+                ((i, c.city_id), left)
+            })
             .collect();
     }
 
@@ -514,7 +560,7 @@ mod tests {
     /// The same board: the civ's units once led by the computer and once by what the AI says it would do, both with the same
     /// dice. They come to stand in the same places.
     #[test]
-    fn what_it_says_is_what_a_computer_does() {
+    fn the_standard_ai_says_what_a_computer_does() {
         let rules = rules();
         let (mut units, mut moved) = (0, 0);
         for seed in 1..=16 {
@@ -561,5 +607,59 @@ mod tests {
             }
         }
         assert!(units > 60 && moved > 15, "{units} units, {moved} moved");
+    }
+
+    /// What the AI has told a unit to do lasts, but for work: that is the board's to say, and what is done is done.
+    #[test]
+    fn a_standard_order_lasts_and_finished_work_does_not() {
+        use crate::goto::GOTO;
+        use crate::terrain_work::ROAD;
+        let game = campaign(1, 2).game;
+        let slot = game
+            .world
+            .units
+            .iter()
+            .position(|u| u.id != 0 && u.owner > 0);
+        let slot = slot.unwrap();
+        let (id, civ) = (game.world.units[slot].id, game.world.units[slot].owner);
+        let shown = |on_board: u8, of_the_ai: u8| {
+            let mut w = game.world.clone();
+            w.units[slot].orders = on_board;
+            let mut mind = Mind::new(civ);
+            let goto = Some((3, 3));
+            let orders = of_the_ai;
+            mind.marks.insert(slot, Mark { id, orders, goto });
+            mind.shadow(&w, false).units[slot].orders
+        };
+        assert_eq!(shown(NONE, GOTO), GOTO);
+        assert_eq!(shown(FORTIFIED, GOTO), GOTO);
+        assert_eq!(shown(ROAD, GOTO), ROAD);
+        assert_eq!(shown(NONE, ROAD), NONE);
+    }
+
+    /// In older files all units have the same number. One that rests does not silence the others.
+    #[test]
+    fn standard_orders_for_units_of_one_number() {
+        let mut w = campaign(1, 30).game.world;
+        let own = |w: &WorldState| -> Vec<usize> {
+            let all = w.units.iter().enumerate();
+            let own = all.filter(|(_, u)| u.id != 0 && u.owner == 1);
+            own.map(|(slot, _)| slot).collect()
+        };
+        let another = w.units[own(&w)[0]].clone();
+        w.units.extend([another.clone(), another]);
+        for slot in own(&w) {
+            (w.units[slot].id, w.units[slot].moves_left) = (2, 3);
+        }
+        let mut mind = Mind::new(1);
+        let first = own(&w)[0];
+        mind.leave((first, 2));
+        let shadow = mind.shadow(&w, false);
+        let waiting = own(&w)
+            .into_iter()
+            .filter(|&slot| shadow.units[slot].moves_left > 0);
+        assert!(own(&w).len() > 1);
+        assert_eq!(waiting.count(), own(&w).len() - 1);
+        assert_eq!(shadow.units[first].moves_left, 0);
     }
 }

@@ -18,6 +18,7 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   what is to be done, or take a unit or a city over yourself. **Shift+L** makes a new one.
 - **Who knows this scenario**: the scenario's page marks the sides that a program knows with ♦ and tells of each program how often it has won and under
   which conditions. Read its plan, play with it, or watch it play and take over at any key.
+- At the end of a scenario with objectives the result is told for your own side first: "For you: Decisive Victory".
 - **Every game of a scenario is recorded**, with a program or without: who gave each order, what you refused, and your remarks. **Game > Save the Record
   of This Game** says where the file lies; it can be watched again on the map and handed on to make the program better.
 - **Emissaries in scenarios.** Against the original's AI you can send an emissary (F3) in a scenario too, unless its author forbids you to talk to
@@ -29,6 +30,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- **The Game menu opens with the mouse while a question must be answered**, to save before the answer; only F10 did. A click beside such a question no
+  longer promises that Esc puts it aside.
 - **A crash in scenarios of objectives**: when a foreign city you had seen was destroyed and stood last in the game's list of cities, the program
   ended. It came after 0.31.0.
 - The words of the desktop client stood three to four pixels too low in their buttons, tabs and rows; they stand where the browser puts them now.

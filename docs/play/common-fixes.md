@@ -94,3 +94,24 @@ The program alone: 19.33 points, 4 of 12 won; 24 points are a victory. It has gu
 
 **Criterion for the judgement of `sell_buildings`, written before any of its games (1 January 2027):** seeds 28501 to 28548, which nobody has played, the program with `["sell_buildings"]` and the program
 alone, same engine and same files. It helps if the mean gain is above zero by more than two standard errors. Anything less is a miss and is written here as one.
+
+### Ancient Empires 1200 BC, Prince and Raging Hordes
+
+Egypt's seed-1 continuations started from the same turn-14 board and used
+the seat-visible standard AI in every arm. The untreated seat held 9 points
+and 48 units at turn 30.
+
+| Fix | Points at turn 30 | Units | Gold spent |
+| --- | ---: | ---: | ---: |
+| `guard_objectives` | 9 | 57 | 19 |
+| `use_idle` | 10 | 57 | 0 |
+| `hold_conquered` | 10 | 57 | 120 |
+| `spend_gold` | 9 | 48 | 0 |
+
+The opening checks on seed 1 found a one-point gain from `guard_objectives`
+for the Hittites and no point gain for the Greeks or Minor Powers by turn
+25. The Hittites were then eliminated on turn 52 with the fix and turn 90
+without it. `use_idle` cost Babylon one point. `hold_conquered` added two Assyrian
+points at turn 25 in seed 1, but in the full seed-4 comparison Assyria was
+eliminated on turn 71 with the fix and turn 107 without it. These are
+practice observations from [the Prince trials](bronze-age/prince.md).

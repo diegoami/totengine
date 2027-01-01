@@ -77,7 +77,7 @@ The first map of every kind comes from our generator, as in the Original game.
 * Where there is one kind (the open demo, or an installation without the other folders), no card is shown: a card that is the only one chooses nothing.
 * The setup line is what it was for the same choices; the tests of the boxes compare the same lines as before.
 
-> `client-new-page.json` (`crates/totui/src/client/setup.rs`, filters `new_game` and `kinds`, target `-p totui --lib`, needs the installation): 7.
+> `client-new-page.json` (`crates/totui/src/client/setup.rs`, filter `kinds`, target `-p totui --lib new_game`, needs the installation): 8.
 >
 > CHANGELOG, Changed: **New Game is one page** with every setting and its value, and one button that begins. A click on a setting opens the original's box for it.
 
@@ -119,7 +119,7 @@ Technically near: `Resources::load_kind` takes a folder, and `Kind::check` refus
 
 **docs/evidence/mutations/README.md**
 
-> `further-maps.json` (`crates/engine/src/further_maps.rs`, filter `native_further_maps`): 25; `kinds.json` (`kinds.rs`, filter `kinds::`, needs the installation): 7; `client-new-page.json`: 7.
+> `further-maps.json` (`crates/engine/src/further_maps.rs`, filter `native_further_maps`): 25; `kinds.json` (`kinds.rs`, filter `kinds::`, needs the installation): 7; `client-new-page.json`: 8.
 
 **Makefile**, the list of `py_compile`: `tools/further_maps_check.py`
 

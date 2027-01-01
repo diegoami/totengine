@@ -203,8 +203,15 @@ their own advances, units, peoples, pictures and events, and more than one world
   In the Science Fiction game your settlers learn to build ways between the worlds with three advances; the game tells you.
 - The further worlds of the Science Fiction and the Fantasy game are made exactly as the original makes them. The first
   world, and Centaurus, come from ToTEngine's own generator, as in the Original game.
-- Against **ToTEngine's own AI** in the Science Fiction game your opponents stay on Funestis, for it builds no ways between
-  the worlds. The original's AI goes everywhere.
+- **What your opponents do on the further worlds**, by 72 games that computers played against each other on small worlds:
+
+  | | ToTEngine's own AI | The original's AI |
+  | --- | --- | --- |
+  | **Extended Original** | stays where it began: on the Earth, and the alien people on Centaurus | the same |
+  | **Science Fiction** | stays on Funestis, for it builds no ways between the worlds | builds transporters, settles the Orbit from about turn 200 to 350 and Naumachia later, and fights there; seldom Nona |
+  | **Fantasy** | settles the Surface, the Underworld and the clouds, crosses between them and fights there; not the sea floor | lives on all four worlds; the sea floor comes last |
+
+  They do not win by the ways of the table above: every one of these games went on to its last year. You can.
 - Not there: the accelerated start of the Science Fiction and the Fantasy game, the videos, and the original's own pictures for
   the end of the game. To watch a game of these kinds play itself is not offered yet.
 

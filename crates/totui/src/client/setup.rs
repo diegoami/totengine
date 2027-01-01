@@ -848,6 +848,15 @@ impl Wizard {
             Step::Titles => &["Choose a government to change its title."],
             Step::Title(_) => &["Up to 23 characters; leave it empty for the usual title."],
             Step::LeaderName => &["Up to 23 characters; leave it empty for the tribe's own."],
+            Step::Competition if self.kind == Kind::Extended => &[
+                "Your opponents stay on the world they began on: in our test games no computer player",
+                "had sent a spaceship before the calendar ended. A later version may not continue a game",
+                "saved against the original's AI.",
+            ],
+            Step::Competition if self.kind == Kind::Fantasy => &[
+                "ToTEngine's own AI settles three of the four worlds, but not the sea floor. The original's",
+                "AI lives on all four; a later version may not continue a game saved against it.",
+            ],
             Step::Competition if self.kind == Kind::ScienceFiction => &[
                 "ToTEngine's own AI builds no ways between the worlds and stays on Funestis. The",
                 "original's AI goes to all four; a later version may not continue a game saved",

@@ -207,8 +207,10 @@ impl Client {
                     }
                     return false;
                 }
-                let (cx, cy, r) = self.overview_circle();
-                if !boxed && !self.alone() && (x - cx).hypot(y - cy) <= r {
+                // The small map and its switches.
+                let (ox, oy, w, h) = self.overview_rect();
+                let there = (ox..ox + w).contains(x) && (oy..oy + h).contains(y);
+                if !boxed && !self.alone() && there {
                     self.has_looked();
                     return false;
                 }

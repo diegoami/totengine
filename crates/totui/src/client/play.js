@@ -59,14 +59,18 @@ function resize() {
   stageW = paintedFrame?.width || 1024;
   scale = Math.min(innerWidth / stageW, innerHeight / 768);
   for (const el of [stage, canvas]) el.style.width = stageW + "px";
-  stage.style.transform = `translate(${(innerWidth - stageW * scale) / 2}px,${(innerHeight - 768 * scale) / 2}px) scale(${scale})`;
+  const dpr = window.devicePixelRatio || 1;
+  // On whole device pixels, or the browser blurs everything a little.
+  const edge = (room) => Math.round(room / 2 * dpr) / dpr;
+  stage.style.transform = `translate(${edge(innerWidth - stageW * scale)}px,${edge(innerHeight - 768 * scale)}px) scale(${scale})`;
   // Native-resolution backing store (#281): the element stays stageW x 768 CSS px
   // and the stage transform scales it, so on-screen device pixels are
   // stageW*scale*dpr wide — exactly the backing store below. Text renders
   // vector-crisp through the draw transform; sprites stay nearest-neighbour.
-  const dpr = window.devicePixelRatio || 1;
   canvas.width = Math.round(stageW * scale * dpr);
   canvas.height = Math.round(768 * scale * dpr);
+  canvas.style.width = canvas.width / scale / dpr + "px";
+  canvas.style.height = canvas.height / scale / dpr + "px";
   drawCanvas();
 }
 addEventListener("resize", () => {
@@ -401,6 +405,18 @@ function drawOne(ctx, d, still = false) {
         ctx.drawImage(paintedImages.get(d.sprite), d.x, d.y, d.w, d.h);
         ctx.imageSmoothingEnabled = false;
         break;
+      case "piece":
+      case "dot": {
+        // On whole device pixels, whatever the window's size.
+        if (d.blink && !still && Math.floor(performance.now()/500)%2) break;
+        const dots = scale * (window.devicePixelRatio || 1), near = (v) => Math.round(v * dots) / dots;
+        const x = near(d.x), y = near(d.y), w = near(d.x + d.w) - x, h = near(d.y + d.h) - y;
+        if (d.kind === "dot") {
+          ctx.fillStyle = d.color;
+          ctx.fillRect(x, y, w, h);
+        } else if (!paintedImages.get(d.sprite)?.missing) ctx.drawImage(paintedImages.get(d.sprite), ...d.from, x, y, w, h);
+        break;
+      }
       case "cursor":
         if (d.blink && !still && Math.floor(performance.now()/500)%2) break;
         ctx.strokeStyle = d.color; ctx.lineWidth = 1;
@@ -495,14 +511,15 @@ canvas.addEventListener("mousedown", (e) => {
   // With the left button a drag from the selected unit is the original's Go To.
   if (dragPress) Object.assign(dragPress, { x, y, unit: grip === "unit" });
   // Neither the map nor the unit: what is sent is where the pointer is, not how far it went.
-  const part = ["overview", "across", "down", "band", "side", "list"].includes(grip) ? grip : null;
+  const part = ["overview", "across", "down", "band", "side", "list", "divide"].includes(grip) ? grip : null;
   if (part && part !== "overview" && e.button) return void (press = null);
   press = grip && (e.button || grip !== "unit")
     ? { button: e.button, x, y, disc: part, going: false, seen, text: shownText(), look: lookSerial } : null;
   if (!press || !part || part === "overview") return;
-  if (part === "band" || part === "side" || part === "list") {
-    const i = part === "band" ? 0 : 1;
-    press.off = part === "list" ? x - hand.list_edge[0] - 6 : [y, x][i] - hand.borders[i][1 - i] - 8;
+  if (part === "band" || part === "side" || part === "list" || part === "divide") {
+    const i = part === "side" || part === "list" ? 1 : 0;
+    press.off = part === "list" ? x - hand.list_edge[0] - 6 : part === "divide" ? y - hand.divide[1]
+      : [y, x][i] - hand.borders[i][1 - i] - 8;
     // A double click gives the bar its usual size back.
     noClick = true;
     if (e.detail === 2) {
@@ -525,15 +542,18 @@ function place(e) {
   const r = canvas.getBoundingClientRect();
   return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale];
 }
-// A border is there now: that of the top bar, of the side bar, or the left edge of the plan of the day.
+// A border is there now: that of the top bar, of the side bar, the left edge of the plan of the day, or the line below the
+// small map.
 function borderAt(part, to, done) {
+  if (part === "divide") return { type: "divide", to, done };
   return part === "list" ? { type: "list_edge", to, done } : { type: "border", side: part === "side", to, done };
 }
 // What a button takes hold of there, as `Hand::at` says it.
 function grips(hand, x, y) {
   const within = ([ax, ay, w, h]) => x >= ax && x < ax + w && y >= ay && y < ay + h;
   if (!hand || hand.over.some(within)) return null;
-  if (hand.overview && Math.hypot(x - hand.overview[0], y - hand.overview[1]) <= hand.overview[2]) return "overview";
+  if (hand.overview && within(hand.overview)) return "overview";
+  if (hand.divide && within(hand.divide)) return "divide";
   for (const [i, name] of [[0, "across"], [1, "down"]]) if (hand.bars?.[i] && within(hand.bars[i].place)) return name;
   for (const [i, name] of [[0, "band"], [1, "side"]]) if (hand.borders?.[i] && within(hand.borders[i])) return name;
   if (hand.list_edge && within(hand.list_edge)) return "list";
@@ -577,7 +597,7 @@ function followHand(x, y) {
   const { disc, off } = press;
   if (disc === "overview") look.at = { type: "overview", x, y };
   else if (disc === "across" || disc === "down") look.at = { type: "scroll", down: disc === "down", to: (disc === "down" ? y : x) - off };
-  else if (disc) look.at = borderAt(disc, (disc === "band" ? y : x) - off, false);
+  else if (disc) look.at = borderAt(disc, (disc === "side" || disc === "list" ? x : y) - off, false);
   else {
     look.x = press.from[0] + x;
     look.y = press.from[1] + y;
@@ -590,7 +610,7 @@ function followHand(x, y) {
 canvas.addEventListener("mousemove", (e) => {
   if (press?.going) return;
   const grip = grips(paintedFrame?.hand, ...place(e));
-  canvas.style.cursor = { band: "ns-resize", side: "ew-resize", list: "ew-resize" }[grip] || "";
+  canvas.style.cursor = { band: "ns-resize", side: "ew-resize", list: "ew-resize", divide: "ns-resize" }[grip] || "";
 });
 addEventListener("mousemove", (e) => {
   if (!press) return;
@@ -611,7 +631,7 @@ function letGo() {
   if (!going || !look) return;
   look.held = false;
   // A size is kept when its border is let go.
-  if (["border", "list_edge"].includes(look.wanted?.type)) look.at = { ...look.wanted, done: true };
+  if (["border", "list_edge", "divide"].includes(look.wanted?.type)) look.at = { ...look.wanted, done: true };
   tellLook();
 }
 addEventListener("mouseup", (e) => {
@@ -633,7 +653,7 @@ addEventListener("blur", letGo);
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 canvas.addEventListener("auxclick", (e) => e.preventDefault());
 let lookTimer = null, lookSent = 0;
-const LOOKS = ["pan", "zoom", "overview", "scroll", "border", "list_edge"];
+const LOOKS = ["pan", "zoom", "overview", "scroll", "border", "list_edge", "divide"];
 // Sends what the hand has done since the last time, one input at a time; called again after every answer.
 function tellLook() {
   if ((!look && !zooming) || busy || staleHost || !frame) return;
@@ -678,7 +698,7 @@ addEventListener("keydown", restartHover, true);
 canvas.addEventListener("wheel", restartHover, { passive: true });
 // Animation only redraws the canvas. No input, network, DOM editing or game tick.
 setInterval(() => {
-  if (paintedFrame?.draws.some(d => (d.kind === "unit_sprite" || d.kind === "cursor") && d.blink)) drawCanvas();
+  if (paintedFrame?.draws.some(d => d.blink)) drawCanvas();
 }, 100);
 let paintSerial = 0, pixelsSent = 0, selectAll = false;
 // Sound (#322). Browsers let a page be heard after its first key or click only.
@@ -854,7 +874,7 @@ async function paint(next) {
   }
   const keys = [
     ...new Set(
-      all.filter((d) => d.kind === "sprite" || d.kind === "unit_sprite" || d.kind === "tile").map((d) => d.sprite),
+      all.filter((d) => d.kind === "sprite" || d.kind === "unit_sprite" || d.kind === "tile" || d.kind === "piece").map((d) => d.sprite),
     ),
   ];
   const images = await Promise.all(keys.map(sprite));
@@ -862,8 +882,8 @@ async function paint(next) {
   if (sprites.size > TOGETHER_KEPT + ready.size)
     for (const k of sprites.keys()) if (/[+~]/.test(k) && !ready.has(k)) sprites.delete(k);
   if (serial !== paintSerial) return;
-  // Large, and of one box alone.
-  for (const k of sprites.keys()) if (k.startsWith("title-") && !ready.has(k)) sprites.delete(k);
+  // Large, and of one box alone; or the world as it was known before.
+  for (const k of sprites.keys()) if (/^(title-|overview-ground-)/.test(k) && !ready.has(k)) sprites.delete(k);
   paintedFrame = next;
   paintedImages = ready;
   takePlay(next);
@@ -987,7 +1007,7 @@ function sendTyped() {
 // What a player does to the screen that is seen.
 const ACTS = ["key", "click", "right_click", "middle_click", "drag", "double_click"];
 // Inputs that do not depend on what is on screen.
-const UNSEEN_OK = ["focus", "display", "tick", "pixels", "music_over", "pan", "zoom", "overview", "scroll", "border", "list_edge"];
+const UNSEEN_OK = ["focus", "display", "tick", "pixels", "music_over", "pan", "zoom", "overview", "scroll", "border", "list_edge", "divide"];
 async function send(input, requestId = id(), focusRequest = null, typed = false) {
   // Nothing this page sends is accepted any more (#291).
   if (!frame || staleHost) return;
@@ -1165,8 +1185,8 @@ async function send(input, requestId = id(), focusRequest = null, typed = false)
       pendingDisplay = false;
       setTimeout(sendDisplay, 0);
     }
-    // A watched game draws its pictures on whole device pixels, so it must know them.
-    if (frame?.watching && pixelsSent !== canvas.height) {
+    // A watched game and the small map draw on whole device pixels, so the host must know them.
+    if (frame?.draws && (frame.watching || frame.draws.some((d) => d.kind === "piece")) && pixelsSent !== canvas.height) {
       pixelsSent = canvas.height;
       setTimeout(() => send({ type: "pixels", height: canvas.height }), 0);
     }

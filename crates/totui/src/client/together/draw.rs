@@ -45,8 +45,8 @@ impl Client {
 
     pub(super) fn card_rect(&self) -> (f64, f64, f64, f64) {
         let high = self.card_height();
-        match self.side() {
-            Some((x, w)) => (x, self.frame_top(), w, high),
+        match self.column_rest() {
+            Some((x, top, w, _)) => (x, top, w, high),
             None => {
                 let (mx, my, mw, _) = self.map_rect();
                 (mx + mw - FLOATING - 8., my + 8., FLOATING, high)

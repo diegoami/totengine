@@ -259,7 +259,8 @@ fn moving_the_map_does_not_stop_it() {
         },
     );
     assert!(c.looks_around() && c.pan != pan);
-    let (x, y, _) = c.overview_circle();
+    let (x, y, w, h) = c.hand().unwrap().overview.unwrap();
+    let (x, y) = (x + w / 2., y + h / 2.);
     send(&mut c, Input::Overview { x: x + 4., y });
     send(&mut c, Input::Click { x, y });
     let pan = c.pan;

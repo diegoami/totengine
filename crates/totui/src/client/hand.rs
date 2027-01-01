@@ -31,6 +31,8 @@ pub enum Grip {
     Side,
     /// The left edge of the plan of the day.
     List,
+    /// The line below the small map in the side bar.
+    Divide,
 }
 
 /// Where the map can be taken hold of. Only while it is on the screen.
@@ -43,8 +45,8 @@ pub struct Hand {
     /// The selected unit: its picture, and half the width and height of its tile around a centre.
     pub unit: Vec<Area>,
     pub tile: Vec<Area>,
-    /// Centre and radius of the overview.
-    pub overview: Option<(f64, f64, f64)>,
+    /// The small map of the world, without its frame and its switches.
+    pub overview: Option<Area>,
     /// How far the map can still move to the left (negative) and right; on a round world without an end.
     pub across: Option<(f64, f64)>,
     /// Up (negative) and down.
@@ -61,6 +63,8 @@ pub struct Hand {
     pub borders: [Option<Area>; 2],
     /// The left edge of the plan of the day, where that stands beside the map.
     pub list_edge: Option<Area>,
+    /// The line to drag below the small map.
+    pub divide: Option<Area>,
     /// Changes with everything that is done, but not with these inputs.
     pub scene: u64,
 }
@@ -71,12 +75,14 @@ fn within(&(x, y, w, h): &Area, px: f64, py: f64) -> bool {
 
 impl Hand {
     pub fn at(&self, x: f64, y: f64) -> Option<Grip> {
-        let disc = |(cx, cy, r): (f64, f64, f64)| (x - cx).powi(2) + (y - cy).powi(2) <= r * r;
         if self.over.iter().any(|a| within(a, x, y)) {
             return None;
         }
-        if self.overview.is_some_and(disc) {
+        if self.overview.is_some_and(|a| within(&a, x, y)) {
             return Some(Grip::Overview);
+        }
+        if self.divide.is_some_and(|a| within(&a, x, y)) {
+            return Some(Grip::Divide);
         }
         for (bar, grip) in self.bars.iter().zip([Grip::Across, Grip::Down]) {
             if bar.is_some_and(|b| within(&b.place, x, y)) {
@@ -157,6 +163,7 @@ impl Drag {
             Grip::Band => hand.borders[0].map_or(0., |b| y - b.1 - 8.),
             Grip::Side => hand.borders[1].map_or(0., |b| x - b.0 - 8.),
             Grip::List => hand.list_edge.map_or(0., |b| x - b.0 - 6.),
+            Grip::Divide => hand.divide.map_or(0., |b| y - b.1),
             _ => 0.,
         };
         Some(Self {
@@ -202,6 +209,10 @@ impl Drag {
                 let to = Some(x - self.off);
                 return Some(Input::ListEdge { to, done });
             }
+            Grip::Divide => {
+                let to = Some(y - self.off);
+                return Some(Input::Divide { to, done });
+            }
             Grip::Map | Grip::Unit => {}
         }
         Some(Input::Pan {
@@ -232,11 +243,16 @@ impl Client {
             Input::Pan { dx, dy, .. } => [dx, dy],
             Input::Zoom { x, y, .. } | Input::Overview { x, y } => [x, y],
             Input::Scroll { to, .. } => [to, 0.],
-            Input::Border { to, .. } | Input::ListEdge { to, .. } => [to.unwrap_or(0.), 0.],
+            Input::Border { to, .. } | Input::ListEdge { to, .. } | Input::Divide { to, .. } => {
+                [to.unwrap_or(0.), 0.]
+            }
             _ => {
                 // Any other hand on the game: an adapter that went away left the map held.
                 if matches!(input, Input::Click { .. } | Input::Key { .. }) {
                     self.holding.held = false;
+                }
+                if !matches!(input, Input::Tick) {
+                    self.overview.held = None;
                 }
                 return Ok(false);
             }
@@ -256,6 +272,9 @@ impl Client {
         self.pending_city_click = None;
         self.holding.last = Some((id, input.clone()));
         self.holding.looks += 1;
+        if !matches!(input, Input::Overview { .. }) {
+            self.overview.held = None;
+        }
         let hand = self.hand();
         match (input, hand) {
             (Input::Pan { dx, dy, held }, Some(hand)) => {
@@ -293,6 +312,10 @@ impl Client {
                 if hand.list_edge.is_some() {
                     self.move_list_edge(*to, *done);
                 }
+            }
+            (Input::Divide { to, done }, Some(hand)) if hand.divide.is_some() => {
+                self.end_the_play();
+                self.move_divide(*to, *done);
             }
             _ => self.holding.held = false,
         }
@@ -444,11 +467,11 @@ impl Client {
         over.extend(self.dock_rect());
         over.extend(self.list_rect());
         // What touches neither the map nor the overview is nobody's business here.
-        let disc = (self.map_surface() && !self.alone()).then(|| self.overview_circle());
+        let small = self.overview_hold(&v);
         over.retain(|a| {
             let meets =
                 |b: Area| a.0 < b.0 + b.2 && b.0 < a.0 + a.2 && a.1 < b.1 + b.3 && b.1 < a.1 + a.3;
-            meets(map) || disc.is_some_and(|(x, y, r)| meets((x - r, y - r, 2. * r, 2. * r)))
+            meets(map) || small.is_some_and(meets)
         });
         let (unit, tile) = self.gripped_unit(&v);
         let (across, down) = self.ends(o);
@@ -461,7 +484,7 @@ impl Client {
             over,
             unit,
             tile,
-            overview: disc,
+            overview: small,
             across: across.map(|a| room(a, self.pan.0)),
             down: room(down, self.pan.1),
             whole,
@@ -469,6 +492,7 @@ impl Client {
             bars: self.scroll_bars(o),
             borders: self.borders(),
             list_edge: self.list_edge(),
+            divide: self.divide(),
             wheel: self.modal.is_none() || !self.wheel_pages(),
             scene: self.revision - self.holding.looks.min(self.revision),
         })

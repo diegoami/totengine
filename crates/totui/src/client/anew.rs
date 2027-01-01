@@ -126,14 +126,23 @@ impl Client {
             (false, false) => HEAD + 84.,
             (false, true) => HEAD + 40. + row + 30.,
         };
+        let narrow = wide_stage < 1200.;
         // The first button is the one that Enter takes.
         let begin = (
             EDGE,
             y + 24. + CELL_H + if several { 22. } else { 44. },
-            260.,
+            if narrow { 200. } else { 260. },
             BEGIN_H,
         );
         s.key(begin, "Begin [Enter]", Action::Accept, Look::Gold);
+        // The quiet second way, as on a scenario's page.
+        let with = match narrow {
+            true => "Begin with the standard AI",
+            false => "Begin with the standard AI beside you",
+        };
+        let wide_key = (front::wide(with, style::TYPE_BODY) + 36.).ceil();
+        let second = (begin.0 + begin.2 + 14., begin.1, wide_key, BEGIN_H);
+        s.key(second, with, Action::BeginBeside, Look::Quiet);
         if several {
             self.new_cards(w, packed, &mut s);
         }
@@ -141,7 +150,7 @@ impl Client {
             self.modpack_row(w, y - row - if several { 14. } else { 30. }, &mut s);
         }
         new_settings(w.cells(), &mut s, wide_stage, y);
-        let mut x = begin.0 + begin.2 + 34.;
+        let mut x = second.0 + second.2 + 24.;
         let middle = begin.1 + (BEGIN_H - 24.) / 2.;
         let mut links = vec![
             ("Customize the world", Action::Setting(Setting::World)),

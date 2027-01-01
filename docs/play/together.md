@@ -20,6 +20,17 @@ it is what Enter does.
 **About the partner and its plan** shows every program that knows the scenario: how often each has won, with seeds, build, day and conditions, and its **plan** to read.
 Only a program that can sit beside you and has won is offered as a partner. The others (two for Ancient Empires, Alexander, Independence, and the second one for Hannibal) have their page there.
 
+## The standard AI beside you, in every game
+
+Where no partner knows your side, the game's own AI can sit beside you: as it is, without a correction, and nothing is promised for it.
+
+- **In a scenario**: the quiet card **Play with the standard AI beside you**, for every side without a partner. It says what that AI has reached with this side: in your seat where that was counted, else as a computer's
+  side, which has advantages that yours has not. Enter still plays alone. The AI sees the whole board there, as the computer's sides do, so a proposal can hint at what you do not see.
+- **In a new game**: **Begin with the standard AI beside you** on the New Game page. Or begin alone, and the switch **AI plays for me** (Shift+J), **Plan of the day** (Shift+L) or **J** calls it at any time. On a black map it
+  sees only what you see. That costs it a little: in eight new worlds it had 6.5 cities after 150 turns, and 7.1 with the whole board; 13 advances, and 14. Only in a game with scripts it cannot be kept from the whole board, and
+  says so at the switch.
+- It proposes, plans and plays on as a partner does. A game that is no scenario has no record.
+
 ## The panel at the right
 
 The panel below the small map is the one place that says what happens. The map shows the same without a word. From above:

@@ -6,20 +6,34 @@ use serde_json::{json, Value};
 
 /// Nobody has asked it yet, or it thinks along.
 #[derive(Debug, Clone, Default)]
-pub struct Adviser(Option<Standard>);
+pub struct Adviser {
+    it: Option<Standard>,
+    /// It is to know no more than the seat does, whatever the program asks for.
+    seat_only: bool,
+}
 
 impl Adviser {
+    /// One that sees only what the seat sees.
+    pub fn of_the_seat() -> Self {
+        Self {
+            it: None,
+            seat_only: true,
+        }
+    }
+
     /// Another position: it begins anew.
     pub fn forget(&mut self) {
-        self.0 = None;
+        self.it = None;
     }
 
     /// Answers `{"action": "standard"}`, with `"no": true` after an order of its that is not wanted, and the first time
     /// `"sees": "seat"` to keep it from what the seat does not see.
     pub fn hear(&mut self, s: &HumanSession, said: &Value) -> Value {
-        let begun = match &mut self.0 {
+        let begun = match &mut self.it {
             Some(it) => Ok(it),
-            none => (s.standard(said["sees"] == "seat")).map(|it| none.insert(it)),
+            none => {
+                (s.standard(self.seat_only || said["sees"] == "seat")).map(|it| none.insert(it))
+            }
         };
         let it = match begun {
             Ok(it) => it,
@@ -40,7 +54,7 @@ impl Adviser {
 
     /// Its answer to what the game asks now, if it has been asked for anything and has one.
     pub fn answer(&mut self, s: &HumanSession) -> Option<Value> {
-        let command = self.0.as_mut()?.answer(s)?;
+        let command = self.it.as_mut()?.answer(s)?;
         words::of(&[Some(command)], 0)
     }
 }

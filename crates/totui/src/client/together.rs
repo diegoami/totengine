@@ -311,13 +311,38 @@ impl Client {
         let link = Link::start(&program.module, &game)
             .map_err(|why| format!("{} cannot play: {why}.", capital(&program.name)))?;
         link.say(&voice.hello(&l.session));
+        // On a black map its advice is not to give away what lies there. A scenario is known to all, and the games that were
+        // counted were played with the whole board.
+        let blind = origin.is_none() && l.session.standard(true).is_ok();
         if let Some(k) = &mut self.keeper {
             k.record.person(&l.session);
             k.record.program_on(&l.session, &program.id);
         }
         self.sit_down(program, link, voice);
+        if let Some(t) = self.together.as_mut().filter(|_| blind) {
+            t.adviser = Adviser::of_the_seat();
+            t.dawn.1 = t.adviser.clone();
+        }
         self.status = format!("{} plays with you.", capital(&program.name));
+        if let Some(more) = self.what_it_sees().filter(|_| program.is_standard()) {
+            self.status += &format!(" {more}");
+        }
         Ok(())
+    }
+
+    /// What the standard AI knows in the running game, for the switch.
+    pub(super) fn what_it_sees(&self) -> Option<&'static str> {
+        let l = self.loaded.as_ref()?;
+        self.program_here().filter(|p| p.is_standard())?;
+        Some(
+            match (l.session.scenario_origin(), l.session.standard(true)) {
+                (Some(_), _) => "It sees the whole board, as the computer's sides do.",
+                (None, Ok(_)) => "It sees only what you see.",
+                (None, Err(_)) => {
+                    "It sees the whole board: in a game with scripts it cannot be kept from that."
+                }
+            },
+        )
     }
 
     fn sit_down(&mut self, program: &'static Program, link: Link, voice: Voice) {

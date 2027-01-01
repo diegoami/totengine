@@ -129,6 +129,13 @@ pub(super) struct Drafting {
     seen: Vec<(Words, i32)>,
 }
 
+impl Drafting {
+    /// How many orders it has come to by now.
+    pub(super) fn so_far(&self) -> usize {
+        self.seen.len()
+    }
+}
+
 fn entity(order: &Value, key: &str) -> Option<usize> {
     order[key].as_u64().and_then(|n| usize::try_from(n).ok())
 }

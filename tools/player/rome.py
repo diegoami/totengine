@@ -144,6 +144,7 @@ class Rome(Purse):
         self.sally()
         self.stopgaps()
         self.garrisons()
+        self.come_away()
         self.workshops()
         self.quiet()
         self.settle_down()
@@ -459,6 +460,46 @@ class Rome(Purse):
                 self.orders_out.pop(i, None)
                 with self.because("This city stands empty and they are beside it: whoever can be there today goes in."):
                     self.go(self.unit(i), p)
+
+    # A neighbour with whom there is peace counts our soldiers about his cities: he sends them home, and soon he strikes.
+
+    def doorstep(self):
+        """The squares about the cities of those who keep a treaty with us and are no allies."""
+        near = {o["civ"] for o in self.state["others"] if o["relation"] in ("Peace", "CeaseFire")}
+        cities = [self.at(c) for c in self.state["seen_cities"] if c["owner"] in near]
+        return {q for p in cities for r in self.around(p) for q in (r, *self.around(r))} - {self.at(c) for c in self.cities}
+
+    def travel(self, u, goal):
+        """Nobody sleeps on a neighbour's doorstep: the day's march ends before it."""
+        way, left, reach, p = self.way(LAND, self.at(u), goal), u["moves_left"], [], self.at(u)
+        for q in way or ():
+            if left <= 0:
+                break
+            left -= self.cost(LAND, p, q)
+            reach.append(q)
+            p = q
+        theirs = self.doorstep()
+        if not reach or reach[-1] not in theirs:
+            return super().travel(u, goal)
+        while reach and (reach[-1] in theirs or not self.city_at(reach[-1]) and self.threatened(reach[-1]) and self.shield(u) < 2.5):
+            reach.pop()
+        if reach:
+            self.walk(u, reach)
+
+    def come_away(self):
+        """Whoever stands there still goes to the nearest city of ours."""
+        theirs = self.doorstep()
+        for u in list(self.units):
+            u = self.unit(u["index"])
+            if not u or u["moves_left"] <= 0 or self.at(u) not in theirs or self.kind(u)["domain"] != LAND or self.kind(u)["role"] >= 5 \
+                    or self.terrain(self.at(u)) == OCEAN:
+                continue
+            cost, _ = self.field(LAND, self.at(u))
+            homes = [self.at(c) for c in self.cities if self.at(c) in cost]
+            if homes:
+                self.orders_out.pop(u["index"], None)
+                with self.because("There is peace, and it stands too near to their city. They would send it home, and like us less for it."):
+                    self.go(u, min(homes, key=lambda q: cost[q]))
 
     def workshops(self):
         t, points = self.state["turn"], self.objectives()

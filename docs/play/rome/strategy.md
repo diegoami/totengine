@@ -17,7 +17,9 @@ Diplomats are the army.
    the cities east of Italy to the Huns.
 3. **Buy the Huns' cities** in the first twenty turns, 300 to 1,000 gold each. I had called this the most important thing after the
    money. Measured, it shows no difference: see below.
-4. **Peace** with the Francs and Visigoths whenever they offer it, small tributes included. Never touch a Byzantine city before
+4. **Peace** with the Francs and Visigoths whenever they offer it, small tributes included. **And off their land:** soldiers within two
+   squares of their cities are sent home, and they like us less each time, until they strike. Nobody ends his march there, and who stands
+   there when peace is made goes home the same day. The rule cost the old program 15 wins in 48 games. Never touch a Byzantine city before
    the end: they are allies, and as enemies they take everything.
 5. **What is lost is bought back** next day or soon, for 50 to 200 gold. The town nearest to it makes the Diplomat.
 6. **An empty city with enemies beside it falls by a walk.** What is bought today stands there only tomorrow. So somebody goes in at
@@ -70,6 +72,9 @@ Since cities are worked as each civilization's turn begins, as in the original, 
 | somebody goes into empty cities (6) | 39.6 | 26 | 16 |
 | and the new end (8 to 10) | 44.2 | 29 | 26 |
 | and one-point cities are bought back between turns 45 and 80 too (5) | 44.1 | 31 | 25 |
+
+Then the rule about troops near a neighbour's cities was found to cost the most ([how](judged.md#why-the-yardstick-fell)). With the
+soldiers kept off their land (4) the program won 53 of 60 practice games, without it 49.
 
 The end is what helps: more than chance. Points 5 and 6 may be chance; they are kept because they cost nothing.
 Dropped, as they showed no gain: more guards where enemies stand, a Diplomat kept in thin cities, and no dear Hun cities without points.

@@ -226,3 +226,28 @@ enemies beside it, and the last twenty turns are played anew ([the plan](strateg
   Lost: 27304, 27311, 27312, 27315, 27320 and 27322. No crash, no hang.
 
 Lines per game: `new-program-27301.jsonl`. Build `4d95aed0`, with the correction switched off in arm 3.
+
+## Why the yardstick fell
+
+On 27201 to 27224 the old program in the old order had won 22 of 24 on build `f1030756`, and on today's it won 18 of the same. One thing alone
+differs in play between the builds: the original's AI now speaks of troops near its cities, as the original does (correction 2^41). Without
+that rule the boards of both builds are the same. Over 48 seeds, 27201 to 27224 and 27301 to 27324, old program, old order:
+
+| | Objectives | Won |
+|---|---:|---:|
+| without the rule | 43.1 | 45 |
+| with it | 38.7 | 30 |
+
+Chance alone 0.0003. In the two lost games that were read, the Francs make peace on the first turn, and an army of ours stays in a field beside their city. They send it
+home twice, like us less for it, and strike on turn 6 or 10. That is no fault of the engine: the program was impolite.
+
+# The program that keeps off its neighbours' land
+
+Written before the first of these games, 2027-01-01. Nobody of ours ends his march on the land about a city of those who keep a treaty with us,
+and who stands there goes home. Practised on 60 used seeds (27101 to 27112, 27201 to 27224, 27301 to 27324): 53 won, the program judged above 49.
+
+- **Games:** seeds 27401 to 27424, never used before, each played twice by the same build in the order of new games, all else as above: by this program
+  and by the old one (`2203a013`).
+- **It has reached the aim** if it wins at least 21 of 24.
+- **It is better than the old one** if it holds more objectives, by the paired sign-flip test, two-sided, under 0.05.
+- Crashes and hangs count as lost. Nothing is changed between the games, and none is left out.

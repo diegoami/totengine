@@ -45,7 +45,8 @@ CIVTOT_HOME=/path/to/CIVTOT cargo run --release -p totui --bin totplay
 4. Play turns with the map and city window (double-click an own city, **Enter** ends the turn, **?** opens keys;
    full controls are in the [user guide](../../manual.md)).
 5. Follow the winning plan in [`strategy.md`](strategy.md): sell buildings that do not earn their keep and use
-   Diplomats and gold to buy cities; make peace with the Francs and Visigoths when offered; do not attack Byzantium
+   Diplomats and gold to buy cities; make peace with the Francs and Visigoths when offered; keep your soldiers off the land
+   about their cities, or they strike; do not attack Byzantium
    before the end; buy back lost cities; keep money and Diplomats ready for the last turns, send every Diplomat near a
    city with points from turn 98, sell everything in the last six turns and buy on turn 110, friends' cities at the double price
    (that is no war). The detailed ten points and the diary's

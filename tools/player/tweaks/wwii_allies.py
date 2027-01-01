@@ -1,7 +1,7 @@
-"""Support the advance from Tobruk while the Scapa Flow fleet takes Oslo."""
+"""Concentrate an opening Scapa Flow landing on Oslo."""
 
 from skills import AMPHIBIOUS, LAND, OCEAN, SEA
-from standard import Garrison, Only, Targets, Tweak, led
+from standard import Garrison, Tweak, led
 
 
 SCENARIO, CIV = "Scenario/WWII/WWII.SCN", 6
@@ -114,20 +114,4 @@ class OsloLanding(Tweak):
                 return
 
 
-class TripoliAdvance(Targets):
-    def morning(self, p):
-        if p.city_at(p.place("Tobruk")):
-            super().morning(p)
-
-    def march(self, p, army, target, distances):
-        if p.enemies_at(target) and any(p.apart(p.at(unit), target) == 1 for unit in army):
-            p.strike(target, least=0.45)
-        if not p.over:
-            super().march(p, army, target, distances)
-
-
-PLAYER = led([
-    OsloLanding(),
-    Only(TripoliAdvance(["Tripoli"], reach=12, leave=1), first=5, last=30),
-    Garrison(2, ["Oslo", "Tripoli"]),
-])
+PLAYER = led([OsloLanding(), Garrison(2, ["Oslo"])])

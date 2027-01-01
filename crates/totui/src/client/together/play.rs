@@ -65,10 +65,6 @@ impl Client {
     /// The program goes on by itself from here, whatever stands there now: the list, a proposal, or the person's own play.
     pub(super) fn let_it_play(&mut self, span: Span) -> Result<(), String> {
         self.modal = None;
-        if self.stops.span != span {
-            self.stops.span = span;
-            self.keep_stops();
-        }
         if self.together.is_none() {
             self.program_on()?;
         }

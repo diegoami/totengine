@@ -155,6 +155,31 @@ class BesideTest(unittest.TestCase):
         play(Talker, again())
         self.assertEqual(answers, [{"answer": 3}])
 
+    def test_a_question_before_the_first_day_can_be_given_back(self):
+        """Some scenarios ask what to learn before the first turn: the person says no, plays, and gives the word back."""
+        question = {"type": "question", "ask": "research", "messages": []}
+        for draft in (False, True):
+            for then in ([question, board()], [board()]):
+                paper = Paper("yes")
+                anew = {"type": "again", "count": 1, "paid": [5], "draft": draft}
+                paper.lines = [HELLO, question, anew, *then]
+                answers = []
+
+                class Asked(Walker):
+                    def on_question(self, q):
+                        return {"action": "answer", "answer": 7}
+
+                write = paper.write
+                paper.write = lambda line: answers.append(json.loads(line)) if "answer" in json.loads(line) or "begun" in line else write(line)
+                seat = beside(Asked)("x", 1, 1, program=paper)
+                self.assertEqual([a["action"] for a in answers], ["answer", "begun"] + ["answer"] * (len(then) - 1))
+                self.assertEqual((seat.beside_day, seat.beside_paid, seat.state["cities"][0]["price"]), (1, {5}, None))
+                self.assertEqual(seat.beside_real, ([board()["messages"][0]], set()) if draft else None)
+                paper.write = write
+                with self.assertRaises(Over):
+                    seat.through()
+                self.assertEqual(paper.asked[:1], ["move1"])
+
     def test_nothing_is_paid_twice_on_one_day(self):
         _, asked = play(Walker, "yes", "yes", "yes", again(paid=[5]), "yes", "yes", "yes", "yes", "yes", "yes")
         self.assertEqual(asked, ["move1", "move2", "buy", "end_turn", "move1", "move2", "end_turn", "move1", "move2", "buy", "end_turn"])

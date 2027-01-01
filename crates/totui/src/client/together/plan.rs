@@ -139,6 +139,8 @@ pub(in crate::client) struct Plan {
     /// Only rows with these letters are shown; and whether the keys are letters of it now.
     pub(super) search: String,
     pub(super) typing: bool,
+    /// Some of it is the standard AI's alone and has no reason.
+    pub(super) standard: bool,
 }
 
 /// The day on the copy as it goes on.
@@ -557,7 +559,7 @@ impl Client {
     }
 
     /// An order of the draft.
-    pub(super) fn draft_goes_on(&mut self, said: &Value, why: String) -> bool {
+    pub(super) fn draft_goes_on(&mut self, said: &Value, mut why: String) -> bool {
         let Some(mut drafting) = self.together.as_mut().and_then(|t| t.drafting.take()) else {
             return false;
         };
@@ -577,10 +579,11 @@ impl Client {
             return true;
         }
         let before = drafting.day.orders.len();
-        let words = self.on_the_copy(&mut drafting.day, |c| c.order_words(said));
+        let mut words = self.on_the_copy(&mut drafting.day, |c| c.order_words(said));
+        words.standard = words::standard_alone(&mut why);
         let answer = drafting.day.hear(said, why);
         if drafting.day.orders.len() > before {
-            let v = drafting.day.session().view();
+            let v = drafting.day.session().glance();
             drafting.seen.push((words, v.observation.treasury));
         }
         match answer {
@@ -624,6 +627,7 @@ impl Client {
 
     fn plan_of(&mut self, drafting: Drafting) -> Plan {
         let Drafting { mut day, seen, .. } = drafting;
+        let standard = seen.iter().any(|(words, _)| words.standard);
         let orders = std::mem::take(&mut day.orders);
         let after = self.on_the_copy(&mut day, |c| c.whole_view());
         let now = self.whole_view();
@@ -642,6 +646,7 @@ impl Client {
             quick: false,
             search: String::new(),
             typing: false,
+            standard,
         };
         let (Some(v), Some(after)) = (now, after) else {
             return plan;

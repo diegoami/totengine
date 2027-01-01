@@ -1,10 +1,11 @@
 {
- "about": "Which programs know a scenario, how often each has won its own games and under which conditions, and what each can be used for. The clients read it (crates/totui/src/programs.rs). A figure stands here only with the page that proves it; the newest measurement first. difficulty: 0 Chieftain to 5 Deity; barbarians: 0 Villages Only to 3 Raging Hordes; plays_with_me: it can sit beside a person in the clients.",
+ "about": "Which programs know a scenario, how often each has won its own games and under which conditions, and what each can be used for. The clients read it (crates/totui/src/programs.rs). A figure stands here only with the page that proves it; the newest measurement first. difficulty: 0 Chieftain to 5 Deity; barbarians: 0 Villages Only to 3 Raging Hordes; plays_with_me: it can sit beside a person in the clients. mark: what the scenario is in a folder of any name (programs.rs, Which); a test names the one of a new row.",
  "programs": [
   {
    "id": "rome",
    "name": "the West Roman program",
    "scenario": "FallRome/ROMFALL.scn",
+   "mark": "9a49ce5e4c112215",
    "civ": 1,
    "side": "West Romans",
    "module": "rome",
@@ -111,6 +112,7 @@
    "id": "hannibal-road",
    "name": "the Carthaginian program for all five parts",
    "scenario": "Scenario/Hannibal/Hannibal.scn",
+   "mark": "85c538f60833f89c",
    "civ": 6,
    "side": "Carthaginians",
    "module": "hannibal_road",
@@ -152,6 +154,7 @@
    "id": "hannibal",
    "name": "the Carthaginian program by points",
    "scenario": "Scenario/Hannibal/Hannibal.scn",
+   "mark": "85c538f60833f89c",
    "civ": 6,
    "side": "Carthaginians",
    "module": "hannibal",
@@ -238,6 +241,7 @@
    "id": "independence",
    "name": "the British program of 1776",
    "scenario": "Scenario/INDEPEND/independ.scn",
+   "mark": "ab4ec86bfa7be68c",
    "civ": 6,
    "side": "British",
    "module": "independence",
@@ -254,6 +258,7 @@
    "id": "alexander",
    "name": "the Macedonian program",
    "scenario": "Scenario/ALEXANDR/Alexandr.scn",
+   "mark": "db84f93cf8473cae",
    "civ": 1,
    "side": "Macedonians",
    "module": "alexander",
@@ -270,6 +275,7 @@
    "id": "civil-war-south",
    "name": "the Confederate program",
    "scenario": "Scenario/CIVILWAR/civilwar.SCN",
+   "mark": "558584e9fd48fc20",
    "civ": 6,
    "side": "Confederates",
    "module": "tweaks.civil_war_south",
@@ -307,6 +313,37 @@
    ],
    "note": "It is the game's own AI with three habits added, and like that AI it knows the whole board when it chooses its marches.",
    "plan": "docs/play/civil-war-south/strategy.md"
+  },
+  {
+   "id": "rise-of-rome-ptolemies",
+   "name": "the Ptolemaic program",
+   "scenario": "Scenario/ROME/ROME.SCN",
+   "mark": "ae28361df006ed0a",
+   "civ": 4,
+   "side": "Ptolemaic Greeks",
+   "module": "tweaks.rise_of_rome",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 14,
+     "of": 24,
+     "seeds": "52101 to 52124",
+     "build": "ea8ce88",
+     "day": "1 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 2,
+     "note": "on Prince, not the author's Deity; no victory was decisive; the game's own AI in the same seat won 0",
+     "page": "docs/play/rise-of-rome/prince-judged.md"
+    }
+   ],
+   "note": "It is the game's own AI with walls, guards and wonders added, and like that AI it knows the whole board when it chooses its marches. Three of the 24 games ended before the deadline.",
+   "plan": "docs/play/rise-of-rome/strategy.md"
   }
  ]
 }

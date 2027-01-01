@@ -20,6 +20,7 @@ const ROW_STEP: f64 = 34.;
 #[derive(Clone)]
 pub(super) struct ScenarioChoice {
     pub path: String,
+    known_by: Option<u64>,
     identity: String,
     lua: bool,
     pub preflight: Preflight,
@@ -31,6 +32,9 @@ pub(super) struct ScenarioChoice {
     /// What a person may take otherwise than the author ([`levels`]).
     pub difficulty: levels::Level,
     pub barbarians: levels::Level,
+    /// The person has chosen the difficulty. Before that it is the one on which the partner of this side was measured, or the
+    /// author's.
+    pub level_by_hand: bool,
     pub leader: leader::Leader,
     /// How many files a new game may begin from and how many files of events it may have, by lot; and which the person has
     /// chosen instead.
@@ -106,7 +110,12 @@ impl ScenarioChoice {
     /// The program that knows the side chosen now.
     pub(super) fn program(&self) -> Option<&'static crate::programs::Program> {
         let civ = self.preflight.civs.get(self.civ)?.civ;
-        crate::programs::beside(&self.path, civ)
+        crate::programs::beside(self.which(), civ)
+    }
+
+    /// As the tables of the programs and of the standard AI's games know it.
+    pub(super) fn which(&self) -> crate::programs::Which<'_> {
+        crate::programs::Which::of(&self.path, self.known_by)
     }
 
     /// What is chosen here and is not the scenario's own, as a record of the game has it.
@@ -138,6 +147,24 @@ impl ScenarioChoice {
             AiPolicy::OriginalUnits1 if self.offers_original() => AiPolicy::OriginalUnits1,
             _ => self.own_ai,
         };
+        if !self.level_by_hand && self.difficulty.filed.is_some() {
+            let measured = self.partner().and_then(|p| p.measured.first());
+            self.difficulty.choose(measured.map(|m| m.difficulty));
+        }
+    }
+
+    /// The difficulty is the partner's, and another than the author's.
+    pub(super) fn at_the_partners_level(&self) -> bool {
+        !self.level_by_hand && self.difficulty.chosen.is_some()
+    }
+
+    /// A click on the difficulty: from the partner's to the author's, and then through all of them.
+    pub(super) fn next_difficulty(&mut self) {
+        match self.at_the_partners_level() {
+            true => self.difficulty.choose(None),
+            false => self.difficulty.next(),
+        }
+        self.level_by_hand = true;
     }
 
     /// Whether the original's AI can play against the seat chosen now.
@@ -378,9 +405,11 @@ impl Client {
             _ => civ,
         };
         // The page opens with the side that an AI partner knows.
-        let partner = preflight.civs.iter().position(|c| {
-            crate::programs::beside(&files.path, c.civ).is_some_and(|p| p.is_partner())
-        });
+        let which = crate::programs::Which::of(&files.path, resources.known_by);
+        let partner = preflight
+            .civs
+            .iter()
+            .position(|c| crate::programs::beside(which, c.civ).is_some_and(|p| p.is_partner()));
         let meant: Vec<String> = meant.iter().map(|&n| names[n].trim().into()).collect();
         // The original's AI, where it can play the file: a scenario's own, or a save whose round goes on.
         let blocker = |human| {
@@ -473,6 +502,7 @@ impl Client {
             levels: files.levels,
             difficulty,
             barbarians,
+            level_by_hand: false,
             leader,
             starts,
             start: None,
@@ -480,6 +510,7 @@ impl Client {
             lot: None,
             level: 0,
             path: files.path,
+            known_by: resources.known_by,
             identity: resources.scenario_identity(),
             lua: files.lua,
             preflight,

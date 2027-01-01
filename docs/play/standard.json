@@ -1,5 +1,5 @@
 {
- "about": "How the original's AI fares in the scenarios when it plays every side: for each side its games, how many of them it won and drew, and its most points. The clients read it (crates/totui/src/standard.rs). Only counted games stand here; seeds, build and day go to the page about them. difficulty: 0 Chieftain to 5 Deity; barbarians: 0 Villages Only to 3 Raging Hordes; needed: the points of a marginal victory.",
+ "about": "How the original's AI fares in the scenarios when it plays every side: for each side its games, how many of them it won and drew, and its most points. The clients read it (crates/totui/src/standard.rs). Only counted games stand here; seeds, build and day go to the page about them. difficulty: 0 Chieftain to 5 Deity; barbarians: 0 Villages Only to 3 Raging Hordes; needed: the points of a marginal victory; mark: as in players.json.",
  "build": "7deb6871",
  "day": "1 January 2027",
  "against": "original-units-1",
@@ -7,6 +7,7 @@
  "scenarios": [
   {
    "scenario": "FallRome/ROMFALL.scn",
+   "mark": "9a49ce5e4c112215",
    "needed": 37,
    "difficulty": 5,
    "barbarians": 3,
@@ -22,6 +23,7 @@
   },
   {
    "scenario": "FallRome/SCN/ROMFALL_ERE.scn",
+   "mark": "4821f9693a538764",
    "needed": 46,
    "difficulty": 5,
    "barbarians": 3,
@@ -37,6 +39,7 @@
   },
   {
    "scenario": "FallRome/SCN/ROMFALL_FRA.scn",
+   "mark": "7999b9ba98b28a54",
    "needed": 16,
    "difficulty": 5,
    "barbarians": 3,
@@ -52,6 +55,7 @@
   },
   {
    "scenario": "FallRome/SCN/ROMFALL_HUN.scn",
+   "mark": "5c1d1a92a0444419",
    "needed": 49,
    "difficulty": 5,
    "barbarians": 3,
@@ -67,6 +71,7 @@
   },
   {
    "scenario": "FallRome/SCN/ROMFALL_SAX.scn",
+   "mark": "96633ecfc82aca39",
    "needed": 12,
    "difficulty": 5,
    "barbarians": 3,
@@ -82,6 +87,7 @@
   },
   {
    "scenario": "FallRome/SCN/ROMFALL_VAN.scn",
+   "mark": "2160bfd2c6863410",
    "needed": 14,
    "difficulty": 5,
    "barbarians": 3,
@@ -97,6 +103,7 @@
   },
   {
    "scenario": "FallRome/SCN/ROMFALL_VIS.scn",
+   "mark": "72efbbbadc37c109",
    "needed": 13,
    "difficulty": 5,
    "barbarians": 3,
@@ -112,6 +119,7 @@
   },
   {
    "scenario": "FallRome/SCN/ROMFALL_WRE.scn",
+   "mark": "9a49ce5e4c112215",
    "needed": 37,
    "difficulty": 5,
    "barbarians": 3,
@@ -127,6 +135,7 @@
   },
   {
    "scenario": "Scenario/CIVILWAR/civilwar.SCN",
+   "mark": "558584e9fd48fc20",
    "needed": 46,
    "difficulty": 5,
    "barbarians": 1,
@@ -142,6 +151,7 @@
   },
   {
    "scenario": "Scenario/CRUSADES/crusades.scn",
+   "mark": "60d5c01a423d1b93",
    "needed": 37,
    "difficulty": 5,
    "barbarians": 2,
@@ -186,6 +196,7 @@
   },
   {
    "scenario": "Scenario/Hannibal/Hannibal.scn",
+   "mark": "85c538f60833f89c",
    "needed": 40,
    "difficulty": 4,
    "barbarians": 0,
@@ -201,6 +212,7 @@
   },
   {
    "scenario": "Scenario/INDEPEND/independ.scn",
+   "mark": "ab4ec86bfa7be68c",
    "needed": 24,
    "difficulty": 5,
    "barbarians": 1,
@@ -216,6 +228,7 @@
   },
   {
    "scenario": "Scenario/JIHAD/jihad.SCN",
+   "mark": "ab6c6a7ad17f2f39",
    "needed": 21,
    "difficulty": 5,
    "barbarians": 3,
@@ -231,6 +244,7 @@
   },
   {
    "scenario": "Scenario/WW1/WW1.SCN",
+   "mark": "5ca76d0b291e9aa8",
    "needed": 55,
    "difficulty": 5,
    "barbarians": 1,
@@ -246,6 +260,7 @@
   },
   {
    "scenario": "Scenario/NAPOLEON/napoleon.SCN",
+   "mark": "7c4c5257b23d8ab1",
    "needed": 27,
    "difficulty": 5,
    "barbarians": 2,
@@ -261,6 +276,7 @@
   },
   {
    "scenario": "Scenario/Roman Civil Wars/RomCivWars.SCN",
+   "mark": "91edb4daf7461e2b",
    "needed": 24,
    "difficulty": 5,
    "barbarians": 0,
@@ -318,6 +334,7 @@
   },
   {
    "scenario": "Scenario/ToT_AE-1200BC/ae-1200b.scn",
+   "mark": "88f535439da1cde8",
    "needed": 30,
    "difficulty": 5,
    "barbarians": 3,
@@ -375,6 +392,7 @@
   },
   {
    "scenario": "Scenario/ToT_Constantine/Const.scn",
+   "mark": "6e71212135e4b2b8",
    "needed": 12,
    "difficulty": 3,
    "barbarians": 3,
@@ -390,6 +408,7 @@
   },
   {
    "scenario": "Scenario/WWII/WWII.SCN",
+   "mark": "f0b9c9512a950b56",
    "needed": 32,
    "difficulty": 5,
    "barbarians": 2,
@@ -405,6 +424,7 @@
   },
   {
    "scenario": "Scenario/ROME/ROME.SCN",
+   "mark": "ae28361df006ed0a",
    "needed": 9,
    "difficulty": 5,
    "barbarians": 2,
@@ -462,6 +482,7 @@
   },
   {
    "scenario": "Scenario/ALEXANDR/Alexandr.scn",
+   "mark": "db84f93cf8473cae",
    "needed": 21,
    "difficulty": 5,
    "barbarians": 2,

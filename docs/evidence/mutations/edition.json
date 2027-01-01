@@ -53,5 +53,15 @@
   "a wrong mark is taken for none",
   "Mark::Is(m.ok_or_else(wrong)?)",
   "m.map_or(Mark::None, Mark::Is)"
+ ],
+ [
+  "a level written into the file makes another scenario",
+  "file.get_mut(LEVELS)?.fill(0);",
+  ""
+ ],
+ [
+  "what stands behind the levels does not count",
+  "= 684..686;",
+  "= 684..687;"
  ]
 ]

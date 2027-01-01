@@ -174,6 +174,50 @@ fn the_scenarios_page_leads_into_the_panel() {
     }
 }
 
+/// The person has said No to what is to be learned, and the game's own box asks: the word can be given back over it.
+#[test]
+fn a_question_can_be_given_back() {
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = rome(scratch.path(), 26238, true) else {
+        return;
+    };
+    until_it_asks(&mut c);
+    for _ in 0..3000 {
+        if waiting(&c).asked.is_some() {
+            break;
+        }
+        yes(&mut c);
+        until_it_asks(&mut c);
+    }
+    assert!(waiting(&c).asked.is_some(), "nothing is asked");
+    for way in ["Let it propose", "j", "AI plays for me", "Shift+j"] {
+        c.together_does(Do::ByHand).unwrap();
+        assert!(c.modal.is_some() && !c.program_leads(), "{way}");
+        // Nothing else of the panel gets through.
+        key(&mut c, "Shift+l");
+        assert!(c.modal.is_some() && !c.program_leads());
+        match way {
+            "j" | "Shift+j" => key(&mut c, way),
+            _ => {
+                let all = c.panel_keys();
+                let b = all.iter().find(|b| b.label == way).expect(way);
+                let (x, y) = (b.x + 5., b.y + 5.);
+                send(&mut c, Input::Click { x, y });
+            }
+        }
+        assert!(
+            c.modal.is_none() && c.program_leads(),
+            "{way}: {}",
+            c.status
+        );
+        assert_eq!(c.program_plays_on(), way != "j" && way != "Let it propose");
+        if !c.program_plays_on() {
+            until_it_asks(&mut c);
+            assert!(waiting(&c).asked.is_some(), "{way}: the program is asked");
+        }
+    }
+}
+
 /// Nobody sits beside the person yet: the key is there, and brings the program.
 #[test]
 fn it_is_let_play_where_nobody_sits_yet() {
@@ -307,6 +351,22 @@ fn moving_the_map_does_not_stop_it() {
         inputs,
         "the click has only stopped it"
     );
+    // A yes now is one to this order, and not to all that was ticked before it was let play.
+    assert!(c.plan().is_some_and(|p| p.doing && p.halted));
+    for _ in 0..3 {
+        until_it_asks(&mut c);
+        let before = session(&c).inputs();
+        assert!(!c.proposes_the_end(), "there is more to ask");
+        yes(&mut c);
+        until_it_asks(&mut c);
+        let given = session(&c).inputs() - before;
+        assert!(given <= 2, "{given} orders for one yes");
+    }
+    // And a key has only stopped it too: this one would begin a plan.
+    until_it_asks(&mut c);
+    let_play(&mut c, Span::Always);
+    key(&mut c, "Shift+l");
+    assert!(!c.program_plays_on() && !c.program_drafts() && !c.plan_waits());
     // The person goes on in any way.
     until_it_asks(&mut c);
     key(&mut c, "Shift+l");
@@ -369,6 +429,7 @@ fn the_list_can_be_put_away_and_sized() {
         }
         assert!(c.plan_waits() && !c.plan_open());
         assert!(c.map_rect().2 > wide + 200.);
+        assert!(!c.program_ticks(), "nobody has anything to do");
         for _ in 0..20 {
             send(&mut c, Input::Tick);
         }
@@ -391,6 +452,10 @@ fn the_list_can_be_put_away_and_sized() {
     let input = drag.to(&c.hand().unwrap(), x + 60., y, false).unwrap();
     send(&mut c, input);
     assert_eq!(c.map_rect().2, wide + 60.);
+    // A width of a file that is too small for its rows.
+    let list = std::mem::replace(&mut c.enhancements.list, 40);
+    assert!(c.plan_width() >= 290.);
+    c.enhancements.list = list;
     let kept = storage::load_enhancements(&c.saves).list;
     assert_eq!(f64::from(kept) + 6., c.plan_width());
     for (to, least) in [(5., bars::MAP_LEAST), (1360., bars::MAP_LEAST)] {
@@ -460,6 +525,14 @@ fn nothing_overlaps_beside_the_list() {
                 }
                 if let Some(p) = c.panel_parts() {
                     let (x, y, w, h) = p.whole;
+                    // One below the other, down to the end of the panel.
+                    let list = p.list.unwrap_or((x, p.keys.1 + p.keys.3, w, 0.));
+                    for (above, below) in [(p.now, p.keys), (p.keys, list), (list, p.links)] {
+                        assert!(
+                            above.1 + above.3 <= below.1 + 0.01,
+                            "{what}: {above:?} {below:?}"
+                        );
+                    }
                     for b in c.teller_buttons() {
                         assert!(b.x >= x && b.x + b.w <= x + w, "{what}: {}", b.label);
                         assert!(b.y >= y && b.y + b.h <= y + h, "{what}: {}", b.label);
@@ -694,10 +767,26 @@ fn what_belongs_together_is_told_once() {
     until_it_asks(&mut c);
     (c.teller.hurry, c.stops.pace) = (false, teller::Pace::default());
     let_play(&mut c, Span::Turn);
-    let (mut sales, mut steps) = (None, 0);
+    let (mut sales, mut steps, mut read) = (None, 0, false);
     while c.program_plays_on() {
+        // As long as a heap stands to be read, more of its kind comes to it, and what comes after them waits untold.
+        if !read && c.heap_is_open() {
+            c.teller.paused = true;
+            for _ in 0..20_000 {
+                assert!(c.heap_is_open(), "another move is told over the heap");
+                if c.together.as_ref().is_some_and(|t| t.untold) {
+                    break;
+                }
+                send(&mut c, Input::Tick);
+            }
+            assert!(c.together.as_ref().is_some_and(|t| t.untold && t.auto));
+            (read, c.teller.paused) = (true, false);
+        }
         if let Some(d) = c.last_deed() {
             if let Some(h) = d.heap.as_ref().filter(|h| h.sale) {
+                let mut built = d.clone();
+                built.heap.as_mut().unwrap().sale = false;
+                assert!(c.heaps(d) && !c.heaps(&built), "what is built has its own");
                 if sales.is_none() || h.each.len() > 1 {
                     sales = Some((h.each.len(), h.cities.len(), h.gold, d.what.clone()));
                 }
@@ -709,6 +798,7 @@ fn what_belongs_together_is_told_once() {
         c.teller.hurry_up();
         send(&mut c, Input::Tick);
     }
+    assert!(read, "no heap was held");
     let r = record(&c);
     let orders = r["orders"].as_array().unwrap();
     let sold = orders.iter().filter(|o| o["action"] == "sell").count();

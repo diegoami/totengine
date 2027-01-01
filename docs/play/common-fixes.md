@@ -171,3 +171,9 @@ without it won 24. In practice both had won 12 of 12. [The page](civil-war-south
 
 The base alone: 7 points in each of the eight games, 21 are a victory. **Nothing helps.** `guard_objectives`, `good_odds` and `sell_buildings` brought one point in one game of eight, `spend_gold` lost three in one; all others left every
 game at 7. Macedon holds what it begins with and never takes anything: that is no trouble of guards, gold or calm, but of an army that does not cross to Asia. A plan is missing there, not a fix.
+
+### The Rise of Rome, Ptolemaic Greeks, Prince practice
+
+The scenario file sets Deity (5) with Restless Tribes (2). The practice games on engine `ea8ce885` used Prince (2) with Restless Tribes. Replaying a standard-AI seed-1 checkpoint at turn 12 and continuing to turn 65 gave 5 points in the control. `guard_objectives`, `use_idle` and `escorted_ships` each also finished with 5. `spend_gold` and `hold_conquered` each finished with 4 after losing Raphia. These are individual branches from one position.
+
+Where each owned wonder adds one point, use [`WonderPoints`](../../tools/player/wonder_points.py) as a standard-AI tweak. It reserves a defended workshop, brings reachable Caravans to it, and funds completion while keeping a cash reserve. On Prince seed 1 the Ptolemaic standard AI finished with 4 points. The wonder plan with `guard_objectives` reached 10. On seed 2 it also finished with the standard AI's 4 after losing its outlying cities. Starting walls and local garrisons kept more of the economy and brought that seed to 10 points. [Paired practice and checkpoint results](rise-of-rome/prince.md)

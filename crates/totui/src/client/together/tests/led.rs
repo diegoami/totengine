@@ -28,9 +28,9 @@ fn beside(scratch: &Path, seed: u64, lists: bool) -> Option<Client> {
 /// Plays so many turns with a yes to everything, in the lists too; and the program's reasons and lists on the way.
 fn play(c: &mut Client, turns: i16) -> (BTreeSet<String>, usize) {
     let last = turn(c) + turns;
-    let (mut reasons, mut lists, since) = (BTreeSet::new(), 0, Instant::now());
+    let (mut reasons, mut lists, mut silence) = (BTreeSet::new(), 0, Silence::new());
     while turn(c) < last || c.view().unwrap().phase != Phase::Human {
-        assert!(since.elapsed() < Duration::from_secs(400), "{}", c.status);
+        silence.heed(c);
         assert!(c.together.is_some(), "{}", c.status);
         c.shown_move = None;
         if c.modal.is_some() {
@@ -109,4 +109,73 @@ fn it_begins_its_day_again() {
     until_it_asks(&mut c);
     assert_ne!(waiting(&c).order, first, "that is done");
     play(&mut c, 2);
+}
+
+/// What only the AI wants has no reason of the program's. The list says once who orders it, a proposal that is asked says it, and
+/// while it plays one move of each turn does.
+#[test]
+fn who_leads_is_said_once() {
+    let text = (programs::SOURCES.iter().find(|s| s.0 == "standard")).unwrap();
+    assert!(text.1.contains(&format!("\"{}\"", words::STANDARD)));
+    let scratch = tempfile::tempdir().unwrap();
+    let Some(mut c) = beside(scratch.path(), 26303, true) else {
+        return;
+    };
+    c.stage_w = 1366.;
+    assert!(until_the_plan(&mut c));
+    let plan = c.plan().unwrap();
+    assert!(plan.rows.iter().all(|r| r.why != words::STANDARD));
+    assert!(plan.rows.iter().any(|r| !r.why.is_empty()) && plan.standard);
+    let says = |c: &Client, what: &str| {
+        let lines = card(c);
+        lines.iter().filter(|l| l.contains(what)).count()
+    };
+    let mut draws = Vec::new();
+    c.plan_draw(&mut draws);
+    let once = (draws.iter())
+        .filter(|d| matches!(d, Draw::Words { parts, .. } if parts.iter().any(|p| p.text.contains("the standard AI"))));
+    assert_eq!(once.count(), 1);
+
+    press(&mut c, "×");
+    c.together_does(Do::OneByOne).unwrap();
+    until_it_asks(&mut c);
+    for _ in 0..200 {
+        if waiting(&c).words.standard {
+            break;
+        }
+        yes(&mut c);
+        until_it_asks(&mut c);
+    }
+    assert!(waiting(&c).words.standard, "nothing that only the AI wants");
+    assert_eq!(says(&c, "The standard AI orders it."), 1);
+
+    (c.teller.hurry, c.stops.pace) = (false, teller::Pace::default());
+    let begun = turn(&c);
+    let_play(&mut c, Span::Always);
+    let (mut said, mut works) = (Vec::new(), 0);
+    while turn(&c) < begun + 2 {
+        if let Some(d) = c.last_deed() {
+            // The fix that keeps cities calm gives citizens other work; that is no new production.
+            if let Some(h) = &d.heap {
+                let work = h.each.iter().filter(|l| l.contains("specialists at work"));
+                let work = work.count();
+                assert!(work == 0 || work == h.each.len(), "{:?}", h.each);
+                assert!(work == 0 || !d.what.contains("production"), "{}", d.what);
+                works += work;
+            }
+            let its = d.lines.iter().any(|l| l.0.starts_with("The standard AI"));
+            if its && !said.contains(&(d.turn, d.told)) {
+                said.push((d.turn, d.told));
+            }
+        }
+        c.shown_move = None;
+        if let Some(t) = &mut c.together {
+            t.boxed = t.boxed.map(|b| b - Duration::from_secs(9));
+        }
+        c.teller.hurry_up();
+        send(&mut c, Input::Tick);
+    }
+    let turns: Vec<i16> = said.iter().map(|s| s.0).collect();
+    assert_eq!(turns, [begun, begun + 1]);
+    assert!(works > 0, "nobody was given other work");
 }

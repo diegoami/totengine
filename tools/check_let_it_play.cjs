@@ -4,11 +4,11 @@
 //
 // The screenshots show the original's art: they go to OUT, which must lie outside the repository.
 //
-// CIVTOT_HOME=... node tools/check_let_it_play.cjs OUT [TOTPLAY] [TURN]
+// CIVTOT_HOME=... node tools/check_let_it_play.cjs OUT [TOTPLAY] [TURN] [TITLE]    (TITLE: another scenario with a partner)
 const {chromium}=require('playwright');
 const {spawn}=require('child_process');
 const fs=require('fs'),os=require('os'),path=require('path');
-const [out,totplay='target/release/totplay',last='2']=process.argv.slice(2);
+const [out,totplay='target/release/totplay',last='2',title='Fall of the Roman Empire']=process.argv.slice(2);
 if(!out||!process.env.CIVTOT_HOME){console.error('usage: CIVTOT_HOME=... node tools/check_let_it_play.cjs OUT [TOTPLAY] [TURN]');process.exit(2)}
 const repo=path.resolve(__dirname,'..');
 if((path.resolve(out)+path.sep).startsWith(repo+path.sep)){console.error('OUT must lie outside the repository');process.exit(2)}
@@ -29,9 +29,10 @@ const problems=[];
   throw Error('"'+label+'" never comes: '+await page.evaluate(()=>frame.status));
  };
  const at=async(x,y)=>{const r=await page.locator('#game').boundingBox(),w=await page.evaluate(()=>frame.width);return [r.x+x*r.width/w,r.y+y*r.height/768]};
+ // The last one: a title above may have the same words as the card below.
  const click=async label=>{
   await until(label);await page.waitForTimeout(250);
-  const t=await page.evaluate(l=>frame.draws.find(d=>d.kind==='text'&&d.text.includes(l)),label);
+  const t=await page.evaluate(l=>frame.draws.findLast(d=>d.kind==='text'&&d.text.includes(l)),label);
   if(!t)throw Error('no key "'+label+'"');
   await page.mouse.click(...await at(t.x+5,t.y+6));await page.waitForTimeout(250);
  };
@@ -45,7 +46,12 @@ const problems=[];
  const edge=()=>page.evaluate(()=>frame.hand?.list_edge);
  const gold=()=>page.evaluate(()=>frame.draws.find(d=>d.kind==='text'&&/ gold · /.test(d.text))?.text);
  await page.bringToFront();
- await click('Fall of the Roman Empire');await click('Play together');
+ // The page reports its width first, and the cards move with it.
+ await page.waitForFunction(()=>typeof frame!=='undefined'&&frame&&frame.width===wantedWidth()&&!busy);await page.waitForTimeout(500);
+ await click(title);await click('Play together');
+ // What the game asks before the first day: no, and the word given back over the game's own box; then yes.
+ for(const end=Date.now()+90000;!await has('Do what is ticked')&&!await has('Shall I?');await page.waitForTimeout(50))if(Date.now()>end)throw Error('neither list nor question');
+ if(await has('Shall I?')){await click('No');await click('Let it propose');await until('Shall I?');await click('Yes')}
  await until('Do what is ticked');await page.waitForTimeout(500);
  const before=await gold(),e=await edge();
  const [x,y]=await at(e[0]+3,e[1]+200);

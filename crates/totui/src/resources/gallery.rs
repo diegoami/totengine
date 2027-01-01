@@ -5,6 +5,7 @@ use super::{
     child, client_rules_path, contained, dates, decode, fingerprint, intro, list_files, read,
     readme,
 };
+use crate::programs::Which;
 use image::{imageops, Rgba, RgbaImage};
 use std::path::Path;
 
@@ -15,6 +16,8 @@ const MOST_FILES: usize = 2000;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Start {
     pub path: String,
+    /// What it is, whatever its folder is called ([`super::edition::known_by`]).
+    pub known_by: Option<u64>,
     /// The side that its author chose in it.
     pub side: String,
     /// What its folder is called, where the card stands for several versions of a scenario.
@@ -47,6 +50,13 @@ pub struct Scenario {
     pub folder: Option<String>,
     /// What a search looks through, [`folded`].
     words: String,
+}
+
+impl Start {
+    /// As the tables of the programs and of the standard AI's games know it.
+    pub fn which(&self) -> Which<'_> {
+        Which::of(&self.path, self.known_by)
+    }
 }
 
 impl Scenario {
@@ -126,6 +136,7 @@ struct Found {
     path: String,
     name: Option<String>,
     mark: u64,
+    known_by: Option<u64>,
     dates: Option<(String, String)>,
     when: Option<i64>,
     sides: Vec<String>,
@@ -155,6 +166,7 @@ fn look(home: &Path, path: String, labels: Option<&tot_kit::Labels>) -> Found {
     let mut found = Found {
         name: None,
         mark: fingerprint(path.as_bytes()),
+        known_by: None,
         dates: None,
         when: None,
         sides: Vec::new(),
@@ -168,6 +180,7 @@ fn look(home: &Path, path: String, labels: Option<&tot_kit::Labels>) -> Found {
         return found;
     };
     found.mark = fingerprint(&bytes);
+    found.known_by = super::edition::known_by(&bytes);
     let Ok(sav) = tot_kit::parse_sav(&bytes) else {
         return found;
     };
@@ -409,6 +422,7 @@ pub fn catalogue(home: &Path) -> Catalogue {
                     .into_iter()
                     .map(|f| Start {
                         path: f.path,
+                        known_by: f.known_by,
                         side: f.side,
                         version: None,
                     })

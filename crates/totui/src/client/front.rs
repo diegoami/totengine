@@ -203,7 +203,7 @@ impl ScenarioChoice {
     pub(super) fn partners(&self) -> impl Iterator<Item = (usize, &'static Program)> + '_ {
         let civs = self.preflight.civs.iter().enumerate();
         civs.filter_map(|(n, c)| {
-            let knows = crate::programs::beside(&self.path, c.civ);
+            let knows = crate::programs::beside(self.which(), c.civ);
             Some((n, knows.filter(|p| p.is_partner())?))
         })
     }
@@ -312,6 +312,11 @@ impl ScenarioChoice {
         match (his.is_empty(), self.options_chosen()) {
             (true, false) => "Settings, as the author made them".into(),
             (true, true) => "Settings".into(),
+            _ if self.at_the_partners_level() => format!(
+                "Settings · {} as in the partner's test games; the author's: {}",
+                self.difficulty.now().unwrap_or_default(),
+                his.join(", ")
+            ),
             (false, _) => format!("Settings · the author's: {}", his.join(", ")),
         }
     }
@@ -369,7 +374,7 @@ impl ScenarioChoice {
     /// What the original's AI does with the side chosen, where that has been counted and no partner says more.
     fn standard_said(&self) -> String {
         let civ = self.preflight.civs.get(self.civ).map(|c| c.civ);
-        let counted = crate::standard::of(&self.path).filter(|_| self.partner().is_none());
+        let counted = crate::standard::of(self.which()).filter(|_| self.partner().is_none());
         let Some((counted, civ)) = counted.zip(civ) else {
             return String::new();
         };
@@ -666,7 +671,7 @@ impl Client {
         }
         let words = format!("What is different here ({})", choice.different().len());
         links.push((words, page(Page::Different(0))));
-        if crate::standard::of(&choice.path).is_some() {
+        if crate::standard::of(choice.which()).is_some() {
             links.push(("The standard AI's games".into(), page(Page::Standard)));
         }
         // With a partner the card shows that one.

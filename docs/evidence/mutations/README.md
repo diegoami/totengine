@@ -529,6 +529,9 @@ when a later fix added breakages.
 | `scenario-dates.json` | `crates/totui/src/resources/dates.rs` | `dates` (`-p totui --lib`) | 4 |
 | `scenario-page.json` | `crates/totui/src/client/front.rs` | `tests::front` (`-p totui --lib`) | 12 |
 | `scenario-partner.json` | `crates/totui/src/programs.rs` | `tests::front` (`-p totui --lib`) | 2 |
+| `scenario-mark.json` | `crates/totui/src/programs.rs` | `programs` (`-p totui --lib`) | 4 |
+| `replay-starts.json` | `crates/totui/src/resources.rs` | `tests::edition` (`-p totui --lib`) | 4 |
+| `production-figures.json` | `crates/totui/src/client/production.rs` | `tests::production` (`-p totui --lib`, the second needs the installation) | 2 |
 | `saves.json` | `crates/totui/src/client/saves.rs` | `tests::gallery` (`-p totui --lib`) | 5 |
 | `city-reports.json` | `crates/totui/src/client/city_reports.rs` | `reports_and_saves` (`-p totui --lib`) | 4 |
 | `city-fetch.json` | `crates/engine/src/original_production/effects.rs` | `native_city_fetch` | 8 |
@@ -563,9 +566,10 @@ when a later fix added breakages.
 | `audience-talk.json` | `crates/engine/src/native_ai/parley.rs` | `native_audience` | 10 |
 | `audience-session.json` | `crates/engine/src/human/dispatch.rs` | `an_audience` (`--test person_against_ai`) | 4 |
 | `audience-log.json` | `crates/engine/src/player.rs` | `an_audience` (`--test person_against_ai`) | 1 |
-| `together.json` | `crates/totui/src/client/together.rs` | `together` (`-p totui --lib`) | 23 |
-| `edition.json` | `crates/totui/src/resources/edition.rs` | `edition` (`-p totui --lib`) | 11 |
+| `together.json` | `crates/totui/src/client/together.rs` | `together` (`-p totui --lib`) | 24 |
+| `edition.json` | `crates/totui/src/resources/edition.rs` | `edition` (`-p totui --lib`) | 13 |
 | `overview.json` | `crates/totui/src/client/overview.rs` | `overview` (`-p totui --lib`) | 25 |
+| `standard-seat.json` | `crates/engine/src/native_ai/lent.rs` | `standard` | 13 |
 | `further-maps.json` | `crates/engine/src/further_maps.rs` | `native_further_maps` | 25 |
 | `kinds.json` | `crates/engine/src/kinds.rs` | `kinds::` (needs the installation) | 7 |
 | `standard-events.json` | `crates/engine/src/player.rs` | `a_standard_game` (needs the installation) | 3 |
@@ -578,8 +582,12 @@ when a later fix added breakages.
 | `together-words.json` | `crates/totui/src/seat/words.rs` | `seat::words` (`-p totui --lib`) | 12 |
 | `together-draft.json` | `crates/engine/src/human/draft.rs` | `draft` | 8 |
 | `together-plan.json` | `crates/totui/src/client/together/plan.rs` | `together` (`-p totui --lib`) | 10 |
-| `teller.json` | `crates/totui/src/client/teller.rs` | `tests::` (`-p totui --lib`) | 10 |
-| `together-play.json` | `crates/totui/src/client/together/play.rs` | `tests::playing` (`-p totui --lib`) | 14 |
+| `teller.json` | `crates/totui/src/client/teller.rs` | `tests::playing` (`-p totui --lib`) | 9 |
+| `teller-options.json` | `crates/totui/src/client/teller.rs` | `options` (`-p totui --lib`) | 1 |
+| `together-led.json` | `crates/totui/src/client/together.rs` | `tests::led` (`-p totui --lib`) | 3 |
+| `together-question.json` | `crates/totui/src/client/teller.rs` | `a_question_can_be_given_back` (`-p totui --lib`) | 3 |
+| `partner-level.json` | `crates/totui/src/client/scenario.rs` | `the_page_opens_at_the_partners_level` (`-p totui --lib`) | 3 |
+| `together-play.json` | `crates/totui/src/client/together/play.rs` | `tests::playing` (`-p totui --lib`) | 13 |
 | `together-strip.json` | `crates/totui/src/client/together/plan_draw.rs` | `tests::playing` (`-p totui --lib`) | 5 |
 | `together-given.json` | `crates/engine/src/human/given.rs` | `human::given` | 6 |
 | `audience-window.json` | `crates/totui/src/client/audience.rs` | `audience` (`-p totui --lib`) | 8 |

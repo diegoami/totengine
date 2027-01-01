@@ -1,8 +1,8 @@
 # The American Revolution on Prince
 
 - **British.** The opening needs Charlestown's 3 points by turn 3 from the southern transport, then Philadelphia's 3 by turn 21 from New York. In the all-computer practice games the British never attacked Charlestown or Savannah, and held Wilmington in only one of eight at turn 78.
-
 - **Americans.** In the all-computer games New York fell on the opening round every time, Boston fell six times between turns 26 and 58, and Philadelphia fell four times after turn 48. Each costs 3 points. The standard AI in the American seat held the British to 15 or fewer in six games.
+- **French.** Land against British-held New York for 3 points around turn 19, or sail north for Quebec and Montreal at 3 each. All-computer French forces took Newport three times and lost it on turns 58–60 with no garrison.
 
 Practice used seeds 1–8 on engine `3947b48f`, at Prince (2) with the author's Roving Bands (1). The standard arm used `standard.py`. The corrections also limited the standard leader to the seat's view.
 
@@ -10,6 +10,7 @@ Practice used seeds 1–8 on engine `3947b48f`, at Prince (2) with the author's 
 | --- | ---: | --- | --- |
 | British | 1/8 | `take_objectives` 1/8. Charlestown landing and garrison 0/8. | Given up. Both ideas finished below 3/8. |
 | Americans | 6/8 | Unchanged standard AI, 6/8 practice and 9/24 judged | Judged, missed. |
+| French | 5/8 | Unchanged standard AI, 5/8 | Qualified for judgement. |
 
 The British scored 7–24 with the standard AI, 7–32 with `take_objectives`, and 6–17 with the landing. The landing took Charlestown on turn 2 in seed 1 and held it through turn 60. Philadelphia was still American then. The two Prince wins were the [standard AI on seed 3](orders/british-standard-3.orders) and [coordinated land assaults on seed 5](orders/british-take-objectives-5.orders). The earlier [hand win](../independence/hand-seed41.orders) was played under different settings.
 

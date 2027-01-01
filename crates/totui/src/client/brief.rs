@@ -112,7 +112,7 @@ pub(super) type Screen = (String, Vec<Line>);
 pub(super) fn plain_wrap(words: &str, size: u32, room: f64) -> Vec<String> {
     let whole = [Part {
         text: words.into(),
-        color: style::TEXT.into(),
+        color: style::text().into(),
         bold: false,
     }];
     let lines = style::wrap_parts(&whole, size, room).into_iter();
@@ -627,18 +627,26 @@ fn draw_lines(lines: &[Line], left: f64, y: f64, draws: &mut Vec<Draw>) {
         } else {
             left
         };
-        draws.push(text(x, y + i as f64 * WORDS, line, size, style::TEXT));
+        draws.push(text(x, y + i as f64 * WORDS, line, size, style::text()));
     }
 }
 
 impl Client {
     /// A picture by its name, for the clients: of the game's sheets, or the title picture of the box that is open.
     pub(super) fn picture(&self, name: &str) -> Option<std::borrow::Cow<'_, atlas::Sprite>> {
+        self.paint_by_scheme();
         if name.starts_with("overview-") {
             return self.overview_picture(name);
         }
         if !name.starts_with(TITLE) {
-            return self.atlas()?.picture(name);
+            let own = || {
+                let stone = matches!(name, "band" | "panel-mid" | "chrome");
+                stone.then(|| std::borrow::Cow::Owned(isotrident::stone_sprite()))
+            };
+            let Some(atlas) = self.atlas() else {
+                return own();
+            };
+            return Some(self.in_the_scheme(name, atlas.picture(name)?));
         }
         if let Some(picture) = self.start_picture(name) {
             return Some(std::borrow::Cow::Owned(picture));
@@ -911,7 +919,7 @@ impl Client {
             let fits = |&s: &u32| style::letters_width(title, s) * 1.06 <= ROOM;
             let size = sizes.into_iter().find(fits).unwrap_or(style::TYPE_SMALL);
             let title = plain_wrap(title, size, ROOM).swap_remove(0);
-            draws.push(text(left, 118., &title, size, style::TEXT_BRIGHT));
+            draws.push(text(left, 118., &title, size, style::text_bright()));
         };
         let small = |y: f64, line: &str, color: &str, draws: &mut Vec<Draw>| {
             draws.push(text(left, y, line, style::TYPE_SMALL, color));
@@ -944,12 +952,12 @@ impl Client {
             Page::Leader => {
                 let (asks, called) = choice.leader.words(choice.civ, &self.entry);
                 head(&asks, draws);
-                small(150., &choice.title, style::TEXT_DIM, draws);
+                small(150., &choice.title, style::text_dim(), draws);
                 let y = 196.;
                 small(
                     y,
                     "Leave it empty for the author's.",
-                    style::TEXT_DIM,
+                    style::text_dim(),
                     draws,
                 );
                 draws.push(text(
@@ -957,18 +965,18 @@ impl Client {
                     356.,
                     &called,
                     style::TYPE_TITLE,
-                    style::TEXT_BRIGHT,
+                    style::text_bright(),
                 ));
             }
             Page::Options => {
                 head("Options", draws);
-                small(150., &choice.title, style::TEXT_DIM, draws);
+                small(150., &choice.title, style::text_dim(), draws);
                 let options = self.start_options(choice);
                 if let Some(why) = choice.no_seats() {
                     let y = 176. + options.len() as f64 * 64.;
                     let lines = plain_wrap(&why, style::TYPE_SMALL, ROOM);
                     for (n, line) in lines.iter().enumerate() {
-                        small(y + n as f64 * SMALL, line, style::TEXT_DIM, draws);
+                        small(y + n as f64 * SMALL, line, style::text_dim(), draws);
                     }
                 }
                 for (i, (_, why, _)) in options.iter().enumerate() {
@@ -976,7 +984,7 @@ impl Client {
                     for (n, line) in lines.iter().enumerate() {
                         let y = 176. + i as f64 * 64. + n as f64 * SMALL;
                         let size = style::TYPE_SMALL;
-                        draws.push(text(left + 286., y, line, size, style::TEXT));
+                        draws.push(text(left + 286., y, line, size, style::text()));
                     }
                 }
             }
@@ -986,7 +994,7 @@ impl Client {
                     false => "From where it begins",
                 };
                 head(&paged(title.into()), draws);
-                small(150., &choice.title, style::TEXT_DIM, draws);
+                small(150., &choice.title, style::text_dim(), draws);
             }
             Page::Knowers(n) => {
                 let partner = choice.knowers().get(n).is_some_and(|p| p.is_partner());
@@ -995,7 +1003,7 @@ impl Client {
                     false => "About a program that knows it",
                 };
                 head(&paged(title.into()), draws);
-                small(150., &choice.title, style::TEXT_DIM, draws);
+                small(150., &choice.title, style::text_dim(), draws);
                 let Some(who) = choice.knowers().get(n).copied() else {
                     return;
                 };
@@ -1007,7 +1015,7 @@ impl Client {
                     TOP + 4.,
                     &name,
                     style::TYPE_TITLE,
-                    style::TEXT_BRIGHT,
+                    style::text_bright(),
                 ));
                 let mut said = vec![format!("It plays the {}.", who.side)];
                 said.extend(who.record(crate::seat::own_commit()));
@@ -1020,7 +1028,7 @@ impl Client {
                 let mut y = TOP + 36.;
                 for part in &said {
                     for line in plain_wrap(part, style::TYPE_SMALL, ROOM) {
-                        small(y, &line, style::TEXT, draws);
+                        small(y, &line, style::text(), draws);
                         y += SMALL;
                     }
                     y += 6.;
@@ -1029,15 +1037,15 @@ impl Client {
             Page::Plan(who, _) => {
                 let name = choice.knowers().get(who).map_or("", |p| p.name.as_str());
                 head(&paged(format!("The plan of {name}")), draws);
-                small(150., &choice.title, style::TEXT_DIM, draws);
+                small(150., &choice.title, style::text_dim(), draws);
                 let pages = choice.plan_pages(who);
                 for (i, line) in pages.get(at).into_iter().flatten().enumerate() {
-                    small(TOP + i as f64 * SMALL, line, style::TEXT, draws);
+                    small(TOP + i as f64 * SMALL, line, style::text(), draws);
                 }
             }
             Page::Standard => {
                 head("The standard AI's games", draws);
-                small(150., &choice.title, style::TEXT_DIM, draws);
+                small(150., &choice.title, style::text_dim(), draws);
                 let Some(counted) = crate::standard::of(&choice.path) else {
                     return;
                 };
@@ -1051,9 +1059,10 @@ impl Client {
                     crate::programs::levels(counted.difficulty, counted.barbarians),
                     table.day,
                 );
+                let about = format!("{about} {}", counted.footing());
                 let mut y = TOP + 4.;
                 for line in plain_wrap(&about, style::TYPE_SMALL, ROOM) {
-                    small(y, &line, style::TEXT, draws);
+                    small(y, &line, style::text(), draws);
                     y += SMALL;
                 }
                 y += 10.;
@@ -1065,9 +1074,9 @@ impl Client {
                     }
                 };
                 let heads = ["Side", "Games", "Won", "Drawn", "Lost", "Best"];
-                row(y, heads.map(String::from), style::TEXT_DIM, draws);
+                row(y, heads.map(String::from), style::text_dim(), draws);
                 for c in &p.civs {
-                    let Some(s) = counted.side(c.civ) else {
+                    let Some(s) = counted.ended(c.civ, choice.decides) else {
                         continue;
                     };
                     y += 26.;
@@ -1076,7 +1085,7 @@ impl Client {
                     let best = s.best.map_or_else(|| "–".into(), |b| b.to_string());
                     let numbers = [s.of, s.won, s.drawn, lost].map(|n| n.to_string());
                     let [of, won, drawn, lost] = numbers;
-                    row(y, [name, of, won, drawn, lost, best], style::TEXT, draws);
+                    row(y, [name, of, won, drawn, lost, best], style::text(), draws);
                 }
                 y += 36.;
                 if let Some(needed) = needed {
@@ -1085,17 +1094,20 @@ impl Client {
                         .and_then(|d| p.civs.iter().find(|c| c.civ == d))
                     {
                         Some(c) => format!(
-                            "The points of the {} decide for all; {needed} are a marginal victory.",
+                            "The points of the {} decide for all: {needed} are a marginal victory, and a defeat of theirs is a victory of the others.",
                             c.name.trim()
                         ),
                         None => format!("{needed} points are a marginal victory."),
                     };
-                    small(y, &line, style::TEXT, draws);
+                    for line in plain_wrap(&line, style::TYPE_SMALL, ROOM) {
+                        small(y, &line, style::text(), draws);
+                        y += SMALL;
+                    }
                 }
             }
             Page::Different(_) => {
                 head(&paged("What is different here".into()), draws);
-                small(150., &choice.path, style::TEXT_DIM, draws);
+                small(150., &choice.path, style::text_dim(), draws);
                 let size = format!(
                     "Turn {} · map {} × {} · opponents: {}",
                     p.turn,
@@ -1103,11 +1115,11 @@ impl Client {
                     p.height,
                     choice.against()
                 );
-                small(150. + SMALL, &size, style::TEXT_DIM, draws);
+                small(150. + SMALL, &size, style::text_dim(), draws);
                 let pages = choice.different_pages();
                 for (i, line) in pages.get(at).into_iter().flatten().enumerate() {
                     let y = TOP + 22. + i as f64 * SMALL;
-                    small(y, line, style::TEXT, draws);
+                    small(y, line, style::text(), draws);
                 }
             }
         }

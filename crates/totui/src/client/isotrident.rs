@@ -24,6 +24,11 @@ fn stone(base: u8, seed: u32) -> RgbaImage {
     })
 }
 
+/// The same as a picture, where no game and so no installation's stone is there.
+pub(super) fn stone_sprite() -> Sprite {
+    sprite(stone(58, 0x9a27))
+}
+
 /// Authored fallback markers for the measured Original resource crops.
 fn resource_icon(kind: u8) -> RgbaImage {
     let mut image = RgbaImage::new(20, 20);

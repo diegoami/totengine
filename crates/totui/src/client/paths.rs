@@ -249,19 +249,19 @@ pub(super) fn path_line(p: &Plan, o: &Observation, x: u16, y: u16) -> Option<Str
 /// unit's moves run out, the count of turns ended there.
 fn step_draws(px: f64, py: f64, stop: Option<u16>) -> Vec<Draw> {
     let mut d = vec![
-        rect(px - 4., py - 4., 8., 8., style::INSET),
-        rect(px - 3., py - 3., 6., 6., style::GOLD),
+        rect(px - 4., py - 4., 8., 8., style::fixed::INSET),
+        rect(px - 3., py - 3., 6., 6., style::on_map().gold),
     ];
     if let Some(n) = stop {
         let label = n.to_string();
         let w = (label.len() as f64 * f64::from(style::TYPE_SMALL) * 0.58 + 6.).ceil();
-        d.push(rect(px + 5., py - 17., w, 17., style::INSET));
+        d.push(rect(px + 5., py - 17., w, 17., style::fixed::INSET));
         d.push(text(
             px + 8.,
             py - 16.,
             &label,
             style::TYPE_SMALL,
-            style::TEXT_BRIGHT,
+            style::on_map().text_bright,
         ));
     }
     d
@@ -270,9 +270,9 @@ fn step_draws(px: f64, py: f64, stop: Option<u16>) -> Vec<Draw> {
 /// The destination marker drawn with a tip.
 pub(super) fn target_draws(px: f64, py: f64) -> Vec<Draw> {
     vec![
-        rect(px - 7., py - 7., 14., 14., style::INSET),
-        rect(px - 6., py - 6., 12., 12., style::TEXT_BRIGHT),
-        rect(px - 3., py - 3., 6., 6., style::INSET),
+        rect(px - 7., py - 7., 14., 14., style::fixed::INSET),
+        rect(px - 6., py - 6., 12., 12., style::on_map().text_bright),
+        rect(px - 3., py - 3., 6., 6., style::fixed::INSET),
     ]
 }
 

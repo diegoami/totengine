@@ -568,7 +568,7 @@ impl Painter<'_> {
             }
             Draw::Tile { x, y, w, h, sprite } => {
                 if !sprites.contains_key(&sprite) {
-                    if let Some(s) = client.atlas().and_then(|a| a.picture(&sprite)) {
+                    if let Some(s) = client.picture(&sprite) {
                         let mut t = tc
                             .create_texture_static(PixelFormatEnum::RGBA32, s.w, s.h)
                             .map_err(|e| e.to_string())?;
@@ -644,7 +644,11 @@ impl Painter<'_> {
                     }
                     let mut at = x as f32;
                     for p in &parts {
-                        let color = if dark { "#000000" } else { p.color.as_str() };
+                        let color = if dark {
+                            super::style::fixed::LETTER_EDGE
+                        } else {
+                            p.color.as_str()
+                        };
                         let key = (p.text.clone(), size, color.to_string());
                         letters(texts, tc, font, face * sharp, &key)?;
                         let next = at + wide(&p.text) * narrow;
@@ -757,7 +761,7 @@ fn onto<'t>(
     let mut done = Ok(());
     painter.still = true;
     let there = canvas.with_texture_canvas(picture, |canvas| {
-        canvas.set_draw_color(color(super::style::INSET));
+        canvas.set_draw_color(color(super::style::inset()));
         canvas.clear();
         done = canvas.set_scale(painter.sharp, painter.sharp);
         for draw in draws {
@@ -1722,7 +1726,7 @@ pub fn run(mut client: Client) -> Result<(), String> {
                 let marked = editor.range();
                 if !marked.is_empty() {
                     let (from, to) = (reach(marked.start), reach(marked.end));
-                    canvas.set_draw_color(color("#e8c85a50"));
+                    canvas.set_draw_color(color(super::style::marked()));
                     let (x, y) = (entry.x as i32 + 7 + from as i32, entry.y as i32 + 5);
                     let (w, h) = ((to - from).max(1.) as u32, entry.h as u32 - 10);
                     canvas.fill_rect(Rect::new(x, y, w, h))?;

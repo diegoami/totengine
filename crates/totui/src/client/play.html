@@ -7,11 +7,12 @@
     ToT Engine
   </title>
   <style>
+    :root {__COLOURS__}
     html,
     body {
       margin: 0;
-      background: #171d16;
-      color: #f4eedb;
+      background: var(--web);
+      color: var(--web-text);
       font-family: "DejaVu Sans", Verdana, "Segoe UI", sans-serif;
       height: 100%;
       overflow: hidden;
@@ -34,9 +35,9 @@
     input {
       position: absolute;
       box-sizing: border-box;
-      background: #121811;
-      color: #f4eedb;
-      border: 1px solid #ebd996;
+      background: var(--field);
+      color: var(--text-field);
+      border: 1px solid var(--web-line);
       padding: 7px;
       font:
         18px "Times New Roman",
@@ -59,7 +60,7 @@
       bottom: 16px;
       pointer-events: none;
       font-size: 12px;
-      color: #cfc8ac;
+      color: var(--web-quiet);
       opacity: 0.85;
     }
     .alone #build,
@@ -73,8 +74,8 @@
       bottom: 0;
       left: 0;
       right: 0;
-      background: #782e21;
-      color: white;
+      background: var(--web-error);
+      color: var(--web-error-text);
       padding: 6px;
       display: none;
     }
@@ -98,6 +99,6 @@
   <div id="build">ToT Engine __BUILD__</div>
   <div id="hint" role="status"></div>
   <div id="error" role="status"></div>
-  <a href="/artwork-license" target="_blank" rel="noopener" style="position:fixed;right:170px;bottom:1px;color:#cfc8ac;font-size:11px">Licenses and artwork credits</a>
+  <a href="/artwork-license" target="_blank" rel="noopener" style="position:fixed;right:170px;bottom:1px;color:var(--web-quiet);font-size:11px">Licenses and artwork credits</a>
   <script src="/play.js" defer></script>
 </html>

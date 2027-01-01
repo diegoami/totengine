@@ -1,0 +1,47 @@
+[
+ [
+  "the choice is not kept",
+  "        self.status = match storage::save_enhancements(&self.saves, &self.enhancements) {\n            Ok(()) => format!(\"The colours are now: {}.\", scheme.name),",
+  "        self.status = match Ok::<(), String>(()) {\n            Ok(()) => format!(\"The colours are now: {}.\", scheme.name),"
+ ],
+ [
+  "a film has the chosen colours",
+  "            true => 0,\n            false => self.scheme_chosen(),",
+  "            true => self.scheme_chosen(),\n            false => self.scheme_chosen(),"
+ ],
+ [
+  "the page around keeps the dark colours",
+  "(scheme > 0).then(",
+  "(scheme > 9).then("
+ ],
+ [
+  "the page says colours in the dark scheme too",
+  "(scheme > 0).then(",
+  "(scheme < 9).then("
+ ],
+ [
+  "a name nobody knows is the last scheme",
+  "        of.unwrap_or(0)",
+  "        of.unwrap_or(5)"
+ ],
+ [
+  "the chosen card says nothing",
+  "                true => format!(\"{} · chosen\", b.label),",
+  "                true => b.label,"
+ ],
+ [
+  "another card says it is chosen",
+  "let (on, focus) = (n == chosen, n == self.focus_button);",
+  "let (on, focus) = (n != chosen, n == self.focus_button);"
+ ],
+ [
+  "the picture behind a window stays dark",
+  "pub(super) const LIGHTENED: f64 = 0.92;",
+  "pub(super) const LIGHTENED: f64 = 0.5;"
+ ],
+ [
+  "a card chooses its neighbour",
+  "            action: Action::Scheme(n),",
+  "            action: Action::Scheme((n + 1) % 6),"
+ ]
+]

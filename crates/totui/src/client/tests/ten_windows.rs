@@ -30,7 +30,7 @@ fn assert_places(c: &Client, whose: &str) {
             Draw::Text { y, .. } if *y == 744. => (),
             // The menus over the window.
             Draw::Text { y, .. } if *y < chrome::MENU_H => (),
-            Draw::Text { color, .. } if color == style::SHADOW => (),
+            Draw::Text { color, .. } if color == style::letter_shadow() => (),
             Draw::Text {
                 x, y, text, size, ..
             } => {

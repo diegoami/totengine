@@ -327,6 +327,7 @@ impl Client {
             | Modal::Messages
             | Modal::Settings
             | Modal::CityReports
+            | Modal::Colours
             | Modal::Options => Ok(Some(true)),
             Modal::Pedia { .. } => {
                 self.pedia_accept()?;
@@ -475,6 +476,7 @@ impl Client {
                 | Modal::Messages
                 | Modal::Settings
                 | Modal::CityReports
+                | Modal::Colours
                 | Modal::Options,
             ) => {
                 self.modal = None;
@@ -646,6 +648,7 @@ impl Client {
                 }
             }
             Modal::Options => b.extend(self.option_buttons()),
+            Modal::Colours => b.extend(self.scheme_buttons()),
             Modal::Messages => {
                 // The bar at its right goes through them ([`teller`]).
             }
@@ -717,7 +720,7 @@ impl Client {
                 196. + i as f64 * SETTINGS_STEP,
                 line,
                 style::TYPE_SMALL,
-                style::TEXT_DIM,
+                style::text_dim(),
             ));
         }
         for (i, line) in [
@@ -732,7 +735,7 @@ impl Client {
                 540. + i as f64 * 18.,
                 line,
                 style::TYPE_SMALL,
-                style::TEXT,
+                style::text(),
             ));
         }
     }
@@ -746,7 +749,7 @@ impl Client {
                 170.,
                 "No messages yet. Each turn's notices are kept here.",
                 style::TYPE_BODY,
-                style::TEXT,
+                style::text(),
             ));
             return;
         }
@@ -755,7 +758,7 @@ impl Client {
             132.,
             &format!("{} messages, the newest first", self.notice_log.len()),
             style::TYPE_SMALL,
-            style::TEXT,
+            style::text(),
         ));
         for (i, (turn, line)) in self
             .notice_log
@@ -771,16 +774,16 @@ impl Client {
                 y,
                 &format!("Turn {turn}"),
                 style::TYPE_SMALL,
-                style::GOLD,
+                style::gold(),
             ));
-            draws.push(text(300., y, line, style::TYPE_SMALL, style::TEXT));
+            draws.push(text(300., y, line, style::TYPE_SMALL, style::text()));
         }
         draws.push(text(
             212.,
             570.,
             "Kept for this session only; saved games do not store messages.",
             style::TYPE_SMALL,
-            style::TEXT_DIM,
+            style::text_dim(),
         ));
         if let Some(((x, y, w, h), from, long)) = self.messages_bar() {
             teller::bar_draw(draws, (x - self.dx(), y, w, h), from, long);
@@ -809,6 +812,10 @@ impl Client {
         }
         if matches!(modal, Modal::Options) {
             self.option_draws(draws);
+            return;
+        }
+        if matches!(modal, Modal::Colours) {
+            self.schemes_draw(draws);
             return;
         }
         if matches!(modal, Modal::Save | Modal::Load) {
@@ -850,7 +857,7 @@ impl Client {
                         .find(|c| c.civilization == other)
                         .map(|c| c.name.as_str())
                         .unwrap_or("Contact");
-                    line(draws, 177., name, style::TYPE_BODY, style::TEXT_BRIGHT);
+                    line(draws, 177., name, style::TYPE_BODY, style::text_bright());
                     let message = match stage {
                         TalksStage::Topics => "Unconditional peace is available for discussion.",
                         TalksStage::Proposal => {
@@ -861,13 +868,13 @@ impl Client {
                         }
                         TalksStage::Refused => "The proposal was refused. The war continues.",
                     };
-                    line(draws, 220., message, style::TYPE_SMALL, style::TEXT);
+                    line(draws, 220., message, style::TYPE_SMALL, style::text());
                     line(
                         draws,
                         255.,
                         &format!("Opponent response policy {}", engine::human::PEACE_POLICY),
                         style::TYPE_SMALL,
-                        style::TEXT_DIM,
+                        style::text_dim(),
                     );
                 }
             }
@@ -889,21 +896,21 @@ impl Client {
                         u32::from(*cap) * 10
                     ),
                     style::TYPE_SMALL,
-                    style::TEXT,
+                    style::text(),
                 );
                 for (i, name) in ROWS.iter().enumerate() {
                     let y = 178. + i as f64 * 64.;
                     if i == *row {
-                        draws.push(rect(206., y - 6., 636., 42., style::SELECT));
+                        draws.push(rect(206., y - 6., 636., 42., style::select()));
                     }
-                    line(draws, y + 6., name, style::TYPE_BODY, style::TEXT_BRIGHT);
+                    line(draws, y + 6., name, style::TYPE_BODY, style::text_bright());
                     for cell in 0..10u8 {
                         let color = if cell < draft[i] {
-                            style::GOLD
+                            style::gold()
                         } else if cell < *cap {
-                            "#2c3326"
+                            style::row_even()
                         } else {
-                            "#171b14"
+                            style::row()
                         };
                         draws.push(rect(330. + f64::from(cell) * 28., y + 2., 25., 22., color));
                     }
@@ -912,7 +919,7 @@ impl Client {
                         y + 6.,
                         &format!("{}%", u32::from(draft[i]) * 10),
                         style::TYPE_BODY,
-                        style::TEXT_FIELD,
+                        style::text_field(),
                     ));
                 }
                 if let Some(q) = quote {
@@ -927,7 +934,7 @@ impl Client {
                             q.net_income()
                         ),
                         style::TYPE_BODY,
-                        style::TEXT,
+                        style::text(),
                     );
                     line(
                         draws,
@@ -937,7 +944,7 @@ impl Client {
                             q.science_output, q.luxuries
                         ),
                         style::TYPE_BODY,
-                        style::TEXT,
+                        style::text(),
                     );
                     if q.disorder_cities > 0 {
                         line(
@@ -945,19 +952,19 @@ impl Client {
                             444.,
                             &format!("{} city(ies) would be in disorder", q.disorder_cities),
                             style::TYPE_BODY,
-                            style::WARN,
+                            style::warn(),
                         );
                     }
                 }
                 let (hint, color) = if review.is_some() {
                     (
                         "Required after the government change · Enter applies · Esc resets the split",
-                        style::WARN,
+                        style::warn(),
                     )
                 } else {
                     (
                         "Up/Down row · Left/Right change · L lock · Enter applies · Esc discards",
-                        style::TEXT,
+                        style::text(),
                     )
                 };
                 line(draws, 500., hint, style::TYPE_SMALL, color);
@@ -967,20 +974,20 @@ impl Client {
                         524.,
                         "Locked shares keep their value while the others move.",
                         style::TYPE_SMALL,
-                        style::TEXT,
+                        style::text(),
                     );
                 }
             }
             Modal::Help => help_draws(draws),
             Modal::Messages => self.message_draws(draws),
-            Modal::Settings | Modal::Options | Modal::CityReports => {}
+            Modal::Settings | Modal::Options | Modal::CityReports | Modal::Colours => {}
             Modal::Government { .. } => {
                 line(
                     draws,
                     151.,
                     "Choose your new government · required · Esc keeps this open",
                     style::TYPE_SMALL,
-                    style::WARN,
+                    style::warn(),
                 );
             }
             Modal::Learn { .. } => {
@@ -989,7 +996,7 @@ impl Client {
                     151.,
                     "Arrow keys select · Enter takes the advance · one must be taken",
                     style::TYPE_SMALL,
-                    style::WARN,
+                    style::warn(),
                 );
             }
             Modal::Science => self.science_draws(draws, &v),
@@ -999,7 +1006,7 @@ impl Client {
                     151.,
                     "Arrow keys select · Enter sets the goal · Esc returns to the advisor",
                     style::TYPE_SMALL,
-                    style::TEXT,
+                    style::text(),
                 );
             }
             _ => (),
@@ -1099,10 +1106,10 @@ fn help_draws(draws: &mut Vec<Draw>) {
         for (i, (key, meaning)) in rows.iter().enumerate() {
             let y = HELP_TOP + i as f64 * pitch;
             if meaning.is_empty() {
-                draws.push(text(x, y, key, style::TYPE_SMALL, style::TEXT_BRIGHT));
+                draws.push(text(x, y, key, style::TYPE_SMALL, style::text_bright()));
             } else {
-                draws.push(text(x, y, key, style::TYPE_SMALL, style::GOLD));
-                draws.push(text(x + 92., y, meaning, style::TYPE_SMALL, style::TEXT));
+                draws.push(text(x, y, key, style::TYPE_SMALL, style::gold()));
+                draws.push(text(x + 92., y, meaning, style::TYPE_SMALL, style::text()));
             }
         }
     }

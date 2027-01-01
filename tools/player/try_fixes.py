@@ -130,9 +130,23 @@ class Trials:
         return os.path.join(self.a.keep, f"{self.a.player}-{'+'.join(n for n, _ in parsed(uses)) or 'alone'}-{hashlib.sha256(key.encode()).hexdigest()[:8]}-{seed}.json")
 
     def play(self, kits):
-        """All the games of these lists of fixes that are not there yet; the results by list."""
-        out, jobs = [[None] * len(self.a.seeds) for _ in kits], {}
-        for j, seed in enumerate(self.a.seeds):        # seed by seed, so that a stop leaves pairs
+        """The games of these lists of fixes, the results by list. The first is what the others are measured against: a list that leaves the games of
+        the first --idle seeds as they were, order for order, has nothing to do here, and the rest of its games are not played."""
+        first = self.a.seeds[: self.a.idle] if 0 < self.a.idle < len(self.a.seeds) else []
+        if not first:
+            return self.games(kits, self.a.seeds)
+        out = self.games(kits, first)
+        busy = [i for i, games in enumerate(out) if i == 0 or any(not g.get("board") or g["board"] != b.get("board") for g, b in zip(games, out[0]))]
+        for i, games in zip(busy, self.games([kits[i] for i in busy], self.a.seeds[len(first):])):
+            out[i] += games
+        for i in set(range(len(kits))) - set(busy):
+            out[i] += [{**g, "use": kits[i], "fixes": {}, "not_played": True} for g in out[0][len(first):]]
+        return out
+
+    def games(self, kits, seeds):
+        """All of these games that are not kept yet."""
+        out, jobs = [[None] * len(seeds) for _ in kits], {}
+        for j, seed in enumerate(seeds):        # seed by seed, so that a stop leaves pairs
             for i, uses in enumerate(kits):
                 path = self.path(uses, seed)
                 if os.path.exists(path):
@@ -159,7 +173,8 @@ def compared(games, base):
     return {"gain": statistics.mean(d), "error": statistics.stdev(d) / len(d) ** 0.5 if len(d) > 1 else float("inf"), "better": sum(x > 0 for x in d), "same": sum(x == 0 for x in d),
             "worse": sum(x < 0 for x in d), "won": sum(g["won"] for g in games), "points": statistics.mean(g["own"] or 0 for g in games),
             "disorder": statistics.mean(g["disorder"] for g in games), "seconds": statistics.mean(g["seconds"] for g in games),
-            "gold": told("gold"), "orders": told("orders"), "refused": told("refused"), "crashes": sum("error" in g for g in games)}
+            "gold": told("gold"), "orders": told("orders"), "refused": told("refused"), "crashes": sum("error" in g for g in games),
+            "not_played": sum("not_played" in g for g in games)}
 
 
 def seeds_for(gain, error, n):
@@ -190,6 +205,7 @@ HEAD = "| With | Points a game | Gained | Better / same / worse | Won | Towns in
 
 def row(name, c, n):
     crash = f" **{c['crashes']} crashed**" if c["crashes"] else ""
+    crash += f" (nothing to do on {n - c['not_played']} seeds, no more played)" if c["not_played"] else ""
     return (f"| {name}{crash} | {c['points']:.2f} | {c['gain']:+.2f} ± {c['error']:.2f} | {c['better']} / {c['same']} / {c['worse']} | {c['won']} of {n} | {c['disorder']:.2f} | "
             f"{c['gold']:.0f} | {c['orders']:.0f} / {c['refused']:.0f} | {c['seconds']:.0f} | {seeds_for(c['gain'], c['error'], n) or '-'} |")
 
@@ -242,6 +258,7 @@ def main():
     p.add_argument("--fixes", type=listed, default=names())
     p.add_argument("--keep", default="/tmp/totengine-tries")
     p.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
+    p.add_argument("--idle", type=int, default=3, help="a fix that changes nothing on so many seeds is not played on (0: always all)")
     p.add_argument("--rounds", type=int, default=99)
     p.add_argument("--least", type=float, default=1.0, help="standard errors that a gain must exceed")
     p.add_argument("--difficulty", type=int)

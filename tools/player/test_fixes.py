@@ -234,6 +234,19 @@ class Tries(unittest.TestCase):
         kept, _ = self.climb(lambda k, seed: (3 if seed % 2 else -2.9) * len(k))
         self.assertEqual(kept, [])
 
+    def test_a_fix_with_nothing_to_do_is_not_played_on(self):
+        class Counted(try_fixes.Trials):
+            def __init__(self):
+                self.a, self.played = type("A", (), dict(seeds=list(range(6)), idle=2)), []
+
+            def games(self, kits, seeds):
+                self.played += [(tuple(k), s) for k in kits for s in seeds]
+                return [[dict(own=5, won=False, board=f"{s}{'b' in k and s == 1}", seed=s) for s in seeds] for k in kits]
+        t = Counted()
+        out = t.play([[], ["a"], ["b"]])
+        self.assertEqual([len([p for p in t.played if p[0] == k]) for k in ((), ("a",), ("b",))], [6, 2, 6])
+        self.assertEqual([[bool(g.get("not_played")) for g in row].count(True) for row in out], [0, 4, 0])
+
     def test_the_best_of_many_is_ahead_by_luck(self):
         self.assertEqual([round(try_fixes.luck(n), 1) for n in (1, 2, 16)], [0.0, 0.6, 1.8])
 

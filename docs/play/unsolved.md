@@ -16,6 +16,10 @@ What the standard AI (the original's, `original-units-1`) reaches when it leads 
 | 10 | Bronze Age, Ancient Empires 1200 BC | Egyptians | 7 defeats, wiped out once | 4 to 14 | 30 |
 | 11 | Jihad, the Rise of Islam | Arabs | wiped out in 7 of 8 | | the Byzantines at 18 or fewer |
 
+**Solved on 1 January 2027: The American Civil War as the Confederates**, 24 of 24 fresh games on Prince with the standard AI and three common fixes (guard_objectives, spend_gold, calm_cities); the standard AI alone won 7 of the same.
+
+The same three fixes elsewhere, Prince, seeds 1 to 8: The American Revolution 5 draws and 3 defeats (12 to 19 points), World War II 8 draws (17 to 22), The Rise of Rome 8 draws (4 to 6), Napoleon 11 to 13 points, Constantine's Romans, Alexander, the Egyptians and the West Romans no better. They keep what one has; what is missing there is an AI that takes objectives.
+
 The Crusades are no open case: the English Normans win 8 of 8 decisively, for the Seljuk Turks, whose objectives decide, fall by themselves. Partner programs of ours win The Fall of Rome (West Romans), the Falklands War (British) and Hannibal (Carthaginians). Not measured here: Ancient Empires 3500 BC (won once by hand, with Babylon), Caesar's Gallic Wars, Napoléon I, the World War One scenarios.
 
 **Two seats, two results.** [`standard.json`](standard.json) has the same AI as a COMPUTER's side at the author's level. A computer's side has advantages that a person's has not (no upkeep; on Emperor and Deity cheaper building), so its figures are higher and say nothing about how near a person's side is to a win.

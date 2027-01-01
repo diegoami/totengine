@@ -16,6 +16,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
   itself. [How it is played](docs/play/together.md). Needs Python 3.
 - **The plan of the day**: each turn begins with a list of all that the program would do, with odds and reasons, and of every unit that stays. You tick
   what is to be done, or take a unit or a city over yourself. **Shift+L** makes a new one.
+- **Who knows this scenario**: the scenario's page marks the sides that a program knows with ♦ and tells of each program how often it has won and under
+  which conditions. Read its plan, play with it, or watch it play and take over at any key.
 - **Every game of a scenario is recorded**, with a program or without: who gave each order, what you refused, and your remarks. **Game > Save the Record
   of This Game** says where the file lies; it can be watched again on the map and handed on to make the program better.
 - **Emissaries in scenarios.** Against the original's AI you can send an emissary (F3) in a scenario too, unless its author forbids you to talk to

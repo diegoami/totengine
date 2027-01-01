@@ -54,7 +54,7 @@ def compare(rows, turn, required):
     return dict(**counts, absent_by_city=dict(losses))
 
 
-def measure(path, turns):
+def measure(path, turns, anyway=False):
     record = json.loads(Path(path).read_text())
     points, seen = {}, []
     active = None
@@ -71,7 +71,7 @@ def measure(path, turns):
                 points[t] = snapshot(seat)
 
     try:
-        s = replay(path, show=observe, initial=observe)
+        s = replay(path, show=observe, initial=observe, anyway=anyway)
         return dict(seed=record["seed"], scenario=record["scenario"], civ=record["civ"],
                     difficulty=s.hello["difficulty"], barbarians=s.hello["barbarian_level"],
                     engine=s.hello["commit"], board_verified=bool(record.get("board")),
@@ -86,11 +86,12 @@ if __name__ == "__main__":
     parser.add_argument("records", nargs="+")
     parser.add_argument("--turns", default="5,10,20,40,60,90,120,140")
     parser.add_argument("--require", nargs="+", help="city coordinates X,Y to hold together")
+    parser.add_argument("--anyway", action="store_true", help="also with another edition of the scenario than the records'")
     args = parser.parse_args()
     turns = list(map(int, args.turns.split(",")))
     rows = []
     for path in args.records:
-        row = measure(path, turns)
+        row = measure(path, turns, args.anyway)
         if args.require:
             rows.append(row)
         else:

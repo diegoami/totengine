@@ -6,7 +6,7 @@ from advisor import Memory, View, query
 from seat import replay
 
 
-def audit(path):
+def audit(path, anyway=False):
     with open(path) as f:
         record = json.load(f)
     if any(o.get('action') in ('save','load','state') for o in record['orders']):
@@ -32,7 +32,7 @@ def audit(path):
                                             if memory.stalls.get(u['index'], 0) >= 2])
 
     try:
-        seat = replay(path, observe, initial=observe)
+        seat = replay(path, observe, initial=observe, anyway=anyway)
     finally:
         if active:
             active.close()
@@ -41,4 +41,4 @@ def audit(path):
 
 
 if __name__ == '__main__':
-    print(json.dumps(audit(sys.argv[1])))
+    print(json.dumps(audit(*[a for a in sys.argv[1:] if a != '--anyway'], anyway='--anyway' in sys.argv)))

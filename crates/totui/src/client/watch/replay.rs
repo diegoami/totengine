@@ -17,6 +17,14 @@ enum End {
     Broken(String),
 }
 
+/// What has come of opening a record.
+pub(in crate::client) enum Started {
+    /// It is shown, and followed is whom a word named.
+    Shows(Option<Follow>),
+    /// Nothing yet: the scenario here is of another edition, in a player's words.
+    OtherEdition(String),
+}
+
 pub(super) struct Played {
     recorded: Recorded,
     /// The side that is played, and what it is called.
@@ -113,6 +121,7 @@ impl Played {
             None => "A recording belongs to the build it was made with; the file does not name it."
                 .into(),
         });
+        lines.extend(self.recorded.likely_cause().map(String::from));
         lines
     }
 
@@ -156,11 +165,13 @@ impl Played {
 
 impl Client {
     /// Shows the recorded game of a file, and whom `follow` names. `file` is a path of the computer, its scenario one of the Test of Time folder.
+    /// Where that is of another edition than the recorded game's, it is only said, unless it is to be shown `anyway`.
     pub(in crate::client) fn start_replay(
         &mut self,
         file: &str,
         follow: Option<&str>,
-    ) -> Result<Option<Follow>, String> {
+        anyway: bool,
+    ) -> Result<Started, String> {
         let wrong = |why: String| format!("--replay={file}: {why}");
         let recorded = Recorded::load(Path::new(file)).map_err(wrong)?;
         let path = self.scenario_named(&recorded.scenario).map_err(wrong)?;
@@ -179,15 +190,19 @@ impl Client {
         let names: Vec<_> = civs.iter().map(|c| (c.civ, c.name.clone())).collect();
         let follow = follow.map(|who| start::followed(who, &names)).transpose()?;
         choice.civ = seat;
-        self.show_recorded(&choice, recorded).map_err(wrong)?;
-        Ok(follow)
+        let other = self.show_recorded(&choice, recorded, anyway);
+        Ok(match other.map_err(wrong)? {
+            Some(said) => Started::OtherEdition(said),
+            None => Started::Shows(follow),
+        })
     }
 
     fn show_recorded(
         &mut self,
         choice: &scenario::ScenarioChoice,
         mut recorded: Recorded,
-    ) -> Result<(), String> {
+        anyway: bool,
+    ) -> Result<Option<String>, String> {
         let (seed, opponents) = (recorded.seed, recorded.opponents);
         let seat = choice.preflight.civs.get(choice.civ);
         let civ = seat.ok_or("Choose a civilization")?.civ;
@@ -201,6 +216,10 @@ impl Client {
             let settings = &recorded.settings;
             settings.take(Path::new(&home), &mut resources, &mut files, civ, seed)?;
             identity = resources.scenario_identity();
+        }
+        recorded.compare(&resources);
+        if let Some(other) = recorded.other_edition.as_ref().filter(|_| !anyway) {
+            return Ok(Some(other.said.clone()));
         }
         seat::refuses(opponents, &resources, &files, civ)?;
         let atlas = Atlas::load(&resources)?;
@@ -220,7 +239,7 @@ impl Client {
         if let Some(w) = self.watch.as_mut() {
             w.played = Some(Box::new(played));
         }
-        Ok(())
+        Ok(None)
     }
 
     /// The end of the recorded game, after its last round: the scenario's result has a box of its own.

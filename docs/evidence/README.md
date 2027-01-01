@@ -11685,4 +11685,4 @@ What was read in `civ2.bak` of that window (*static*, nothing executed): the row
 
 ## Accelerated Startup
 
-[`accelerated-start.json`](accelerated-start.json) and [`accelerated-start-vectors.txt`](accelerated-start-vectors.txt) (`tools/accelerated_start_check.py`): 675 starts of `0x48a428` after `0x487ea9`, native; replayed in `crates/engine/src/accelerated/tests.rs`.
+[`accelerated-start.json`](accelerated-start.json) and [`accelerated-start-vectors.txt`](accelerated-start-vectors.txt) (`tools/accelerated_start_check.py`): 675 starts of `0x48a428` after `0x487ea9`, native; 648 compared (27 have two cities on one square, which ours does not allow), in `crates/engine/src/accelerated/tests.rs`.

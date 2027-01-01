@@ -18,7 +18,7 @@ Hittites, Assyrians, Egyptians, Persians and Greeks finished below the practice 
 
 ## Reproduce the boards
 
-Use the local Test of Time installation with the correct staged scenario folder and matching side-specific events. Each order file names its scenario path, seat, seed, opponent policy, rules corrections, difficulty, barbarians and engine commit. The staged copies use 2 and 1 at scenario header offsets 684 and 685, counted from zero. Keep the supplied original scenario files in the local installation. The existing opening report lists the side-specific event files and staging instructions. [Prince openings](../ae-openings/README.md)
+Use the local Test of Time installation with the correct staged scenario folder and matching side-specific events. The file must be the Test of Time edition (`AE-3500B.SCN`, format version 50, 179,001 bytes). The Scenario League's `AE-3500B.scn` for older editions (version 40, 152,139 bytes) plays another game: most of these records stop on it partway. Each order file names its scenario path, seat, seed, opponent policy, rules corrections, difficulty, barbarians and engine commit. The staged copies use 2 and 1 at scenario header offsets 684 and 685, counted from zero. Keep the supplied original scenario files in the local installation. The existing opening report lists the side-specific event files and staging instructions. [Prince openings](../ae-openings/README.md)
 
 Build `seat` at `ebcf3c06` for the six practice lines. From that engine checkout, give the replay program the absolute path to the relevant `.orders` file in this review branch. `resume` writes a local checkpoint for unfinished games. `replay` verifies a terminal board fingerprint when the order file carries one. Babylon uses `97b819a0` and its existing terminal record.
 
@@ -30,6 +30,8 @@ python3 tools/player/seat.py replay /path/to/persians-siege-of-confirmed-nineveh
 ```
 
 The practice records reproduce with the same orders and visible-state digest in the campaign recorder. Its digests preserve the seat-visible snapshot or terminal result. The public exports include the hand orders and metadata, and the digest index identifies the verified boards. Every accepted gameplay order, including each end turn, was chosen and entered individually. Read-only advice informed the practice. The review uses sibling branches as matched comparisons. [Replay provenance](replays/provenance.json)
+
+On 1 January 2027 all 33 records were replayed on a second computer with `seat` at `ebcf3c06`. Each reached the turn in the provenance list, and the boards held the capitals the reports name; the finished Persian game ended on its recorded board `4c1390bdf8c181af`. Babylon's win ended on `0c8fcf53b8b6a350` at `97b819a0`. The digests of the visible state were not recomputed.
 
 ## What to review
 

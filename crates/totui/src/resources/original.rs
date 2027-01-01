@@ -255,6 +255,11 @@ impl OriginalCapture {
                     relative,
                     bytes: data.len(),
                     fingerprint: fingerprint(&data),
+                    content: match role {
+                        "scenario" => Some(fingerprint(&data)),
+                        "rules" | "events" => Some(edition::of_text(&data)),
+                        _ => None,
+                    },
                 };
                 if ["labels", "describe"].contains(&role) {
                     text_sources.insert(role.to_owned(), source);
@@ -295,6 +300,7 @@ impl OriginalCapture {
         let mut music = crate::sounds::SoundFiles::music();
         music.add(crate::sounds::Place::Installation, &root, &root);
         let resources = Resources {
+            scripts_mark: None,
             sounds,
             music,
             music_scripts: None,

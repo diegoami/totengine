@@ -277,7 +277,7 @@ class Prompt(Macedon):
             r = self.act(k, file=os.path.abspath(w[1]))
             if r["ok"] and k == "save":
                 with open(w[1] + ".orders", "w") as f:
-                    json.dump({**self.start, "orders": self.orders, "advisor": self.memory.snapshot()}, f)
+                    json.dump({**self.start, "edition": self.hello.get("edition"), "orders": self.orders, "advisor": self.memory.snapshot()}, f)
             elif r["ok"]:
                 self.messages, self.over = [], None
                 with open(w[1] + ".orders") as f:

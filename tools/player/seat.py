@@ -6,6 +6,7 @@ and `Seat.state` is what the seat sees now. `on_question` answers what the game 
 
 A person's prompt on top of it is `hand.py`. Orders accepted since the start stand in `Seat.orders`; `replay` gives
 them again: seat.py replay FILE. An unfinished record goes on with seat.py resume FILE SAVE, then `load SAVE` in `hand.py`.
+A record names the edition of its scenario; with other files here both stop and say so, and go on all the same with --anyway.
 """
 import json
 import os
@@ -20,6 +21,13 @@ SIDES = ((1, -1), (2, 0), (1, 1), (0, 2), (-1, 1), (-2, 0), (-1, -1), (0, -2))
 
 class Over(Exception):
     """The game has ended; `args[0]` is the message."""
+
+
+class OtherEdition(ValueError):
+    """A record was made with another edition of its scenario than the one here."""
+
+
+UNNAMED = "The record does not name the edition of the scenario it was made with; another edition here may be the cause."
 
 
 def why(reason):
@@ -48,10 +56,14 @@ class Seat:
         self.civ, self.orders, self.messages, self.over = civ, [], [], None
         self.state, self.squares = None, {}
         self.hello = self.read()
+        self.greeted()
         self.learn()
         self.width = self.hello["map"]["width"]
         self.flat = self.hello["map"]["flat"]
         self.wait("turn")
+
+    def greeted(self):
+        """The game has said what it is, and nothing is played yet."""
 
     def learn(self):
         """What is kept of the rules; they can change during a game."""
@@ -175,7 +187,7 @@ class Seat:
         board = (self.over or {}).get("board")
         known = {"board": board, "commit": self.hello.get("commit"), "corrections": self.hello.get("corrections"),
                  "characters": self.hello.get("characters"), "difficulty": self.hello.get("difficulty"),
-                 "barbarian_level": self.hello.get("barbarian_level")}
+                 "barbarian_level": self.hello.get("barbarian_level"), "edition": self.hello.get("edition")}
         return {**self.start, **{k: v for k, v in known.items() if v is not None}, "orders": self.orders}
 
     def end_turn(self):
@@ -222,19 +234,42 @@ class Seat:
         return (dx + dy) // 2
 
 
-def replay(path, show=None, initial=None):
-    """Plays the orders of a file again in a new game; returns the seat."""
+def replay(path, show=None, initial=None, anyway=False):
+    """Plays the orders of a file again in a new game; returns the seat. With another edition of the scenario than the record's
+    it stops before the first order (`OtherEdition`), unless it is to go on `anyway`. What goes wrong then names the likely cause."""
     with open(path) as f:
         game = json.load(f)
+    causes = [] if game.get("edition") else [UNNAMED]
+    try:
+        return replayed(path, game, show, initial, anyway, causes)
+    except OtherEdition:
+        raise
+    except ValueError as e:
+        if not causes:
+            raise
+        raise ValueError(f"{e}. {causes[0]}") from e
+
+
+def replayed(path, game, show, initial, anyway, causes):
     orders = game["orders"]
     # What a person ordered while a question stood open comes with the answers.
     answers = iter([o for o in orders if "action" not in o or o.get("during")])
     more = ["again"] + ([f"settings={json.dumps(game['settings'])}"] if game.get("settings") else []) if "together" in game else []
+    if game.get("edition"):
+        more.append(f"edition={json.dumps(game['edition'])}")
 
     class Stops(Exception):
         """A person's record ends with a question that nobody has answered yet."""
 
     class Again(Seat):
+        def greeted(self):
+            other = self.hello.get("other_edition")
+            if other and not anyway:
+                self.close()
+                raise OtherEdition(f"{other['said']} To play it all the same: --anyway")
+            if other:
+                causes.append(other["cause"])
+
         def on_question(self, q):
             answer = next(answers, None)
             if answer is None:
@@ -277,9 +312,9 @@ def replay(path, show=None, initial=None):
     return seat
 
 
-def resume(path, save):
+def resume(path, save, anyway=False):
     """Plays an unfinished record again up to its last order and keeps the position, so that `hand.py` can `load` it and go on."""
-    seat = replay(path)
+    seat = replay(path, anyway=anyway)
     if seat.over:
         raise ValueError("this game is over")
     r = seat.act("save", file=os.path.abspath(save))
@@ -291,10 +326,12 @@ def resume(path, save):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["replay"]:
-        at = replay(sys.argv[2])
+    words = [a for a in sys.argv[1:] if a != "--anyway"]
+    anyway = len(words) < len(sys.argv) - 1
+    if words[:1] == ["replay"]:
+        at = replay(words[1], anyway=anyway)
         print(at.settings(), file=sys.stderr)  # the board alone on the first stream, for programs
         print(json.dumps(at.over or {"stops": at.state["turn"], "board": "as recorded"}))
-    elif sys.argv[1:2] == ["resume"]:
-        at = resume(sys.argv[2], sys.argv[3])
-        print(f"{at.settings()}, turn {at.state['turn']}, {len(at.state['cities'])} cities, {len(at.state['units'])} units, {at.state['civ']['gold']} gold: kept in {sys.argv[3]}")
+    elif words[:1] == ["resume"]:
+        at = resume(words[1], words[2], anyway)
+        print(f"{at.settings()}, turn {at.state['turn']}, {len(at.state['cities'])} cities, {len(at.state['units'])} units, {at.state['civ']['gold']} gold: kept in {words[2]}")

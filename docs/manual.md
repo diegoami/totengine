@@ -1311,6 +1311,10 @@ the board is the recorded one. A recording belongs to the build it was made
 with: another may play the game otherwise, and then says so. `docs/play` has the
 recorded games, each beside the plan it follows.
 
+A recorded game knows which edition of the scenario it was made with. If you have another one under the same
+name, both clients say which part differs, such as its rules or events, and ask whether to show the game all
+the same; it may then go another way. Older records do not name their edition.
+
 #### What you see
 
 Each round is played in one go and then told, scene by scene. The camera goes

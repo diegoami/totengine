@@ -531,7 +531,7 @@ when a later fix added breakages.
 | `scenario-partner.json` | `crates/totui/src/programs.rs` | `tests::front` (`-p totui --lib`) | 2 |
 | `scenario-mark.json` | `crates/totui/src/programs.rs` | `programs` (`-p totui --lib`) | 4 |
 | `replay-starts.json` | `crates/totui/src/resources.rs` | `tests::edition` (`-p totui --lib`) | 4 |
-| `production-figures.json` | `crates/totui/src/client/production.rs` | `tests::production` (`-p totui --lib`, the second needs the installation) | 2 |
+| `production-figures.json` | `crates/totui/src/client/production.rs` | `tests::production` (`-p totui --lib`) | 2 |
 | `saves.json` | `crates/totui/src/client/saves.rs` | `tests::gallery` (`-p totui --lib`) | 5 |
 | `city-reports.json` | `crates/totui/src/client/city_reports.rs` | `reports_and_saves` (`-p totui --lib`) | 4 |
 | `city-fetch.json` | `crates/engine/src/original_production/effects.rs` | `native_city_fetch` | 8 |

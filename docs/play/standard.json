@@ -1,0 +1,479 @@
+{
+ "about": "How the original's AI fares in the scenarios when it plays every side: for each side its games, how many of them it won and drew, and its most points. The clients read it (crates/totui/src/standard.rs). Only counted games stand here; seeds, build and day go to the page about them. difficulty: 0 Chieftain to 5 Deity; barbarians: 0 Villages Only to 3 Raging Hordes; needed: the points of a marginal victory.",
+ "build": "7deb6871",
+ "day": "1 January 2027",
+ "against": "original-units-1",
+ "seeds": "1 to 12",
+ "scenarios": [
+  {
+   "scenario": "FallRome/ROMFALL.scn",
+   "needed": 37,
+   "difficulty": 5,
+   "barbarians": 3,
+   "sides": [
+    {
+     "civ": 1,
+     "won": 1,
+     "drawn": 2,
+     "of": 12,
+     "best": 37
+    }
+   ]
+  },
+  {
+   "scenario": "FallRome/SCN/ROMFALL_ERE.scn",
+   "needed": 46,
+   "difficulty": 5,
+   "barbarians": 3,
+   "sides": [
+    {
+     "civ": 6,
+     "won": 0,
+     "drawn": 7,
+     "of": 12,
+     "best": 45
+    }
+   ]
+  },
+  {
+   "scenario": "FallRome/SCN/ROMFALL_FRA.scn",
+   "needed": 16,
+   "difficulty": 5,
+   "barbarians": 3,
+   "sides": [
+    {
+     "civ": 3,
+     "won": 0,
+     "drawn": 0,
+     "of": 12,
+     "best": 9
+    }
+   ]
+  },
+  {
+   "scenario": "FallRome/SCN/ROMFALL_HUN.scn",
+   "needed": 49,
+   "difficulty": 5,
+   "barbarians": 3,
+   "sides": [
+    {
+     "civ": 7,
+     "won": 0,
+     "drawn": 0,
+     "of": 12,
+     "best": 33
+    }
+   ]
+  },
+  {
+   "scenario": "FallRome/SCN/ROMFALL_SAX.scn",
+   "needed": 12,
+   "difficulty": 5,
+   "barbarians": 3,
+   "sides": [
+    {
+     "civ": 2,
+     "won": 0,
+     "drawn": 1,
+     "of": 12,
+     "best": 10
+    }
+   ]
+  },
+  {
+   "scenario": "FallRome/SCN/ROMFALL_VAN.scn",
+   "needed": 14,
+   "difficulty": 5,
+   "barbarians": 3,
+   "sides": [
+    {
+     "civ": 4,
+     "won": 0,
+     "drawn": 3,
+     "of": 12,
+     "best": 13
+    }
+   ]
+  },
+  {
+   "scenario": "FallRome/SCN/ROMFALL_VIS.scn",
+   "needed": 13,
+   "difficulty": 5,
+   "barbarians": 3,
+   "sides": [
+    {
+     "civ": 5,
+     "won": 0,
+     "drawn": 0,
+     "of": 12,
+     "best": 5
+    }
+   ]
+  },
+  {
+   "scenario": "FallRome/SCN/ROMFALL_WRE.scn",
+   "needed": 37,
+   "difficulty": 5,
+   "barbarians": 3,
+   "sides": [
+    {
+     "civ": 1,
+     "won": 1,
+     "drawn": 2,
+     "of": 12,
+     "best": 37
+    }
+   ]
+  },
+  {
+   "scenario": "Scenario/CIVILWAR/civilwar.SCN",
+   "needed": 46,
+   "difficulty": 5,
+   "barbarians": 1,
+   "sides": [
+    {
+     "civ": 5,
+     "won": 0,
+     "drawn": 0,
+     "of": 12,
+     "best": 38
+    }
+   ]
+  },
+  {
+   "scenario": "Scenario/CRUSADES/crusades.scn",
+   "needed": 37,
+   "difficulty": 5,
+   "barbarians": 2,
+   "sides": [
+    {
+     "civ": 5,
+     "won": 0,
+     "drawn": 0,
+     "of": 12,
+     "best": 26
+    }
+   ]
+  },
+  {
+   "scenario": "Scenario/Caesar/Caesar.scn",
+   "difficulty": 5,
+   "barbarians": 0,
+   "sides": [
+    {
+     "civ": 6,
+     "won": 0,
+     "drawn": 0,
+     "of": 5,
+     "best": 4
+    }
+   ]
+  },
+  {
+   "scenario": "Scenario/Falklands/falkland.scn",
+   "needed": 6,
+   "difficulty": 5,
+   "barbarians": 0,
+   "sides": [
+    {
+     "civ": 5,
+     "won": 10,
+     "drawn": 0,
+     "of": 11,
+     "best": 9
+    }
+   ]
+  },
+  {
+   "scenario": "Scenario/Hannibal/Hannibal.scn",
+   "needed": 40,
+   "difficulty": 4,
+   "barbarians": 0,
+   "sides": [
+    {
+     "civ": 6,
+     "won": 0,
+     "drawn": 0,
+     "of": 12,
+     "best": 21
+    }
+   ]
+  },
+  {
+   "scenario": "Scenario/INDEPEND/independ.scn",
+   "needed": 24,
+   "difficulty": 5,
+   "barbarians": 1,
+   "sides": [
+    {
+     "civ": 6,
+     "won": 6,
+     "drawn": 5,
+     "of": 12,
+     "best": 29
+    }
+   ]
+  },
+  {
+   "scenario": "Scenario/JIHAD/jihad.SCN",
+   "needed": 21,
+   "difficulty": 5,
+   "barbarians": 3,
+   "sides": [
+    {
+     "civ": 6,
+     "won": 12,
+     "drawn": 0,
+     "of": 12,
+     "best": 32
+    }
+   ]
+  },
+  {
+   "scenario": "Scenario/WW1/WW1.SCN",
+   "needed": 55,
+   "difficulty": 5,
+   "barbarians": 1,
+   "sides": [
+    {
+     "civ": 3,
+     "won": 0,
+     "drawn": 1,
+     "of": 12,
+     "best": 39
+    }
+   ]
+  },
+  {
+   "scenario": "Scenario/NAPOLEON/napoleon.SCN",
+   "needed": 27,
+   "difficulty": 5,
+   "barbarians": 2,
+   "sides": [
+    {
+     "civ": 3,
+     "won": 0,
+     "drawn": 0,
+     "of": 12,
+     "best": 15
+    }
+   ]
+  },
+  {
+   "scenario": "Scenario/Roman Civil Wars/RomCivWars.SCN",
+   "needed": 24,
+   "difficulty": 5,
+   "barbarians": 0,
+   "sides": [
+    {
+     "civ": 1,
+     "won": 0,
+     "drawn": 12,
+     "of": 12,
+     "best": 16
+    },
+    {
+     "civ": 2,
+     "won": 0,
+     "drawn": 0,
+     "of": 12,
+     "best": 2
+    },
+    {
+     "civ": 3,
+     "won": 0,
+     "drawn": 0,
+     "of": 12,
+     "best": 9
+    },
+    {
+     "civ": 4,
+     "won": 0,
+     "drawn": 4,
+     "of": 12,
+     "best": 13
+    },
+    {
+     "civ": 5,
+     "won": 0,
+     "drawn": 0,
+     "of": 12,
+     "best": 11
+    },
+    {
+     "civ": 6,
+     "won": 0,
+     "drawn": 0,
+     "of": 12,
+     "best": 4
+    },
+    {
+     "civ": 7,
+     "won": 0,
+     "drawn": 0,
+     "of": 12,
+     "best": 1
+    }
+   ]
+  },
+  {
+   "scenario": "Scenario/ToT_AE-1200BC/ae-1200b.scn",
+   "needed": 30,
+   "difficulty": 5,
+   "barbarians": 3,
+   "sides": [
+    {
+     "civ": 1,
+     "won": 0,
+     "drawn": 0,
+     "of": 12,
+     "best": 13
+    },
+    {
+     "civ": 2,
+     "won": 0,
+     "drawn": 0,
+     "of": 12,
+     "best": 18
+    },
+    {
+     "civ": 3,
+     "won": 0,
+     "drawn": 0,
+     "of": 12,
+     "best": 1
+    },
+    {
+     "civ": 4,
+     "won": 0,
+     "drawn": 2,
+     "of": 12,
+     "best": 28
+    },
+    {
+     "civ": 5,
+     "won": 0,
+     "drawn": 3,
+     "of": 12,
+     "best": 24
+    },
+    {
+     "civ": 6,
+     "won": 0,
+     "drawn": 0,
+     "of": 12,
+     "best": 11
+    },
+    {
+     "civ": 7,
+     "won": 0,
+     "drawn": 0,
+     "of": 12,
+     "best": 4
+    }
+   ]
+  },
+  {
+   "scenario": "Scenario/ToT_Constantine/Const.scn",
+   "needed": 12,
+   "difficulty": 3,
+   "barbarians": 3,
+   "sides": [
+    {
+     "civ": 5,
+     "won": 12,
+     "drawn": 0,
+     "of": 12,
+     "best": 20
+    }
+   ]
+  },
+  {
+   "scenario": "Scenario/WWII/WWII.SCN",
+   "needed": 32,
+   "difficulty": 5,
+   "barbarians": 2,
+   "sides": [
+    {
+     "civ": 3,
+     "won": 0,
+     "drawn": 12,
+     "of": 12,
+     "best": 25
+    }
+   ]
+  },
+  {
+   "scenario": "Scenario/ROME/ROME.SCN",
+   "needed": 9,
+   "difficulty": 5,
+   "barbarians": 2,
+   "sides": [
+    {
+     "civ": 1,
+     "won": 0,
+     "drawn": 1,
+     "of": 12,
+     "best": 4
+    },
+    {
+     "civ": 2,
+     "won": 0,
+     "drawn": 0,
+     "of": 12,
+     "best": 2
+    },
+    {
+     "civ": 3,
+     "won": 0,
+     "drawn": 0,
+     "of": 12,
+     "best": 2
+    },
+    {
+     "civ": 4,
+     "won": 0,
+     "drawn": 12,
+     "of": 12,
+     "best": 6
+    },
+    {
+     "civ": 5,
+     "won": 0,
+     "drawn": 11,
+     "of": 12,
+     "best": 5
+    },
+    {
+     "civ": 6,
+     "won": 0,
+     "drawn": 1,
+     "of": 12,
+     "best": 4
+    },
+    {
+     "civ": 7,
+     "won": 0,
+     "drawn": 0,
+     "of": 12,
+     "best": 2
+    }
+   ]
+  },
+  {
+   "scenario": "Scenario/ALEXANDR/Alexandr.scn",
+   "needed": 21,
+   "difficulty": 5,
+   "barbarians": 2,
+   "sides": [
+    {
+     "civ": 1,
+     "won": 0,
+     "drawn": 0,
+     "of": 12,
+     "best": 14
+    }
+   ]
+  }
+ ]
+}

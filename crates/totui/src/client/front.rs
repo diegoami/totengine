@@ -338,6 +338,27 @@ impl ScenarioChoice {
         (lines, more)
     }
 
+    /// What the original's AI does with the side chosen, where that has been counted and no partner says more.
+    fn standard_said(&self) -> String {
+        let civ = self.preflight.civs.get(self.civ).map(|c| c.civ);
+        let counted = crate::standard::of(&self.path).filter(|_| self.partner().is_none());
+        let Some((counted, civ)) = counted.zip(civ) else {
+            return String::new();
+        };
+        let said = counted.sentence(civ, self.decides);
+        let hard = self.difficulty.level() != Some(counted.difficulty);
+        let wild = self.barbarians.level() != Some(counted.barbarians);
+        let on = self.difficulty.named(counted.difficulty);
+        let with = self.barbarians.named(counted.barbarians);
+        let said = said.map(|s| match (hard, wild) {
+            (false, false) => s,
+            (true, false) => format!("{s} (counted on {on})"),
+            (false, true) => format!("{s} (counted with {with})"),
+            (true, true) => format!("{s} (counted on {on} with {with})"),
+        });
+        said.unwrap_or_default()
+    }
+
     /// What a program without a victory is said to have done, where the page offers none.
     fn unproven(&self) -> Option<String> {
         if self.partners().next().is_some() {
@@ -551,7 +572,11 @@ impl Client {
             let down = ((30. - f64::from(size) * 1.1) / 2.).round();
             s.words(place.0 + 8., place.1 + down, &words, size, color);
         }
-        let said = choice.side_said();
+        let said = [choice.side_said(), choice.standard_said()]
+            .into_iter()
+            .filter(|w| !w.is_empty())
+            .collect::<Vec<_>>()
+            .join(" · ");
         let line = fit(&said, style::TYPE_SMALL, w - 2. * EDGE);
         s.words(EDGE, y + 60., &line, style::TYPE_SMALL, style::text_dim());
     }
@@ -602,6 +627,9 @@ impl Client {
         }
         let words = format!("What is different here ({})", choice.different().len());
         links.push((words, page(Page::Different(0))));
+        if crate::standard::of(&choice.path).is_some() {
+            links.push(("The standard AI's games".into(), page(Page::Standard)));
+        }
         // With a partner the card shows that one.
         if choice.partner().is_some() {
             let words = match choice.lineup().alike() {
@@ -712,7 +740,10 @@ fn capital(words: &str) -> String {
 fn every_side(choice: &ScenarioChoice) -> String {
     match choice.lineup().alike() {
         Some(bot) => {
-            let name = capital(watch::bot_name(bot));
+            let name = match bot {
+                AiPolicy::OriginalUnits1 => "The standard AI (the original's)".into(),
+                bot => capital(watch::bot_name(bot)),
+            };
             format!("{name} plays every side")
         }
         None => "Each side has its own AI".into(),

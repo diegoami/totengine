@@ -55,6 +55,8 @@ roles! {
     plate,
     /// The top bar and the boxes of a game: the same.
     raised,
+    /// The line on a card that says for what its scenario is made.
+    badge,
     /// A field to type in.
     field,
     /// A key.
@@ -306,6 +308,7 @@ pub static SCHEMES: [Scheme; 6] = [
         panel: "#53564a",
         plate: "#3a3a39",
         raised: "#3e3e3d",
+        badge: "#1a1e18",
         field: "#121811",
         quiet_key: "#41483b",
         select: "#6b7057",
@@ -420,6 +423,7 @@ pub static SCHEMES: [Scheme; 6] = [
         panel: "#e8d9b5",
         plate: "#e8d9b5",
         raised: "#e2d1a8",
+        badge: "#dccaa0",
         field: "#fffaf0",
         quiet_key: "#dccaa0",
         select: "#d3b67f",
@@ -534,6 +538,7 @@ pub static SCHEMES: [Scheme; 6] = [
         panel: "#dadee2",
         plate: "#dadee2",
         raised: "#d2d7dc",
+        badge: "#cbd1d7",
         field: "#ffffff",
         quiet_key: "#cbd1d7",
         select: "#afc6e6",
@@ -648,6 +653,7 @@ pub static SCHEMES: [Scheme; 6] = [
         panel: "#3a3a39",
         plate: "#3a3a39",
         raised: "#3e3e3d",
+        badge: "#2c2c2b",
         field: "#1a1a19",
         quiet_key: "#2c2c2b",
         select: "#5f5f58",
@@ -762,6 +768,7 @@ pub static SCHEMES: [Scheme; 6] = [
         panel: "#253248",
         plate: "#253248",
         raised: "#2b3a53",
+        badge: "#324461",
         field: "#121a27",
         quiet_key: "#324461",
         select: "#456089",
@@ -876,6 +883,7 @@ pub static SCHEMES: [Scheme; 6] = [
         panel: "#000000",
         plate: "#000000",
         raised: "#000000",
+        badge: "#1c1c1c",
         field: "#000000",
         quiet_key: "#1c1c1c",
         select: "#00468c",

@@ -69,8 +69,10 @@ impl Client {
 
     fn put(&mut self, v: &HumanView, item: Item) {
         let turn = dated(self.date_label(&v.observation), v.observation.turn);
+        // Their own doings, not the words of a scenario that come meanwhile.
+        let theirs = item.civ.is_some_and(|civ| civ != v.observation.civ);
         let turn = match v.phase {
-            Phase::Opponents => "The others move".to_string(),
+            Phase::Opponents if theirs => "The others move".to_string(),
             _ => turn,
         };
         self.chronicle.push(&turn, item);

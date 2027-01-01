@@ -1,21 +1,21 @@
 # Scenarios nobody wins yet
 
-Neither the standard AI (the original's, `original-units-1`) nor a player program of ours wins these at the author's level, with the standard AI on all other sides. Nearest first: **points** is the best result of 24 games against what a marginal victory needs.
+Neither the standard AI (the original's, `original-units-1`) nor a player program of ours wins these at the author's level, with the standard AI on all other sides. Nearest first: **points** is the best result of 12 games against what a marginal victory needs.
 
-| # | Scenario | Side | Points | Needed | Of 24 games | Turns | Who works on it |
+| # | Scenario | Side | Points | Needed | Of 12 games | Turns | What goes wrong |
 | ---: | --- | --- | ---: | ---: | --- | ---: | --- |
-| 1 | The Rise of Rome | Ptolemaic Greeks | 7 | 9 | 24 draws | 250 | free |
-| 2 | Bronze Age, Ancient Empires 1200 BC | Assyrians (or Egyptians, 23) | 24 | 30 | 4 draws, 20 defeats | 150 | free |
-| 3 | World War II, Europe | Axis | 24 | 32 | 24 draws | 46 | free |
-| 4 | Roman Civil Wars | Roman Senate | 16 | 24 | 24 draws | 164 | free |
-| 5 | The Crusades | Seljuk Turks | 31 | 37 | 1 draw, 23 defeats | 125 | free |
-| 6 | The Great War | Central Powers | 40 | 55 | 3 draws, 21 defeats | 66 | free |
-| 7 | The American Civil War | Federals | 34 | 46 | 24 defeats | 84 | free |
-| 8 | The Age of Napoleon | French | 16 | 27 | 2 draws, 22 defeats | 120 | free |
+| 1 | Bronze Age, Ancient Empires 1200 BC | Egyptians | 24 | 30 | 3 draws, 9 defeats | 150 | 121 of 145 soldiers idle; Gaza, Askelon, Canopus fall at once with one soldier inside |
+| 2 | The Rise of Rome | Ptolemaic Greeks | 6 | 9 | 12 draws | 250 | peace with nearly all, no objective ever attacked, 5,000 gold unspent |
+| 3 | World War II, Europe | Axis | 25 | 32 | 12 draws | 46 | |
+| 4 | Roman Civil Wars | Roman Senate | 16 | 24 | 12 draws | 164 | |
+| 5 | The American Civil War | Federals | 38 | 46 | 12 defeats | 84 | |
+| 6 | The Crusades | Seljuk Turks | 26 | 37 | 12 defeats | 125 | |
+| 7 | The Age of Napoleon | French | 15 | 27 | 12 defeats | 120 | |
+| 8 | The Great War | Central Powers | 39 | 55 | 1 draw, 11 defeats | 66 | |
 
 Far off, for later: Alexander the Great (Macedonians; a program wins on Chieftain and Warlord only), The Fall of Rome as Huns, Visigoths, Franks or Anglo-Saxons, Caesar's Gallic Wars (Romans, 32 of 50 points by hand), Ancient Empires 3500 BC (won once by hand with Babylon), Napoléon I, World War One, The First World War.
 
-Counted on 28 December 2026, engine `ed19ae1f`, before later changes of the AI. Points as ToTPP counts them, a major objective three. The draws and defeats are those of the scenario's own table.
+Counted on 1 January 2027, engine `7deb6871`, seeds 1 to 12; all counted scenarios are in [`standard.json`](standard.json). In Bronze Age the Assyrians once reached 28, but 0 to 15 in most games. Points as ToTPP counts them, a major objective three. The draws and defeats are those of the scenario's own table.
 
 ## How they are to be won
 

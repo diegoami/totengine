@@ -87,6 +87,8 @@ pub(super) struct ScenarioChoice {
     pub picture: Option<std::rc::Rc<brief::Picture>>,
     /// The civs its author made it to be played as, where the author says so.
     pub meant: Vec<String>,
+    /// The side whose objectives decide for all, where the file names one.
+    pub decides: Option<u8>,
     /// The page of the box that is open.
     pub page: brief::Page,
     /// The person plays together with the program that knows this side, where there is one ([`together`]).
@@ -455,6 +457,9 @@ impl Client {
             manual_read: std::cell::OnceCell::new(),
             picture,
             meant,
+            decides: (sav.objectives)
+                .and_then(|o| o.protagonist())
+                .and_then(|c| u8::try_from(c).ok()),
             page: brief::Page::Front,
             companion: false,
             looks_on: false,

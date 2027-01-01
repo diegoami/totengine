@@ -49,6 +49,8 @@ pub(super) enum Sort {
         back: bool,
     },
     Name,
+    /// By what the computer wins: our partners first, then by how often the original's AI wins, unsolved last.
+    Wins,
 }
 
 impl Sort {
@@ -59,6 +61,7 @@ impl Sort {
             Sort::Date { back: false } => Some("date"),
             Sort::Date { back: true } => Some("date-back"),
             Sort::Name => Some("name"),
+            Sort::Wins => Some("wins"),
         }
     }
 
@@ -67,6 +70,7 @@ impl Sort {
             Sort::Date { back: false },
             Sort::Date { back: true },
             Sort::Name,
+            Sort::Wins,
         ];
         all.into_iter().find(|s| s.name() == Some(name))
     }
@@ -116,6 +120,44 @@ fn same(a: &str, b: &str) -> bool {
 /// The program that is offered with a card.
 pub(super) fn partner_of(s: &Scenario) -> Option<&'static crate::programs::Program> {
     (s.starts.iter()).find_map(|start| crate::programs::partner(&start.path))
+}
+
+/// What the original's AI did in a card's scenario, where that has been counted.
+fn counted(s: &Scenario) -> Option<&'static crate::standard::Counted> {
+    (s.starts.iter()).find_map(|start| crate::standard::of(&start.path))
+}
+
+/// By what the cards are sorted: whether a partner is there, and the share of games won and drawn.
+fn what_wins(s: &Scenario) -> (bool, Option<(u32, u32)>) {
+    let measured = partner_of(s).and_then(|p| p.measured.first());
+    match measured {
+        Some(m) => (true, Some((m.won * 1000 / m.of.max(1), 0))),
+        None => (false, counted(s).and_then(|c| c.share(s.decides))),
+    }
+}
+
+/// The quiet line on a card without a partner. Without the room the best side's name is left out, not cut.
+fn standard_line(s: &Scenario, room: f64) -> Option<String> {
+    let counted = counted(s)?;
+    let named = |civ| {
+        let at = s.civs.iter().position(|&c| c == civ)?;
+        s.sides.get(at).map(|n| n.trim().to_string())
+    };
+    let whole = counted.card(s.decides, named)?;
+    let line = match fit(&whole, style::TYPE_SMALL, room) == whole {
+        true => whole,
+        false => counted.card(s.decides, |_| None)?,
+    };
+    // A program of ours may have won it without being a partner.
+    let programs = s
+        .starts
+        .iter()
+        .flat_map(|t| crate::programs::about(&t.path));
+    let won = programs.flat_map(|p| &p.measured).any(|m| m.won > 0);
+    Some(match line.starts_with("No AI") && won {
+        true => "Standard AI · never wins".into(),
+        false => line,
+    })
 }
 
 /// The names of these pictures: what for, whose, and for which room.
@@ -217,6 +259,11 @@ impl Client {
                 vec![("Scenarios", dated), ("No date", none)]
             }
             Sort::Name => vec![("Scenarios", out)],
+            Sort::Wins => {
+                // Who has not been counted stands behind those that nobody wins.
+                out.sort_by_key(|n| std::cmp::Reverse(what_wins(of(n))));
+                vec![("Scenarios", out)]
+            }
         };
         groups.retain(|g| !g.1.is_empty());
         if let Some(first) = groups.first_mut().filter(|_| self.watch_next) {
@@ -478,6 +525,7 @@ impl Client {
             // From the right: what is chosen has the longer words.
             let mut x = self.stage_w - EDGE;
             for (label, sort) in [
+                ("what the AI wins", Sort::Wins),
                 ("by name", Sort::Name),
                 (date, Sort::Date { back: false }),
                 ("last played", Sort::Played),
@@ -1014,14 +1062,27 @@ impl Client {
                 sprite: picture_name("card", &format!("{mark:x}"), w, PICTURE_H),
             });
         }
-        if let Some(m) = partner_of(s).and_then(|p| p.measured.first()) {
-            let words = format!("♦ AI partner · won {} of {}", m.won, m.of);
+        let won = partner_of(s).and_then(|p| p.measured.first());
+        let badge = match won {
+            Some(m) => Some((
+                format!("♦ AI partner · won {} of {}", m.won, m.of),
+                style::primary(),
+                style::on_primary(),
+            )),
+            None => standard_line(s, w - 16.).map(|line| (line, style::badge(), style::text_dim())),
+        };
+        if let Some((words, ground, color)) = badge {
             let sizes = [style::TYPE_BODY, style::TYPE_SMALL, style::TYPE_FINE];
-            let size = front::size_for(&words, &sizes, w - 16.);
+            let sizes = if won.is_some() {
+                &sizes[..]
+            } else {
+                &sizes[1..]
+            };
+            let size = front::size_for(&words, sizes, w - 16.);
             let (top, high) = (y + PICTURE_H - 24., 24.);
-            draws.push(rect(x, top, w, high, style::primary()));
+            draws.push(rect(x, top, w, high, ground));
             let down = ((high - f64::from(size) * 1.1) / 2.).round();
-            let color = style::on_primary();
+            let words = fit(&words, size, w - 16.);
             draws.push(text(x + 8., top + down, &words, size, color));
         }
         let (mut body, small) = (style::TYPE_BODY, style::TYPE_SMALL);

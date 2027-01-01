@@ -45,7 +45,7 @@ const problems=[];
  const edge=()=>page.evaluate(()=>frame.hand?.list_edge);
  const gold=()=>page.evaluate(()=>frame.draws.find(d=>d.kind==='text'&&/ gold · /.test(d.text))?.text);
  await page.bringToFront();
- await click('Fall of the Roman Empire');await click('Play with: nobody');await click('Begin [Enter]');
+ await click('Fall of the Roman Empire');await click('Play together');
  await until('Do what is ticked');await page.waitForTimeout(500);
  const before=await gold(),e=await edge();
  const [x,y]=await at(e[0]+3,e[1]+200);

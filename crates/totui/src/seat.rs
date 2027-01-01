@@ -53,7 +53,7 @@ pub fn begin(
 }
 
 pub fn submit(s: &mut HumanSession, command: Command) -> Result<Option<OrderResult>, &'static str> {
-    let v = s.view();
+    let v = s.glance();
     let request = Request {
         civ: v.observation.civ,
         revision: v.revision,
@@ -181,7 +181,7 @@ pub fn goes_on(s: &mut HumanSession) -> Result<bool, String> {
 
 /// What the game asks now.
 pub fn asked(s: &HumanSession) -> Option<Asked> {
-    let decision = s.view().decision.map(Asked::Decision);
+    let decision = s.glance().decision.clone().map(Asked::Decision);
     decision.or_else(|| s.long_move_question().map(Asked::LongMove))
 }
 
@@ -214,7 +214,7 @@ fn key_code(a: &Value) -> Result<u16, String> {
 }
 
 pub(crate) fn command(s: &HumanSession, a: &Value) -> Result<Command, String> {
-    let v = s.view();
+    let v = s.glance();
     let unit = || entity(&v.units, number(a, "unit")?);
     let in_hand = || {
         let can = unit().map(|unit| s.may_be_in_hand(unit).then_some(unit))?;
@@ -340,7 +340,8 @@ pub(crate) fn command(s: &HumanSession, a: &Value) -> Result<Command, String> {
         }
         "buy" => {
             let city = city()?;
-            let p = v.city_production.iter().find(|p| p.index == city.slot);
+            let whole = s.look();
+            let p = (whole.city_production.iter()).find(|p| p.index == city.slot);
             Command::Buy {
                 city,
                 quote: p.ok_or("no production")?.hurry?,
@@ -349,7 +350,8 @@ pub(crate) fn command(s: &HumanSession, a: &Value) -> Result<Command, String> {
         "sell" => {
             let city = city()?;
             let id = number(a, "improvement")?;
-            let p = v
+            let whole = s.look();
+            let p = whole
                 .city_production
                 .iter()
                 .find(|p| p.index == city.slot)
@@ -464,7 +466,7 @@ fn walk_in(s: &mut HumanSession, c: Command, why: &str) -> Result<Option<OrderRe
     let (Command::Move { unit, to } | Command::MoveSure { unit, to }) = c else {
         return Err(why.into());
     };
-    let v = s.view();
+    let v = s.glance();
     let there = v.observation.cities.iter().find(|k| (k.x, k.y) == to);
     let there = there.filter(|_| why.contains("occupy it instead"));
     let city = there.and_then(|k| v.known_cities.iter().find(|e| e.slot == k.index));

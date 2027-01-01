@@ -62,15 +62,29 @@ Each plan played seed 1 with the same six `original-units-1` opponents. The wond
 | --- | ---: | ---: | ---: | ---: |
 | Romans | 3 | 8 | **9** | **9** · [replay](prince-orders/romans-seed1.orders) |
 | Carthaginians | 2 | **9** | **9** | **9** · [replay](prince-orders/carthaginians-seed1.orders) |
-| Macedonian Greeks | 2 | 4 | 7 | 7 |
+| Macedonian Greeks | 2 | 4 | 7 | 8 |
 | Ptolemaic Greeks | 4 | **10** | 7 | **10** · [replay](prince-orders/ptolemy-seed1.orders) |
 | Seleucid Greeks | 4 | **10** | **10** | **10** · [replay](prince-orders/seleucids-seed1.orders) |
-| Independent Greeks and Allies | 3 | 6 | 6 | 6 |
-| Celts | 2 | 4 | 5 | 5 |
+| Independent Greeks and Allies | 3 | 6 | 6 | 7 |
+| Celts | 2 | 4 | 5 | 6 |
 
-Rome added Milan to its starting objectives. Carthage reached 9 with two marked cities and seven wonders. The Seleucids reached 10 with Antioch, Seleucia and eight wonders in the combined game. The strongest Macedonian, Independent Greek and Celtic plans still needed two, three and four points respectively.
+Rome added Milan to its starting objectives. Carthage reached 9 with two marked cities and seven wonders. The Seleucids reached 10 with Antioch, Seleucia and eight wonders in the combined game. A Trade research priority brought Macedonia to 8 and the Celts to 6 on this seed.
 
-Carthage's wonder-and-guard plan scored 9, 8 and 9 on seeds 1–3. The combined plan tied it on seed 1 and fell to 2 on seed 2. The shipped Carthaginian profile keeps wonder production and objective guards.
+The standard AI in the human seat finished seeds 1–3 without a win for any civilization. Carthage's wonder-and-guard plan scored 9, 8 and 9, compared with 9, 2 and 7 for the combined plan. The Seleucids scored 10 on both seeds 1 and 2 with either plan. Both civilizations use the simpler plan.
+
+| Civilization | Standard AI on seeds 1–3 | Selected player, seed 1 | Selected player, seed 2 |
+| --- | --- | ---: | ---: |
+| Romans | 3, 3, 3 | **9** | 7 |
+| Carthaginians | 2, 2, 2 | **9** | 8 |
+| Macedonian Greeks | 2, 2, 2 | 7 | 3 |
+| Ptolemaic Greeks | 4, 4, 4 | **10** | **10** |
+| Seleucid Greeks | 4, 4, 3 | **10** | **10** |
+| Independent Greeks and Allies | 3, 3, 3 | 7 | **9** |
+| Celts | 2, 1, 2 | 6 | 6 |
+
+The Independent Greek combined plan reached 8 on seed 2, where relying on wonders and guards alone finished with 1. Prioritizing Trade research and wonder prerequisites brought it to 7 on seed 1 and 9 on seed 2. That win came from Syracuse and eight wonders. [Independent Greek replay](prince-orders/independent-greeks-seed2.orders)
+
+The same research priority brought the Celts to 6 on both seeds, against 5 and 6 for the combined plan alone. For Macedonia, it scored 8 and 2, against 7 and 3. Macedonia keeps the original combined plan. Adding early starting walls to the Macedonian and Independent Greek wonder plans finished with 3 and 6 respectively on seed 1.
 
 ## Run the player
 

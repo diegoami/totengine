@@ -24,10 +24,23 @@ class StartingWalls(Tweak):
                     prepare_defense(player, city, infantry_needed=1, money=50)
 
 
+class TradeResearch(Tweak):
+    reason = "prioritize Trade and wonder prerequisites"
+    priorities = ("Trade", "Currency", "Code of Laws", "Map Making", "Seafaring", "Construction", "Monotheism")
+
+    def question(self, player, question):
+        if question["ask"] != "research":
+            return None
+        options = {choice.get("text"): choice["id"] for choice in question["options"]}
+        for advance in self.priorities:
+            if advance in options:
+                return {"answer": options[advance]}
+        return None
+
+
 LAND_TARGETS = {
     1: (["Milan", "La Tene", "Taras"], ["Pisae", "Heraclea"]),
     3: (["Delphi", "Pella", "Sparta"], ["Pella", "Demetrias"]),
-    5: (["Raphia", "Alexandria", "Memphis"], ["Damascus", "Seleucia"]),
     6: (["Heraclea", "Rome", "Pisae", "Athens"], ["Taras", "Syracuse"]),
     7: (["Pella", "Pisae", "Rome", "Athens"], ["Milan", "Braunsberg"]),
 }
@@ -46,11 +59,13 @@ class RiseOfRome(Led):
             self.TWEAKS = (StartingWalls(("Raphia", "Cyrene")),
                            Garrison(2, ("Alexandria", "Cyrene", "Memphis", "Raphia")), *economy)
             self.USE = ("guard_objectives", "calm_cities", "rehome")
-        elif civ == 2:
+        elif civ in (2, 5):
             self.TWEAKS = economy
             self.USE = ("guard_objectives",)
         else:
             self.TWEAKS = (*economy, *land(civ))
+            if civ in (6, 7):
+                self.TWEAKS = (TradeResearch(), *self.TWEAKS)
             self.USE = ("guard_objectives", "hold_conquered", "calm_cities", "rehome")
         kwargs.setdefault("difficulty", 2)
         super().__init__(scenario, civ, seed, **kwargs)

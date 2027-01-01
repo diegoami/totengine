@@ -88,7 +88,8 @@ You can also start **Watch** from the scenario box and choose the character unde
 
 ## Replay the recorded program win (`rome.py`)
 
-The program `tools/player/rome.py` follows the same plan; its judged series won 23 of 24 fresh games (19 decisive)
+The program `tools/player/rome.py` follows the same plan. In today's new games it won 21 of 24 fresh ones (19 decisive), seeds 27401–27424;
+an older series won 23 of 24 fresh games (19 decisive)
 on seeds 5001–5024 at engine `81a3d6e`. The recorded game is `docs/play/rome/program-seed4021.orders` (49 points, seed
 4021). Orders belong to the engine build recorded inside the file (`"commit": "4d5b8244"`, corrections `8267925`).
 Replay it on that build, in either client:

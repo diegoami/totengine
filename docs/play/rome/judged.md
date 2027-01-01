@@ -251,3 +251,16 @@ and who stands there goes home. Practised on 60 used seeds (27101 to 27112, 2720
 - **It has reached the aim** if it wins at least 21 of 24.
 - **It is better than the old one** if it holds more objectives, by the paired sign-flip test, two-sided, under 0.05.
 - Crashes and hangs count as lost. Nothing is changed between the games, and none is left out.
+
+## Result, 2027-01-01
+
+| 24 seeds, 27401 to 27424 | Objectives | Won | Decisive |
+|---|---:|---:|---:|
+| This program | 45.08 | 21 | 19 |
+| The old one | 35.88 | 14 | 7 |
+
+- **The aim is reached:** 21 of 24, exactly what was asked. True rates from 68 to 97 % fit that.
+- **Better than the old program:** 9.2 objectives more, chance alone 0.00002. Eight seeds only it won, one only the old one.
+
+Lost: 27410 (31 points), 27418 (22) and 27420 (32). No crash, no hang. Lines per game: `judged-27401.jsonl`. Engine `4d95aed0`, program
+`637a7955`.

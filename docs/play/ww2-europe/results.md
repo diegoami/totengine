@@ -1,4 +1,6 @@
-# World War II, Europe on Prince
+# World War II, Europe
+
+## Prince
 
 Practice used seeds 1–8, Prince (2), Restless Tribes (2) as set by the author, and `original-units-1` on all other sides. The engine revision was `bb95bc463f8bcf46274a6fdf52c8a118b5de4271`. The `standard.py` control used the AI's default whole-board vision. The corrected runs limited the lead AI to the player's view, so their results include the effect of that visibility change. At the turn-46 deadline, 16 or fewer Axis points win for the Russians and Allies, and 32 or more win for the Axis.
 
@@ -13,3 +15,15 @@ The Russian garrison trial kept more points away from the Axis. Adding one army 
 Allied transports reached Amsterdam and Oslo in practice. Three defenders held Oslo against one expedition. The Axis retook Amsterdam after the Allies captured it on turn 13 of seed 2. Paris remained out of reach. The landing trial is in commit `3b26d5ac`. The Allied table uses the standard AI alone because both corrections increased the average Axis score. There were no Allied win records, and judgement seeds 55601–55624 were left untouched.
 
 In the Axis opening check, `finish_wonders` completed one wonder in Munich by turn 9. The Tobruk offensive reached Alexandria by turn 3, but in seed 3 the armor faced three or four defenders at poor odds. The offensive trial is in commit `b8bf3793`. The Axis table uses the standard AI alone because both corrections reduced its average score. There were no Axis win records, and judgement seeds 55301–55324 were left untouched.
+
+## Warlord practice
+
+The Warlord (1) runs reuse seeds 1–8, the same engine revision, Restless Tribes (2) and `original-units-1` opponents. All scores are Axis points at the turn-46 deadline. The standard AI uses its default whole-board vision.
+
+| Side | Standard AI on Prince | Standard AI on Warlord |
+| --- | --- | --- |
+| Russians | 0/8, Axis 23–30 | 0/8, Axis 19–23 (mean 20.8) |
+| Allies | 0/8, Axis 17–20 | 1/8, Axis 16–19 (17.3) |
+| Axis | 0/8, Axis 16–20 | 0/8, Axis 22–30 (25.5) |
+
+The Allies won seed 3 with the Axis on 16. The replay matched the recorded end board. [Allied win record](warlord-orders/allies-standard-seed3.orders)

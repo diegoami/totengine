@@ -165,6 +165,8 @@ at most **2.20**. Before, by the same build side by side with the new one while 
 **Order for order the same:** by the build before and this one, the same hash of the order log, which has the sum of the board at the end of every round:
 18 generated games of the three further kinds to their end, 2 of the Original; 46 scenario games with 1.6 million lines of orders by either AI (`totui --example order_log`);
 and the whole game on the largest Science Fiction world.
+Of the 116 recorded games in `docs/play` 16 replay to their recorded board (`seat.py replay`); the other 100 are refused by both builds with the same words: most
+are of scenarios that are not installed here, and `hannibal/hand-seed31` belongs to an older build, as `docs/play/README.md` says.
 
 > `units.json` (`crates/engine/src/units.rs`, filter `units::tests`): 4; `unit-numbers.json` (`crates/tot-kit/src/rules.rs`, filter `rules::`, target `-p tot-kit --lib`): 5;
 > `kept-water.json` (`crates/engine/src/native_ai/run/naval.rs`, filter `the_kept_water`): 2. `scenario-pictures.json` (`crates/totui/src/client/scenario.rs`) 4 and

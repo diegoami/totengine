@@ -10,7 +10,7 @@ native barbarians. The plain AI and the tweaked AI in the seat both use
 | Federals | 0/8, 22–31 of 46 points | 0/8, up to 38 | Stopped after four trials |
 | Japanese | 0/8, 10–20 of 28 points | 0/8, up to 26 | Stopped after four trials |
 | Allies | 0/8, Axis at 17–20 | 2/8, lowest Axis score 14 | Stopped after four trials |
-| Vandals | In progress | Pending | Pending |
+| Vandals | 0/8, 5–13 of 14 points | In progress | Pending the practice threshold |
 
 ## Federals
 
@@ -115,3 +115,16 @@ the army reaches the city's outskirts. It keeps the original Oslo landing.
 In seed 1 the Oslo convoy held the city through the deadline, but the Axis
 finished at 18. The Oslo-only version is retained as the simpler change.
 All four variants fell below 3 of 8. The 24 Allied judgment seeds are unused.
+
+## Vandals
+
+The [eight baseline games](vandals-baseline.jsonl) reached turn 111. The
+Vandal point totals by seed were 5, 6, 13, 7, 8, 7, 9 and 8. None won.
+
+Seed 1, followed order by order to the same final board as the baseline.
+
+- Turn 10 opened at six points. It had taken Sala, Berbers and Rusaddir without adding a point. Of 40 land fighters, 24 ended the turn on the same square.
+- Turn 20 opened at seven points after Caesarea fell. Neither starting Warlord remained. Caesarea, Lambaesis and Caesaraugusta each held one land fighter.
+- Turn 40 opened at eight points. Carteia held four fighters and Caesaraugusta three. Hippo Regius, conquered twice, held one. Six Carthago defenders were visible.
+- Opening gold on turns 10, 20 and 40 was 923, 635 and 90. The AI spent 977 gold over 36 rush buys. The Visigoth ceasefire had become war by turn 20.
+- Carthago was worth three points. Genseric won nine attacks there, but separate attacks never secured the city. Tingis, Caesaraugusta and Valentia fell later. The first experiment gathers attackers early with `muster` and leaves two in captured towns.

@@ -102,7 +102,7 @@ fn enemy_moves_are_shown_one_after_the_other() {
     if c.pick_scenario("FallRome/ROMFALL.scn").is_err() {
         return;
     }
-    key(&mut c, "Enter");
+    button(&mut c, "Play alone");
     while c.modal.is_some() {
         match c.modal {
             Some(Modal::Research) => research(&mut c),

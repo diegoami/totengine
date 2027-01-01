@@ -9,8 +9,9 @@ class GuardObjectives(Fix):
     name = "guard_objectives"
     symptom = "towns with points fall with one land unit or none in them"
     does = ("A town that counts for the victory keeps `guards` defenders, `front` when an enemy can be there tomorrow: the base may not take them "
-            "away, spare men come from up to `days` turns' march, and where an enemy is near a guard or walls are bought. `everywhere`: every town, for a side that bleeds.")
-    numbers = {"guards": 2, "front": 3, "days": 6, "spend": 150, "reserve": 50, "walls": True, "everywhere": False}
+            "away, spare men come from up to `days` turns' march, and where an enemy is near a guard or walls are bought. `everywhere`: every town so. `others`: so many men in each town without "
+            "points, sent and not bought.")
+    numbers = {"guards": 2, "front": 3, "days": 6, "spend": 150, "reserve": 50, "walls": True, "everywhere": False, "others": 0}
     costs = "Men who do not attack: `guards` for each point town. Up to `spend` gold a turn, only for towns in danger."
     harm = "An army that is already too small to take what is missing."
 
@@ -38,6 +39,10 @@ class GuardObjectives(Fix):
         want = {p: self.want(view, p) for p in places}
         floors = {**floors_of(seat, view), **want}
         danger = [p for p in places if want[p] == self.front]
+        if self.others and not self.everywhere:
+            more = [p for p in view.home if p not in want]
+            want.update({p: self.others for p in more})
+            places += more
         for p in sorted(danger, key=lambda p: (-view.points.get(p, 0), len(infantry(view, p)), p)):
             garrisoned(seat, self, p, want[p], floors, self.walls and left(seat) > 1)
         view = board(seat)

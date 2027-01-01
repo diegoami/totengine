@@ -46,7 +46,7 @@ const OFTEN: Duration = Duration::from_secs(1);
 const FORM: u8 = 3;
 const FORM_BEFORE: u8 = 2;
 /// What is important from the start: the fate of the person's cities, and war and peace.
-const IMPORTANT: [Matter; 3] = [Matter::Treaty, Matter::Threat, Matter::CityLost];
+const IMPORTANT: [Matter; 3] = [Matter::Treaty, Matter::Danger, Matter::CityLost];
 
 /// Which matters stop a program that plays on.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

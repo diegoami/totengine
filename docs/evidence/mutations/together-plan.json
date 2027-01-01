@@ -5,6 +5,8 @@
  ["the person's order is not marked", "                row.mark = Mark::You;\n            }\n        }\n    }\n\n    /// Does", "            }\n        }\n    }\n\n    /// Does"],
  ["a city left to the person is ordered in the draft", "        if t.mine.contains(&city) {", "        if false && t.mine.contains(&city) {"],
  ["buildings are sold all the same", "        let sale = order[\"action\"] == \"sell\" && self.stops.never_sell;", "        let sale = false;"],
- ["who could move is among those at their posts", "row.group = if ready { Group::Idle } else { Group::Stays };", "row.group = Group::Stays;"],
- ["the record has no plan", "            k.record.plan(&l.session, plan.told());", "            let _ = (k, l, plan.told());"]
+ ["who could move is among those at their posts", "                _ if !ready => Group::Stays,", "                _ => Group::Stays,\n                #[allow(unreachable_patterns)]"],
+ ["the record has no plan", "            k.record.plan(&l.session, plan.told());", "            let _ = (k, l, plan.told());"],
+ ["the units that stay are spread out", "folded: BTreeSet::from([Group::Rests, Group::Idle, Group::Stays]),", "folded: BTreeSet::from([Group::Stays]),"],
+ ["closing forgets what was ticked", "            plan.view = view;", "            plan.view = view;\n            plan.folded.clear();"]
 ]

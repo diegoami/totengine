@@ -11,7 +11,7 @@ use crate::seat::{self, voice::Voice, Asked};
 use engine::player::OrderResult;
 use link::{Heard, Link};
 use serde_json::{json, Value};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
 mod draw;
@@ -32,6 +32,8 @@ use words::{Sort, Words};
 
 /// A program that says nothing for so long has lost its way.
 const PATIENCE: Duration = Duration::from_secs(60);
+/// A city in danger is no news again before so many turns without.
+const CALM: i16 = 5;
 /// So long may one tick work for a program that plays on.
 const WORK: Duration = Duration::from_millis(40);
 const MOMENT: Duration = Duration::from_millis(15);
@@ -112,6 +114,10 @@ pub(super) struct Together {
     /// When the person has moved the map last, and when the program's last order was given.
     looked: Option<Instant>,
     given: Option<Instant>,
+    /// The turn whose talks the person has left to it.
+    talks: Option<i16>,
+    /// The cities that have been in danger, by slot, and on which turn last.
+    danger: BTreeMap<usize, i16>,
     /// What it has just done, in words.
     doing: Vec<String>,
     /// Why it has stopped playing on.
@@ -324,6 +330,8 @@ impl Client {
             boxed: None,
             looked: None,
             given: None,
+            talks: None,
+            danger: BTreeMap::new(),
             doing: Vec::new(),
             drafting: None,
             plan: None,
@@ -331,6 +339,7 @@ impl Client {
             mine: BTreeSet::new(),
         }));
         self.look_out();
+        self.know_the_dangers();
     }
 
     pub(super) fn program_off(&mut self, why: String) {
@@ -807,6 +816,7 @@ impl Client {
         t.silent = Duration::ZERO;
         self.moving = false;
         self.look_out();
+        self.know_the_dangers();
         self.status = "The program looks at the board and begins its day anew.".into();
     }
 
@@ -1256,6 +1266,16 @@ impl Client {
         (k.path.clone(), record)
     }
 
+    /// What the person can see for themselves as they give the word is no news.
+    fn know_the_dangers(&mut self) {
+        let Some(v) = self.whole_view() else { return };
+        let danger = self.in_danger(&v).into_iter();
+        if let Some(t) = &mut self.together {
+            t.danger
+                .extend(danger.map(|slot| (slot, v.observation.turn)));
+        }
+    }
+
     /// Whom one sees now is known.
     fn look_out(&mut self) {
         let Some(v) = self.whole_view() else { return };
@@ -1297,6 +1317,24 @@ impl Client {
                 Matter::Threat,
                 &format!("An enemy comes near a city: {whose} {name}, {place}."),
             );
+        }
+        // Said once, and not again before the city has had some turns of calm.
+        let (danger, turn) = (self.in_danger(&v), o.turn);
+        let mut city = None;
+        if let Some(t) = &mut self.together {
+            for slot in danger {
+                let before = t.danger.insert(slot, turn);
+                if before.is_none_or(|last| turn > last.saturating_add(CALM)) {
+                    city = city.or(Some(slot));
+                }
+            }
+        }
+        if let Some(c) = city.and_then(|n| o.cities.iter().find(|c| c.index == n)) {
+            let why = format!(
+                "{} is in danger: more enemies are near than it has guards.",
+                c.name
+            );
+            self.stop_for(Matter::Danger, &why);
         }
         self.look_out();
     }

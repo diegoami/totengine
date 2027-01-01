@@ -1177,10 +1177,14 @@ Romans of The Fall of Rome, the British of the Falklands War and the Carthaginia
 conditions. It needs Python 3.
 
 Each turn begins with **the plan of the day**: a list of all that the program would do, and of the units that stay. Take away the ticks you do not
-want, click a row to see it on the map, click it again to give the order yourself; **Enter** does what is ticked. **Shift+L** makes a new list, **Esc** goes on without.
+want, click a row to see it on the map, click it again to give the order yourself; **Enter** does what is ticked. **Shift+L** makes a new list. Its
+left edge can be dragged, **»** makes it a narrow strip, and **×** or **Esc** closes it: nothing is done then, and **Plan of the day** brings it back.
+
+**Let the AI play** (**Shift+J**) is always in the panel: for **this turn**, **until something important** (a city in danger or lost, talks or war), or **until you stop it**. Meanwhile there are four
+speeds and the key **Stop, I play**; any other key or a click on the map stops it too, but not the scroll bars or the small map.
 
 Then, or without the list, the program proposes its orders one by one in the panel at the right of the map, with an arrow on the map and the chance of an attack.
-**Enter** does it, **N** says no, **Esc** lets you play, **J** gives the word back, **Shift+J** has it play on until something matters, and **Y**
+**Enter** does it, **N** says no, **Esc** lets you play, **J** gives the word back, and **Y**
 writes a remark. Your ordinary orders work at any time. Enter never ends the turn while a program sits beside you; Ctrl+N does.
 
 Every game of a scenario is recorded, with a program or without. **Game > Save the Record of This Game** shows the file. It has no

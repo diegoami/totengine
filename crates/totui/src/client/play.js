@@ -611,7 +611,7 @@ function letGo() {
   if (!going || !look) return;
   look.held = false;
   // A size is kept when its border is let go.
-  if (look.wanted?.type === "border") look.at = { ...look.wanted, done: true };
+  if (["border", "list_edge"].includes(look.wanted?.type)) look.at = { ...look.wanted, done: true };
   tellLook();
 }
 addEventListener("mouseup", (e) => {

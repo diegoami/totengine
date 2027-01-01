@@ -18,6 +18,8 @@ pub(in crate::client) enum Matter {
     Realm,
     UsedUp,
     Unguarded,
+    /// More enemies stand near a city of ours than it has guards.
+    Danger,
     /// An enemy near a city of ours who was not in sight before.
     Threat,
     Enemy,
@@ -28,7 +30,7 @@ pub(in crate::client) enum Matter {
 }
 
 impl Matter {
-    pub(super) const ALL: [Self; 14] = [
+    pub(super) const ALL: [Self; 15] = [
         Self::Attack,
         Self::Purchase,
         Self::Sale,
@@ -37,6 +39,7 @@ impl Matter {
         Self::Realm,
         Self::UsedUp,
         Self::Unguarded,
+        Self::Danger,
         Self::Threat,
         Self::Enemy,
         Self::CityLost,
@@ -55,6 +58,7 @@ impl Matter {
             Self::Realm => "research, taxes or government",
             Self::UsedUp => "a unit that is used up",
             Self::Unguarded => "a city left without a guard",
+            Self::Danger => "a city of yours is in danger",
             Self::Threat => "an enemy comes near a city of yours",
             Self::Enemy => "an enemy comes into sight anywhere",
             Self::CityLost => "a city of yours is lost",
@@ -153,6 +157,14 @@ fn number(order: &Value, key: &str) -> Option<usize> {
     order[key].as_u64().map(|n| n as usize)
 }
 
+/// A soldier on land. A Diplomat is no guard: his leaving takes none away.
+pub(super) fn guards(rules: &tot_kit::Rules, u: &engine::player::UnitView) -> bool {
+    let kind = usize::from(u.type_id);
+    rules.unit_domain(kind) == Some(0)
+        && rules.unit_defense(kind).unwrap_or(0) > 0
+        && !matches!(rules.unit_role(kind), Some(5..))
+}
+
 impl Client {
     /// "Roma", "2 steps from Roma", or the square's ground and place.
     pub(super) fn place_words(&self, v: &HumanView, at: (u16, u16)) -> String {
@@ -223,14 +235,7 @@ impl Client {
         let Some(rules) = self.loaded.as_ref().map(|l| l.session.rules_in_force()) else {
             return false;
         };
-        let guards = |u: &engine::player::UnitView| {
-            let kind = usize::from(u.type_id);
-            rules.unit_domain(kind) == Some(0) && rules.unit_defense(kind).unwrap_or(0) > 0
-        };
-        // A Diplomat is no guard: his leaving takes none away.
-        let soldier = |u: &engine::player::UnitView| {
-            guards(u) && !matches!(rules.unit_role(usize::from(u.type_id)), Some(5..))
-        };
+        let soldier = |u: &engine::player::UnitView| guards(rules, u);
         own_city
             && soldier(u)
             && !o.units.iter().any(|w| {

@@ -1,0 +1,16 @@
+[
+ ["nothing is left and the turn ends all the same", "        if span == Span::Turn && self.proposes_the_end() {", "        if false && self.proposes_the_end() {"],
+ ["the list stays and holds the program", "        if self.plan_waits() {\n            // What", "        if false {\n            // What"],
+ ["a list that is being made goes on", "        } else if drafts || mode == Mode::ByHand {", "        } else if mode == Mode::ByHand {"],
+ ["the last choice is not kept", "            self.stops.span = span;\n            self.keep_stops();", "            self.stops.span = span;"],
+ ["this turn goes on into the next", "            Span::Turn => *m == Matter::EndOfTurn,", "            Span::Turn => false,"],
+ ["until stopped is stopped by what is ticked", "            Span::Always => false,", "            Span::Always => self.stops.stops(*m),"],
+ ["a talk is asked at each step", "&& talks && words.unit.is_none() => false", "&& false && words.unit.is_none() => false"],
+ ["a step into a war passes as a talk", "&& talks && words.unit.is_none() => false", "&& talks => false"],
+ ["the speeds stop it", "matches!(key, \"1\" | \"2\" | \"3\" | \"4\" | \"y\" | \"Escape\")", "matches!(key, \"y\" | \"Escape\")"],
+ ["the small map stops it", "                    self.has_looked();\n                    return false;", "                    self.has_looked();"],
+ ["the key over a box does nothing", "                if what == Do::IPlay && boxed {", "                if false && what == Do::IPlay {"],
+ ["as many enemies as guards are a danger", "            near > o.units", "            near >= o.units"],
+ ["the map follows at once again", "l.elapsed() < LOOKS", "l.elapsed() > LOOKS"],
+ ["a key that stops it is also an order", "        self.status = \"The program asks again before each order.\".into();\n        true", "        self.status = \"The program asks again before each order.\".into();\n        false"]
+]

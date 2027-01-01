@@ -151,9 +151,15 @@ impl Client {
             k.record.person(&l.session);
             k.record.plays_on(&l.session, span.word());
         }
+        let turn = self.turn_now();
         let Some(t) = &mut self.together else {
             return Ok(());
         };
+        let talks = (t.waiting.as_ref())
+            .is_some_and(|p| p.words.unit.is_none() && p.words.matters.contains(&Matter::Treaty));
+        if talks {
+            t.talks = Some(turn);
+        }
         (t.span, t.looked, t.boxed, t.given) = (span, None, None, None);
         t.doing = Vec::new();
         let (mode, drafts) = (t.mode, t.drafting.is_some());
@@ -255,24 +261,56 @@ impl Client {
 
     /// What of an order stops a program that plays on.
     pub(super) fn what_stops(&self, span: Span, words: &Words) -> Option<Matter> {
+        let turn = self.turn_now();
+        let talks = self
+            .together
+            .as_ref()
+            .is_some_and(|t| t.talks == Some(turn));
         words.matters.iter().copied().find(|m| match span {
             Span::Turn => *m == Matter::EndOfTurn,
+            // A talk has many steps. Who let it go on at one of them has left this turn's talks to it, but no step to war.
+            Span::Important if *m == Matter::Treaty && talks && words.unit.is_none() => false,
             Span::Important => self.stops.stops(*m),
             Span::Always => false,
         })
     }
 
-    /// An enemy near a city of ours who was not in sight before, or a city of ours in reach of one who has come nearer.
+    /// The cities of ours, by slot, with more enemies within two steps who can attack than guards in them: one unguarded
+    /// city with an enemy near is such a one.
+    pub(super) fn in_danger(&self, v: &HumanView) -> BTreeSet<usize> {
+        let o = &v.observation;
+        let Some(l) = &self.loaded else {
+            return BTreeSet::new();
+        };
+        let rules = l.session.rules_in_force();
+        let foes: Vec<_> = (o.units.iter())
+            .filter(|u| u.owner != o.civ && Self::at_war_with(v, u.owner))
+            .filter(|u| rules.unit_attack(usize::from(u.type_id)).unwrap_or(0) > 0)
+            .filter(|u| rules.unit_domain(usize::from(u.type_id)) == Some(0))
+            .collect();
+        let own = o.cities.iter().filter(|c| c.owner == o.civ);
+        own.filter(|c| {
+            let near = foes.iter().filter(|u| self.near(c, (u.x, u.y))).count();
+            let here = |u: &&engine::player::UnitView| {
+                u.owner == o.civ && (u.x, u.y) == (c.x, c.y) && words::guards(rules, u)
+            };
+            near > o.units.iter().filter(here).count()
+        })
+        .map(|c| c.index)
+        .collect()
+    }
+
+    /// Within two steps of a city of ours.
     pub(super) fn beside_a_city(&self, v: &HumanView, at: (u16, u16)) -> bool {
         let o = &v.observation;
-        let ((map, _), own) = (
-            engine::several_maps::split(at),
-            o.cities.iter().filter(|c| c.owner == o.civ),
-        );
-        own.into_iter().any(|c| {
-            let across = self.across((c.x, c.y), at).abs();
-            let down = f64::from(c.y.abs_diff(at.1));
-            engine::several_maps::split((c.x, c.y)).0 == map && (across + down) / 2. <= 2.
-        })
+        let mut own = o.cities.iter().filter(|c| c.owner == o.civ);
+        own.any(|c| self.near(c, at))
+    }
+
+    fn near(&self, c: &engine::player::CityView, at: (u16, u16)) -> bool {
+        let map = |at| engine::several_maps::split(at).0;
+        let across = self.across((c.x, c.y), at).abs();
+        let down = f64::from(c.y.abs_diff(at.1));
+        map((c.x, c.y)) == map(at) && (across + down) / 2. <= 2.
     }
 }

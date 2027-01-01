@@ -14,7 +14,7 @@ const html = fs.readFileSync(path.join(source, "play.html"), "utf8")
   .replace("__TOKEN__", "test-token").replace("__BUILD__", "test");
 const script = fs.readFileSync(path.join(source, "play.js"), "utf8");
 const MAP = [20, 170, 800, 500], DISC = [950, 90, 50], UNIT = [300, 400], DOT = [500, 300], BOX = [600, 500, 200, 150];
-const LOOKS = ["pan", "zoom", "overview", "scroll", "border"];
+const LOOKS = ["pan", "zoom", "overview", "scroll", "border", "list_edge"];
 const BARS = [{ place: [20, 670, 800, 12], from: 220, long: 200, round: true }, { place: [820, 170, 12, 500], from: 270, long: 100, round: false }];
 const BORDERS = [[0, 158, 1024, 10], [840, 180, 9, 560]];
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -50,7 +50,7 @@ class Host {
       hand: this.map ? {
         map: MAP, over: this.box ? [BOX] : [], unit: [[UNIT[0] - 20, UNIT[1] - 40, 40, 40]], tile: [[...UNIT, 32, 16]],
         overview: this.overview ? DISC : null, across: this.across && room(this.across, dx), down: room(this.down, dy),
-        whole: this.whole, bars: this.bars || [null, null], borders: this.borders || [null, null], moved: [...this.moved], wheel: this.wheel, scene: this.revision - this.looks,
+        whole: this.whole, bars: this.bars || [null, null], borders: this.borders || [null, null], list_edge: this.listEdge || null, moved: [...this.moved], wheel: this.wheel, scene: this.revision - this.looks,
       } : undefined,
     };
   }
@@ -395,6 +395,27 @@ const cases = {
     await p.page.keyboard.up("Alt");
     await p.rest();
     near(p.host.moved, [0, -100], "up and down");
+    await p.close();
+  },
+  async "the left edge of the plan of the day is dragged, kept and put back"(browser) {
+    // Between the map and the list.
+    const p = await open(browser, { listEdge: [MAP[0] + MAP[2] + 12, 200, 9, 400], late: 20 });
+    const x = MAP[0] + MAP[2] + 15;
+    await p.move(x, 300);
+    assert.equal(await p.cursor(), "ew-resize");
+    await p.down();
+    await p.move(x - 40, 320);
+    await p.move(x - 90, 330);
+    await p.up();
+    await p.rest();
+    assert.deepEqual(p.host.orders(), [], "no click");
+    const sent = p.host.sent("list_edge"), last = sent.at(-1);
+    assert.ok(Math.abs(last.to - (MAP[0] + MAP[2] + 18 - 90)) < 1.5 && last.done, JSON.stringify(last));
+    assert.ok(sent.slice(0, -1).every((i) => !i.done));
+    p.host.posts.length = 0;
+    await p.page.mouse.dblclick(x, 300);
+    await p.rest();
+    assert.deepEqual(p.host.sent("list_edge"), [{ type: "list_edge", to: null, done: true }]);
     await p.close();
   },
   async "a press on a battle only skips it, and what it came to goes along with the map"(browser) {

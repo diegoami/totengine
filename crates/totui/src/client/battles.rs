@@ -471,6 +471,9 @@ impl Client {
         stops: Vec<u32>,
         (holds, boxed): (bool, bool),
     ) {
+        // While a program plays on every key and click is for that: it stops it, or is a key of its card.
+        let waits = !self.program_plays_on();
+        let (holds, boxed) = (holds && waits, boxed && waits);
         self.battles.serial += 1;
         let play = Play {
             serial: self.battles.serial,

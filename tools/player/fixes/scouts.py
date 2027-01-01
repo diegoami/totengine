@@ -11,7 +11,7 @@ class Scouts(TakeObjectives):
             "until the town is in sight. Who comes no nearer for `patience` turns turns to another.")
     numbers = {"scouts": 3, "patience": 6, "far": 40, "rest": 25}
     costs = "`scouts` of the fastest men."
-    harm = "Hardly any. Across the sea it finds nothing: it knows no ships."
+    harm = "Who is met offers peace, and a program that accepts has one opponent less: in Ancient Empires it cost 4 points a game. Across the sea it finds nothing: it knows no ships."
     days, guards, front = 8, 2, 3
 
     def __init__(self, **numbers):

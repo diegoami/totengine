@@ -63,6 +63,11 @@ pub(super) fn wide(words: &str, size: u32) -> f64 {
     style::letters_width(words, size) * style::WIDEST
 }
 
+/// Words in lines that fit in the widest of the clients' faces.
+fn lines_for(words: &str, size: u32, room: f64) -> Vec<String> {
+    brief::plain_wrap(words, size, room * 1.06 / style::WIDEST)
+}
+
 /// The first of these sizes at which the words fit, or the last.
 pub(super) fn size_for(words: &str, sizes: &[u32], room: f64) -> u32 {
     let fits = |&&s: &&u32| wide(words, s) <= room;
@@ -173,10 +178,10 @@ impl Sheet {
             .into_iter()
             .find(|&s| {
                 let step = if s > style::TYPE_SMALL { LINE } else { SMALL };
-                brief::plain_wrap(words, s, room.0).len() as f64 * step <= room.1
+                lines_for(words, s, room.0).len() as f64 * step <= room.1
             });
         let size = size.unwrap_or(style::TYPE_SMALL);
-        let lines = brief::plain_wrap(words, size, room.0);
+        let lines = lines_for(words, size, room.0);
         self.lines((x, y), &lines, size, style::TEXT);
     }
 }
@@ -197,7 +202,7 @@ impl ScenarioChoice {
     }
 
     /// The places in the list of sides that have such a program.
-    fn partners(&self) -> impl Iterator<Item = (usize, &'static Program)> + '_ {
+    pub(super) fn partners(&self) -> impl Iterator<Item = (usize, &'static Program)> + '_ {
         let civs = self.preflight.civs.iter().enumerate();
         civs.filter_map(|(n, c)| {
             let knows = crate::programs::beside(&self.path, c.civ);
@@ -281,9 +286,12 @@ impl ScenarioChoice {
         });
         if let Some(at) = self.files.iter().position(|s| s.path == self.path) {
             out.push(Cell {
-                what: "Start",
+                what: match self.files[at].version {
+                    Some(_) => "Version",
+                    None => "Start",
+                },
                 value: self.start_words(at),
-                other: at > 0,
+                other: at > 0 && self.files[at].version.is_none(),
                 action: Action::StartPage(Page::Starts(0)),
             });
         }
@@ -330,7 +338,7 @@ impl ScenarioChoice {
         };
         let lines = text
             .iter()
-            .flat_map(|t| brief::plain_wrap(t, style::TYPE_BODY, room));
+            .flat_map(|t| lines_for(t, style::TYPE_BODY, room));
         let mut lines: Vec<String> = lines.filter(|l| !l.is_empty()).collect();
         let more = lines.len() > TOLD || text.len() < new().count();
         if lines.len() > TOLD {
@@ -383,9 +391,8 @@ impl Client {
         self.start_scenario(&choice)
     }
 
-    /// The whole first page, on the stage as wide as it is.
-    pub(super) fn front(&self, choice: &ScenarioChoice) -> Sheet {
-        let w = self.stage_w;
+    /// The whole first page on a stage `w` wide.
+    pub(super) fn front(&self, choice: &ScenarioChoice, w: f64) -> Sheet {
         let mut s = Sheet {
             draws: vec![rect(0., 0., w, 768., GROUND)],
             buttons: Vec::new(),
@@ -393,14 +400,14 @@ impl Client {
         };
         // The keys come first in the order of Tab: the ways to play, and then what stands around them. So the head is
         // measured here and drawn with its links at the end.
-        let head = self.front_head(choice, &mut s.draws);
+        let head = self.front_head(choice, w, &mut s.draws);
         let parts = CARD_H + SIDES_H + SETTINGS_H + LINKS_H;
         let spare = (END - head.end - parts).max(0.);
         // Without a picture there is more room: between the parts first, then in the cards.
         let gap = (spare / 5.).clamp(8., 30.);
         let card_h = CARD_H + (spare - 5. * gap).clamp(0., 36.);
         let mut y = head.end + gap;
-        self.front_ways(choice, &mut s, y, card_h);
+        Self::front_ways(choice, &mut s, w, y, card_h);
         y += card_h + gap;
         Self::front_sides(choice, &mut s, w, y);
         y += SIDES_H + gap;
@@ -413,30 +420,19 @@ impl Client {
         }
         if choice.picture.is_some() {
             let label = "Larger picture";
-            let x = w - EDGE - wide(label, size).ceil();
+            let long = wide(label, size).ceil();
+            let x = w - EDGE - long;
             let y = head.end - 28.;
-            s.draws.push(rect(
-                x - 6.,
-                y - 2.,
-                wide(label, size) + 12.,
-                24.,
-                "#000000b0",
-            ));
+            s.draws
+                .push(rect(x - 6., y - 2., long + 12., 24., "#000000b0"));
             s.link(x, y, label, size, Action::StartPage(Page::Picture));
         }
         s
     }
 
-    fn front_ways(&self, choice: &ScenarioChoice, s: &mut Sheet, y: f64, h: f64) {
-        let inner = self.stage_w - 2. * EDGE;
-        let key = |x: f64, w: f64, most: f64| {
-            (
-                x + PAD,
-                y + h - KEY_H - 14.,
-                (w - 2. * PAD).min(most),
-                KEY_H,
-            )
-        };
+    fn front_ways(choice: &ScenarioChoice, s: &mut Sheet, stage: f64, y: f64, h: f64) {
+        let inner = stage - 2. * EDGE;
+        let key = |x: f64, w: f64| (x + PAD, y + h - KEY_H - 14., w - 2. * PAD, KEY_H);
         // Between the title and the key.
         let (top, room) = (y + 46., h - KEY_H - 14. - 46. - 4.);
         let title = |s: &mut Sheet, x: f64, w: f64, words: &str, color: &str| {
@@ -453,7 +449,7 @@ impl Client {
             s.card((x, y, w, h), partner.is_some());
             let name = "Play with an AI partner";
             if let Some(p) = partner {
-                title(s, x, w, name, style::GOLD);
+                title(s, x, w - FIGURE_W, name, style::GOLD);
                 let words = format!(
                     "It plays the {} with you: each turn it lists its moves, and you confirm, refuse or move yourself.",
                     p.side
@@ -465,16 +461,16 @@ impl Client {
                     let figure = format!("{} of {}", m.won, m.of);
                     let size = size_for(&figure, &[FIGURE, 32], FIGURE_W);
                     let at = |words: &str, size| middle - style::letters_width(words, size) / 2.;
-                    s.words(at(&figure, size), y + 44., &figure, size, style::GOLD);
+                    s.words(at(&figure, size), y + 10., &figure, size, style::GOLD);
                     let small = style::TYPE_SMALL;
-                    let said = brief::plain_wrap(&choice.figure_said(m), small, FIGURE_W);
+                    let said = lines_for(&choice.figure_said(m), small, FIGURE_W);
                     for (n, line) in said.iter().enumerate() {
-                        let y = y + 94. + n as f64 * SMALL;
+                        let y = y + 58. + n as f64 * SMALL;
                         s.words(at(line, small), y, line, small, style::TEXT);
                     }
                 }
                 let label = "Play together [Enter]";
-                s.key(key(x, w, 250.), label, Action::Accept, Look::Gold);
+                s.key(key(x, w), label, Action::Accept, Look::Gold);
             } else if let Some((n, p)) = other {
                 title(s, x, w, name, style::TEXT_DIM);
                 let civ = choice.preflight.civs.get(choice.civ);
@@ -485,7 +481,7 @@ impl Client {
                 );
                 s.card_words((x + PAD, top), &words, (w - 2. * PAD, room));
                 let label = format!("Choose the {}", p.side);
-                s.key(key(x, w, 300.), &label, Action::ScenarioCiv(n), Look::Quiet);
+                s.key(key(x, w), &label, Action::ScenarioCiv(n), Look::Quiet);
             }
             x += w + GAP;
         }
@@ -512,10 +508,10 @@ impl Client {
             true => ("Play alone [Enter]", Action::Accept, Look::Gold),
             false => ("Play alone", Action::Begin(Way::Alone), Look::Quiet),
         };
-        s.key(key(x, w, 250.), label, action, look);
+        s.key(key(x, w), label, action, look);
         x += w + GAP;
 
-        let w = self.stage_w - EDGE - x;
+        let w = stage - EDGE - x;
         s.card((x, y, w, h), false);
         let (name, words, action) = match partner {
             Some(p) => (
@@ -536,7 +532,7 @@ impl Client {
         };
         title(s, x, w, name, style::TEXT_BRIGHT);
         s.card_words((x + PAD, top), &words, (w - 2. * PAD, room));
-        s.key(key(x, w, 250.), "Watch", action, Look::Quiet);
+        s.key(key(x, w), "Watch", action, Look::Quiet);
     }
 
     fn front_sides(choice: &ScenarioChoice, s: &mut Sheet, w: f64, y: f64) {
@@ -550,9 +546,8 @@ impl Client {
         let many = civs.len().max(1) as f64;
         let step = ((w - 2. * EDGE + 8.) / many).min(230.).floor();
         let label = |(n, c): (usize, &engine::scenario::ScenarioCiv)| {
-            let mark = if n == choice.civ { "●" } else { "○" };
             let knows = if known.contains(&n) { " ♦" } else { "" };
-            format!("{mark} {}{knows}", c.name.trim())
+            format!("{}{knows}", c.name.trim())
         };
         let labels: Vec<String> = civs.iter().enumerate().map(label).collect();
         let room = step - 8. - 16.;
@@ -598,7 +593,9 @@ impl Client {
                 style::TEXT_BRIGHT
             };
             // The name of a start file is the first thing to go.
-            let bare = cell.value.split(" (").next().unwrap_or(&cell.value);
+            let start = cell.what == "Start";
+            let bare = cell.value.split(" (").next().filter(|_| start);
+            let bare = bare.unwrap_or(&cell.value);
             let value = match wide(&cell.value, size) <= room {
                 true => cell.value.clone(),
                 false => fit(bare, size, room),
@@ -624,32 +621,32 @@ impl Client {
         links.push((words, page(Page::Different(0))));
         // With a partner the card shows that one.
         if choice.partner().is_some() {
-            links.push(("Watch the AI play every side".into(), Action::WatchScenario));
+            let words = match choice.lineup().alike() {
+                Some(bot) => format!("Watch {} play every side", watch::bot_name(bot)),
+                None => "Watch each side with its own AI".into(),
+            };
+            links.push((words, Action::WatchScenario));
         }
         links.push(("Back [Esc]".into(), Action::Cancel));
-        let between = 26.;
+        let between = 18.;
         let gaps = between * (links.len() - 1) as f64;
         let long = |size| links.iter().map(|l| wide(&l.0, size).ceil()).sum::<f64>() + gaps;
-        let size = match long(style::TYPE_BODY) <= w - 2. * EDGE {
+        let size = match long(style::TYPE_BODY) <= w - 2. * EDGE - 8. {
             true => style::TYPE_BODY,
             false => style::TYPE_SMALL,
         };
-        let (mut x, mut end) = (EDGE, EDGE);
-        for (n, (label, action)) in links.into_iter().enumerate() {
-            if n > 0 {
-                let middle = (end + x + between) / 2. - 2.;
-                s.words(middle, y + 2., "·", size, style::TEXT_DIM);
-                x += between;
-            }
-            end = x + style::letters_width(&label, size);
-            x = s.link(x, y, &label, size, action);
+        let mut x = EDGE;
+        for (label, action) in links {
+            x = s.link(x, y, &label, size, action) + between;
         }
     }
 
     /// The band at the top, and where its parts end.
-    fn front_head(&self, choice: &ScenarioChoice, draws: &mut Vec<Draw>) -> Head {
-        let w = self.stage_w;
-        let pictured = choice.picture.is_some();
+    fn front_head(&self, choice: &ScenarioChoice, w: f64, draws: &mut Vec<Draw>) -> Head {
+        let all = self.catalogue();
+        let mark = all.of(&choice.path).and_then(|n| all.scenarios[n].picture);
+        let mark = mark.filter(|_| choice.picture.is_some());
+        let pictured = mark.is_some();
         let room = match pictured {
             true => (w * (1. - PICTURED)).floor() - EDGE - 8.,
             false => w - 2. * EDGE,
@@ -691,7 +688,7 @@ impl Client {
         // What must be known beforehand.
         y += 4.;
         let most = ((HEAD - 6. - y) / SMALL) as usize;
-        for note in choice.front_notes(self.loaded.is_some(), room, most) {
+        for note in choice.front_notes(self.loaded.is_some(), room * 1.06 / style::WIDEST, most) {
             words.push(text(EDGE, y, &note, style::TYPE_SMALL, style::WARN));
             y += SMALL;
         }
@@ -700,9 +697,7 @@ impl Client {
             false => (y + 10.).max(LOWEST_HEAD),
         };
         draws.push(rect(0., 0., w, end, style::NIGHT));
-        let all = self.catalogue();
-        let mark = all.of(&choice.path).and_then(|n| all.scenarios[n].picture);
-        if let Some(mark) = mark.filter(|_| pictured) {
+        if let Some(mark) = mark {
             let wide = (w * PICTURED).floor();
             draws.push(Draw::Sprite {
                 x: w - wide,
@@ -755,11 +750,7 @@ pub(super) fn frame(
         _ => (1., style::GOLD_DIM),
     };
     draws.push(rect(x, y, w, h, line));
-    let ground = if focused || chosen {
-        style::SELECT
-    } else {
-        style::CARD
-    };
+    let ground = if chosen { style::SELECT } else { style::CARD };
     draws.push(rect(
         x + edge,
         y + edge,

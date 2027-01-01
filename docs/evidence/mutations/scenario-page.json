@@ -1,0 +1,13 @@
+[
+ ["who has a partner plays alone by Enter", "            Some(_) => Way::Together,\n            None => Way::Alone,", "            Some(_) => Way::Alone,\n            None => Way::Alone,"],
+ ["another difficulty is not told", ".filter(|&n| n != m.difficulty)", ".filter(|&n| n > 99)"],
+ ["other barbarians are not told", ".filter(|&n| n != m.barbarians)", ".filter(|&n| n > 99)"],
+ ["other opponents are not told", "other.push(\"against these opponents\".into());", ""],
+ ["alone with the program", "choice.companion = way != Way::Alone;", "choice.companion = true;"],
+ ["the partner asks though it is watched", "choice.looks_on = way == Way::Watch;", "choice.looks_on = false;"],
+ ["a program without a victory is not named", "        Some(format!(\"A program for the {} {record}.\", p.side))", "        Some(format!(\"{record}\")).filter(|r| r.len() > 999)"],
+ ["a long text has no way to its rest", "let more = lines.len() > TOLD || ", "let more = lines.len() > 999 || "],
+ ["the head without a picture is as high as with one", "false => (y + 10.).max(LOWEST_HEAD),", "false => HEAD,"],
+ ["the sides leave the window", "let step = ((w - 2. * EDGE + 8.) / many).min(230.).floor();", "let step = ((w - 2. * EDGE + 90.) / many).min(230.).floor();"],
+ ["the words of a card run under its key", "let (top, room) = (y + 46., h - KEY_H - 14. - 46. - 4.);", "let (top, room) = (y + 46., h);"]
+]

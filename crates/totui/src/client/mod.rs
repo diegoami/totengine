@@ -1365,7 +1365,9 @@ pub struct Client {
     /// The page of the start screen, what is searched for there, and the page of the cards.
     stage: gallery::Stage,
     search: String,
-    card_page: usize,
+    /// The first row of its cards that is to be seen, and in which order they stand.
+    card_row: usize,
+    card_sort: gallery::Sort,
     /// The button that had the focus when a box was opened from there.
     gallery_at: usize,
     /// The next card chosen is to be watched; and whether the open scenario was chosen by a card.
@@ -1537,7 +1539,10 @@ impl Client {
             catalogue: Default::default(),
             stage: Default::default(),
             search: String::new(),
-            card_page: 0,
+            card_row: 0,
+            card_sort: (memory.as_ref())
+                .and_then(|m| gallery::Sort::named(m.scenario_sort.as_deref()?))
+                .unwrap_or_default(),
             gallery_at: 0,
             watch_next: false,
             from_gallery: false,
@@ -1662,6 +1667,7 @@ impl Client {
                 difficulty: self.difficulty,
                 size: self.size,
                 scenario_opponents: self.scenario_opponents.map(|p| p.id().into()),
+                scenario_sort: self.card_sort.name().map(str::to_string),
                 scenario_seats: (self.scenario_seats.iter())
                     .map(|(path, seats)| (path.clone(), seats.to_string()))
                     .collect(),
@@ -2997,7 +3003,7 @@ impl Client {
             Some(_) if !self.current_choices().is_empty() => self.action(Action::Page(delta)),
             Some(_) => Ok(()),
             None if self.in_gallery() => {
-                self.turn_cards(delta);
+                self.scroll_cards(self.card_row.saturating_add_signed(delta as isize));
                 Ok(())
             }
             None if self.city_open && x - self.dx() >= city::INFO_PANE.0 => {
@@ -3057,6 +3063,9 @@ impl Client {
             return result;
         }
         self.tabbed = matches!(key, "Tab" | "ShiftTab");
+        if self.front_open() && self.arrow(key) {
+            return Ok(());
+        }
         if key == "Tab" || key == "ShiftTab" {
             let count = self.buttons().len();
             if count > 0 {

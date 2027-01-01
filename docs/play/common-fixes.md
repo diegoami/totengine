@@ -202,3 +202,24 @@ error; their figures are not here.
 | Napoleon | 2.8 | 2.0 | 0.8 | 1.2 |
 
 Of 60 towns with one man in them that evening 8 were lost within five turns; of 39 with two or more, 2. So a second man is worth sending, and a third shows nothing more. But what is missing is not holding: **too few towns are taken at all.**
+
+### `finish_wonders`, where each wonder is a point (the standard AI in the seat, Prince, practice, seeds 1 to 8, 1 January 2027)
+
+"Package" is `guard_objectives`, `spend_gold` and `calm_cities`. Gained is against the base alone.
+
+| With | The Rise of Rome, Ptolemies, 9 needed | won | World War II, Axis, 32 needed | won |
+| --- | ---: | ---: | ---: | ---: |
+| nothing | 4.38 | 0 of 8 | 17.88 | 0 |
+| **`finish_wonders` alone** | **11.88 (+7.50 ± 1.97)** | **7 of 8** | 18.25 (+0.38 ± 0.78) | 0 |
+| `guard_objectives`, `calm_cities`, `finish_wonders` | 9.38 (+5.00 ± 2.88) | 4 of 8 | 20.25 (+2.38 ± 0.62) | 0 |
+| package, `take_objectives`, `finish_wonders` | 7.38 (+3.00 ± 1.71) | 4 of 8 | 20.50 (+2.62 ± 1.07) | 0 |
+| package | 4.50 (+0.12 ± 0.40) | 0 of 8 | 19.00 (+1.12 ± 0.74) | 0 |
+
+- **Where wonders can be built for the whole game they decide it.** The Rise of Rome has 250 turns. World War II has 46, and only two wonders can be begun.
+- **More fixes are not better.** In The Rise of Rome each addition took something away. Gold is one reason that suggests itself (`spend_gold` and `guard_objectives` pay for guards what the last shields of a wonder would cost); it has not been measured.
+- Nothing here is judged. The partner for the Ptolemies ([14 of 24](rise-of-rome/prince.md)) won 8 of 8 on the same eight seeds, so `finish_wonders` alone is not shown to be better than it. With the wonders told to that partner it won 5 of 8: it stays as it is.
+
+### Roman Civil Wars, Senate (Prince, practice, seeds 1 to 8, 1 January 2027)
+
+24 points are needed, nothing was won. The base alone 14.25; the package 14.38 (+0.12 ± 0.48); package and `take_objectives` 15.25 (+1.00 ± 0.53; 6 better, 1 the same, 1 worse), at the price of 34 hopeless attacks a game in place of 9. Wonders
+count here too, but no town can begin one on the first turn.

@@ -1,5 +1,5 @@
 //! The top bar of a game that a person plays (owner, 2026-12-31): the realm, the unit in hand with the strength it has where
-//! it stands, the ground, all units of the square, the end of the turn, and the overview. The figures are the engine's
+//! it stands, the ground, all units of the square and the end of the turn. The figures are the engine's
 //! ([`engine::human::Stance`], [`engine::human::GroundLook`]). A low bar keeps the first lines of every panel, which matter
 //! most; a high one has room for more of them. What is cut is told whole where the pointer rests.
 use super::chrome::{civ_color, MENU_H};
@@ -33,7 +33,6 @@ pub(super) struct Panels {
     pub unit: Area,
     pub ground: Area,
     pub crowd: Area,
-    pub overview: Area,
 }
 
 /// A figure of the unit with its name over it.
@@ -172,11 +171,10 @@ fn health_color(part: f64) -> &'static str {
 impl Client {
     pub(super) fn panels(&self) -> Panels {
         let h = self.band() - 8.;
-        let y = MENU_H + 4.;
-        let round = h.min((self.stage_w * 0.16).floor());
-        let overview = (self.stage_w - round - 6., y, round, h);
         let (left, gap) = (8., 6.);
-        let room = overview.0 - gap - left - 3. * gap;
+        // Up to the small map: in the column beside the bar, or at the bar's right end.
+        let end = self.band_end().min(self.overview_rect().0) - gap;
+        let room = end - left - 3. * gap;
         let wide = [0.225, 0.38, 0.2].map(|part: f64| (room * part).floor());
         let (y, h) = (TOP, h - 10.);
         let realm = (left, y, wide[0], h);
@@ -187,8 +185,7 @@ impl Client {
             realm,
             unit,
             ground,
-            crowd: (x, y, overview.0 - gap - x, h),
-            overview,
+            crowd: (x, y, end - x, h),
         }
     }
 
@@ -672,7 +669,6 @@ impl Client {
             self.ground_draw(draws, v, p.ground, at);
         }
         self.crowd_draw(draws, v, p.crowd, &crowd);
-        self.overview_draw(draws, v);
     }
 
     fn realm_draw(&self, draws: &mut Vec<Draw>, v: &HumanView, (x, y, w, h): Area) {

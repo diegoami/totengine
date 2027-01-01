@@ -73,8 +73,14 @@ impl Client {
             return [None, None];
         }
         let top = self.frame_top();
-        let band = (!self.watching()).then_some((0., top - 8., self.stage_w, 10.));
-        let side = self.side().map(|(x, _)| (x - 8., top + 2., 9., 736. - top));
+        let band = (!self.watching()).then_some((0., top - 8., self.band_end(), 10.));
+        // Beside the small map as well, which reaches up to the menus.
+        let up = if self.divide().is_some() {
+            overview::TOP
+        } else {
+            top + 2.
+        };
+        let side = self.side().map(|(x, _)| (x - 8., up, 8., 738. - up));
         [band, side]
     }
 

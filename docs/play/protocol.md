@@ -12,6 +12,8 @@ What differs:
 - `hello.difficulty` (0 Chieftain, 1 Warlord, 2 Prince, 3 King, 4 Emperor, 5 Deity) and `hello.barbarian_level` (0 Villages Only,
   1 Roving Bands, 2 Restless Tribes, 3 Raging Hordes) are the levels the game is played at; `difficulty_of_file` and
   `barbarian_level_of_file` are the scenario's own.
+- `wonders`, in every `turn` and `state` of a scenario where **each wonder is a point** for whoever has its city (and in no other): `wonder` is its number, `in` its city (`index`, `city`, `owner`), null
+  for one that was lost. It is what F7 shows to everybody. `hello.scenario.objectives` has only the towns that the file marks, so such a town can be worth points and not stand there.
 - a unit also has `hp_most`, `fuel` and `name`; a foreign unit in sight has `index` and `hp`.
 - a city of `seen_cities` has `walled`, as the map's picture shows it.
 - a city of ours also has `price`, `required`, `turns` and `support`; the items of `building` are named.

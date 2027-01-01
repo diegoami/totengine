@@ -210,7 +210,18 @@ same chooser. **It is not as strong**, since a person's side goes by a person's 
 So that this alone does not ruin a side, the engine keeps house by a person's rules: taxes that pay the upkeep, luxuries when cities riot, one turn's upkeep that is never spent, and of the purchases the AI wants
 those first that save a city, then those where a shield costs least.
 
-@@TABLE@@
+| Scenario, side | Games | Led in the seat: points, won | The computer's own side: points, won |
+| --- | ---: | ---: | ---: |
+| The Fall of Rome, West Romans (Deity) | 8 | 9.4, 0 | 25.5, 1 |
+| The Fall of Rome, Byzantines (Deity) * | 8 | 3.0, 8 | 37.8, 6 |
+| Constantine, Western Dyarchy (King) | 8 | 15.1, 7 | 17.1, 8 |
+| Hannibal, Carthaginians (Emperor) | 4 | 15.5, 0 | 19.2, 0 |
+| Bronze Age, Egyptians (Deity) | 8 | 6.6, 0 | 17.1, 0 |
+| Roman Civil Wars, Senate (Deity) | 4 | 14.0, 0 | 14.8, 0 |
+
+\* The West Romans' objectives decide that one, and the Byzantines win when those fall: their victories say nothing here, their points do.
+
+No tweak, the other sides the standard AI too, the author's level, the seeds from 1 on, mean points at the end.
 
 **It knows more than you see.** As in the original, the AI reads the whole board: every unit and city, and the plans of the other sides. `led(TWEAKS, sees="seat")` takes that away: it is then given a board without
 anything hidden. Whoever shows such a player must say which of the two it is. The tweaks never know more than the seat.

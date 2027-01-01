@@ -10,10 +10,12 @@ use engine::human::{
 };
 use engine::player::OrderResult;
 use engine::production::Built;
-use engine::totpp::ways::Cost;
+use engine::research::TechTree;
+use engine::totpp::ways::{Cost, Ways};
 use engine::victory::{objective_score, ObjectiveCountRule};
 use serde_json::{json, Map, Value};
 use std::rc::Rc;
+use std::sync::Arc;
 use tot_kit::{Rules, SaveFile};
 
 type At = (u16, u16);
@@ -53,6 +55,34 @@ pub struct Voice {
     told: Told,
     /// The tables of `hello` as last told.
     tables: Value,
+    /// What the tables were last compared by.
+    basis: Option<Basis>,
+}
+
+/// All that the tables of `hello` come from. The rules by what is derived from them once: it is made anew after any change.
+#[derive(Clone)]
+struct Basis {
+    rules: Arc<TechTree>,
+    ways: Ways,
+    parts: u32,
+    squares: usize,
+}
+
+impl Basis {
+    fn of(s: &HumanSession) -> Self {
+        let o = &s.glance().observation;
+        Self {
+            rules: TechTree::of(s.rules_in_force()),
+            ways: o.ways,
+            parts: o.movement_parts,
+            squares: o.seen.len(),
+        }
+    }
+
+    fn same(&self, other: &Self) -> bool {
+        let figures = |b: &Self| (b.ways, b.parts, b.squares);
+        Arc::ptr_eq(&self.rules, &other.rules) && figures(self) == figures(other)
+    }
 }
 
 impl Voice {
@@ -68,6 +98,7 @@ impl Voice {
             }),
             told: Told::default(),
             tables: Value::Null,
+            basis: None,
         })
     }
 
@@ -77,6 +108,7 @@ impl Voice {
             known: self.known.clone(),
             told: self.told.clone(),
             tables: self.tables.clone(),
+            basis: self.basis.clone(),
         }
     }
 
@@ -90,6 +122,7 @@ impl Voice {
     /// The first word: the rules, the civs and the scenario's objectives.
     pub fn hello(&mut self, s: &HumanSession) -> Value {
         self.tables = self.ear(s).hello();
+        self.basis = Some(Basis::of(s));
         self.tables.clone()
     }
 
@@ -101,6 +134,11 @@ impl Voice {
 
     /// The tables of `hello` that are other now than when they were last told.
     fn changes(&mut self, s: &HumanSession) -> Value {
+        let now = Basis::of(s);
+        if self.basis.as_ref().is_some_and(|then| then.same(&now)) {
+            return Value::Object(Map::new());
+        }
+        self.basis = Some(now);
         let hello = self.ear(s).hello();
         let mut changed = Map::new();
         for table in TABLES {
@@ -124,7 +162,7 @@ impl Voice {
 
     /// All that has happened so far has been told.
     pub fn heard(&mut self, s: &HumanSession) {
-        let v = s.view();
+        let v = s.glance();
         (self.told.events, self.told.dispatches) = (v.event_serial, v.dispatch_serial);
     }
 
@@ -253,7 +291,7 @@ impl Ear<'_> {
 
     fn hello(&self) -> Value {
         let r = self.rules();
-        let v = self.s.view();
+        let v = self.s.look();
         let o = &v.observation;
         let row = |name: &str, i: usize| -> Vec<String> {
             let row = r.section(name).and_then(|s| s.rows.get(i));
@@ -440,13 +478,13 @@ impl Ear<'_> {
 
     /// How many squares one map has.
     fn surface(&self) -> usize {
-        let o = &self.s.view().observation;
+        let o = &self.s.glance().observation;
         usize::from(o.w2 / 2) * usize::from(o.h)
     }
 
     /// `turn`, or `state` when it is asked for.
     fn state(&self, kind: &str, changed: Value) -> Value {
-        let v = self.s.view();
+        let v = self.s.look();
         let o = &v.observation;
         let rates = v.rates.as_ref();
         let known = |i: usize| o.techs.get(i / 8).is_some_and(|b| b >> (i % 8) & 1 != 0);
@@ -511,13 +549,13 @@ impl Ear<'_> {
             Cost::Parts(n) => Some(n),
             Cost::Ground => None,
         };
-        let w = self.s.view().observation.ways;
+        let w = self.s.glance().observation.ways;
         json!({"road": parts(w.road), "rail": parts(w.rail), "river": parts(w.river)})
     }
 
     /// What the person was told since the last look.
     fn news(&self, told: &mut Told) -> Vec<Value> {
-        let v = self.s.view();
+        let v = self.s.glance();
         let mut out = Vec::new();
         let message = |section: &str, text: String| json!({"type": "message", "section": section, "text": text});
         let fresh = (v.event_serial - told.events) as usize;
@@ -718,7 +756,7 @@ impl Ear<'_> {
     }
 
     fn result_of_game(&self) -> Option<Value> {
-        let v = self.s.view();
+        let v = self.s.glance();
         if let Some(d) = self.s.deadline() {
             let o = objective_score(&d.board, self.known.civ, RULE);
             return Some(json!({
@@ -735,7 +773,7 @@ impl Ear<'_> {
     }
 
     fn price(&self, a: &Value) -> Result<Value, String> {
-        let v = self.s.view();
+        let v = self.s.glance();
         let one = |list: &[Entity], key: &str| -> Result<Entity, String> {
             let index = a[key].as_u64().ok_or(format!("{key} is a number"))? as usize;
             let found = list.iter().find(|e| e.slot == index).copied();
@@ -758,7 +796,11 @@ impl Ear<'_> {
     /// What an order came to, after the others have moved and all questions are answered.
     fn result(&self, a: &Value, done: Option<&OrderResult>, told: Vec<Value>) -> Value {
         let action = a["action"].as_str().unwrap_or("");
-        let v = self.s.view();
+        // A step changes nothing that a city makes, as far as anybody is told.
+        let v = match a["city"].is_u64() {
+            true => self.s.look(),
+            false => self.s.glance(),
+        };
         let mut out = json!({"type": "result", "action": action, "ok": true, "messages": told});
         out["outcome"] = json!(done.map(|d| d.to_string()));
         if let Some(OrderResult::Attacked { won }) = done {

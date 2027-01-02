@@ -65,6 +65,7 @@ Where no program of ours is a partner yet: by the share of the needed points tha
 |  | The Spanish Armada | Spanish | its text says so | 2 of 12 points | 17% | 0 of 1 | – |
 |  | MARKET-GARDEN | Allies | its text says so | 2 of 13 points | 15% | 0 of 1 | – |
 |  | BRITAIN | Scots and Welsh | only set so in the file | 1 to 2 of 10 points | 15% | 0 of 4 | – |
+|  | Warlords of China | Kuomintang | only set so in the file | 1 to 3 of 12 points | 15% | 0 of 4 | – |
 |  | Total War 1941-1945 (TotalWar_BR) | British | its text says so | 2 of 18 points | 11% | 0 of 1 | – |
 |  | Total War 1941-1945 (TotalWar_BR) | British | its text says so | 2 of 18 points | 11% | 0 of 1 | – |
 |  | TotalWar_BR | British | its text says so | 2 of 18 points | 11% | 0 of 1 | – |
@@ -234,7 +235,7 @@ Where no program of ours is a partner yet: by the share of the needed points tha
 | USA2010 | `USA2010/USA2010.SCN` | Prince | – | Americans place 1, 34.2 cities; Russians place 2.2, 31.8 cities; Indians place 3, 21.2 cities | Russians: only set so in the file | Russians place 2, 49.8 cities | – |
 | Vietnam 1965 - 1975 | `Vietnam_1965_1975/Nam65.scn` | Prince | 11 (North Vietnam decide) | North Vietnam 20, won 2 of 2; Cambodia 5; South Vietnam 1 (2 games) | South Vietnam: its text says so | South Vietnam 9, lost all 1 (1 game) | – |
 | Viking Age | `The_Viking_Age/Viking Age.scn` | Prince | – | English place 2, 20.5 cities; Britons place 3.5, 12.5 cities; Danes place 4, 17.5 cities (2 games) | Munstermen: only set so in the file | Munstermen place 7, 3 cities (1 game) | – |
-| Warlords of China | `Warlords_of_China/Warlords.scn` | Prince | 12 | Kwantung Army 5, lost all 1; Kuomintang 3, lost all 1; League of 5 Provinces 2, lost all 1 (1 game) | Kuomintang: only set so in the file | not played | – |
+| Warlords of China | `Warlords_of_China/Warlords.scn` | Prince | 12 | Kwantung Army 0 to 5, lost all 4; Kuomintang 1 to 4, lost all 4; League of 5 Provinces 0 to 3, lost all 4 | Kuomintang: only set so in the file | Kuomintang 1 to 3, lost all 4 | – |
 | Warring States | `china/Warring States.scn` | Prince | – | A turn takes 2 to 4 seconds: its author's script goes over the whole world. | Qin: only set so in the file | not played | – |
 | World War II -- Europe | `WWII/WWII.SCN` | Prince | 32 (Axis decide) | Axis 21 to 26, drew 4 of 4; Russians 21 to 26; Allies 17 to 18 | Axis: only set so in the file | Axis 16 to 20, drew 3 of 4 | – |
 | World War One | `World_War_One_v2_0/worldwarone.scn` | Prince | 80 (German Empire decide) | German Empire 24, lost all 1; Entente cordiale 58; Russian Empire 28 (1 game) | Russian Empire: its text says so | Russian Empire 26, won 1 of 1 (1 game) | Russian Empire 1 of 1 |

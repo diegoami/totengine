@@ -321,3 +321,5 @@ turn, so the two-point result stays a checkpoint finding.
 - **The standard AI does not grow here:** its first Farmers found a town on turn 30 to 40 (by hand on turn 4), and it kept up to 1,056 gold unused. `grow_cities` cures that and doubles the towns.
 - **But 30 towns of size 1 to 3 are still a small power,** 70 to 175 shields a turn all together after 350 turns in the three games looked at. `siege` chooses the right weapon, engines that ignore walls, and took Ur twice in single games; their upkeep then ate what the towns make. So larger towns and learning come before armies.
 - **Towns before armies, tried afterwards:** with the fixes for standard games and Granaries the side has three times the standard AI's shields on turn 100 and turn 200, and still takes no capital: they lie 15 to 35 marches away. [What it would need](ae3500/what-it-needs.md).
+
+[Peace and caravans tried in other scenarios](peace-and-caravans-elsewhere.md): nothing won in World War II or Roman Civil Wars.

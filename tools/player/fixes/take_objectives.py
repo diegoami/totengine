@@ -38,6 +38,8 @@ class TakeObjectives(Fix):
     def garrison(self, view, target):
         """As seen now, as seen in the last ten turns, or what such a town usually has: some of the best defenders seen of that side."""
         now, foes = view.state["turn"], view.foes_at(target)
+        if target not in view.away:     # another army has taken it today
+            return foes
         if foes:
             self.seen[target] = now, foes
             if any(p in view.ours for p in view.around(target)):
@@ -295,7 +297,7 @@ class TakeObjectives(Fix):
         """Nearer by a day, in groups of `stack` at most, each with a shield on a square of its own, strong ground before weak. Nobody goes farther
         ahead than the hindmost can follow, so that all are there on the same day; they may come from several sides."""
         view, near, parts = board(seat), war["near"], board(seat).parts
-        reach, best, foreign = {}, {}, watched(view)
+        reach, best, foreign = {}, {}, watched(view, self.kit.memory.foes)
         for u in men:
             i, here = uid(u), at(u)
             places = {here: 0}
@@ -316,9 +318,13 @@ class TakeObjectives(Fix):
         for u in sorted(men, key=lambda u: (-view.shield(u), u["index"])):
             strong = view.defender(view.kind(u)) or view.shield(u) >= 2
 
+            shy = self.set.get("shy", 0)        # so many steps is it worth not to spend the night in the open beside an enemy
+
             def worth(p):
                 asleep = nights.get(p, [0, False])
                 inside = p in view.home
+                if shy and p in view.risk and not inside:      # a night beside an enemy
+                    return shy + near[p] / parts
                 if p in foreign:        # he is there already: away, as soon as there is another square
                     return 99 + near[p] / parts
                 return (near[p] / parts - 0.15 * ((view.ground(p)["defense"] or 2) - 2) - (self.shelter if near[p] < near.get(at(u), math.inf) else 0.6) * inside

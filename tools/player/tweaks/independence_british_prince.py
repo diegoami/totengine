@@ -1,68 +1,39 @@
-"""Give the southern landing party its own orders in the opening."""
+"""Muster four or more British guns for Philadelphia."""
 
-from skills import LAND, OCEAN, SEA
-from standard import Tweak, led
+from fixes.muster import Muster
+from standard import Led, Use
 
 
 SCENARIO, CIV = "Scenario/INDEPEND/independ.scn", 6
+PHILADELPHIA = (48, 50)
 
 
-class CharlestownLanding(Tweak):
-    reason = "Land the southern guns before attacking Charlestown"
-    last = 6
+class PhiladelphiaMuster(Muster):
+    def enemy(self, view, place):
+        return place == PHILADELPHIA and super().enemy(view, place)
 
-    def judge(self, p, order, part):
-        if p.state["turn"] > self.last or order["action"] != "move":
-            return None
-        unit = p.unit(order["unit"])
-        if unit and p.kind(unit)["domain"] == SEA and tuple(order["to"]) == p.place("Charlestown"):
-            if not p.city_at(p.place("Charlestown")):
-                return False
-        return None
+    def heart(self, view):
+        if PHILADELPHIA not in view.away:
+            return set()
+        return view.home.keys() & self.roads(view, PHILADELPHIA).keys()
 
-    def morning(self, p):
-        target = p.place("Charlestown")
-        city = p.foreign_city_at(target)
-        if p.state["turn"] > self.last or not city or city["owner"] in p.peaceful():
-            return
-        party = p.known.get("charlestown_party")
-        if party is None:
-            self.land(p, target)
-            return
-        men = [u for u in p.fighters() if u["id"] in party and p.terrain(p.at(u)) != OCEAN]
-        for u in sorted(men, key=lambda u: -p.kind(u)["attack"]):
-            if p.over or p.city_at(target):
-                return
-            p.mine.add(u["index"])
-            if not u["moves_left"] or p.apart(p.at(u), target) != 1:
-                continue
-            if not p.foes_at(target):
-                p.walk(u, [target])
-            elif (p.odds(u, target) or 0) >= 0.3:
-                p.attack(u, target)
+    def attacker(self, view, unit):
+        return view.kind(unit)["name"] == "Artillery" and super().attacker(view, unit)
 
-    def land(self, p, target):
-        for ship in p.transports():
-            if not ship["moves_left"] or p.apart(p.at(ship), target) > 5:
-                continue
-            sea, _ = p.field(SEA, p.at(ship), ship["moves_left"])
-            spot = p.landing(target, sea)
-            if not spot:
-                continue
-            water, shore = spot
-            p.mine.add(ship["index"])
-            ship = p.go(ship, water)
-            if not ship or p.at(ship) != water:
-                return
-            party = set()
-            for u in sorted(p.here(water, LAND), key=lambda u: -p.kind(u)["defense"]):
-                p.mine.add(u["index"])
-                came = p.walk(u, [shore])
-                if came and p.at(came) == shore:
-                    party.add(came["id"])
-            if party:
-                p.known["charlestown_party"] = party
-            return
+    def best_kind(self, seat):
+        return next((kind for c in seat.state["cities"] for kind in c["can_build"]["units"]
+                     if seat.kinds[kind]["name"] == "Artillery"), None)
 
 
-PLAYER = led([CharlestownLanding()])
+class BritishPlayer(Led):
+    def __init__(self, *args, **kwargs):
+        fixes = Use(["muster"])
+        fixes.reason = "Four guns gather to take Philadelphia"
+        siege = PhiladelphiaMuster(least=4, most=8, wait=5, reach=14, setout=0.55, storm=0.5)
+        siege.kit = fixes.kit
+        fixes.kit.fixes[0] = siege
+        self.TWEAKS = (fixes,)
+        super().__init__(*args, **kwargs)
+
+
+PLAYER = BritishPlayer

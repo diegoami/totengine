@@ -346,3 +346,13 @@ The order-by-order replay reached the same board.
 near miss both became losses. The next trial returns to the plain AI and
 gathers at least four Artillery for Philadelphia to replace the observed
 piecemeal attacks on that city.
+
+[The Philadelphia muster](british-philadelphia-guns.jsonl) won 1/8, at
+15, 13, 18, 14, 19, 24, 13 and 10 points. It turned the followed loss
+on seed 6 into a win. The attacks on Philadelphia in that game were
+still single orders from the base AI on different turns.
+
+The third trial returns to the plain AI with two defenders held in new
+conquests for 45 turns. In the plain replay Wilmington was empty when it
+fell on turn 32. Hillsboro fell three times with at most one fighter,
+and Baltimore fell on turns 42 and 72 with one fighter and then none.

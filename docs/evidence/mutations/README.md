@@ -590,6 +590,9 @@ when a later fix added breakages.
 | `overview.json` | `crates/totui/src/client/overview.rs` | `overview` (`-p totui --lib`) | 25 |
 | `standard-seat.json` | `crates/engine/src/native_ai/lent.rs` | `standard` | 13 |
 | `standard-governs.json` | `crates/engine/src/human/standard.rs` | `standard` | 4 |
+| `standard-governs-more.json` | `crates/engine/src/human/standard.rs` | `standard` | 5 |
+| `ship-for-a-person.json` | `crates/engine/src/spaceship.rs` | `standard` | 2 |
+| `player-growth.json` | `tools/player/fixes/` (each row names its file) | `tools/player/test_growth.py` | 22 |
 | `unit-numbers.json` | `crates/tot-kit/src/rules.rs` | `rules::` (target `-p tot-kit --lib`) | 5 |
 | `kept-water.json` | `crates/engine/src/native_ai/run/naval.rs` | `the_kept_water` | 2 |
 | `scenario-pictures.json` | `crates/totui/src/client/scenario.rs` | `a_scenario_is_shown` (target `-p totui --lib`, installation) | 4 |

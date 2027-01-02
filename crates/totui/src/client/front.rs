@@ -214,6 +214,16 @@ impl ScenarioChoice {
         crate::programs::best_first(all.collect(), |p| p.1).into_iter()
     }
 
+    /// The places of the sides that a program plays better than the standard AI, without being a partner.
+    pub(super) fn betters(&self) -> impl Iterator<Item = usize> + '_ {
+        let civs = self.preflight.civs.iter().enumerate();
+        civs.filter_map(|(n, c)| {
+            let p = crate::programs::beside(self.which(), c.civ)?;
+            let merit = !p.is_standard() && !p.won().is_some_and(|m| m.as_often_idle());
+            (merit && p.better().is_some()).then_some(n)
+        })
+    }
+
     /// What Enter does on the first page.
     pub(super) fn first_way(&self) -> Way {
         match self.partner() {
@@ -637,9 +647,12 @@ impl Client {
 
     fn front_sides(choice: &ScenarioChoice, s: &mut Sheet, w: f64, y: f64) {
         let known: Vec<usize> = choice.partners().map(|p| p.0).collect();
-        let head = match known.is_empty() {
-            true => "Your side",
-            false => "Your side (♦ an AI partner knows it)",
+        let better: Vec<usize> = choice.betters().collect();
+        let head = match (known.is_empty(), better.is_empty()) {
+            (true, true) => "Your side",
+            (false, true) => "Your side (♦ an AI partner knows it)",
+            (true, false) => "Your side (◇ an AI better than the standard one knows it)",
+            (false, false) => "Your side (♦ an AI partner knows it, ◇ a better AI)",
         };
         s.words(EDGE, y, head, style::TYPE_BODY, style::text_bright());
         if let Some(said) = choice.who_decides() {
@@ -657,7 +670,11 @@ impl Client {
         let many = civs.len().max(1) as f64;
         let step = ((w - 2. * EDGE + 8.) / many).min(230.).floor();
         let label = |(n, c): (usize, &engine::scenario::ScenarioCiv)| {
-            let knows = if known.contains(&n) { " ♦" } else { "" };
+            let knows = match (known.contains(&n), better.contains(&n)) {
+                (true, _) => " ♦",
+                (_, true) => " ◇",
+                _ => "",
+            };
             format!("{}{knows}", c.name.trim())
         };
         let labels: Vec<String> = civs.iter().enumerate().map(label).collect();

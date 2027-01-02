@@ -7,6 +7,9 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **Ancient Empires 1200 BC has one AI for five sides**, far better than the standard AI on 24 fresh games each on Prince: Babylonians 21.9 points against 6.2,
+  Egyptians 20.2 against 9.4, Sea Peoples 17.6 against 8.0, Assyrians 11.9 against 0.6, Greeks 6.2 against 4.4. A victory needs 30, which one game of 120
+  reached: so no gold, and the page says so. Sides that such an AI knows are marked with ◇.
 - **A better AI for the Vandals** of The Fall of Rome's version made for them: 8 of 24 test games won on Prince, the standard AI 1. Too few for gold, so the page
   offers it quietly and says so.
 - **Ten more sides have a partner, in six more scenarios**: The Great War (Russians 24 of 24 test games won on Prince, French 18), Zeus (The Believers 24, Cowards

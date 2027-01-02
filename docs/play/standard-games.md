@@ -51,6 +51,22 @@ From the seventeen won games above (earliest, middle, latest turn; means for tow
 
 **What a person can do better:** go to other lands by ship, for the partner settles only what Settlers can walk to; exchange advances in talks, which it never does; take a weak neighbour's towns, for it conquers nothing by plan; and lead the last soldiers to the capital while the ship flies.
 
+## Other settings: practice, not a judgement
+
+Twelve games each, seeds 401 to 412, the sides mixed, the judged program unchanged, 2 January 2027. One setting differs from the judged ones in each row. **Twelve games show a direction only**, and with any of these settings the partner is worth less than where it was judged, except
+perhaps on the large map.
+
+| Setting | Won of 12 | The others |
+| --- | ---: | --- |
+| Large map (75x120) | 6 | five times a rival's ship, one conquest |
+| Seven sides | 4 | three rivals' ships, three conquests, two last years |
+| Small map (40x50) | 3 | seven last years, one rival's ship, one conquest |
+| King | 2 | four conquests, three rivals' ships, three last years |
+| Extended Original | 0 | our ship left in nine games, but see below |
+
+- **On the small map and on King the last year comes on turn 471**, fifty turns earlier than in the judged games, and the partner learns no faster there. Its plan for the ship also reckons with turn 521, which is wrong there.
+- **The Extended game is not won by landing.** The first ship opens the way to Alpha Centauri, and the game goes on there by the events of its file, in practice up to turn 789. The partner has no plan for that half.
+
 ## The first judgement: side 1
 
 *Of an earlier version, which tried the rates out by ordering them. Its program is that of commit `ea20835f`, and its records are there too, in `8c02c9f3` and `7dbf4ffb`.*

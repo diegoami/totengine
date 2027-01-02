@@ -30,6 +30,16 @@ class Land(Board):
             self.state["civ"].update(tax=what["tax"], science=what["science"], luxury=10 - what["tax"] - what["science"])
         return done
 
+    def would_rates(self, *pairs):
+        """Three trade arrows in ten go where they are sent; the first town riots without luxuries."""
+        rows = []
+        for tax, science in pairs:
+            luxury = 10 - tax - science
+            rows.append(dict(tax=tax, science=science, luxury=luxury, taxes=3 * tax, taxes_lost=0, upkeep=self.upkeep, research=3 * science, luxuries=3 * luxury, disorder=[1] if luxury < self.unrest else []))
+        return rows
+
+    upkeep, unrest = 0, 0
+
     def unit(self, i, *kind, **more):
         """Puts one on the board; by its number alone it is looked up, as a player does."""
         return super().unit(i, *kind, **more) if kind else next((u for u in self.state["units"] if u["index"] == i), None)
@@ -167,6 +177,31 @@ class Research(unittest.TestCase):
             self.assertEqual(len(b.given("revolution")), 1)
             options = [dict(id=g) for g in range(1, 7)]
             self.assertEqual(k.answer(b, {"ask": "government", "options": options}), {"answer": chosen})
+
+    def test_the_rates_are_ordered_once_and_bring_most_science(self):
+        for upkeep, unrest, rates in ((0, 0, (3, 7)), (14, 0, (6, 4)), (0, 2, (1, 7)), (0, 4, (3, 7))):
+            b = Land()
+            b.upkeep, b.unrest = upkeep, unrest
+            b.state["civ"]["gold"] = 0
+            b.town(1)["upkeep"] = upkeep
+            k = Kit([{"learn_govern": {"riot": 2}}])
+            k.apply(b)
+            self.assertEqual([(o["tax"], o["science"]) for o in b.given("rates")], [rates], (upkeep, unrest))
+            k.apply(b)
+            self.assertEqual(len(b.given("rates")), 1)      # the same again is no order
+        # Where a riot costs more than a tenth of luxuries, the luxuries are paid.
+        b = Land()
+        b.unrest = 4
+        b.state["civ"]["gold"] = 0
+        Kit([{"learn_govern": {"riot": 9}}]).apply(b)
+        self.assertEqual([(o["tax"], o["science"]) for o in b.given("rates")], [(0, 6)])
+
+    def test_when_nothing_is_left_to_learn_all_is_taxes_but_what_calms(self):
+        b = Land()
+        b.unrest = 2
+        b.state["civ"]["advances"] = [0, 1, 3, 4, 5]
+        Kit(["learn_govern", "fly_home"]).apply(b)
+        self.assertEqual([(o["tax"], o["science"]) for o in b.given("rates")], [(7, 1)])
 
     def test_the_rates_are_its_own(self):
         k = Kit(["learn_govern"])

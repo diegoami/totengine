@@ -1,9 +1,9 @@
 """Plays standard games, each on a new generated world, and shows how the seat stood beside the others.
 
-world_games.py PLAYER SEEDS [--game new:original:normal:5] [--civ 1] [--out DIR] [--use FIXES] [--difficulty N] [--barbarians N] [--until TURN]     SEEDS as 1-12
+world_games.py PLAYER SEEDS [--game new:original:normal:5] [--civ 1..7] --out DIR [--use FIXES] [--difficulty N] [--barbarians N] [--until TURN]     SEEDS as 1-12
 
 PLAYER is `idle` (only ends its turns), `standard` (the standard AI with the seat's own sight) or a module with a PLAYER, as for
-judge.py. In the word of the game stand its kind, the size of the map and how many play (crates/totui/src/seat/world.rs); the
+judge.py. Without --civ the side goes with the seed, so that all are tried alike: 1 + seed mod 5 among five. In the word of the game stand its kind, the size of the map and how many play (crates/totui/src/seat/world.rs); the
 levels are Prince and Restless Tribes without the words for others. DIR gets a file of each game with its result and how all
 stood after each round, and its record, which seat.py replays; a game that is there is not played again. `--until` stops a game
 that is not over by then: for a look at an opening.
@@ -32,6 +32,12 @@ def player_of(name):
         from standard import led
         return led(sees="seat")
     return importlib.import_module(name).PLAYER
+
+
+def side(word, seed):
+    """The side that goes with a seed."""
+    parts = word.split(":")
+    return 1 + seed % (int(parts[3]) if len(parts) > 3 else 5)
 
 
 def place(row, civ):
@@ -89,7 +95,7 @@ def at_turn(r, turn):
 def line(r):
     last = (r.get("rounds") or [None])[-1]
     spot = last and place(last, r["civ"])
-    return f"seed {r['seed']}: {r['verdict']} on turn {r.get('turn')}, place {spot or 'gone'} of {len(last['civs']) if last else '?'}, {r['seconds']} s" \
+    return f"seed {r['seed']}, side {r['civ']}: {r['verdict']} on turn {r.get('turn')}, place {spot or 'gone'} of {len(last['civs']) if last else '?'}, {r['seconds']} s" \
         + (f"  {r['error']}" if r.get("error") else "")
 
 
@@ -118,7 +124,7 @@ def main():
     parser.add_argument("player")
     parser.add_argument("seeds", type=seeds)
     parser.add_argument("--game", default=USUAL)
-    parser.add_argument("--civ", type=int, default=1)
+    parser.add_argument("--civ", type=int)
     parser.add_argument("--out", required=True)
     parser.add_argument("--use", type=json.loads)
     parser.add_argument("--difficulty", type=int)
@@ -127,14 +133,16 @@ def main():
     args = parser.parse_args()
     levels = {n: getattr(args, n) for n in ("difficulty", "barbarians") if getattr(args, n) is not None}
     os.makedirs(args.out, exist_ok=True)
-    jobs = [(args.player, args.game, args.civ, s, args.out, levels, args.use, args.until) for s in args.seeds]
+    jobs = [(args.player, args.game, args.civ or side(args.game, s), s, args.out, levels, args.use, args.until) for s in args.seeds]
     results = []
     with ProcessPoolExecutor(int(os.environ.get("JOBS", os.cpu_count() or 1))) as pool:
         for r in pool.map(play, jobs):
             results.append(r)
             print(line(r), flush=True)
     print(table(results))
-    print(f"{sum(bool(r.get('won')) for r in results)} won of {len(results)}")
+    sides = sorted({r["civ"] for r in results})
+    by_side = ", ".join(f"side {c}: {sum(bool(r.get('won')) for r in results if r['civ'] == c)} of {sum(r['civ'] == c for r in results)}" for c in sides)
+    print(f"{sum(bool(r.get('won')) for r in results)} won of {len(results)} ({by_side})")
 
 
 if __name__ == "__main__":

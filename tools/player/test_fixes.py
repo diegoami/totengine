@@ -62,7 +62,7 @@ class Board(Seat):
             city["worked"] = sorted(set(city["worked"]) ^ {what["square"]})
             city["specialists"] = [1] * (3 - len(city["worked"]))
             city["disorder"] = len(city["worked"]) > self.calm_at
-        return {"type": "result", "ok": True, "city": city, "unit": unit}
+        return {"type": "result", "ok": True, "city": city, "unit": unit, "rates": []}
 
     calm_at = 9
 

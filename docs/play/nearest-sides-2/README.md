@@ -136,3 +136,44 @@ In plain seed 1, 50 Roman Infantry and six Legions disappeared during
 rounds in which their home cities fell. Ten of those units disappeared in
 the first round. The next trial puts `rehome` beside `good_odds` to preserve
 units already stationed in safer cities.
+
+[Rehoming soldiers](west-romans-rehome.jsonl) added one to seven orders per
+game and won 2/8, at Vandal scores of 12, 13, 16, 12, 15, 10, 18 and 9.
+The next trial concentrates on the two three-point cities, Carthago and
+the scoring Leptis Magna. It keeps six defenders there and leaves at least
+two behind in any town that sends reinforcements.
+
+[Blocking departures from the two three-point cities](west-romans-major-garrisons.jsonl)
+won 0/8, at Vandal scores of 18, 13, 15, 19, 15, 12, 15 and 16. The
+next trial adds `last_days` to the attack filter. The Vandals gained
+three points when Leptis Magna fell on turn 110 in plain seed 1. Three
+games with the filter alone were one point short at the deadline.
+
+[Last-days orders](west-romans-last-days.jsonl) left seven Vandal scores
+unchanged and moved seed 6 from 10 to 13. The result was 2/8. The plain
+replay also shows that the Huns captured Roman cities 18 times, the
+Francs six times and the Visigoths five times. The next trial asks those
+three for peace to ease pressure away from the Vandal front.
+
+[Asking for peace away from the Vandal front](west-romans-other-fronts.jsonl)
+won 2/8, at Vandal scores of 13, 13, 12, 12, 12, 8, 19 and 9. Six seeds
+held more Roman cities at the deadline than with the attack filter alone.
+On seed 3 the Romans had 88 fighters on turn 110. They had lost Carthago
+on turn 68, Hippo Regius on turn 33 and Caesarea on turn 24, and had
+attacked none of them. The next trial directs the spare army toward those
+objectives when the Vandals hold them.
+
+[Direct retakes after the peace orders](west-romans-direct-retakes.jsonl)
+won 2/8, at Vandal scores of 11, 12, 12, 16, 15, 15, 6 and 12. The
+peace-only seed 3 still had 659 gold on turn 100, up from 356 with the
+attack filter alone. The next trial uses the funded buyback plan with
+the improved economy from peace on the other fronts.
+
+[Peace with funded buybacks](west-romans-peace-buybacks.jsonl) won 3/8.
+On seed 6 Diplomats bought Arelate three times, on turns 82, 86 and 103.
+On seed 7 they bought it twice. The next trial applies `hold_conquered`
+after the Diplomats act, to preserve the points they buy.
+
+[Holding the bought towns](west-romans-hold-buybacks.jsonl) won 4/8, at
+Vandal scores of 10, 12, 18, 16, 12, 8, 7 and 11. Seeds 2 and 5 were
+one point short.

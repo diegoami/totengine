@@ -25,4 +25,15 @@ The same for the West Europeans of WW79: 7 of 8 without a fix, 8 of 8 with each 
 
 ## The result
 
-*Not played yet.*
+Played on 2 January 2027, build 78f5a6ab, no game broke off. Seeds 64001 to 64024:
+
+| Player | Won | Decisive | Points of the Central Powers, mean |
+| --- | ---: | ---: | ---: |
+| with `sortie` | 19 of 24 | 6 | 28 |
+| the standard AI | **20 of 24** | 3 | 32.5 |
+| a seat that only ends its turns | 12 of 24 | 0 | 38.5 (23 games; in one the French were gone) |
+
+**It passes and does not take the place.** It wins one game less than the standard AI, not three more, so the standard AI stays the partner of the French. What the eight practice games promised was mostly luck. Something is in it: the Central
+Powers are broken altogether in five games (0 to 6 points) against one, but in the five lost games they reach 40 or more. Whoever goes on here looks at those: seeds 64003, 64005, 64011, 64021, 64023.
+
+The 20 of 24 are a second count of the standard AI on seeds that were fresh to it: together 38 of 48, against 24 of 48 without an order.

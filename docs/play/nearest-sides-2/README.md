@@ -16,3 +16,17 @@ Prince (2) and Raging Hordes. All sixteen games reached turn 125.
 
 Guards reached the practice gate by themselves. This is the candidate for
 seeds 59601–59624.
+
+The candidate was frozen at `2fa588f9`. Its packaged practice games matched
+all eight trial boards and orders. All 72 fresh games reached turn 125.
+
+| Judgement arm | Wins | Mean Byzantine points | Range |
+| --- | ---: | ---: | ---: |
+| [Objective guards](byzantines-judged.jsonl) | 8/24 | 20.38 | 19–24 |
+| [Plain standard AI](byzantines-judged-plain.jsonl) | 6/24 | 19.50 | 17–22 |
+| [Idle seat](byzantines-judged-idle.jsonl) | 0/24 | 18.00 | 18 |
+
+Guards gained 0.88 points per game on the same seeds. They improved 14 games,
+tied five and scored lower in five. Ten games ended one point short. All
+eight wins were marginal. The candidate fell short of the 12-win gate.
+The [order record for seed 59614](orders/byzantines-59614.orders) finishes at 24 points.

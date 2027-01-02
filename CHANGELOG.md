@@ -7,6 +7,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **A partner for the Romans in The Rise of Rome**: 15 of 24 fresh games won on Prince, where the standard AI and a seat without orders won none
+  (`docs/play/rise-of-rome/judged-romans.md`).
 - **Three better AIs beside you** (quiet, no gold: below half of the games): the Japanese in East Wind, Rain 9 of 24 (standard AI 0), the West Romans in the
   Vandals' version of The Fall of Rome 10 of 24 (4), the Byzantines in Jihad 8 of 24 (6). The British in the American Revolution and the Revolutionaries of
   `HIDDEN.SCN` found no partner (`docs/play/nearest-sides-2/`).

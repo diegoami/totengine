@@ -14,3 +14,76 @@ world land, and the original's AI in the four other seats. The word for it is `n
 - Nothing is changed and played again. Whatever comes out is written below.
 
 Beside it, on the same seeds and for comparison only: the standard AI in the same seat, and the seat that only ends its turns.
+
+### The result, 2 January 2027: passed, exactly at the threshold
+
+**12 of 24 won, all twelve by spaceship**, landing between turns 389 and 473. The standard AI in the same seat (with `governs`): 0 of 24, and its last city fell in 9 of them. The idle seat: 0 of 24, wiped out in 23.
+
+| The other twelve | Games |
+| --- | ---: |
+| a rival's ship landed first | 8, in five of them with ours under way |
+| our last city fell | 3 |
+| the last year came | 1 |
+
+One game less and it would have failed. With 12 of 24 the true share can well lie anywhere between about three and seven in ten. Practice had looked better: 14 of 20, on seeds that the program was tuned on.
+
+Means, and in brackets for each figure by itself the best of the other four:
+
+| Turn | Place | Towns | Citizens | Advances | Score |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 50 | 1.2 | 3.7 (2.7) | 6.6 (5.2) | 5.5 (5.9) | 6.6 (5.2) |
+| 100 | 1.1 | 14.4 (5.5) | 31.1 (13.5) | 11.7 (10.7) | 31.1 (15.2) |
+| 200 | 1.0 | 25.3 (10.8) | 100 (46) | 30.7 (22.7) | 165 (92) |
+| 300 | 1.6 | 25.7 (15.3) | 142 (102) | 50.7 (40.2) | 310 (264) |
+
+Every game with its end is in [`judged.jsonl`](standard-games/judged.jsonl). The won game of seed 41011 can be seen again: `python3 tools/player/seat.py replay docs/play/standard-games/program-seed41011.orders`.
+
+**What would help most:** ten to fifteen turns. Five games were lost with our own ship in flight.
+
+## Where we began
+
+Measured on 1 and 2 January 2027, seeds 1 to 12, the standard AI in our seat with the seat's own sight (`world_games.py standard 1-12`): **0 of 12 won**, nine times our last city fell, three times
+it lived to the last year. Until turn 100 it stands among the first, then the others pull away. Two things explain most of that:
+
+- It **never left Despotism**. That was a fault of our adviser and is mended for who asks for it (`governs`, [protocol](protocol.md)). With it 8 of the 12 lived to the end, and still none won.
+- It **grows and learns too slowly**: 4.8 towns at turn 100, and no Library ordered before turn 250 in all games but one.
+
+## The partner
+
+`tools/player/tweaks/standard_games.py`. The standard AI leads the soldiers; five fixes of the library ([common fixes](common-fixes.md)) have the rest, and they belong together:
+
+| Fix | What it does |
+| --- | --- |
+| `grow_cities` | Settlers go to the best place near by and found a town there, three squares from the next, up to thirty |
+| `work_land` | other Settlers build roads, water the land and dig where the towns work: without a road a land square brings no trade, and so no science |
+| `build_up` | what the towns build and what gold buys: a guard, Settlers, Temple, Library, and so on; walls and a third man where an enemy comes near; the few wonders that help every town; caravans for those and for trade with far towns |
+| `learn_govern` | Monarchy, the Republic from turn 150, the goals of research, and the rates with most science that the upkeep and the calm of the towns allow |
+| `fly_home` | the spaceship |
+
+`python3 tools/player/fixes/__init__.py grow_cities` prints the numbers, the price and the harm of each.
+
+## What practice taught
+
+All of this is from practice games, seeds 1 to 8 and 101 to 112, which the program was tuned on. Several changes came at once in places, and games differ much from seed to seed, so take it as direction and not as measure.
+
+- **The ship needs 69 of the 88 advances.** With a straight way through research and the other changes below it lands between turns 380 and 490.
+- **The Apollo Program opens the race for everybody.** Done before one's own parts can be built it is a gift to the others.
+- **Wonders and ship parts are one class of work**, so changing from the one to the other loses nothing (`0x4c0f37`). In the last thirty turns of research every town works at some wonder, and on the day of the last
+  advance those shields are modules and engines.
+- **Then research is worth nothing**: all taxes, and gold for the part that the ship would wait for longest.
+- **Two guards in each town from turn 120 on** did better than one, though under the Republic each costs a shield a turn.
+- **Democracy** fell by two turns of disorder, again and again, in the game that was followed. The partner never takes it.
+- **Caravans** to far towns bring gold and as much research. Ours go by the menu into a town of ours, by a plain step into another's.
+- **The game can end by itself**: the Original game's own `Events.txt` ends it some turns after anybody has learnt five future advances. That ended one practice game a turn before our ship would have landed.
+
+Tests: `tools/player/test_growth.py`. Of 22 single changes to the fixes (`docs/evidence/mutations/player-growth.json`) it notices every one.
+
+## Play it, see it again
+
+```sh
+cargo build --release -p totui --example seat
+python3 tools/player/world_games.py tweaks.standard_games 1-4 --out /tmp/games      # a minute or two for each game
+python3 tools/player/seat.py replay /tmp/games/tweaks.standard_games-1.orders        # must end on the same board
+```
+
+The word of the game has its kind, the size of the map and how many play: `new:original:small:3`, `new:extended:50x80:7` (`crates/totui/src/seat/world.rs`). **The partner was tried in `new:original:normal:5` alone.**

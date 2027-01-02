@@ -91,6 +91,47 @@ pub fn begin(
 mod tests {
     use super::*;
 
+    /// The judge's figures agree with what the seat is told of itself, and the seat is told of no other side.
+    #[test]
+    fn the_judge_sees_all_sides_and_the_seat_its_own() {
+        use crate::resources::Resources;
+        use crate::seat::voice::Voice;
+        let home = std::path::PathBuf::from(std::env::var("CIVTOT_HOME").unwrap_or_default());
+        if !home.join("Original").is_dir() {
+            eprintln!("skipped: needs the installation in CIVTOT_HOME");
+            return;
+        }
+        let config = parse("new:original:small:3", 5).unwrap();
+        let resources: Resources = load(&home, &config).unwrap();
+        let opponents = LineUp::parse("original-units-1").unwrap();
+        let s = begin(&resources, config, 1, opponents, 0).unwrap();
+        let tally = s.tally();
+        assert_eq!(tally.iter().map(|t| t.civ).collect::<Vec<_>>(), [1, 2, 3]);
+        assert!(tally.iter().all(|t| t.settlers > 0 && t.cities == 0));
+        let mut voice = Voice::of_a_world(&resources, &Default::default(), 1);
+        let hello = voice.hello(&s);
+        assert_eq!(hello["scenario"]["file"], serde_json::Value::Null);
+        let advances = hello["advances"].as_array().unwrap();
+        // Each advance names those it requires, by their numbers.
+        let currency = advances.iter().find(|a| a["name"] == "Currency").unwrap();
+        let needs = currency["requires"][0].as_u64().unwrap() as usize;
+        assert_eq!(advances[needs]["name"], "Bronze Working");
+        let state = voice.state(&s, "turn");
+        let known = state["civ"]["advances"].as_array().unwrap().len();
+        assert_eq!(known, tally[0].advances);
+        assert_eq!(state["civ"]["gold"], tally[0].gold);
+        let settlers = state["units"].as_array().unwrap().len();
+        assert!(settlers >= tally[0].settlers);
+        assert!(state.get("ships").is_none(), "nobody has begun one");
+        // Other corrections than these are not asked for.
+        let without = begin(&resources, config, 1, opponents, !0).unwrap();
+        assert_eq!(
+            without.corrections_in_force() & !s.corrections_in_force(),
+            0
+        );
+        assert_ne!(without.corrections_in_force(), s.corrections_in_force());
+    }
+
     #[test]
     fn a_word_names_the_game() {
         let usual = parse("new:original", 7).unwrap();

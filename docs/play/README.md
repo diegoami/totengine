@@ -16,6 +16,7 @@ the original's AI (`original-units-1`).
 
 | Scenario | Seat | Difficulty / barbarians | By hand | The program | Read |
 | --- | --- | --- | --- | --- | --- |
+| **Standard games**, a new world each time (no scenario) | side 1 of five, normal map | Prince (2) / Restless Tribes (2) | not played by hand | **12 of 24**, all by spaceship, on fresh seeds 41001 to 41024 and the engine of 2027-01-02; the original's AI in the same seat and the idle seat none | [judgement, and what practice taught](standard-games.md) |
 | Ancient Empires 3500 BC | All seven seats | Prince (2) / Roving Bands (1), staged | Babylon 5/7 at the deadline. Four other seats reached 2/7 in practice. Persia and the Minoans held 1/7. | Advisor-assisted hand practice and replay comparisons | [Prince review reports](ae3500-prince-review/README.md) |
 | Ancient Empires 3500 BC, five-year turns | All seven seats | Prince (2) / Roving Bands (1), side-specific events | Greece, Egypt and Persia reached 2/7 in unfinished runs. | Bounded city-care trials on matched checkpoints. | [Walkthrough and saved positions](ae3500-five-year/README.md) |
 | Ancient Empires 3500 BC | Six non-Babylonian seats | Prince (2) / Roving Bands (1), staged | Six hand openings to T40, three to six cities | No new automation | [Plans and records](ae-openings/README.md) |

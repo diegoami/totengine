@@ -18,7 +18,7 @@ class BuildUp(Fix):
     symptom = "small towns without Temple, Library or Marketplace, and soldiers made for nobody"
     does = ("Decides what the towns build in place of the program: a guard, Settlers while `grow_cities` knows a place for them, then what feeds, calms and teaches, "
             "in the order of what it brings there, and wonders in the strongest towns. What is above `reserve` gold buys the nearest to done.")
-    numbers = {"reserve": 40, "young": 80, "spend": 400, "dear": 3.2, "second": 60, "guards": 1, "late": 200, "two": 120, "wonders": 3, "traders": 1, "brave": 3, "granary": 0, "walls": 120, "trade": 150, "college": 8, "books": False}
+    numbers = {"reserve": 40, "young": 80, "spend": 400, "dear": 3.2, "second": 60, "guards": 1, "late": 200, "two": 120, "wonders": 3, "traders": 1, "brave": 3, "granary": 0}
     costs = "The program's own soldiers are not built: a side that is attacked needs more guards."
     harm = "War. A short scenario: a Library pays after fifty turns."
 
@@ -92,11 +92,10 @@ class BuildUp(Fix):
             state["carts"] -= 1
             return {"unit_type": caravan}
         trader = None
-        if caravan is not None and state["traders"] > 0 and shields >= 4 and turn >= self.set["trade"]:
+        if caravan is not None and state["traders"] > 0 and shields >= 4 and turn >= 150:
             trader = {"unit_type": caravan}
         steps = (
             great,
-            improve(LIBRARY, self.books and trade >= 3 and not angry),
             improve(TEMPLE, size >= 3 or angry),
             improve(GRANARY, 0 < self.granary <= size),
             improve(LIBRARY, trade >= 3),
@@ -105,7 +104,7 @@ class BuildUp(Fix):
             improve(CATHEDRAL, TEMPLE in have and not state["angelo"] and (angry or size >= 8 and state["luxury"] >= 2)),
             improve(HARBOR, wet >= 5 and size >= 4),
             improve(AQUEDUCT, size >= 7),
-            improve(UNIVERSITY, trade >= self.college),
+            improve(UNIVERSITY, trade >= 8),
             improve(SEWER, size >= 11),
             self.wonder(seat, c, state),
             trader,
@@ -118,7 +117,7 @@ class BuildUp(Fix):
             improve(HYDRO) or improve(POWER) or improve(NUCLEAR) if FACTORY in have and shields >= 18 and not have & {HYDRO, POWER, NUCLEAR} else None,
             improve(HIGHWAYS, trade >= 30),
             improve(TEMPLE),
-            improve(WALLS, turn > self.walls),
+            improve(WALLS, turn > self.late or self.need(seat, at(c)) > 1),
             improve(COINS),
         )
         first = next((s for s in steps if s), None)

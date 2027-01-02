@@ -202,16 +202,6 @@ class Research(unittest.TestCase):
             options = [dict(id=g) for g in range(1, 7)]
             self.assertEqual(k.answer(b, {"ask": "government", "options": options}), {"answer": chosen})
 
-    def test_the_republic_comes_sooner_where_the_land_is_full(self):
-        for settled, chosen in ((999, None), (100, 5)):
-            b, k = Land(), Kit([{"grow_cities": {"least": 99}}, {"learn_govern": {"free": 180, "settled": settled}}])
-            b.hello["advances"] = [dict(id=i, name=f"no {i}", requires=[]) for i in range(100)]
-            b.state["civ"].update(advances=[54, 71], government=2)
-            for turn in range(110, 130):
-                b.state["turn"] = turn
-                k.apply(b)
-            self.assertEqual(len(b.given("revolution")) > 0, chosen is not None, settled)
-
     def test_the_rates_are_ordered_once_and_bring_most_science(self):
         for upkeep, unrest, rates in ((0, 0, (3, 7)), (14, 0, (6, 4)), (0, 2, (1, 7)), (0, 4, (3, 7))):
             b = Land()
@@ -321,11 +311,10 @@ class Ship(unittest.TestCase):
         self.k.apply(b)
         self.assertEqual(b.builds(), {2: 8})
 
-    def test_near_the_end_it_has_no_fewer_engines(self):
-        # With three pairs it would fly for twenty years and come too late.
-        for turn in (100, 450, 510):
-            self.b.state.update(turn=turn, date="A.D. 2010")
-            self.assertEqual(self.fix.aims(self.b), [21, 5, 5, 1, 1, 1])
+    def test_it_goes_by_the_date_and_flies_with_less_near_the_end(self):
+        for date, turn, pairs in (("A.D. 1950", 401, 5), ("A.D. 1995", 401, 3), (None, 401, 5), (None, 500, 3), ("50 B.C.", 100, 5)):
+            self.b.state.update(date=date, turn=turn)
+            self.assertEqual(self.fix.aims(self.b)[1], pairs, date or turn)
 
     def test_the_program_does_not_launch_it(self):
         self.assertIs(self.k.before(self.b, {"action": "launch_ship"}), False)

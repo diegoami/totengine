@@ -87,3 +87,28 @@ With the AI that may change its government the practice games were played again 
 were: the program itself, `governs`, build 78f5a6ab, Prince, the author's barbarians, 24 seeds that nobody has played, 65001 to 65024; 12 of 24 to pass; the seat without orders on the same seeds, and who wins 15 of them that way is no partner.
 
 **No partner.** The program won 14 of 24 (4 decisive), and the seat without orders 17 of the same 24 (6 decisive). The Soviet Bloc falls short by itself; the AI's moves with the Indians add nothing to that.
+
+## The Scenario League, written before its games
+
+Two more steps were put before the judgement, for 152 sides of the Scenario League's scenarios had won at least 2 of 4 games as computers: first the seat without orders, seeds 1 to 8, until 5 were won or 4 were not; then, for those who do
+not win by themselves, the AI in the person's seat, seeds 1 to 4. Fifteen sides come under the rule at the head of this page, 3 of 4 and fewer than 5 of 8 without an order:
+
+| Scenario | Sides |
+| --- | --- |
+| The Korean War (`Korea.scn`) | United Nations |
+| Falklands War | British |
+| Yugoslavia | N.A.T.O. |
+| Fortress Europe | Axis |
+| Congo! | South Africans, Ugandans |
+| Total War 1941-1945 (`TotalWar.scn`, `TotalWar_BR.scn`) | Japanese, in both |
+| Red October | Poles |
+| Dictator II, the final battle | British Allies |
+| Yom Kipur 1973 (`2Players.scn`, `October War.scn`, `Yom Kipur War.scn`) | Israelis, in all three |
+| Spanish Civil War (ToTPP) | Nationalist Spanish |
+| Vietnam 1965-1975 | North Vietnam: **not judged**. It is played on three maps, and the engine's seat for programs begins on the first alone |
+
+The fourteen others are judged as the sides above were: the program itself (`tools/player/standard.py`, `governs`), build 7b0ea84f, Prince, the author's barbarians, 24 seeds that nobody has played, 66001 to 66024. **Passed: 12 of 24**; a game that breaks
+off is lost; no side is played again on other seeds. Beside it the seat without orders on the same seeds, and who wins 15 of them that way wins by itself and is no partner.
+
+Seen before this was written: one practice game of the program, seed 1, of seven of them, and three more of the Korean War. Six won; the United Nations won one of four, where the Rust tool had won four of four. The cause is no fault of the
+program's moves: the tool asks the AI also the first question of the game, before the first turn, which takes dice. Without that question the tool plays the program's game and loses it too.

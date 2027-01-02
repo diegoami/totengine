@@ -258,6 +258,9 @@ class Ship(unittest.TestCase):
         self.k.apply(b)
         self.assertEqual(b.builds(), {2: 8})
 
+    def test_the_program_does_not_launch_it(self):
+        self.assertIs(self.k.before(self.b, {"action": "launch_ship"}), False)
+
     def test_two_parts_on_one_morning_are_not_the_same(self):
         q = {"ask": "ship_part", "options": [dict(id=3), dict(id=4), dict(id=5)]}
         self.assertEqual([self.k.answer(self.b, q)["answer"] for _ in range(3)], [3, 4, 5])

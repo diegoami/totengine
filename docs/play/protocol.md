@@ -208,6 +208,8 @@ index): the AI then keeps its hands off it in this turn. `p` is the player of `s
 - `"sees": "seat"` in the **first** question keeps the AI from everything that the seat does not see (not in a game with scripts).
 - `"governs": true` in the **first** question lets the AI change the government. It thinks of that in every eighth turn alone, and an older rule here, which asked for three turns in a row, kept every
   side that it led in the government it began with. `standard.py` says it (`led(..., governs=False)` does not); the programs judged without it are pinned to that until they are judged anew.
+  Since 2 January 2027 it also means: with `"sees": "seat"` the AI says what to learn (before, the seat got the game's default there: the first advance by its number), and the others' advances count only where the seat
+  is told of them, by an embassy or a wonder; it chooses the parts of a spaceship and launches it, by the rule of the computer's own ships.
 - from the first question on, every `question` of the game has the AI's answer in `standard`, where it has an opinion: research, government, emissaries, and the
   audiences that it has asked for itself.
 - These questions are no orders: they stand in no record, and a game led so is replayed without the AI.

@@ -469,6 +469,8 @@ Pull request 1061 merged: a partner wins standard games, 17 of 24 by spaceship; 
 
 Pull request 1062 merged: a partner for the Romans in The Rise of Rome, 15 of 24, and three better AIs. Gate at 589a5224: Rust 2398 passed, 0 failed, 38 ignored; desktop 813 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. The four new programs won their recorded games from the client's built-in files alone.
 
+Pull request 1063 merged: The Rise of Rome by peace and wonders: Seleucids 24 of 24, Macedonians 19 of 24. Gate at cef5762e: Rust 2398 passed, 0 failed, 38 ignored; desktop 813 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. All 36 recorded games of the partners play order for order.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

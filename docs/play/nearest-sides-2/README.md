@@ -4,6 +4,14 @@ These trials use `original-units-1`, with government changes enabled and
 its usual sight. Practice games use seeds 1–8. The [judgement plan](judgement-plan.md)
 sets aside fresh seeds and gives the victory criteria.
 
+| Side | Best tweak practice | Fresh candidate | Fresh plain | Fresh idle | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Byzantines | 5/8 | 8/24 | 6/24 | 0/24 | Below 12 wins |
+| Revolutionaries | 7/8 | 16/24 | 15/24 | 18/24 | Failed the idle comparison |
+| West Romans | 5/8 | 10/24 | 4/24 | 0/24 | Below 12 wins |
+| Japanese | 8/8 | 9/24 | 0/24 | 0/24 | Below 12 wins |
+| British | 1/8 | — | — | — | Stopped in practice |
+
 ## Byzantines
 
 The scenario file sets Deity (5) and Raging Hordes (3). The trials used
@@ -356,3 +364,10 @@ The third trial returns to the plain AI with two defenders held in new
 conquests for 45 turns. In the plain replay Wilmington was empty when it
 fell on turn 32. Hillsboro fell twice with at most one fighter,
 and Baltimore fell on turns 42 and 72 with one fighter and then none.
+
+[Holding new conquests](british-hold-conquests.jsonl) won 0/8, at 17, 18,
+19, 13, 22, 19, 15 and 11 points. It improved five scores compared with
+the plain seat and lost the existing win. The British trials stopped
+after the three library openings and three investigated causes. No tweak
+won more than one of eight. Seeds 54601–54624 were unused. The file keeps
+the Philadelphia muster, the investigated change with a practice win.

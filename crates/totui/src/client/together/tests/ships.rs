@@ -211,6 +211,22 @@ fn shown_again(c: &Client, scratch: &Path) {
     let mut s = again
         .begin_world(&c.loaded.as_ref().unwrap().resources)
         .unwrap();
+    // It begins as the played one did, names of cities and all.
+    assert_eq!(
+        seat::world::World::of(&s),
+        seat::world::World::of(session(c))
+    );
+    // And by the corrections that the record names, though this build has more.
+    let mut older: Value = serde_json::from_str(&text).unwrap();
+    let all = older["corrections"].as_u64().unwrap();
+    let one = 1 << (63 - all.leading_zeros());
+    older["corrections"] = json!(all & !one);
+    let older = Recorded::parse(&older.to_string()).unwrap();
+    let older = older
+        .begin_world(&c.loaded.as_ref().unwrap().resources)
+        .unwrap();
+    assert_eq!(older.corrections_in_force() & one, 0);
+    assert_ne!(s.corrections_in_force() & one, 0);
     while again.step(&mut s).unwrap() {}
     assert!(!again.unfinished());
     assert_eq!(s.board(), session(c).board());

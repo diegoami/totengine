@@ -8,8 +8,8 @@ class PressOn(Fix):
     name = "press_on"
     symptom = "the army has won its war and stands idle, for everybody else who holds points has a treaty with us"
     does = ("A side that has at least `share` of the towns it began with, and has not lost `lost` towns in the last eight turns, makes no peace with those who hold towns with points. From turn `after` on it also chooses its next "
-            "opponent when no enemy's town is known within `near` squares of ours: the one with the most points near us. His demand to withdraw is refused, which is war, and `muster` may march on him (it breaks the treaty if need be). An ally is never chosen.")
-    numbers = {"after": 30, "share": 1.0, "lost": 2, "near": 12}
+            "opponent when it is at war with fewer than `wars` of those who have a town within `near` squares of ours: the one with the most points near us. His demand to withdraw is refused, which is war, and `muster` may march on him (it breaks the treaty if need be). An ally is never chosen.")
+    numbers = {"after": 30, "share": 1.0, "lost": 2, "near": 12, "wars": 1}
     costs = "Treaties, and what others think of us."
     harm = "A side that can only just hold its own; a democracy, whose senate forbids it. Without `muster` nobody makes use of it."
 
@@ -48,7 +48,7 @@ class PressOn(Fix):
             return
         near = {c["owner"] for p, c in view.away.items() if any(view.apart(p, h) <= self.near for h in view.home)}
         foes -= {o for o in foes if view.ties.get(o) == "War"}      # it is war: nothing more to choose
-        if seat.state["turn"] < self.after or foes or any(view.ties.get(o) == "War" for o in near):
+        if seat.state["turn"] < self.after or foes or sum(view.ties.get(o) == "War" for o in near) >= self.wars:
             return
         prizes = {o: n for o, n in self.prizes(view).items() if o in near and view.ties.get(o) in ("Peace", "CeaseFire")}
         if prizes:

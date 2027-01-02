@@ -407,6 +407,41 @@ class Fixes(unittest.TestCase):
         self.assertEqual(k.memory.foes, {2})
         self.assertEqual(k.answer(b, demand), {"answer": 0})
         self.assertTrue(k.fixes[1].enemy(board(b), (14, 4)))
+        # A second war only if the number says so.
+        for wars, foes in ((1, set()), (2, {2})):
+            k = Kit([{"press_on": {"near": 12, "wars": wars}}])
+            b.state["others"] = [b.state["others"][0], dict(b.state["others"][0], civ=3, relation="War")]
+            b.state["seen_cities"] = [b.state["seen_cities"][0], dict(index=9, owner=3, name="Near", x=12, y=6, size=3, walled=False)]
+            b.look()
+            k.apply(b)
+            self.assertEqual(k.memory.foes, foes)
+
+    def test_an_army_marches_to_a_place_that_only_the_scenario_has_named(self):
+        for blind in (False, True):
+            b, k, fix = self.muster(blind=blind)
+            b.state["seen_cities"], b.state["seen_units"] = [], []
+            b.squares = {p: q for p, q in b.squares.items() if p[0] <= 11}
+            for i in range(3, 12):
+                b.unit(i, TOWER, 8, 4)
+            b.look()
+            for _ in range(3):
+                k.apply(b)
+                self.next_day(b)
+            far = max(u["x"] for u in b.state["units"] if u["type"] == TOWER)
+            self.assertEqual(far > 9, blind)
+        # When the land is known and there is no town, nobody goes there any more.
+        from fixes.common import board
+        b.squares = {(x, y): [x, y, PLAIN, 0, 0, 0] for x in range(20) for y in range(20) if (x + y) % 2 == 0}
+        b.look()
+        self.assertFalse(fix.enemy(board(b), (14, 4)))
+
+    def test_each_town_is_a_goal_once(self):
+        from fixes.common import board
+        for blind in (False, True):
+            b, k, fix = self.muster(blind=blind)
+            b.state["seen_cities"].append(dict(index=8, owner=2, name="Farther", x=16, y=8, size=3, walled=False))
+            b.look()
+            self.assertEqual(sorted(t for _, t, _ in fix.goals(board(b))), [(14, 4), (16, 8)])
 
     def test_no_army_sleeps_near_a_town_of_a_civ_that_would_send_it_home(self):
         from fixes.common import board, watched

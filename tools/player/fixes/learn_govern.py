@@ -53,46 +53,30 @@ class LearnGovern(Fix):
             seat.act("revolution")
         seat.look()
 
-    def standing(self, seat):
-        cities = seat.state["cities"]
-        gold = sum(number(c, "tax") - number(c, "upkeep") for c in cities)
-        return gold, sum(bool(c["disorder"]) for c in cities), sum(number(c, "science") for c in cities)
-
     def rates(self, seat):
+        """Asks once what each split of the trade would bring (`would_rates`) and orders the best, if it is another than today's."""
         civ = seat.state["civ"]
         if civ["government"] == ANARCHY or not seat.state["cities"] or civ["tax"] is None:
             return
         most, spare = civ["max_rate"], max(0, civ["gold"] - 60) // 15
         least = (self.save if sum(number(c, "upkeep") for c in seat.state["cities"]) else 0) - spare
-
-        def given(tax, science):
-            if (seat.state["civ"]["tax"], seat.state["civ"]["science"]) != (tax, science):
-                if not seat.act("rates", tax=tax, science=science).get("ok"):
-                    return False
-                seat.look()
-            return True
-
-        with seat.because("As much science as the upkeep and the calm of the towns allow."):
-            best, fly = None, next((f for f in self.kit.fixes if f.name == "fly_home"), None)
-            if fly and fly.ready(seat) and not fly.flying:  # there is nothing more to learn: gold hurries the parts
-                for luxury in range(0, most + 1):
-                    tax = min(most, 10 - luxury)
-                    if given(tax, 10 - luxury - tax) and not self.standing(seat)[1]:
-                        return
-                return
-            for luxury in range(0, min(most, 4) + 1):
-                for tax in range(max(0, 10 - luxury - most), min(most, 10 - luxury) + 1):
-                    if not given(tax, 10 - luxury - tax):
-                        continue
-                    gold, angry, science = self.standing(seat)
-                    # A few towns that riot are calmed by entertainers (`soothe`); luxuries cost all of them.
-                    score = (min(gold - least, 0), science - self.riot * angry, gold)
-                    if best is None or score > best[0]:
-                        best = (score, (tax, 10 - luxury - tax))
-                    if gold >= least:
-                        break   # more taxes only cost science
-            if best:
-                given(*best[1])
+        fly = next((f for f in self.kit.fixes if f.name == "fly_home"), None)
+        pairs = [(tax, 10 - luxury - tax) for luxury in range(most + 1) for tax in range(most + 1) if 0 <= 10 - luxury - tax <= most]
+        rows = [r for r in seat.would_rates(*pairs) if not r.get("error")]
+        gold = lambda r: r["taxes"] + r["taxes_lost"] - r["upkeep"]
+        if fly and fly.ready(seat):
+            # There is nothing more to learn: gold hurries the parts, and no future advance ends the game while we fly.
+            score, why = lambda r: (not r["disorder"], r["tax"], -r["luxury"]), "There is nothing more to learn for the ship: gold is what it needs."
+        else:
+            # A few towns that riot are calmed by entertainers (`soothe`); luxuries cost all of them.
+            rows = [r for r in rows if r["luxury"] <= 4]
+            score, why = (lambda r: (min(gold(r) - least, 0), r["research"] - self.riot * len(r["disorder"]), gold(r), -r["luxury"]),
+                          "As much science as the upkeep and the calm of the towns allow.")
+        best = max(rows, key=score, default=None)
+        if best and (best["tax"], best["science"]) != (civ["tax"], civ["science"]):
+            with seat.because(why):
+                seat.act("rates", tax=best["tax"], science=best["science"])
+            seat.look()
 
     def soothe(self, seat):
         """Where a town riots all the same, one citizen after another leaves the field and entertains; Democracy falls by a riot."""
@@ -109,7 +93,7 @@ class LearnGovern(Fix):
                         ground = seat.ground(p)
                         rows.append((2 * number(ground, "food") + 2 * number(ground, "shields") + (ground["trade"] or 0) + bool(seat.squares[p][5] & 0x10), i))
                 if rows:
-                    with seat.because(f"{c['name']} would riot."):
+                    with seat.because(f"{c['name']} would riot: one citizen entertains instead of working."):
                         seat.act("work", city=c["index"], square=min(rows)[1])
             seat.look()
 

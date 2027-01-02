@@ -195,7 +195,7 @@ class BuildUp(Fix):
                 if not way:
                     continue
                 used = True
-                with seat.because(f"For {c['building']['name']}."):
+                with seat.because(f"For {c['building']['name'].rstrip('.')}."):
                     for step in way:
                         if not u or u["moves_left"] <= 0:
                             break

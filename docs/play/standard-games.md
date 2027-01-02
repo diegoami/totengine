@@ -3,7 +3,21 @@
 A standard game is no scenario: the original's "Original Game" on a world made for it. Here it is always the normal map (50x80), five sides, Prince, Restless Tribes, half the
 world land, and the original's AI in the four other seats. The word for it is `new:original:normal:5`, in the place of a scenario's path.
 
-## The judgement
+## The second judgement: any of the five sides
+
+*The criterion, written down on 2 January 2027 before any of these games was played:*
+
+- **Who:** `tweaks.standard_games` and the seat as they stand in the commit that adds this text. Since the first judgement the partner asks for the rates in place of trying them out, and refuses a launch by the standard AI.
+- **Which games:** seeds 65001 to 65024, which nobody has played or looked at. The side goes with the seed, 1 + seed mod 5. All 24 count, a crash as a lost game.
+- **Three arms on the same worlds and sides:** the partner; the standard AI with `governs` and the seat's own sight; the seat that only ends its turns.
+- **Won** is a game that ends by our conquest or by our spaceship arriving first.
+- **Passed** with 12 of 24 or more, and with more than either of the others. The wins are told side by side, but each side has only four or five games: no side is judged by itself.
+- Nothing is changed and played again. Whatever comes out is written below.
+
+Practice before it: 18 of 24 on seeds 201 to 224 (by side 4 of 4, 4 of 5, 4 of 5, 4 of 5, 2 of 5), and 8 of 12 with side 5 alone on seeds 301 to 312. The program was not tuned on either.
+
+## The first judgement: side 1
+
 
 *The criterion, written down on 2 January 2027 before any of these games was played:*
 

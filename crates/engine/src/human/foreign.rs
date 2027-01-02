@@ -48,14 +48,20 @@ pub struct ForeignCity {
     pub wonder: Option<usize>,
 }
 
+/// Whether the person is told what `civ` has: by an embassy, or by a wonder that is one everywhere.
+pub(super) fn tells(world: &crate::WorldState, rules: &tot_kit::Rules, us: u8, civ: u8) -> bool {
+    let word = world.diplomacy.get(usize::from(us));
+    let word = word.map_or(0, |words| words[usize::from(civ)]);
+    let mut everywhere = EMBASSIES_EVERYWHERE.iter();
+    word & EMBASSY != 0 || everywhere.any(|&w| world.has_active_wonder(rules, us, w))
+}
+
 impl HumanSession {
     pub fn foreign_report(&self) -> ForeignReport {
         let world = &self.game.world;
         let me = usize::from(self.human);
         let words = world.diplomacy.get(me).copied().unwrap_or_default();
-        let everywhere = EMBASSIES_EVERYWHERE
-            .iter()
-            .any(|&w| world.has_active_wonder(&self.game.rules, self.human, w));
+        let tells = |civ: u8| tells(world, &self.game.rules, self.human, civ);
         let met = (1..8u8).filter(|&c| c != self.human);
         let met = met.filter(|&c| words[usize::from(c)] & CONTACT != 0);
         let met = met.filter(|&c| world.ai_state.alive_mask & (1 << c) != 0);
@@ -67,8 +73,7 @@ impl HumanSession {
                     civ,
                     ruled: world.governments[usize::from(civ)],
                     mood: world.mood_towards(&self.game.rules, civ, self.human),
-                    known: (everywhere || words[usize::from(civ)] & EMBASSY != 0)
-                        .then(|| self.intelligence(civ)),
+                    known: tells(civ).then(|| self.intelligence(civ)),
                 })
                 .collect(),
         }

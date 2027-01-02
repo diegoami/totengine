@@ -160,6 +160,10 @@ class FlyHome(Fix):
                 seat.look()
             self.buy(seat, c["index"], "The ship is lost with the capital.")
 
+    def before(self, seat, order):
+        """The program's own launch may come too early."""
+        return False if order["action"] == "launch_ship" else None
+
     def answer(self, seat, q):
         seat = player(seat)
         if q["ask"] != "ship_part":

@@ -7,7 +7,7 @@ You work on **sides that have never won a game, and came near**, one after the o
 | 1 | **Boers** (5) | `BoerWar/BoerWar.scn` | 0 of 4: 15, 15, 12, 16 | 3 of 4: 21, 22, 20, 17 | 4 of 4: 26 to 27 | 18 points on turn 187 | 71101 / 71131 / 71161 |
 | 2 | **United Arab Republic** (4) | `YomKipur/October War.scn` | 0 of 4: 7, 3, 10, 8 | 3 of 4: 20, 13, 25, 15 | 4 of 4: 21 to 30 | 14 points on turn 37 | 71201 / 71231 / 71261 |
 | 3 | **Spanish** (6) | `Armada/armada.scn` | 0 of 4: 7, 4, 7, 9 | 3 of 4: 12, 10, 16, 15 | 2 of 4: 9, 8, 17, 14 | 12 points on turn 61 | 71301 / 71331 / 71361 |
-| 4 | **British** (6) | `Scenario/INDEPEND/independ.scn` | your trials: 1 of 8 at best | 4 of 4: 25, 26, 29, 25 | 4 of 4: 28 to 30 | 24 points on turn 78 | 54601 / 54631 / 54661 |
+| 4 | **British** (6) | `Scenario/INDEPEND/independ.scn` | your trials: 1 of 8 at best | 4 of 4: 25, 26, 29, 25 | 4 of 4: 28 to 30 | 24 points on turn 78 | 54601 / 54731 / 54761 |
 | 5 | **Serbs** (1) | `Yugoslavia/yugoslav v2/yugoslav.scn` | 0 of 4: 42, 49, 46, 48 | 0 of 4: 48 to 49 | 0 of 4: 51 to 53 | 75 points on turn 126 | 71501 / 71531 / 71561 |
 
 Each row of seeds is the first of 24. Seeds 1 to 4 on 2 January 2027, the plain AI with `governs`. **A seat that only ends its turns won 0 of 4** for the first four sides on Warlord and on Chieftain too, so a victory there is the AI's own.

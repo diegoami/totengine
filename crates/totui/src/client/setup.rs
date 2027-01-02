@@ -414,6 +414,23 @@ impl Wizard {
         (title, choices)
     }
 
+    /// One of the settings is another than the page has first.
+    #[cfg(test)]
+    pub(super) fn otherwise_for_tests(&mut self, which: usize) {
+        let c = &mut self.chosen;
+        match which {
+            0 => c.size = 2,
+            1 => c.form = 0,
+            2 => c.climate = 0,
+            3 => c.difficulty = 3,
+            4 => c.civs = 6,
+            5 => c.policy = AiPolicy::BuiltIn1,
+            6 => c.barbarians = 1,
+            7 => c.features[BLOODLUST] = true,
+            _ => c.start = 1,
+        }
+    }
+
     /// What the page shows of every setting.
     pub(super) fn cells(&self) -> Vec<Cell> {
         let c = &self.chosen;
@@ -1613,6 +1630,14 @@ impl Client {
                 style::text(),
             ));
         }
+    }
+
+    /// The partner for standard games, and what of the settings is otherwise than in its tests.
+    pub(super) fn new_partner(
+        &self,
+    ) -> Option<(&'static crate::programs::Program, Vec<&'static str>)> {
+        let config = self.wizard_config().ok()?;
+        crate::programs::for_a_new_game(&config, self.wizard.as_deref()?.opponents().id())
     }
 
     /// The game that the boxes describe.

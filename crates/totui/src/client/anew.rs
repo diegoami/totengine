@@ -9,6 +9,7 @@ use super::gallery::{picture_name, EDGE};
 use super::saves::fit;
 use super::setup::{Setting, Step, Wizard};
 use super::*;
+use crate::programs::Program;
 use crate::resources::gallery::Scene;
 use crate::resources::packs::Modpack;
 
@@ -126,7 +127,7 @@ impl Client {
             (false, false) => HEAD + 84.,
             (false, true) => HEAD + 40. + row + 30.,
         };
-        let narrow = wide_stage < 1200.;
+        let narrow = wide_stage < 1300.;
         // The first button is the one that Enter takes.
         let begin = (
             EDGE,
@@ -136,13 +137,31 @@ impl Client {
         );
         s.key(begin, "Begin [Enter]", Action::Accept, Look::Gold);
         // The quiet second way, as on a scenario's page.
-        let with = match narrow {
-            true => "Begin with the standard AI",
-            false => "Begin with the standard AI beside you",
+        // With the settings of its tests a partner has that place, in gold.
+        let partner = self.new_partner();
+        let judged = partner.as_ref().filter(|p| p.1.is_empty());
+        let won = judged.and_then(|p| p.0.won());
+        let (with, look) = match (won, narrow) {
+            (Some(m), false) => (
+                format!("Begin with the AI partner · won {}", m.figure()),
+                Look::Gold,
+            ),
+            (Some(m), true) => (format!("Partner won {}", m.figure()), Look::Gold),
+            (None, true) => ("Begin with the standard AI".into(), Look::Quiet),
+            (None, false) => ("Begin with the standard AI beside you".into(), Look::Quiet),
         };
-        let wide_key = (front::wide(with, style::TYPE_BODY) + 36.).ceil();
+        // The letters on gold are larger.
+        let letters = if look == Look::Gold {
+            style::TYPE_TITLE
+        } else {
+            style::TYPE_BODY
+        };
+        let wide_key = (front::wide(&with, letters) + 30.).ceil();
         let second = (begin.0 + begin.2 + 14., begin.1, wide_key, BEGIN_H);
-        s.key(second, with, Action::BeginBeside, Look::Quiet);
+        s.key(second, &with, Action::BeginBeside, look);
+        if let Some((p, other)) = &partner {
+            self.partner_line(p, other, &mut s);
+        }
         if several {
             self.new_cards(w, packed, &mut s);
         }
@@ -170,6 +189,81 @@ impl Client {
             x = s.link(x, middle, label, style::TYPE_BODY, action) + 26.;
         }
         s
+    }
+
+    /// What the partner for standard games has shown, and where: a word at the head of the page.
+    fn partner_line(&self, p: &Program, other: &[&str], s: &mut Sheet) {
+        let (Some(world), Some(m)) = (&p.world, p.won()) else {
+            return;
+        };
+        let (words, color) = match other {
+            [] => (
+                format!(
+                    "An AI partner knows this game: it won {} of {} {}.",
+                    m.won,
+                    m.of,
+                    if m.practice {
+                        "practice games; it is not judged yet"
+                    } else {
+                        "test games"
+                    }
+                ),
+                style::gold(),
+            ),
+            _ => (
+                format!(
+                    "An AI partner was tested on {}. Here another is: {}.",
+                    world.said(&m),
+                    other.join(", ")
+                ),
+                style::text_dim(),
+            ),
+        };
+        let (small, room) = (
+            style::TYPE_SMALL,
+            (self.stage_w * (1. - PICTURED)).floor() - EDGE - 8.,
+        );
+        let lines = brief::plain_wrap(&words, small, room / style::WIDEST);
+        let y = HEAD - 30. - lines.len() as f64 * SMALL;
+        s.lines((EDGE, y), &lines, small, color);
+        s.link(
+            EDGE,
+            HEAD - 28.,
+            "About the partner and its plan",
+            small,
+            Action::AboutNewPartner,
+        );
+    }
+
+    /// The record and the plan of the partner for standard games.
+    pub(super) fn read_about_the_new_partner(&mut self) {
+        let Some((p, _)) = self.new_partner() else {
+            return;
+        };
+        let wrapped = |words: &str| brief::plain_wrap(words, style::TYPE_BODY, 500.);
+        let mut lines = Vec::new();
+        let world = p.world.as_ref().zip(p.measured.first());
+        let world = world.map(|(w, m)| {
+            format!(
+                "It plays any civilization, and was tested on {}.",
+                w.said(m)
+            )
+        });
+        let all = world.into_iter().chain(p.record(crate::seat::own_commit()));
+        for part in all
+            .chain(p.older_records())
+            .chain(Some(p.note.clone()).filter(|n| !n.is_empty()))
+        {
+            lines.extend(wrapped(&part));
+            lines.push(String::new());
+        }
+        let plan: Vec<String> = p.plan_text().lines().flat_map(wrapped).collect();
+        let name = capital(&p.name);
+        let files = [
+            (name.clone(), lines),
+            (format!("The plan of {}", p.name), plan),
+        ];
+        self.open(Modal::Reading(reading::Reading::of_files(&files)));
     }
 
     /// A card for each kind that is there.

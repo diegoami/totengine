@@ -11,13 +11,13 @@ class LearnGovern(Fix):
     symptom = "Despotism for ever, and no Library before turn 250"
     does = ("Sets the goals of research one after another (`order`), makes a revolution for the first government of `rule` that is known, and looks each turn for the most science that the upkeep "
             "and the calm of the towns allow, with `save` gold a turn to spare. Republic and Democracy only from turn `free` on, when the land is settled and has roads.")
-    numbers = {"order": ORDER, "rule": (REPUBLIC, MONARCHY), "free": 150, "save": 2, "riot": 7}
+    numbers = {"order": ORDER, "rule": (REPUBLIC, MONARCHY), "free": 150, "save": 2, "riot": 7, "settled": 999}
     costs = "Two turns of anarchy for each change."
     harm = "A scenario whose government is part of the plan."
 
     def __init__(self, **numbers):
         super().__init__(**numbers)
-        self.goal, self.changed = None, -99
+        self.goal, self.changed, self.full = None, -99, 0
 
     def goals(self, seat):
         names = {a["name"]: a["id"] for a in (seat.hello.get("advances") or [])}
@@ -39,7 +39,11 @@ class LearnGovern(Fix):
 
     def best(self, seat):
         have = set((seat.state["civ"].get("advances") or []))
-        early = seat.state["turn"] < self.free
+        turn = seat.state["turn"]
+        grow = next((f for f in self.kit.fixes if f.name == "grow_cities"), None)
+        if grow and not grow.open:
+            self.full += 1      # days without a place for another town
+        early = turn < self.free and not (self.full >= 15 and turn >= self.settled)
         return next((g for g in self.rule if self.KNOWN[g] in have and not (early and g in (REPUBLIC, DEMOCRACY))), None)
 
     def revolt(self, seat):

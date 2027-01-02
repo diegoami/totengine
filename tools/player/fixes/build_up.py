@@ -18,7 +18,7 @@ class BuildUp(Fix):
     symptom = "small towns without Temple, Library or Marketplace, and soldiers made for nobody"
     does = ("Decides what the towns build in place of the program: a guard, Settlers while `grow_cities` knows a place for them, then what feeds, calms and teaches, "
             "in the order of what it brings there, and wonders in the strongest towns. What is above `reserve` gold buys the nearest to done.")
-    numbers = {"reserve": 40, "young": 80, "spend": 400, "dear": 3.2, "second": 60, "guards": 1, "late": 200, "two": 120, "wonders": 3, "traders": 1, "brave": 3, "granary": 0}
+    numbers = {"reserve": 40, "young": 80, "spend": 400, "dear": 3.2, "second": 60, "guards": 1, "late": 200, "two": 120, "wonders": 3, "traders": 1, "brave": 3, "granary": 0, "walls": 120}
     costs = "The program's own soldiers are not built: a side that is attacked needs more guards."
     harm = "War. A short scenario: a Library pays after fifty turns."
 
@@ -117,7 +117,7 @@ class BuildUp(Fix):
             improve(HYDRO) or improve(POWER) or improve(NUCLEAR) if FACTORY in have and shields >= 18 and not have & {HYDRO, POWER, NUCLEAR} else None,
             improve(HIGHWAYS, trade >= 30),
             improve(TEMPLE),
-            improve(WALLS, turn > self.late or self.need(seat, at(c)) > 1),
+            improve(WALLS, turn > self.walls),
             improve(COINS),
         )
         first = next((s for s in steps if s), None)

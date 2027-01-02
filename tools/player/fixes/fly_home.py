@@ -12,19 +12,14 @@ class FlyHome(Fix):
     name = "fly_home"
     symptom = "the advances for a spaceship are there, and nobody builds one"
     does = ("Once a town may build parts of a spaceship, the strongest build `frame` structurals, `pairs` of engine and fuel and one module of each kind, and gold hurries them. It flies when "
-            "all are there, or with fewer pairs when the years run out. Until it arrives the capital is held by `guards` men.")
-    numbers = {"frame": 21, "pairs": 5, "guards": 5, "spend": 5000, "reserve": 30, "end": 521, "dear": 4.1, "stock": 30}
+            "all are there. Until it arrives the capital is held by `guards` men.")
+    numbers = {"frame": 21, "pairs": 5, "guards": 5, "spend": 5000, "reserve": 30, "dear": 4.1, "stock": 30}
     costs = "All that the strong towns make for some ten turns: about 4,200 shields."
     harm = "A scenario without the race; a capital that will not hold for a dozen turns."
 
     def __init__(self, **numbers):
         super().__init__(**numbers)
         self.at_work, self.flying, self.given, self.stocking = {}, False, [], False
-
-    def left(self, seat):
-        """Turns to the last year, 2020, of which each has one by then; other maps and levels come to it on other turns. Where no such date is told, `end` is the last turn."""
-        era, _, year = str(seat.state.get("date") or "").rpartition(" ")
-        return 2020 - int(year) if era == "A.D." and year.isdigit() else self.end - seat.state["turn"]
 
     def missing(self, seat):
         """The advances that the ship still lacks, with all that leads to them."""
@@ -52,11 +47,8 @@ class FlyHome(Fix):
         return own or {"parts": [0] * 6, "launched": False, "chance": 0, "flight": 0}
 
     def aims(self, seat):
-        """How many of each kind: fewer engines where the time no longer allows more."""
-        left = self.left(seat)
-        pairs = self.pairs if left > 30 else 3
-        frame = max(15, 4 * pairs + 1)
-        return [min(self.frame, frame) if pairs < self.pairs else self.frame, pairs, pairs, 1, 1, 1]
+        """How many of each kind. Less would be built sooner and arrive later: three pairs fly for some twenty years, five for ten."""
+        return [self.frame, self.pairs, self.pairs, 1, 1, 1]
 
     def apply(self, seat):
         seat = player(seat)

@@ -2,7 +2,7 @@ from fixes import Fix
 
 ANARCHY, DESPOTISM, MONARCHY, COMMUNISM, FUNDAMENTALISM, REPUBLIC, DEMOCRACY = range(7)
 ORDER = ("Monarchy", "Pottery", "Writing", "Trade", "Mysticism", "Philosophy", "Republic", "Monotheism", "Astronomy", "University", "Construction", "Invention", "Sanitation", "Theory of Gravity", "Navigation",
-         "Railroad", "Gunpowder", "Conscription", "Electricity", "The Corporation", "Refining", "Electronics", "Computers", "Space Flight", "Plastics", "Superconductor")
+         "Railroad", "Gunpowder", "Corporation", "Electronics", "Conscription", "Refining", "Computers", "Space Flight", "Plastics", "Superconductor", "Labor Union")
 
 
 class LearnGovern(Fix):

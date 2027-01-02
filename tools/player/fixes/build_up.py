@@ -17,7 +17,7 @@ class BuildUp(Fix):
     symptom = "small towns without Temple, Library or Marketplace, and soldiers made for nobody"
     does = ("Decides what the towns build in place of the program: a guard, Settlers while `grow_cities` knows a place for them, then what feeds, calms and teaches, "
             "in the order of what it brings there, and wonders in the strongest towns. What is above `reserve` gold buys the nearest to done.")
-    numbers = {"reserve": 40, "young": 80, "spend": 400, "dear": 3.2, "second": 60, "guards": 1, "late": 160, "wonders": 3}
+    numbers = {"reserve": 40, "young": 80, "spend": 400, "dear": 3.2, "second": 60, "guards": 1, "late": 200, "two": 120, "wonders": 3}
     costs = "The program's own soldiers are not built: a side that is attacked needs more guards."
     harm = "War. A short scenario: a Library pays after fifty turns."
 
@@ -75,6 +75,8 @@ class BuildUp(Fix):
             order = man()
             if order and seat.kinds[order["unit_type"]]["defense"] >= 2:
                 return order
+        if turn > self.late and shields >= 4 and here and self.modern(seat, c, here):
+            return self.modern(seat, c, here)
         angry = (c["unhappy"] or 0) >= (c["happy"] or 0) and (c["unhappy"] or 0) > 0 or c["disorder"]
         wet = sum(seat.terrain((c["x"] + dx, c["y"] + dy)) == OCEAN for dx, dy in state["radius"])
         great = self.wonder(seat, c, state, self.GREAT) if size >= 3 else None
@@ -94,14 +96,14 @@ class BuildUp(Fix):
             improve(UNIVERSITY, trade >= 8),
             improve(SEWER, size >= 11),
             self.wonder(seat, c, state),
-            improve(BANK, trade >= 12),
-            improve(FACTORY, shields >= 8),
-            improve(COURT, trade >= 8 and not state["near"](at(c))),
-            improve(SUPERMARKET, size >= 10),
-            improve(LAB, trade >= 12),
-            improve(EXCHANGE, trade >= 20),
-            improve(HYDRO) or improve(POWER) or improve(NUCLEAR) if FACTORY in have and not have & {HYDRO, POWER, NUCLEAR} else None,
-            improve(HIGHWAYS, trade >= 20),
+            improve(BANK, (c["tax"] or 0) >= 10),
+            improve(FACTORY, shields >= 9),
+            improve(COURT, trade >= 14 and not state["near"](at(c))),
+            improve(SUPERMARKET, size >= 12 and trade >= 20),
+            improve(LAB, (c["science"] or 0) >= 16),
+            improve(EXCHANGE, (c["tax"] or 0) >= 20),
+            improve(HYDRO) or improve(POWER) or improve(NUCLEAR) if FACTORY in have and shields >= 18 and not have & {HYDRO, POWER, NUCLEAR} else None,
+            improve(HIGHWAYS, trade >= 30),
             improve(TEMPLE),
             improve(WALLS, turn > self.late or self.need(seat, at(c)) > 1),
             improve(COINS),
@@ -112,7 +114,28 @@ class BuildUp(Fix):
         # Nothing that it needs: what helps another, or what may still come to use. Never a soldier whom nobody asked for.
         if caravan is not None and state["begun"] & set(self.WISHES):
             return {"unit_type": caravan}
-        return next((s for s in map(improve, (LIBRARY, MARKET, GRANARY, AQUEDUCT, COLOSSEUM, WALLS, COURT, UNIVERSITY, BARRACKS)) if s), None) or {"unit_type": state["settler"]}
+        return next((s for s in map(improve, (LIBRARY, MARKET, WALLS)) if s), None) or {"unit_type": state["settler"]}
+
+    def dismiss(self, seat):
+        """A newer guard takes the place of the oldest, and where nothing threatens nobody is kept beyond the need: each costs a shield a turn."""
+        if seat.state["civ"]["government"] < 5 and seat.state["turn"] < self.late:
+            return
+        hold = lambda u: seat.kinds[u["type"]]["defense"] * seat.kinds[u["type"]]["hp"]
+        for c in list(seat.state["cities"]):
+            men, need = sorted(self.guards(seat, at(c)), key=lambda u: (hold(u), u["hp"], u["index"])), max(1, self.need(seat, at(c)))
+            for u in men[:max(0, len(men) - need)]:
+                if hold(u) * 2 <= hold(men[-1]) or len(men) > need + 1 or not (c["shields"] or 0) > 5:
+                    with seat.because("There are enough men here, and each costs a shield a turn."):
+                        seat.act("disband", unit=u["index"])
+
+    def modern(self, seat, c, here):
+        """A better guard, where the best there is holds less than half of what one could."""
+        best = self.guard(seat, c, False)
+        if best is None:
+            return None
+        hold = lambda k: k["defense"] * k["hp"]
+        now = max((hold(seat.kinds[u["type"]]) for u in here), default=0)
+        return {"unit_type": best} if hold(seat.kinds[best]) >= 2 * now else None
 
     def need(self, seat, p):
         """Real guards that the town is to have: more where an enemy in sight can come, and as the years go by."""
@@ -124,16 +147,18 @@ class BuildUp(Fix):
         return max(danger, 0 if turn < self.second else self.guards_wanted(turn))
 
     def guards_wanted(self, turn):
-        return self.set["guards"] + (turn > self.late) + (turn > 2.5 * self.late)
+        return self.set["guards"] + (turn > self.two)
 
     def wonder(self, seat, c, state, which=None):
         if c["index"] not in state["makers"]:
             return None
         return next(({"improvement": w} for w in which or state["wishes"] if w in c["can_build"]["improvements"] and w not in state["begun"]), None)
 
-    # Those that calm every town at once come first: Hanging Gardens, Michelangelo, the Oracle, Bach; then those that teach.
-    WISHES = (41, 50, 45, 55, 51, 56, 40, 54, 57, 44, 58, 61, 66, 62, 42, 53, 49, 48, 59, 60, 47, 43)
-    GREAT = (41, 50, 45, 55)
+    # What the ship needs, those that calm every town at once (Hanging Gardens, Michelangelo, the Oracle, Bach), Leonardo who arms
+    # the guards anew, and those that teach. The others are not worth their shields here.
+    APOLLO = 65
+    WISHES = (APOLLO, 41, 50, 45, 54, 55, 51, 56, 40, 58, 44, 57, 66, 62)
+    GREAT = (APOLLO, 41, 50, 45, 54, 55)
 
     def caravans(self, seat):
         """Each goes to the town that builds the wonder wanted most and is spent there."""
@@ -162,6 +187,7 @@ class BuildUp(Fix):
     def apply(self, seat):
         cities = seat.state["cities"]
         grow = next((f for f in self.kit.fixes if f.name == "grow_cities"), None)
+        fly = next((f for f in self.kit.fixes if f.name == "fly_home"), None)
         settler = [k["id"] for k in seat.kinds.values() if k["role"] == SETTLER and any(k["id"] in c["can_build"]["units"] for c in cities)]
         being = sum((c["building"] or {}).get("unit_type") in settler for c in cities)
         from fixes.grow_cities import RADIUS
@@ -176,10 +202,16 @@ class BuildUp(Fix):
             "workers": self.workers(seat, grow, being), "angelo": any(b["id"] == 50 for c in cities for b in c["improvements"]), "makers": {c["index"] for c in makers}, "wishes": self.WISHES,
             "begun": {(c["building"] or {}).get("improvement") for c in cities}, "near": lambda p: capital is None or seat.apart(p, capital) < 7,
         }
+        first = max(cities, key=lambda c: (c["shields"] or 0, -c["index"]), default={"index": None})["index"]
         for c in sorted(cities, key=lambda c: (-(c["shields"] or 0), c["index"])):
             now, box = c["building"] or {}, c["shield_box"] or 0
             mine = self.plan.get(c["index"])
             lone = not self.guards(seat, at(c))
+            if fly and c["index"] in fly.at_work:
+                continue
+            # The strongest town leaves whatever it does for the wonder that opens the ship.
+            if c["index"] == first and self.APOLLO in c["can_build"]["improvements"] and now.get("improvement") != self.APOLLO:
+                mine = None
             busy = mine and {k: now.get(k) for k in mine} == mine and box > max(c["shields"] or 0, 1) and not (lone and "improvement" in now)
             if busy:
                 continue
@@ -195,6 +227,7 @@ class BuildUp(Fix):
                 with seat.because("What this town needs most now."):
                     seat.act("build", city=c["index"], **order)
         seat.look()
+        self.dismiss(seat)
         self.caravans(seat)
         self.hurry(seat, settler)
 

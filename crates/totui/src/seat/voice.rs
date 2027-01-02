@@ -542,6 +542,15 @@ impl Ear<'_> {
             "cities": v.cities.iter().filter_map(|c| self.city(&v, c.slot)).collect::<Vec<_>>(),
             "seen_cities": foreign, "squares": self.squares(&v, None), "rules": changed,
         });
+        // The spaceships as the window F10 shows them.
+        let ships = self.s.ships();
+        if !ships.is_empty() {
+            let row = |s: &engine::human::ShipSeen| {
+                json!({"civ": s.civ, "launched": s.ship.flags & engine::spaceship::LAUNCHED != 0, "parts": s.ship.parts, "chance": s.figures.chance,
+                    "flight": s.figures.flight, "arrival": s.figures.arrival})
+            };
+            out["ships"] = ships.iter().map(row).collect();
+        }
         if let Some(wonders) = self.wonders() {
             out["wonders"] = wonders;
         }

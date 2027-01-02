@@ -14,7 +14,7 @@ class WorkLand(Fix):
     symptom = "the towns work squares without a road: no trade, and so no science"
     does = ("Settlers who found no town build roads on the squares that the towns work, then water them or dig, whatever brings most for the days it takes, near the town first; later rails. "
             "`build_up` keeps `each` of them for a town.")
-    numbers = {"each": 0.8, "trade": 1.6, "food": 1.5, "shields": 1.2, "reach": 8}
+    numbers = {"each": 0.6, "trade": 1.6, "food": 1.5, "shields": 1.2, "reach": 8}
     costs = "A citizen, and a food or two a turn, for each."
     harm = "A scenario whose land is worked already; Settlers in the open while the enemy is near."
 

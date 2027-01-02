@@ -6,34 +6,57 @@
 //! cargo run --release -p totui --example seat -- SCENARIO CIV SEED [POLICY [totpp=off] [difficulty=0..5] [barbarians=0..3]]
 //!
 //! SCENARIO lies in the installation of `CIVTOT_HOME`, CIV is a number, POLICY plays every other seat
-//! (`original-units-1` without one). `tools/player/seat.py` is the other end, for a person at a prompt too.
+//! (`original-units-1` without one). `new:original:normal:5` in its place is a new game on a generated world
+//! ([`totui::seat::world`]). `tally=FILE` writes there after each round how all sides stand, for a judge: the player is told nothing of it. `tools/player/seat.py` is the other end, for a person at a prompt too.
 use engine::events::EventEngine;
 use engine::human::{HumanSession, Phase};
 use engine::lineup::LineUp;
+use engine::newgame::NewGameConfig;
 use serde_json::{json, Value};
 use std::io::{BufRead, Write};
 use std::path::Path;
 use tot_kit::Rules;
 use totui::resources::edition::Edition;
 use totui::resources::{recorded_start, Resources, ScenarioFiles};
-use totui::seat::{self, standard::Adviser, voice::Voice};
+use totui::seat::{self, standard::Adviser, voice::Voice, world};
+
+#[allow(
+    clippy::large_enum_variant,
+    reason = "there is one in the program's life"
+)]
+enum Start {
+    Scenario(ScenarioFiles),
+    /// A generated world, and the only corrections its game may ask for, where a recording names them.
+    World(NewGameConfig, Option<u64>),
+}
 
 struct Files {
     resources: Resources,
-    files: ScenarioFiles,
+    start: Start,
     identity: String,
 }
 
 impl Files {
-    fn load(path: &str, civ: u8) -> Result<Self, String> {
+    fn load(path: &str, civ: u8, seed: u64) -> Result<Self, String> {
         let home = std::env::var("CIVTOT_HOME").map_err(|_| "set CIVTOT_HOME")?;
+        if world::is_one(path) {
+            let config = world::parse(path, seed)?;
+            let resources = world::load(Path::new(&home), &config)?;
+            let identity = resources.identity();
+            let start = Start::World(config, None);
+            return Ok(Self {
+                resources,
+                start,
+                identity,
+            });
+        }
         let (mut resources, mut files) = Resources::load_scenario(Path::new(&home), path)?;
         resources.use_events_of(&mut files, civ);
         resources.for_scripts(Path::new(&home), &mut files)?;
         let identity = resources.scenario_identity();
         Ok(Self {
             resources,
-            files,
+            start: Start::Scenario(files),
             identity,
         })
     }
@@ -42,7 +65,9 @@ impl Files {
         let home = std::env::var("CIVTOT_HOME").map_err(|_| "set CIVTOT_HOME")?;
         let settings = serde_json::from_str(text).map_err(|e| e.to_string())?;
         let settings = seat::Settings::parse(&settings)?;
-        let (resources, files) = (&mut self.resources, &mut self.files);
+        let (resources, Start::Scenario(files)) = (&mut self.resources, &mut self.start) else {
+            return Err("a generated world has no such settings".into());
+        };
         settings.take(Path::new(&home), resources, files, civ, seed)?;
         self.identity = self.resources.scenario_identity();
         Ok(())
@@ -53,22 +78,30 @@ impl Files {
     }
 
     fn events(&self) -> Option<EventEngine> {
-        self.files.event_engine()
+        match &self.start {
+            Start::Scenario(files) => files.event_engine(),
+            Start::World(..) => self.resources.kind_events(),
+        }
     }
 
     fn start(&self, civ: u8, opponents: LineUp, seed: u64) -> Result<HumanSession, String> {
-        seat::begin(
-            &self.resources,
-            &self.files,
-            civ,
-            opponents,
-            seed,
-            &self.identity,
-        )
+        match &self.start {
+            Start::Scenario(files) => {
+                seat::begin(&self.resources, files, civ, opponents, seed, &self.identity)
+            }
+            Start::World(config, only) => {
+                let unwanted = only.map_or(0, |only| !only);
+                world::begin(&self.resources, *config, civ, opponents, unwanted)
+            }
+        }
     }
 
     fn restore(&self, text: &str) -> Result<HumanSession, String> {
-        let source = Some((self.files.bytes.as_slice(), self.events()));
+        let bytes = match &self.start {
+            Start::Scenario(files) => files.bytes.as_slice(),
+            Start::World(..) => &[],
+        };
+        let source = Some((bytes, self.events()));
         HumanSession::restore_with(self.rules().clone(), &self.identity, text, source)
     }
 }
@@ -79,6 +112,8 @@ struct Seat {
     voice: Voice,
     s: HumanSession,
     over: bool,
+    /// Where a judge reads after each round how all stand.
+    tally: Option<std::fs::File>,
     /// A recorded game is given again: its reader may ask for the board's checksum where the record stops.
     again: bool,
 }
@@ -93,6 +128,20 @@ impl Seat {
     fn say_board(&self) {
         let board = format!("{:016x}", self.s.board());
         self.say(&json!({"type": "result", "action": "board", "ok": true, "board": board}));
+    }
+
+    fn say_tally(&mut self) -> Result<(), String> {
+        let Some(file) = &mut self.tally else {
+            return Ok(());
+        };
+        let rows = self.s.tally().into_iter().map(|t| {
+            json!({"civ": t.civ, "score": t.score, "cities": t.cities, "citizens": t.citizens, "advances": t.advances,
+                "wonders": t.wonders, "gold": t.gold, "soldiers": t.soldiers, "settlers": t.settlers,
+                "disorder": t.disorder, "ship": t.ship})
+        });
+        let rows: Vec<Value> = rows.collect();
+        let turn = self.s.glance().observation.turn;
+        writeln!(file, "{}", json!({"turn": turn, "civs": rows})).map_err(|e| e.to_string())
     }
 
     fn say_state(&mut self, kind: &str) {
@@ -209,6 +258,9 @@ impl Seat {
             }
         };
         let told = self.settle(lines)?;
+        if action == "end_turn" {
+            self.say_tally()?;
+        }
         self.say(&self.voice.result(&self.s, a, done.as_ref(), told));
         if let Some(over) = self.voice.result_of_game(&self.s) {
             self.over = true;
@@ -239,6 +291,29 @@ impl Lines {
     }
 }
 
+/// The levels that a word may set: the corrections, the difficulty and the barbarians.
+type Levels = [Option<u64>; 3];
+
+fn set(files: &mut ScenarioFiles, level: Levels) -> bool {
+    match level {
+        [Some(only), ..] => files.only = Some(only),
+        [_, Some(level @ 0..=5), _] => files.difficulty = Some(level as u8),
+        [_, _, Some(level @ 0..=3)] => files.barbarians = Some(level as u8),
+        _ => return false,
+    }
+    true
+}
+
+fn set_world(config: &mut NewGameConfig, only: &mut Option<u64>, level: Levels) -> bool {
+    match level {
+        [Some(those), ..] => *only = Some(those),
+        [_, Some(level @ 0..=5), _] => config.difficulty = level as u8,
+        [_, _, Some(level @ 0..=3)] => config.options.barbarians = level as u8,
+        _ => return false,
+    }
+    true
+}
+
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let [path, civ, seed, rest @ ..] = args.as_slice() else {
@@ -250,18 +325,18 @@ fn main() -> Result<(), String> {
     let civ: u8 = civ.parse().map_err(|_| "CIV is a number")?;
     let seed: u64 = seed.parse().map_err(|_| "SEED is a number")?;
     let opponents = LineUp::parse(rest.first().map_or("original-units-1", String::as_str))?;
-    let mut f = Files::load(path, civ).or_else(|why| {
+    let mut f = Files::load(path, civ, seed).or_else(|why| {
         // A recorded game's: whoever recorded it may call the scenario's folder otherwise.
         let edition = rest.iter().find_map(|w| w.strip_prefix("edition="));
         let edition = edition.and_then(|e| serde_json::from_str(e).ok());
         let edition = edition.and_then(|e| Edition::parse(&e).ok().flatten());
         let home = std::env::var("CIVTOT_HOME").unwrap_or_default();
         match edition.and_then(|e| recorded_start(Path::new(&home), path, &e)) {
-            Some(found) if found != *path => Files::load(&found, civ),
+            Some(found) if found != *path => Files::load(&found, civ, seed),
             _ => Err(why),
         }
     })?;
-    let (mut again, mut characters, mut recorded) = (false, None, None);
+    let (mut again, mut characters, mut recorded, mut tally) = (false, None, None, None);
     for word in rest.iter().skip(1) {
         // What a person had chosen besides, as a record of their game has it.
         if let Some(text) = word.strip_prefix("settings=") {
@@ -279,48 +354,62 @@ fn main() -> Result<(), String> {
             recorded = Edition::parse(&named)?;
             continue;
         }
+        if let Some(path) = word.strip_prefix("tally=") {
+            tally = Some(std::fs::File::create(path).map_err(|e| format!("{path}: {e}"))?);
+            continue;
+        }
         if word == "again" {
             again = true;
             continue;
         }
         let number = |name: &str| word.strip_prefix(name).and_then(|n| n.parse::<u64>().ok());
-        match word.as_str() {
-            "totpp=scenario" => {}
-            "totpp=off" => f.files.totpp_rules = false,
-            _ => match ["corrections=", "difficulty=", "barbarians="].map(number) {
-                [Some(only), ..] => f.files.only = Some(only),
-                [_, Some(level @ 0..=5), _] => f.files.difficulty = Some(level as u8),
-                [_, _, Some(level @ 0..=3)] => f.files.barbarians = Some(level as u8),
-                _ => {
-                    return Err(format!(
-                        "{word}: totpp=off, totpp=scenario, corrections=NUMBER, difficulty=0..5 or barbarians=0..3"
-                    ))
-                }
-            },
+        let level = ["corrections=", "difficulty=", "barbarians="].map(number);
+        let known = match (word.as_str(), &mut f.start) {
+            ("totpp=scenario", _) => true,
+            ("totpp=off", Start::Scenario(files)) => {
+                files.totpp_rules = false;
+                true
+            }
+            (_, Start::Scenario(files)) => set(files, level),
+            (_, Start::World(config, only)) => set_world(config, only, level),
+        };
+        if !known {
+            return Err(format!(
+                        "{word}: totpp=off, totpp=scenario, corrections=NUMBER, difficulty=0..5, barbarians=0..3 or tally=FILE"
+                    ));
         }
     }
     let edition = f.resources.edition();
-    let other = recorded.and_then(|r: Edition| r.against(&edition));
+    let edition = (matches!(f.start, Start::Scenario(_))).then_some(edition);
+    let other = recorded.and_then(|r: Edition| r.against(edition.as_ref()?));
     // What does not even begin may be refused for that.
     let known = |why: String| match &other {
         Some(other) => format!("{} {why}", other.said),
         None => why,
     };
-    seat::refuses(opponents, &f.resources, &f.files, civ).map_err(known)?;
+    if let Start::Scenario(files) = &f.start {
+        seat::refuses(opponents, &f.resources, files, civ).map_err(known)?;
+    }
     let s = f.start(civ, opponents, seed).map_err(known)?;
     seat::same_characters(&s, characters.or(s.sheet_mark())).map_err(known)?;
-    let voice = Voice::new(&f.resources, &f.files.path, &f.files.bytes, civ)?;
+    let voice = match &f.start {
+        Start::Scenario(files) => Voice::new(&f.resources, &files.path, &files.bytes, civ)?,
+        Start::World(..) => Voice::of_a_world(&f.resources, &Default::default(), civ),
+    };
     let mut seat = Seat {
         f,
         adviser: Adviser::default(),
         voice,
         s,
         over: false,
+        tally,
         again,
     };
     let mut lines = Lines(std::io::stdin().lock());
     let mut hello = seat.voice.hello(&seat.s);
-    hello["edition"] = edition.words();
+    if let Some(edition) = &edition {
+        hello["edition"] = edition.words();
+    }
     if let Some(other) = other {
         hello["other_edition"] = json!({"said": other.said, "cause": other.cause});
     }

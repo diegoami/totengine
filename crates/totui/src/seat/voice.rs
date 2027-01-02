@@ -327,6 +327,7 @@ impl Ear<'_> {
                 })
             })
             .collect();
+        let tree = TechTree::of(r);
         let improvements: Vec<Value> = (1..67)
             .map(|k| {
                 json!({"id": k, "name": self.improvement_name(k), "cost": r.improvement_cost(k),
@@ -377,7 +378,7 @@ impl Ear<'_> {
             "move_fragments": o.movement_parts, "ways": self.ways(),
             "unit_types": units, "improvements": improvements, "terrain": terrain(0), "terrain_of_maps": of_maps,
             "advances": r.tech_defs().iter().enumerate()
-                .map(|(i, d)| json!({"id": i, "name": d.name})).collect::<Vec<_>>(),
+                .map(|(i, d)| json!({"id": i, "name": d.name, "requires": tree.techs.get(i).map(|t| t.prereqs)})).collect::<Vec<_>>(),
             "governments": r.government_names(),
             "scenario": {
                 "file": self.known.path, "civs": civs,
@@ -542,6 +543,15 @@ impl Ear<'_> {
             "cities": v.cities.iter().filter_map(|c| self.city(&v, c.slot)).collect::<Vec<_>>(),
             "seen_cities": foreign, "squares": self.squares(&v, None), "rules": changed,
         });
+        // The spaceships as the window F10 shows them.
+        let ships = self.s.ships();
+        if !ships.is_empty() {
+            let row = |s: &engine::human::ShipSeen| {
+                json!({"civ": s.civ, "launched": s.ship.flags & engine::spaceship::LAUNCHED != 0, "parts": s.ship.parts, "chance": s.figures.chance,
+                    "flight": s.figures.flight, "arrival": s.figures.arrival})
+            };
+            out["ships"] = ships.iter().map(row).collect();
+        }
         if let Some(wonders) = self.wonders() {
             out["wonders"] = wonders;
         }
@@ -791,8 +801,12 @@ impl Ear<'_> {
             }));
         }
         (!matches!(v.phase, Phase::Human | Phase::Opponents)).then(|| {
+            // A generated world has no verdict of a scenario's: who conquers all or arrives first has won.
+            use engine::victory::Cause;
+            let cause = v.ending.filter(|_| self.known.path.is_none()).map(|e| e.cause);
+            let won = cause.map(|c| matches!(c, Cause::Conquest | Cause::Spaceship));
             json!({"type": "game_over", "reason": format!("{:?}", v.phase), "turn": v.observation.turn,
-                "won": null, "ending": format!("{:?}", v.ending), "event": format!("{:?}", v.game_over)})
+                "verdict": cause.map(|c| format!("{c:?}")), "board": format!("{:016x}", self.s.board()), "won": won, "ending": format!("{:?}", v.ending), "event": format!("{:?}", v.game_over)})
         })
     }
 

@@ -1,5 +1,6 @@
 from city_care import approached
 from fixes import Fix
+from fixes.land import number, player
 from fixes.common import board
 from skills import LAND, OCEAN
 
@@ -17,13 +18,13 @@ class BuildUp(Fix):
     symptom = "small towns without Temple, Library or Marketplace, and soldiers made for nobody"
     does = ("Decides what the towns build in place of the program: a guard, Settlers while `grow_cities` knows a place for them, then what feeds, calms and teaches, "
             "in the order of what it brings there, and wonders in the strongest towns. What is above `reserve` gold buys the nearest to done.")
-    numbers = {"reserve": 40, "young": 80, "spend": 400, "dear": 3.2, "second": 60, "guards": 1, "late": 200, "two": 120, "wonders": 3, "traders": 1}
+    numbers = {"reserve": 40, "young": 80, "spend": 400, "dear": 3.2, "second": 60, "guards": 1, "late": 200, "two": 120, "wonders": 3, "traders": 1, "brave": 3}
     costs = "The program's own soldiers are not built: a side that is attacked needs more guards."
     harm = "War. A short scenario: a Library pays after fifty turns."
 
     def __init__(self, **numbers):
         super().__init__(**numbers)
-        self.plan, self.kept, self.near = {}, None, None
+        self.plan, self.kept, self.near, self.alarm = {}, None, None, {}
 
     def purse(self, seat):
         """A young side has nothing to save for."""
@@ -47,8 +48,8 @@ class BuildUp(Fix):
         """What this town builds next: {"unit_type"} or {"improvement"}."""
         can, here, turn = c["can_build"], self.guards(seat, at(c)), seat.state["turn"]
         have = {b["id"] for b in c["improvements"]}
-        size, shields = c["size"], max(c["shields"] or 0, 1)
-        trade = (c["tax"] or 0) + (c["science"] or 0) + (c["luxury"] or 0)
+        size, shields = c["size"], max(number(c, "shields"), 1)
+        trade = number(c, "tax") + number(c, "science") + number(c, "luxury")
 
         def improve(i, when=True):
             return {"improvement": i} if when and i in can["improvements"] else None
@@ -59,16 +60,20 @@ class BuildUp(Fix):
 
         if not here:
             return man(cheap=turn < self.set["second"])
+        if at(c) in self.threatened(seat):   # a second man, walls, and then as many as `brave`
+            order = man() if len(here) < 2 else improve(WALLS) or man() if len(here) < self.brave else improve(WALLS)
+            if order:
+                return order
         if state["scouts"] > 0 and turn < self.second and shields >= 2:
             state["scouts"] -= 1    # the land beyond has to be seen before anybody can settle it
             return man(cheap=True)
-        grown = size >= 2 or (c["food"] or 0) > 0 and (20 - (c["food_box"] or 0)) / c["food"] <= 40 / shields
-        if state["room"] > 0 and grown and (c["food"] or 0) >= 0:
+        grown = size >= 2 or number(c, "food") > 0 and (20 - number(c, "food_box")) / c["food"] <= 40 / shields
+        if state["room"] > 0 and grown and number(c, "food") >= 0:
             state["room"] -= 1
             return {"unit_type": state["settler"]}
         strong = [u for u in here if seat.kinds[u["type"]]["defense"] >= 2]
         need = self.need(seat, at(c))
-        if state["workers"] > 0 and size >= 3 and (c["food"] or 0) >= 1:
+        if state["workers"] > 0 and size >= 3 and number(c, "food") >= 1:
             state["workers"] -= 1
             return {"unit_type": state["settler"]}
         if len(strong) < need:
@@ -77,7 +82,7 @@ class BuildUp(Fix):
                 return order
         if turn > self.late and shields >= 4 and here and self.modern(seat, c, here):
             return self.modern(seat, c, here)
-        angry = (c["unhappy"] or 0) >= (c["happy"] or 0) and (c["unhappy"] or 0) > 0 or c["disorder"]
+        angry = number(c, "unhappy") >= number(c, "happy") and number(c, "unhappy") > 0 or c["disorder"]
         wet = sum(seat.terrain((c["x"] + dx, c["y"] + dy)) == OCEAN for dx, dy in state["radius"])
         great = self.wonder(seat, c, state, self.GREAT) if size >= 3 else None
         caravan = next((k for k in can["units"] if seat.kinds[k]["role"] == 7), None)
@@ -100,12 +105,12 @@ class BuildUp(Fix):
             improve(SEWER, size >= 11),
             self.wonder(seat, c, state),
             trader,
-            improve(BANK, (c["tax"] or 0) >= 10),
+            improve(BANK, number(c, "tax") >= 10),
             improve(FACTORY, shields >= 9),
             improve(COURT, trade >= 14 and not state["near"](at(c))),
             improve(SUPERMARKET, size >= 12 and trade >= 20),
-            improve(LAB, (c["science"] or 0) >= 16),
-            improve(EXCHANGE, (c["tax"] or 0) >= 20),
+            improve(LAB, number(c, "science") >= 16),
+            improve(EXCHANGE, number(c, "tax") >= 20),
             improve(HYDRO) or improve(POWER) or improve(NUCLEAR) if FACTORY in have and shields >= 18 and not have & {HYDRO, POWER, NUCLEAR} else None,
             improve(HIGHWAYS, trade >= 30),
             improve(TEMPLE),
@@ -131,7 +136,7 @@ class BuildUp(Fix):
         for c in list(seat.state["cities"]):
             men, need = sorted(self.guards(seat, at(c)), key=lambda u: (hold(u), u["hp"], u["index"])), max(1, self.need(seat, at(c)))
             for u in men[:max(0, len(men) - need)]:
-                if hold(u) * 2 <= hold(men[-1]) or len(men) > need + 1 or not (c["shields"] or 0) > 5:
+                if hold(u) * 2 <= hold(men[-1]) or len(men) > need + 1 or not number(c, "shields") > 5:
                     with seat.because("There are enough men here, and each costs a shield a turn."):
                         seat.act("disband", unit=u["index"])
 
@@ -147,11 +152,19 @@ class BuildUp(Fix):
     def need(self, seat, p):
         """Real guards that the town is to have: more where an enemy in sight can come, and as the years go by."""
         turn = seat.state["turn"]
+        danger = self.brave if p in self.threatened(seat) else 0
+        return max(danger, 0 if turn < self.second else self.guards_wanted(turn))
+
+    def threatened(self, seat):
+        """Towns that an enemy in sight could come to, today or within the last turns."""
+        turn = seat.state["turn"]
         if self.near is None or self.near[0] != turn:
             view = board(seat)
-            self.near = (turn, {q for q in view.home if approached(view, q)})
-        danger = 2 if p in self.near[1] else 0
-        return max(danger, 0 if turn < self.second else self.guards_wanted(turn))
+            for q in view.home:
+                if approached(view, q):
+                    self.alarm[q] = turn
+            self.near = (turn, {q for q in view.home if turn - self.alarm.get(q, -99) < 12})
+        return self.near[1]
 
     def guards_wanted(self, turn):
         return self.set["guards"] + (turn > self.two)
@@ -171,8 +184,12 @@ class BuildUp(Fix):
         """Each goes to the town that builds the wonder wanted most and is spent there; else it trades with a far town."""
         for u in [u for u in seat.state["units"] if seat.kinds[u["type"]]["role"] == 7]:
             used = False
-            goals = [c for c in seat.state["cities"] if (c["building"] or {}).get("improvement") in self.WISHES and (c["required"] or 0) > (c["shield_box"] or 0)]
+            goals = [c for c in seat.state["cities"] if (c["building"] or {}).get("improvement") in self.WISHES and number(c, "required") > number(c, "shield_box")]
             goals.sort(key=lambda c: self.WISHES.index(c["building"]["improvement"]))
+            fly = next((f for f in self.kit.fixes if f.name == "fly_home"), None)
+            if fly and fly.stocking:    # into what is to be a part of the ship, the nearest first
+                goals += sorted((c for c in seat.state["cities"] if c["index"] in fly.at_work and (c["building"] or {}).get("improvement", 0) > 39 and number(c, "shield_box") < 270),
+                                key=lambda c: (number(c, "shield_box") // 80, seat.apart(at(u), at(c)), c["index"]))[:4]
             for c in goals:
                 way = seat.way(LAND, at(u), at(c)) if at(u) != at(c) else [at(c)]
                 if not way:
@@ -198,7 +215,7 @@ class BuildUp(Fix):
     def trade(self, seat, u):
         """To the town where it brings most gold and research: the farther and the busier both are the more; one of our own pays half."""
         home = next((c for c in seat.state["cities"] if c["index"] == u.get("home_city")), None)
-        busy = lambda c: (c["tax"] or 0) + (c["science"] or 0) + (c["luxury"] or 0) if "tax" in c else 1.6 * c["size"]
+        busy = lambda c: number(c, "tax") + number(c, "science") + number(c, "luxury") if "tax" in c else 1.6 * c["size"]
         cost, back = seat.field(LAND, at(u), 30 * seat.parts, None, True)
         quiet, rows, here = seat.peaceful(), [], at(home) if home else at(u)
         for c, share in [(c, 0.5) for c in seat.state["cities"]] + [(c, 1.0) for c in seat.state["seen_cities"] if c["owner"] in quiet]:
@@ -227,6 +244,7 @@ class BuildUp(Fix):
                 u = seat.unit(u["index"])
 
     def apply(self, seat):
+        seat = player(seat)
         cities = seat.state["cities"]
         grow = next((f for f in self.kit.fixes if f.name == "grow_cities"), None)
         fly = next((f for f in self.kit.fixes if f.name == "fly_home"), None)
@@ -236,7 +254,7 @@ class BuildUp(Fix):
         towns = {at(c) for c in cities}
         arming = sum("unit_type" in (c["building"] or {}) and c["building"]["unit_type"] not in settler for c in cities)
         capital = next((at(c) for c in cities if any(b["id"] == PALACE for b in c["improvements"])), None)
-        makers = sorted((c for c in cities if (c["shields"] or 0) >= 4), key=lambda c: (-(c["shields"] or 0), c["index"]))[:self.wonders]
+        makers = sorted((c for c in cities if number(c, "shields") >= 4), key=lambda c: (-number(c, "shields"), c["index"]))[:self.wonders]
         state = {
             "carts": 1 + len(cities) // 4 - sum(seat.kinds[u["type"]]["role"] == 7 for u in seat.state["units"]) - sum(seat.kinds[(c["building"] or {}).get("unit_type", 0)]["role"] == 7 for c in cities),
             "traders": int(self.traders * len(cities) / 2) - sum(seat.kinds[u["type"]]["role"] == 7 for u in seat.state["units"]),
@@ -245,9 +263,9 @@ class BuildUp(Fix):
             "workers": self.workers(seat, grow, being), "luxury": seat.state["civ"]["luxury"] or 0, "angelo": any(b["id"] == 50 for c in cities for b in c["improvements"]), "makers": {c["index"] for c in makers}, "wishes": self.WISHES,
             "begun": {(c["building"] or {}).get("improvement") for c in cities}, "apollo": self.time_for_apollo(fly, seat, cities), "near": lambda p: capital is None or seat.apart(p, capital) < 7,
         }
-        first = max(cities, key=lambda c: (c["shields"] or 0, -c["index"]), default={"index": None})["index"]
-        for c in sorted(cities, key=lambda c: (-(c["shields"] or 0), c["index"])):
-            now, box = c["building"] or {}, c["shield_box"] or 0
+        first = max(cities, key=lambda c: (number(c, "shields"), -c["index"]), default={"index": None})["index"]
+        for c in sorted(cities, key=lambda c: (-number(c, "shields"), c["index"])):
+            now, box = c["building"] or {}, number(c, "shield_box")
             mine = self.plan.get(c["index"])
             lone = not self.guards(seat, at(c))
             if fly and c["index"] in fly.at_work:
@@ -255,7 +273,7 @@ class BuildUp(Fix):
             # The strongest town leaves whatever it does for the wonder that opens the ship.
             if state["apollo"] and c["index"] == first and self.APOLLO in c["can_build"]["improvements"] and now.get("improvement") != self.APOLLO:
                 mine = None
-            busy = mine and {k: now.get(k) for k in mine} == mine and box > max(c["shields"] or 0, 1) and not (lone and "improvement" in now)
+            busy = mine and {k: now.get(k) for k in mine} == mine and box > max(number(c, "shields"), 1) and not (lone and "improvement" in now)
             if busy:
                 continue
             if now.get("unit_type") in settler:
@@ -276,10 +294,7 @@ class BuildUp(Fix):
 
     def time_for_apollo(self, fly, seat, cities):
         """The Apollo Program opens the race for everybody, so it is to be done when our own parts can be built, and not before."""
-        if fly is None:
-            return True
-        best = max((c["shields"] or 0 for c in cities), default=0)
-        return fly.days(seat) <= 600 / max(1, 2 * best)
+        return fly is None  # else `fly_home` sees to it
 
     def workers(self, seat, grow, being):
         """How many more are to work the land than do."""
@@ -293,8 +308,8 @@ class BuildUp(Fix):
         """Gold that lies still brings nothing: the nearest to done first, Settlers and guards before buildings."""
         rows = []
         for c in seat.state["cities"]:
-            now, missing = c["building"] or {}, (c["required"] or 0) - (c["shield_box"] or 0)
-            if not c["price"] or missing <= 0 or not c["shield_box"] or now.get("improvement") == COINS or missing <= (c["shields"] or 0):
+            now, missing = c["building"] or {}, number(c, "required") - number(c, "shield_box")
+            if not c["price"] or missing <= 0 or not c["shield_box"] or now.get("improvement") == COINS or missing <= number(c, "shields"):
                 continue
             first = not self.guards(seat, at(c)) or now.get("unit_type") in settler and c["size"] >= 2
             if c["price"] <= self.dear * missing:
@@ -304,6 +319,7 @@ class BuildUp(Fix):
                 self.buy(seat, index, "Gold that lies still brings nothing.")
 
     def before(self, seat, order):
+        seat = player(seat)
         if order["action"] in ("build", "buy", "sell"):
             return False
         if "unit" in order and order["unit"] in {u["index"] for u in seat.state["units"] if seat.kinds[u["type"]]["role"] == 7}:

@@ -8,6 +8,10 @@ Nothing goes out that the seat does not see in a client.
 
 What differs:
 
+- `new:KIND:SIZE:CIVS` in the scenario's place, as `new:original:normal:5`, is a [standard game](standard-games.md) on a new world: no scenario's file (`hello.scenario.file` is null), no objectives, no last turn. `game_over` has the cause as
+  `verdict` (`Conquest`, `Spaceship`, `RivalSpaceship`, `Defeat`, `DateLimit`), and `won` is true for the first two.
+- `ships`, once anybody has begun a spaceship: for each its civ, parts, chance, flight and arrival, as F10 shows them to everybody. `hello.advances` names for each advance those it `requires`.
+- `seat ... tally=FILE` writes after each round how all sides stand, for a judge. The player is told nothing of it.
 - `hello.scenario` has the civs, the last turn, the objective cities with their points and the thresholds.
 - `hello.difficulty` (0 Chieftain, 1 Warlord, 2 Prince, 3 King, 4 Emperor, 5 Deity) and `hello.barbarian_level` (0 Villages Only,
   1 Roving Bands, 2 Restless Tribes, 3 Raging Hordes) are the levels the game is played at; `difficulty_of_file` and

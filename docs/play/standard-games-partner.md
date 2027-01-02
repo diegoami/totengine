@@ -1,20 +1,20 @@
 # The partner for new games: its plan
 
-**What it wins.** 17 of 24 games on worlds that it had never seen, in every place among the five civilizations, all by spaceship. The ship landed between the turns 377 and 518, half of them by turn 448. The game's own AI won none of these
+**What it wins.** 35 of 48 games on worlds that it had never seen, in every place among the five civilizations, all by spaceship. The ship landed between the turns 346 and 490, half of them by turn 404. The game's own AI won none of these
 games in the same places, and neither did a side that only ended its turns. It was tested in the Original Game on a normal map with five civilizations, on Prince with Restless Tribes; of other settings nothing is known.
 
 **How a game goes.**
 
-- Until turn 100 it founds towns, three squares from each other, and stands at about fifteen. Each town gets a guard first, then Settlers, a Temple and a Library.
-- Until turn 200 it fills the land, up to some thirty towns. Other Settlers build roads, water the fields and dig mines where the towns work. Without a road a square of land brings no trade, and so no science.
-- It takes Monarchy early and the Republic from turn 150 on. It never takes Democracy, which falls when a town riots for two turns.
+- Until turn 100 it founds towns, two squares from each other, and stands at about seventeen. Each town gets a guard first, then Settlers, a Temple and a Library.
+- Until turn 200 it fills the land, up to some forty towns. Other Settlers build roads, water the fields and dig mines where the towns work. Without a road a square of land brings no trade, and so no science.
+- It takes Monarchy early and the Republic from turn 180 on. It never takes Democracy, which falls when a town riots for two turns.
 - All along, as much goes into science as the upkeep and the calm of the towns allow. The goals of research lead straight to the spaceship: 69 of the 88 advances are needed.
 - Caravans help the few wonders that are good for every town, and trade with far towns for gold and knowledge.
 - The Apollo Program comes late on purpose: it opens the race for everybody. In the last thirty turns of research the towns save up work, and on the day of the last advance that becomes parts of the ship. Then all taxes go into the
   ship, and it flies as soon as it is complete enough.
 
-**What loses it.** Being late. Of the seven games that it did not win three ended with a rival's ship and four with the last year, and in four of the seven our own ship was under way. They had fewer towns at turn 100, 13 in place of 15; two
-began with little land near by.
+**What loses it.** Being late. Of the thirteen games that it did not win eight ended with a rival's ship, four with the last year and one by conquest, and in five of them our own ship was under way. They had fewer towns at turn 100, 12 in place of
+17: who finds little land near by starts late.
 
 **What you can do better.**
 

@@ -269,7 +269,7 @@ Afterwards, against the judged program (Babylonians 21.1, Egyptians 18.0 on seed
 | `muster` with `blind`: it marches to places that only the scenario has named | 21.6 | 13.4 |
 | the same with `busy` 99: it gathers also while the side grows quickly without it | **25.8**, one game won | 13.0 |
 
-For the Babylonians that was 4.6 points more, and no seed was worse. **Judged, it was a miss:** -0.3 ± 1.2 points against today's program on 24 fresh seeds ([the page](ae1200/judged-babylon-blind.md)). Both are off by default. Why the Egyptians lose by it has not been looked into.
+For the Babylonians that was 4.6 points more, and no seed was worse. **Judged, it was a miss:** -0.3 ± 1.2 points against today's program on 24 fresh seeds ([the page](ae1200/judged-babylon-blind.md)). Both are off by default. Why the Egyptians lose by it has not been looked into. A fault in the change touched these trials as well: towns with points stood twice in the list of goals (repaired). Two wars at once (`press_on` with `wars` 2), Babylonians, 24 practice seeds: -1.1 ± 0.8, nothing.
 
 ### Ancient Empires 1200 BC, Prince and Raging Hordes: earlier checkpoint trials
 

@@ -7,6 +7,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **A better AI for the Vandals** of The Fall of Rome's version made for them: 8 of 24 test games won on Prince, the standard AI 1. Too few for gold, so the page
+  offers it quietly and says so.
 - **Ten more sides have a partner, in six more scenarios**: The Great War (Russians 24 of 24 test games won on Prince, French 18), Zeus (The Believers 24, Cowards
   20), Hidden (G-Philes 20, Paranoids 19), WW79 (West Europeans 18), The Mongol Horde (Turks 16), East Wind (Americans 15), and the Huns in The Fall of Rome's
   Byzantine version (24). It is the standard AI itself; each was compared with a seat that only ends its turns on the same games, and five sides that win

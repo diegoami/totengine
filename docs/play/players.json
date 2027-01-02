@@ -549,6 +549,47 @@
    "plan": "docs/play/rise-of-rome/carthage-seleucids.md"
   },
   {
+   "id": "fall-of-rome-vandals",
+   "name": "the Vandal program",
+   "scenario": "FallRome/SCN/ROMFALL_VAN.scn",
+   "mark": "2160bfd2c6863410",
+   "civ": 4,
+   "side": "Vandals",
+   "module": "tweaks.fall_rome_vandals",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 8,
+     "of": 24,
+     "seeds": "57401 to 57424",
+     "build": "91e813ad",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 3,
+     "standard_won": 1,
+     "idle": [
+      0,
+      24
+     ],
+     "points": {
+      "mean": 12.3,
+      "standard": 8.3,
+      "needed": 14
+     },
+     "note": "on Prince, not the author's Deity; ten games ended one or two points short",
+     "page": "docs/play/nearest-sides/vandals-judged.md"
+    }
+   ],
+   "note": "It is the game's own AI with an army for Africa and a muster added, and like that AI it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/nearest-sides/vandals.md"
+  },
+  {
    "id": "standard-great-war-russians",
    "name": "the standard AI",
    "scenario": "Scenario/WW1/WW1.SCN",

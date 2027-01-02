@@ -591,6 +591,124 @@
    "plan": "docs/play/nearest-sides/vandals.md"
   },
   {
+   "id": "jihad-byzantines",
+   "name": "the Byzantine program",
+   "scenario": "Scenario/JIHAD/jihad.SCN",
+   "mark": "ab6c6a7ad17f2f39",
+   "civ": 6,
+   "side": "Byzantines",
+   "module": "tweaks.jihad_byzantines",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 8,
+     "of": 24,
+     "seeds": "59601 to 59624",
+     "build": "2fa588f9",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 3,
+     "standard_won": 6,
+     "idle": [
+      0,
+      24
+     ],
+     "points": {
+      "mean": 20.4,
+      "standard": 19.5,
+      "needed": 21
+     },
+     "note": "on Prince, not the author's Deity",
+     "page": "docs/play/nearest-sides-2/README.md"
+    }
+   ],
+   "note": "It is the game's own AI with guards added. Like that AI it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/nearest-sides-2/byzantines.md"
+  },
+  {
+   "id": "fall-of-rome-vandals-west-romans",
+   "name": "the West Roman program",
+   "scenario": "FallRome/SCN/ROMFALL_VAN.scn",
+   "mark": "2160bfd2c6863410",
+   "civ": 1,
+   "side": "West Romans",
+   "module": "tweaks.fall_rome_west_romans",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 10,
+     "of": 24,
+     "seeds": "59101 to 59124",
+     "build": "1f48b0e4",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 3,
+     "standard_won": 4,
+     "idle": [
+      0,
+      24
+     ],
+     "note": "on Prince, not the author's Deity; four games were lost by one point of the Vandals",
+     "page": "docs/play/nearest-sides-2/README.md"
+    }
+   ],
+   "note": "It is the game's own AI with peace on other fronts, guards, and gold to buy back towns added. Like that AI it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/nearest-sides-2/west-romans.md"
+  },
+  {
+   "id": "east-wind-japanese",
+   "name": "the Japanese program",
+   "scenario": "Scenario/EASTWIND/EASTWIND.SCN",
+   "mark": "01952a1d4e2bee1b",
+   "civ": 2,
+   "side": "Japanese",
+   "module": "tweaks.east_wind_prince",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 9,
+     "of": 24,
+     "seeds": "58201 to 58224",
+     "build": "23ffe10f",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 0,
+     "standard_won": 0,
+     "idle": [
+      0,
+      24
+     ],
+     "points": {
+      "mean": 25.8,
+      "standard": 17.2,
+      "needed": 28
+     },
+     "note": "on the author's Prince",
+     "page": "docs/play/nearest-sides-2/README.md"
+    }
+   ],
+   "note": "It is the game's own AI with landings, guards and a muster added. Like that AI it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/nearest-sides-2/japanese.md"
+  },
+  {
    "id": "ae1200-egyptians",
    "name": "the Egyptian program",
    "scenario": "Scenario/ToT_AE-1200BC/ae-1200b.scn",

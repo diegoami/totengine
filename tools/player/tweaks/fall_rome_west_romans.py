@@ -1,7 +1,7 @@
 """Save gold to buy back the objectives that have fallen to the Vandals."""
 
 from fixes.buy_towns import BuyTowns, ENVOY
-from standard import Keep, Peace, Tweak, Use, led
+from standard import Garrison, Keep, Only, Peace, Tweak, Use, led
 
 
 SCENARIO, CIV = "FallRome/SCN/ROMFALL_VAN.scn", 1
@@ -35,6 +35,7 @@ class BuyBack(Tweak):
 PLAYER = led(
     [
         Peace(3, 5, 7, every=4),
+        Only(Garrison(4, ((38, 96),), reach=12, give_every=2), first=50),
         Keep(3000, but=("Diplomat", "Spy")),
         Use([{"sell_buildings": {"floor": 3000}}]),
         BuyBack(),

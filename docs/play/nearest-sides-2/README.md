@@ -177,3 +177,13 @@ after the Diplomats act, to preserve the points they buy.
 [Holding the bought towns](west-romans-hold-buybacks.jsonl) won 4/8, at
 Vandal scores of 10, 12, 18, 16, 12, 8, 7 and 11. Seeds 2 and 5 were
 one point short.
+
+Both one-point losses included the loss of Carthago. It fell on turn 79
+in seed 2 and on turns 61 and 81 in seed 5. Both games held Leptis Magna
+through the deadline. The next trial keeps four defenders in Carthago
+from turn 50, while keeping the buyback and conquest-guard orders.
+
+[Holding Carthago from turn 50](west-romans-hold-carthago.jsonl) won 5/8,
+at Vandal scores of 8, 11, 18, 16, 12, 8, 6 and 11. All four previous
+wins held, and seed 2 crossed the threshold. This is the candidate for
+seeds 59101–59124.

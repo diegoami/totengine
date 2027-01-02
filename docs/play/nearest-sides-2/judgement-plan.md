@@ -43,3 +43,15 @@ Play all three arms on Prince (2) with Restless Tribes. A win requires
 reaching turn 400 with the Hidden Foundation at no more than 20 points.
 The candidate must win at least 12 of seeds 59701–59724 and satisfy both
 control comparisons above.
+
+## Frozen West Roman candidate
+
+The candidate is `tweaks.fall_rome_west_romans`. It seeks peace with the
+Francs, Visigoths and Huns, saves gold and sells surplus buildings to buy
+Vandal-held objectives, guards new conquests, refuses poor attacks and
+keeps four defenders in Carthago from turn 50.
+
+The game file sets Deity (5) and Raging Hordes (3). Play all three arms on
+Prince (2) with Raging Hordes. A win requires turn 111 with the Vandals at
+11 points or fewer. The candidate must win at least 12 of seeds 59101–59124
+and satisfy both control comparisons above.

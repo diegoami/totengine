@@ -15,6 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 PLAY = os.path.join(os.path.dirname(os.path.dirname(HERE)), "docs", "play")
 RECORDS = {
+    "tweaks.ae1200": "ae1200/orders/babylonians-52449.orders",
     "tweaks.civil_war_south": "civil-war-south/program-seed28601.orders",
     "tweaks.rise_of_rome": "rise-of-rome/prince-orders/ptolemy-judged-52104.orders",
     "tweaks.fall_rome_vandals": "nearest-sides/orders/vandals-57403.orders",

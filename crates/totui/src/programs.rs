@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 const TABLE: &str = include_str!("../../../docs/play/players.json");
 
 /// The Python files of the programs that a client can run beside itself.
-pub(crate) const SOURCES: [(&str, &str); 30] = [
+pub(crate) const SOURCES: [(&str, &str); 34] = [
     ("seat", include_str!("../../../tools/player/seat.py")),
     ("skills", include_str!("../../../tools/player/skills.py")),
     (
@@ -81,16 +81,32 @@ pub(crate) const SOURCES: [(&str, &str); 30] = [
         include_str!("../../../tools/player/fixes/finish_wonders.py"),
     ),
     (
-        "tweaks.rise_of_rome_wonders",
-        include_str!("../../../tools/player/tweaks/rise_of_rome_wonders.py"),
+        "fixes.take_objectives",
+        include_str!("../../../tools/player/fixes/take_objectives.py"),
     ),
     (
         "fixes.muster",
         include_str!("../../../tools/player/fixes/muster.py"),
     ),
     (
-        "fixes.take_objectives",
-        include_str!("../../../tools/player/fixes/take_objectives.py"),
+        "fixes.sortie",
+        include_str!("../../../tools/player/fixes/sortie.py"),
+    ),
+    (
+        "fixes.keep_peace",
+        include_str!("../../../tools/player/fixes/keep_peace.py"),
+    ),
+    (
+        "fixes.press_on",
+        include_str!("../../../tools/player/fixes/press_on.py"),
+    ),
+    (
+        "tweaks.ae1200",
+        include_str!("../../../tools/player/tweaks/ae1200.py"),
+    ),
+    (
+        "tweaks.rise_of_rome_wonders",
+        include_str!("../../../tools/player/tweaks/rise_of_rome_wonders.py"),
     ),
     (
         "tweaks.fall_rome_vandals",
@@ -105,7 +121,11 @@ pub(crate) const SOURCES: [(&str, &str); 30] = [
 ];
 
 /// The plans, to be read before a game.
-const PLANS: [(&str, &str); 14] = [
+const PLANS: [(&str, &str); 15] = [
+    (
+        "docs/play/ae1200/strategy.md",
+        include_str!("../../../docs/play/ae1200/strategy.md"),
+    ),
     (
         "docs/play/standard-beside.md",
         include_str!("../../../docs/play/standard-beside.md"),

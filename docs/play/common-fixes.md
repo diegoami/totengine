@@ -46,9 +46,14 @@ program (a guard that would march off). They know only what the side sees. A num
 
 | You see | Try | Its numbers | It costs | It does harm |
 | --- | --- | --- | --- | --- |
-| towns with points fall with one land unit or none in them | `guard_objectives` | `guards` 2, `front` 3, `days` 6, `spend` 150, `reserve` 50, `walls` True | Men who do not attack: `guards` for each point town. Up to `spend` gold a turn, only for towns in danger. | An army that is already too small to take what is missing. |
+| towns with points fall with one land unit or none in them | `guard_objectives` | `guards` 2, `front` 3, `days` 6, `spend` 150, `reserve` 50, `walls` True, `everywhere` False, `others` 0, `give_up` False, `prize` 0, `hoard` 4, `late` 60 | Men who do not attack: `guards` for each point town. Up to `spend` gold a turn, only for towns in danger. | An army that is already too small to take what is missing. |
 | a town is taken and lost again within a few turns, with one unit or none in it | `hold_conquered` | `guards` 2, `turns` 6, `well` 0.5, `days` 3, `spend` 150, `reserve` 50, `walls` True | The army is smaller by `guards` for each conquest and waits for the wounded; up to `spend` gold a turn. | A war that is won by speed, or an army of few: then one guard, or none for towns without points. |
 | points that lie in reach are never attacked, or attacked by single men; what one has is held and nothing is won | `take_objectives` | `armies` 2, `days` 8, `most` 12, `setout` 0.75, `storm` 0.6, `unknown` 3, `stack` 3, `nights` 2, `guards` 2, `front` 3, `patience` 8, `against` () | Up to `most` men in each of `armies` armies, who do nothing else. No gold: let spend_gold buy attackers. | Where every man is needed at home, and across the sea: it knows no ships. It attacks only whom we are at war with, and whoever is named in `against` (by number), where it breaks a treaty. |
+| enemies stand before a town for days and choose their hour, and where attack is stronger than defence the town falls, guards or no | `sortie` | `near` 3, `odds` 0.6, `strikes` 30, `spend` 300, `reserve` 20, `build` True, `keep` 30 | Work and gold of the towns at the front; now and then the striker. | Where defence is stronger than attack, and for a side that has no land front. |
+| a hundred units and no conquests: the attackers leave one by one and die one by one | `muster` | `least` 6, `most` 15, `patience` 14, `works` 0.5, `setout` 0.75, `storm` 0.6, `unknown` 3, `guards` 1, `front` 2, `leave` 2, `stack` 4, `odds` 0.7, `reach` 12, `wait` 10, `strikes` 3, `spend` 300, `reserve` 60, `shy` 0, `plain` 0.5, `against` () | The work of `works` of the towns and up to `spend` gold a turn; no attacker does anything else until the army is full. | A side that is overrun while it gathers: give it guard_objectives as well. Across the sea: it knows no ships. Who is at peace with us is left alone unless named in `against` (by number). |
+| the army has won its war and stands idle, for everybody else who holds points has a treaty with us | `press_on` | `after` 30, `share` 1.0, `lost` 2, `near` 12 | Treaties, and what others think of us. | A side that can only just hold its own; a democracy, whose senate forbids it. Without `muster` nobody makes use of it. |
+| towns with points lie a few squares away and nobody has ever seen them, so no army goes there | `scouts` | `scouts` 3, `patience` 6, `far` 40, `rest` 25 | `scouts` of the fastest men. | Who is met offers peace, and a program that accepts has one opponent less: in Ancient Empires it cost 4 points a game. Across the sea it finds nothing: it knows no ships. |
+| the men a side begins with are disbanded, or march out in the first turns and are killed in the open, and their towns fall behind them | `stay_in` | `until` 20, `odds` 0.7, `days` 3, `hoard` 5 | No conquest in the first turns; shields for the upkeep of all the men. | A side whose start is an attack, by the author's plan. |
 | each wonder is a point here (why_lost.py says so), and nobody builds any | `finish_wonders` | `projects` 1, `guards` 2, `days` 8, `late` 12, `research` True, `reserve` 150, `spend` 1000 | The work of two towns for each project, the caravans, and up to `spend` gold a turn. | A side that fights for its life; towns too small to finish one in time; advances that the war needs more. |
 | soldiers stand for many turns where nobody needs them, while towns are empty or the front waits | `use_idle` | `turns` 5, `guards` 2, `days` 10, `most` 6 | Nothing but the march; `most` soldiers a turn. | A base that gathers an army on purpose: give more `turns`. Towns that seem safe because their guards are seen. |
 | an enemy's town stands empty beside our soldiers and nobody goes in | `walk_in` | `points_only` False | No gold. The soldier stands alone in the new town at night: use it with hold_conquered. | A town that burns when it is taken at size 1, and baits. |
@@ -225,7 +230,39 @@ Of 60 towns with one man in them that evening 8 were lost within five turns; of 
 24 points are needed, nothing was won. The base alone 14.25; the package 14.38 (+0.12 ± 0.48); package and `take_objectives` 15.25 (+1.00 ± 0.53; 6 better, 1 the same, 1 worse), at the price of 34 hopeless attacks a game in place of 9. Wonders
 count here too, but no town can begin one on the first turn.
 
-### Ancient Empires 1200 BC, Prince and Raging Hordes
+### Ancient Empires 1200 BC, all seven sides, the standard AI in the seat (Prince, practice, seeds 1 to 8, 1 January 2027)
+
+Points a game, a wiped-out side as 0, and in brackets how many of eight were wiped out. 30 are needed; no game reached them.
+
+| Side | nothing | `guard_objectives`, `muster` | the same with `sortie` |
+| --- | ---: | ---: | ---: |
+| Egyptians | 7.2 (2) | 16.9 (0) | 18.8 (0) |
+| Sea Peoples | 5.9 (0) | 15.6 (0) | 15.8 (0) |
+| Babylonians | 4.6 (3) | 5.8 (1) | **17.1 (0)** |
+| Assyrians | 1.0 (7) | 1.8 (4) | **11.0 (0)** |
+| Greeks | 4.6 (0) | 6.2 (0) | 6.5 (0) |
+| Minor Powers | 3.1 (0) | 3.4 (0) | 3.2 (0) |
+| Hittites | 0 (8) | 1.2 (6) | 0 (8) |
+
+- **Look at the units first.** Here nearly everybody defends with 2 and attacks with 5 to 9, often with double hit points. Then guards and walls do not hold a town, and whoever strikes first wins. `sortie` is made for that, and it gave Assyria and Babylon most of their points.
+- **The opposite was tried first and is a miss:** `stay_in` keeps everybody behind the walls for 20 turns. Assyrians 0.5, Hittites 0.1.
+- Neither did these help the Assyrians and the Hittites: no hopeless attacks (`good_odds`) 2.4 and 0.8, peace with anybody 3.5 and 0.1.
+- **A man sent ahead to look is no attack.** Three faults in `muster` were found only by following each order of one army: it slept near towns of a civilization at peace, which sent everybody home; it went for towns 20 squares away; and it stopped for the day after one man had looked.
+- Eight games say little about a small difference: the gain of the Egyptians, 9.6 here, was 3.6 on 24 fresh seeds. [The judgement](ae1200/judged.md).
+
+Tried on top of the three, for Egyptians, Babylonians, Assyrians and Sea Peoples, eight games a side, each step against the one before it (points a game, over the 32 games):
+
+| Change | Gain | Kept |
+| --- | ---: | --- |
+| without `guard_objectives` | -1.0; the Sea Peoples fell from 15.8 to 8.9 | no |
+| `muster` with `shy` 4: no night in the open beside an enemy | +0.8 | yes |
+| then `muster` with `plain` 0.1: towns without points count for less | -0.5 ± 0.8 | no |
+| instead `press_on`: no peace with who holds points, and the next opponent is chosen | +1.2 ± 0.7 | yes; the Assyrians reached 30 points once, the first winning score here |
+| `press_on` and `scouts`: somebody looks for the towns with points that nobody has seen | **-3.9 ± 1.4** | no, a harm |
+
+Why `scouts` harms has not been measured. In the two games looked at, more peoples were met early, and each who is met offers peace to an AI that accepts it.
+
+### Ancient Empires 1200 BC, Prince and Raging Hordes: earlier checkpoint trials
 
 Egypt's seed-1 continuations started from the same turn-14 board and used
 the seat-visible standard AI in every arm. The untreated seat held 9 points

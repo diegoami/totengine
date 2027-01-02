@@ -354,5 +354,5 @@ still single orders from the base AI on different turns.
 
 The third trial returns to the plain AI with two defenders held in new
 conquests for 45 turns. In the plain replay Wilmington was empty when it
-fell on turn 32. Hillsboro fell three times with at most one fighter,
+fell on turn 32. Hillsboro fell twice with at most one fighter,
 and Baltimore fell on turns 42 and 72 with one fighter and then none.

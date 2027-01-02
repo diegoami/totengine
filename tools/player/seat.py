@@ -141,7 +141,7 @@ class Seat:
             return result
         if not result["ok"]:
             return result
-        if action not in ("save", "load", "price"):
+        if action not in ("save", "load", "price", "would_rates"):
             self.orders.append(order)
         self.apply(order, result)
         if action in ("end_turn", "load"):
@@ -189,6 +189,13 @@ class Seat:
                  "characters": self.hello.get("characters"), "difficulty": self.hello.get("difficulty"),
                  "barbarian_level": self.hello.get("barbarian_level"), "edition": self.hello.get("edition")}
         return {**self.start, **{k: v for k, v in known.items() if v is not None}, "orders": self.orders}
+
+    def would_rates(self, *pairs):
+        """What these (tax, science) would bring, each a dict in the same order; nothing is ordered (docs/play/protocol.md)."""
+        r = self.act("would_rates", rates=[{"tax": t, "science": s} for t, s in pairs])
+        if not r.get("ok"):
+            raise ValueError(r.get("error") or "the game is over")
+        return r["rates"]
 
     def end_turn(self):
         return self.act("end_turn")
@@ -255,6 +262,8 @@ def replayed(path, game, show, initial, anyway, causes):
     # What a person ordered while a question stood open comes with the answers.
     answers = iter([o for o in orders if "action" not in o or o.get("during")])
     more = ["again"] + ([f"settings={json.dumps(game['settings'])}"] if game.get("settings") else []) if "together" in game else []
+    if game.get("world"):  # first, for the levels stand beside it
+        more.insert(0, f"world={json.dumps(game['world'])}")
     if game.get("edition"):
         more.append(f"edition={json.dumps(game['edition'])}")
 

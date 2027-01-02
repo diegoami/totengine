@@ -129,7 +129,7 @@ def beside(player):
         # What goes out.
 
         def write(self, message):
-            if self.reason and message.get("action") not in (None, "begun", "state", "price", "save", "load"):
+            if self.reason and message.get("action") not in (None, "begun", "state", "price", "would_rates", "save", "load"):
                 message = {**message, "why": self.reason}
             super().write(message)
 
@@ -144,7 +144,7 @@ def beside(player):
         def act(self, action, **what):
             order = {"action": action, **what}
             about = self.about(order)
-            if about in self.beside_left and action not in ("price", "save", "load"):
+            if about in self.beside_left and action not in ("price", "would_rates", "save", "load"):
                 self.vain(order)
                 return {"type": "result", "action": action, "ok": False, "error": LEFT}
             result = super().act(action, **what)

@@ -18,6 +18,9 @@ Run everything from the repository's folder, with `CIVTOT_HOME` naming your Test
 5. **Judge once.** Write the criterion down first, then play 24 seeds that nobody has played, with and without the fixes:
    `python3 tools/player/judge.py MODULE 32001-32024 --use '["guard_objectives"]'`. Write the result below, a miss too.
 
+**A new game on an empty land** is another matter: `grow_cities`, `work_land`, `build_up`, `learn_govern` and `fly_home` belong together and replace the program's own housekeeping ([standard games](standard-games.md)). They go by the numbers of the Original game's Rules and were
+tried in no scenario.
+
 **Practice is not proof.** The winner of fifteen tries on twelve seeds looks better than it is: with no real effect at all, about one try in six still beats "one standard error".
 Only step 5 says whether it helps.
 

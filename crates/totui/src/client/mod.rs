@@ -980,6 +980,7 @@ enum Action {
     QuickStart,
     /// The new game that the page shows, with the standard AI beside the person from the first turn.
     BeginBeside,
+    AboutNewPartner,
     Start,
     /// Opens the experimental scenario list.
     Scenarios,
@@ -3529,6 +3530,7 @@ impl Client {
                 self.seed = random_seed()?;
                 self.action(Action::Start)?;
             }
+            Action::AboutNewPartner => self.read_about_the_new_partner(),
             Action::BeginBeside => {
                 self.action(Action::Accept)?;
                 // Where it has not begun the page says why.
@@ -3558,6 +3560,7 @@ impl Client {
                 )?;
                 session.ask_corrections()?;
                 self.begin(session, resources, atlas)?;
+                self.begin_the_record(Default::default());
                 self.remember_setup(None);
                 self.remember_game(None);
             }

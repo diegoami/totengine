@@ -53,7 +53,10 @@ fn it_can_be_called_in_a_standard_game() {
         o.cities.iter().any(|k| k.owner == o.civ),
         "it has founded a city"
     );
-    assert!(c.keeper.is_none(), "no record: that is for scenarios");
+    assert!(
+        record(&c)["world"].is_object(),
+        "new games are recorded too"
+    );
 }
 
 /// The page of a new game has a second way to begin: with the AI there from the first turn, which answers the first question.
@@ -61,13 +64,15 @@ fn it_can_be_called_in_a_standard_game() {
 fn a_new_game_begins_with_it() {
     let Some(home) = home() else { return };
     for (way, sits) in [
-        ("Begin with the standard AI beside you", true),
+        // On level Prince the partner has that place.
+        ("Begin with the standard AI", true),
         ("Begin [Enter]", false),
     ] {
         let scratch = tempfile::tempdir().unwrap();
         let mut c = Client::with_fallback(home.clone(), scratch.path().join("saves"), None);
         press(&mut c, "New Game");
         assert!(c.new_page_open(), "{}", c.status);
+        c.wizard.as_mut().unwrap().otherwise_for_tests(3);
         for stage in [1024., 1366.] {
             c.stage_w = stage;
             let all = c.buttons();
@@ -143,4 +148,150 @@ fn it_sits_down_from_the_page_of_a_scenario() {
         yes(&mut c);
     }
     assert!(c.plan().unwrap().of(plan::Group::Moves).count() > 3);
+}
+
+/// A partner for standard games: gold on the page of a new game as long as the settings are those of its tests, a quiet word of
+/// what is otherwise else, and its record and plan to read. It sits down in such a game alone.
+#[test]
+fn a_partner_for_standard_games_has_its_settings() {
+    use crate::programs::{all, made_up, World};
+    let Some(home) = home() else { return };
+    let mut p = all()
+        .iter()
+        .find(|p| p.id == "civil-war-south")
+        .unwrap()
+        .clone();
+    (p.id, p.name) = ("new-world".into(), "the builder of ships".into());
+    (p.scenario, p.mark, p.civ, p.side) = Default::default();
+    // Any program that can play any game will do here.
+    p.module = "standard".into();
+    p.sacrifices = None;
+    p.world = Some(World {
+        kind: "original".into(),
+        size: [50, 80],
+        sides: 5,
+    });
+    p.measured.truncate(1);
+    let m = &mut p.measured[0];
+    (m.won, m.of, m.difficulty, m.barbarians) = (18, 24, 2, 2);
+    made_up(vec![p.clone()]);
+    let scratch = tempfile::tempdir().unwrap();
+    let open = || {
+        let mut c = Client::with_fallback(home.clone(), scratch.path().join("saves"), None);
+        c.stage_w = 1366.;
+        press(&mut c, "New Game");
+        c
+    };
+    let gold = "Begin with the AI partner · won 18 of 24";
+    let has = |c: &Client, label: &str| c.buttons().iter().any(|b| b.label == label);
+    let said = |c: &Client| {
+        let draws = c.frame().draws.into_iter();
+        let words = draws.filter_map(|d| match d {
+            Draw::Text { text, .. } => Some(text),
+            _ => None,
+        });
+        words.collect::<Vec<_>>().join(" ")
+    };
+    // Tested in one place among the civilizations, it is gold for the peoples of that place alone.
+    let mut first = p.clone();
+    first.civ = 1;
+    made_up(vec![first]);
+    for (people, its_own) in [(0, true), (7, true), (14, true), (1, false), (20, false)] {
+        let mut c = open();
+        c.wizard.as_mut().unwrap().people_for_tests(people);
+        assert_eq!(has(&c, gold), its_own, "{people}");
+        let word = "it was tested only as the Romans, Russians or Celts.";
+        assert_eq!(said(&c).contains(word), !its_own, "{}", said(&c));
+        press(
+            &mut c,
+            if its_own {
+                gold
+            } else {
+                "Begin with the standard AI"
+            },
+        );
+        assert_eq!(
+            c.together.as_ref().unwrap().program.id == "new-world",
+            its_own
+        );
+    }
+    made_up(vec![p.clone()]);
+    let mut c = open();
+    assert!(
+        has(&c, gold) && said(&c).contains("it won 18 of 24 test games."),
+        "{}",
+        said(&c)
+    );
+    assert!(has(&c, "Begin [Enter]"));
+    // Its words have room, and it takes none from the links.
+    for stage in [1024., 1228., 1366.] {
+        c.stage_w = stage;
+        let all = c.buttons();
+        for (n, a) in all.iter().enumerate() {
+            assert!(a.x + a.w <= stage, "{stage}: {}", a.label);
+            for b in &all[n + 1..] {
+                let across = a.x < b.x + b.w && b.x < a.x + a.w;
+                assert!(
+                    !across || a.y >= b.y + b.h || b.y >= a.y + a.h,
+                    "{stage}: {} on {}",
+                    a.label,
+                    b.label
+                );
+            }
+        }
+        let key = all
+            .iter()
+            .find(|b| b.label.contains("won 18 of 24"))
+            .unwrap();
+        assert!(
+            style::letters_width(&key.label, style::TYPE_TITLE) * style::WIDEST < key.w,
+            "{stage}"
+        );
+    }
+    // Its record and its plan, and back to the page.
+    press(&mut c, "About the partner");
+    assert!(
+        said(&c).contains("a normal map with 5 civilizations, on Prince with Restless Tribes"),
+        "{}",
+        said(&c)
+    );
+    key(&mut c, "Escape");
+    assert!(c.new_page_open(), "{}", c.status);
+    // Each setting for itself.
+    for (what, change) in [
+        ("world size", 0),
+        ("land", 1),
+        ("climate", 2),
+        ("difficulty", 3),
+        ("number of sides", 4),
+        ("opponents", 5),
+        ("barbarians", 6),
+        ("rules", 7),
+        ("start", 8),
+    ] {
+        let mut c = open();
+        c.wizard.as_mut().unwrap().otherwise_for_tests(change);
+        assert!(
+            !has(&c, gold) && has(&c, "Begin with the standard AI beside you"),
+            "{what}"
+        );
+        let word = format!("An AI partner was tested on a normal map with 5 civilizations, on Prince with Restless Tribes. Here another is: {what}.");
+        assert!(said(&c).contains(&word), "{what}: {}", said(&c));
+    }
+    press(&mut c, gold);
+    assert!(c.loaded.is_some() && c.program_leads(), "{}", c.status);
+    assert_eq!(c.together.as_ref().unwrap().program.id, "new-world");
+    until_it_asks(&mut c);
+    // Called in the game it is the same one, and in another game the standard AI.
+    c.together_does(Do::Off).unwrap();
+    assert_eq!(c.program_here().unwrap().id, "new-world");
+    let mut c = open();
+    c.wizard.as_mut().unwrap().otherwise_for_tests(3);
+    press(&mut c, "Begin with the standard AI");
+    assert!(c.together.as_ref().unwrap().program.measured.is_empty());
+    // One that has won less than half is offered by nobody.
+    p.measured[0].won = 11;
+    made_up(vec![p]);
+    let c = open();
+    assert!(!has(&c, gold) && !said(&c).contains("An AI partner"));
 }

@@ -195,7 +195,19 @@ impl WorldState {
         science: u8,
         tax: u8,
     ) -> Result<RatesQuote, &'static str> {
+        self.rates_quote_of(rules, civ, science, tax).map(|q| q.0)
+    }
+
+    /// The same, with the slots of the cities that would be in disorder and the taxes that these do not credit.
+    pub fn rates_quote_of(
+        &self,
+        rules: &Rules,
+        civ: u8,
+        science: u8,
+        tax: u8,
+    ) -> Result<(RatesQuote, Vec<usize>, i32), &'static str> {
         let c = civ as usize;
+        let (mut riots, mut lost) = (Vec::new(), 0);
         let government = *self.governments.get(c).ok_or("unknown civilization")?;
         let luxury = check_rates(government, science, tax)?;
         let mut scratch = self.clone();
@@ -223,11 +235,15 @@ impl WorldState {
             };
             let disorder = totals.mood.unhappy > totals.mood.happy;
             quote.disorder_cities += u16::from(disorder);
+            if disorder {
+                riots.push(k);
+            }
             quote.science_output += totals.finance.science;
             quote.luxuries += totals.finance.luxuries;
             if government != 0 {
-                if !disorder {
-                    quote.taxes += totals.finance.taxes;
+                match disorder {
+                    true => lost += totals.finance.taxes,
+                    false => quote.taxes += totals.finance.taxes,
                 }
                 if human {
                     quote.maintenance += (1..36)
@@ -237,7 +253,7 @@ impl WorldState {
                 }
             }
         }
-        Ok(quote)
+        Ok((quote, riots, lost))
     }
 
     pub fn rates_view(&self, civ: u8) -> Option<RatesView> {

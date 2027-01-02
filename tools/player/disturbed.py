@@ -36,7 +36,7 @@ def meddled(player, how, seed):
             self.__dict__.update(kept)
 
         def act(self, action, **what):
-            asks = action not in ("price", "save", "load", "state")
+            asks = action not in ("price", "would_rates", "save", "load", "state")
             if asks:
                 self.orders_today += 1
                 if how == "again" and self.orders_today == self.moment:

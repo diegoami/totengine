@@ -4,6 +4,7 @@ use super::super::*;
 use super::{Matter, Span};
 use crate::client::teller::Pace;
 use crate::seat::record::{Game, Record};
+use crate::seat::world::World;
 use crate::seat::Settings;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -21,7 +22,7 @@ pub(in crate::client) struct Keeper {
 }
 
 impl Keeper {
-    fn new(record: Record, path: PathBuf) -> Self {
+    pub(super) fn new(record: Record, path: PathBuf) -> Self {
         Self {
             written: record.size(),
             record,
@@ -160,17 +161,23 @@ impl Client {
     /// Whose game runs now, as a record names it.
     fn game_of_record(&self, settings: Settings) -> Option<Game> {
         let session = &self.loaded.as_ref()?.session;
-        let origin = session.scenario_origin()?;
+        let world = World::of(session);
+        let (scenario, seed) = match (session.scenario_origin(), world) {
+            (Some(origin), _) => (origin.path.clone(), origin.seed),
+            (None, Some(w)) => (w.word(), w.config.gameplay_seed.into()),
+            (None, None) => return None,
+        };
         Some(Game {
-            scenario: origin.path.clone(),
+            scenario,
             civ: session.glance().observation.civ,
-            seed: origin.seed,
+            seed,
             opponents: session.seats(),
             settings,
+            world,
         })
     }
 
-    /// A new game of a scenario has begun: it is recorded from here on.
+    /// A new game has begun, of a scenario or on a world of its own: it is recorded from here on.
     pub(in crate::client) fn begin_the_record(&mut self, settings: Settings) {
         self.keeper = None;
         let Some(game) = self.game_of_record(settings) else {
@@ -190,19 +197,17 @@ impl Client {
     /// file has more than the save, that was another way the game went, and it is left as it is.
     pub(in crate::client) fn take_up_the_record(&mut self) {
         self.keeper = None;
-        let Some(origin) = self
-            .loaded
-            .as_ref()
-            .and_then(|l| l.session.scenario_origin())
-        else {
-            return;
-        };
-        let settings = Settings {
+        let Some(l) = &self.loaded else { return };
+        let of = |origin: &engine::human::ScenarioOrigin| Settings {
             all_maps: origin.all_maps,
             woman: origin.woman,
             leader: origin.leader,
             ..Settings::default()
         };
+        let settings = l
+            .session
+            .scenario_origin()
+            .map_or_else(Settings::default, of);
         let Some(game) = self.game_of_record(settings) else {
             return;
         };
@@ -282,12 +287,17 @@ impl Client {
     /// Writes the record as a turn begins, and at the end of the game.
     pub(super) fn keep_the_record(&mut self) {
         let Some(v) = self.whole_view() else { return };
-        let Some(k) = &self.keeper else { return };
+        let Some(k) = &mut self.keeper else { return };
         let over = v.phase != Phase::Human && v.phase != Phase::Opponents
             || self
                 .loaded
                 .as_ref()
                 .is_some_and(|l| l.session.deadline().is_some());
+        if !over && k.ended {
+            // The person keeps playing after the end of a new game: so does the record.
+            k.ended = false;
+            self.record_is_saved = None;
+        }
         let turn = v.observation.turn;
         let begins = v.phase == Phase::Human && k.turn != Some(turn);
         if !begins && (!over || k.ended) {
@@ -327,7 +337,7 @@ impl Client {
     /// Game, Save the record of this game; and where it is.
     pub(super) fn save_record(&mut self) -> Result<(), String> {
         let (Some(l), Some(k)) = (&self.loaded, &mut self.keeper) else {
-            return Err("Only a game of a scenario that began here is recorded".into());
+            return Err("A game that you only watch is not recorded".into());
         };
         k.record.person(&l.session);
         let turn = l.session.glance().observation.turn;
@@ -373,8 +383,21 @@ impl Client {
 
     /// The game is over and its last boxes have been read: where the record of it is.
     pub(in crate::client) fn tell_of_the_record(&mut self) {
+        let plays = |s: &HumanSession| {
+            matches!(s.phase(), Phase::Human | Phase::Opponents) && s.deadline().is_none()
+        };
+        if self.loaded.as_ref().is_some_and(|l| plays(&l.session)) {
+            // They keep playing, and the record goes on.
+            self.record_is_saved = None;
+        }
+        // The last words of a scenario's author come first.
+        let shown = self.glance().is_none_or(|v| match v.ending {
+            Some(e) => self.ending_seen == Some((e.turn, e.cause.name())),
+            None => self.end_shown || v.game_over.is_none(),
+        });
+        let said = shown && self.event_boxes.is_empty() && self.picture_boxes.is_empty();
         let free = self.modal.is_none() && !self.city_open && !self.advancing;
-        if free {
+        if free && said {
             if let Some((path, shares)) = self.record_is_saved.take() {
                 self.show_where_the_record_is(&path, None, shares);
             }
@@ -391,7 +414,7 @@ impl Client {
         let proposal = self.together.as_ref().and_then(|t| t.waiting.as_ref());
         let proposal = proposal.map(|p| (p.number, p.order.clone()));
         let (Some(l), Some(k)) = (&self.loaded, &mut self.keeper) else {
-            return Err("Only a game of a scenario is recorded".into());
+            return Err("A game that you only watch is not recorded".into());
         };
         let proposal = proposal.as_ref().map(|(n, order)| (*n, order));
         k.record.person(&l.session);

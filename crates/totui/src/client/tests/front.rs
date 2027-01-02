@@ -400,6 +400,9 @@ fn a_program_has_the_figures_of_each_side() {
     let side = |c: &Client| choice(c).preflight.civs[choice(c).civ].civ;
     assert_eq!(side(&c), 2, "the page opens with the partner's");
     assert!(told(&c).contains("12 of 24") && has(&c, "Play together [Enter]"));
+    let marked = |sign: &str| labels(&c).iter().filter(|l| l.ends_with(sign)).count();
+    assert_eq!((marked(" ♦"), marked(" ◇")), (1, 1), "{:?}", labels(&c));
+    assert!(told(&c).contains("◇ a better AI"));
     c.action(Action::ScenarioCiv(0)).unwrap();
     assert_eq!(side(&c), 1);
     let said = "It has not won in 24 test games on Prince; 19 points on average, the standard AI 12, 30 are needed.";

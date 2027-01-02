@@ -1,0 +1,27 @@
+[
+ [
+  "their advances are used though nobody tells them",
+  "        out.techs[usize::from(civ)].fill(0);\n",
+  "        let _ = civ;\n"
+ ],
+ [
+  "the launch is spoken of without end",
+  "                        self.launch = w.turn;\n",
+  ""
+ ],
+ [
+  "a ship flies for who does not govern",
+  "if self.governs && self.launch != w.turn",
+  "if self.launch != w.turn"
+ ],
+ [
+  "a part for who does not govern",
+  "Decision::ShipPart { id, open } if self.governs =>",
+  "Decision::ShipPart { id, open } =>"
+ ],
+ [
+  "no board is kept",
+  "                    if self.governs && self.seen {\n",
+  "                    if self.governs && !self.seen {\n"
+ ]
+]

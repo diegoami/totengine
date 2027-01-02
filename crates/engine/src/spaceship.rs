@@ -35,6 +35,9 @@ const FUSION: u8 = 8;
 /// It was the first, and its colonists stand in the citizens' place in the score.
 pub const FIRST: u8 = 16;
 
+/// Percent without which no computer's ship flies.
+const FIT: i32 = 40;
+
 /// What there is to tell about ships.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum News {
@@ -114,6 +117,23 @@ pub fn carried(ship: &SavedShip, kind: usize, person: bool) -> i32 {
 /// `0x5516d6`: the parts that count.
 pub fn usable(ship: &SavedShip, kind: usize, person: bool) -> i32 {
     within(ship.parts[kind].into(), 0, carried(ship, kind, person))
+}
+
+/// Which part of a group a computer's ship gets next: the one of which it has fewest.
+fn next_part(ship: &SavedShip, group: usize) -> Option<usize> {
+    let parts = ship.parts;
+    let room = |kind: usize| parts[kind] < LIMITS[kind];
+    match group {
+        0 => room(0).then_some(0),
+        1 => (room(1) || room(2)).then_some(if parts[1] < parts[2] { 1 } else { 2 }),
+        _ => (room(3) || room(4) || room(5)).then(|| {
+            let fewest = parts[3..].iter().min();
+            3 + parts[3..]
+                .iter()
+                .position(|n| Some(n) == fewest)
+                .unwrap_or(0)
+        }),
+    }
 }
 
 /// The figures of a ship; the date is that of an arrival after `soonest` tenths, which [`WorldState::ship_figures`] adds.
@@ -473,24 +493,32 @@ impl WorldState {
         if self.ship_launched(civ) {
             return None;
         }
-        let parts = self.ship(civ).parts;
-        let room = |kind: usize| parts[kind] < LIMITS[kind];
-        let kind = match group {
-            0 => room(0).then_some(0),
-            1 => (room(1) || room(2)).then_some(if parts[1] < parts[2] { 1 } else { 2 }),
-            _ => (room(3) || room(4) || room(5)).then(|| {
-                let fewest = parts[3..].iter().min();
-                3 + parts[3..]
-                    .iter()
-                    .position(|n| Some(n) == fewest)
-                    .unwrap_or(0)
-            }),
-        }?;
+        let kind = next_part(self.ship(civ), group)?;
         let ship = &mut self.ai_state.ships[usize::from(civ)];
         ship.flags |= BEGUN;
         ship.parts[kind] += 1;
         let chance = self.ship_figures(rules, civ, false).chance;
-        Some((kind, chance >= 40 && self.computer_launches(civ, chance)))
+        Some((kind, chance >= FIT && self.computer_launches(civ, chance)))
+    }
+
+    /// Which of the parts in `open` the original's AI would take for a person's ship.
+    pub(crate) fn part_for(&self, civ: u8, open: &[u8]) -> Option<u8> {
+        let group = match open.first()? {
+            0 => 0,
+            1 | 2 => 1,
+            _ => 2,
+        };
+        let kind = next_part(self.ship(civ), group)? as u8;
+        open.contains(&kind).then_some(kind)
+    }
+
+    /// Whether the original's AI would send a person's ship on its way, by the same rule as its own.
+    pub(crate) fn would_launch(&self, rules: &Rules, civ: u8) -> bool {
+        let chance = self.ship_seen(rules, civ).chance;
+        self.ship_begun(civ)
+            && !self.ship_launched(civ)
+            && chance >= FIT
+            && self.computer_launches(civ, chance)
     }
 
     fn computer_launches(&self, civ: u8, chance: i32) -> bool {

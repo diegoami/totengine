@@ -133,6 +133,10 @@ impl Client {
         let Some(Modal::Reading(reading)) = self.modal.take() else {
             return;
         };
+        // It was read over the page of a new game.
+        if self.wizard.is_some() {
+            self.modal = Some(Modal::Wizard);
+        }
         if reading.before_a_choice {
             self.required();
         }

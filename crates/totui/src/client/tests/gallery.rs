@@ -621,12 +621,14 @@ fn after_the_end_one_key_leads_back() {
         screen.keep = None;
     }
     key(&mut c, "Escape");
+    told_of_the_record(&mut c);
     assert!(c.in_gallery() && c.loaded.is_none(), "{}", c.status);
     let mut c = end();
     if let Some(Modal::Ending(screen)) = &mut c.modal {
         screen.keep = None;
     }
     key(&mut c, "Enter");
+    told_of_the_record(&mut c);
     assert!(c.loaded.is_some() && c.modal.is_none(), "{}", c.status);
     key(&mut c, "Escape");
     assert!(c.in_gallery() && c.loaded.is_none(), "{}", c.status);

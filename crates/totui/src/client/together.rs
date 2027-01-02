@@ -200,6 +200,14 @@ impl Client {
             let which = programs::Which::of(&origin.path, l.resources.known_by);
             programs::beside(which, session.glance().observation.civ)
         });
+        let knows = knows.or_else(|| {
+            let (program, other) = programs::for_a_new_game(
+                session.new_game()?,
+                session.policy().id(),
+                session.glance().observation.civ,
+            )?;
+            other.is_empty().then_some(program)
+        });
         knows.or_else(|| session.standard(false).is_ok().then(programs::standard))
     }
 
@@ -306,7 +314,9 @@ impl Client {
             _ => Voice::of_a_world(&l.resources, &l.city_styles, civ),
         };
         let paid = paid_today(&l.session);
-        let (path, seed) = (origin.map(|o| &o.path), origin.map_or(1, |o| o.seed));
+        let path = origin.map(|o| &o.path);
+        let new_seed = l.session.new_game().map_or(1, |c| c.gameplay_seed.into());
+        let seed = origin.map_or(new_seed, |o| o.seed);
         let game = json!({"scenario": path, "civ": civ, "seed": seed, "paid": paid});
         let link = Link::start(&program.module, &game)
             .map_err(|why| format!("{} cannot play: {why}.", capital(&program.name)))?;
@@ -1147,6 +1157,12 @@ impl Client {
                 let price = t.voice.price(&l.session, &said);
                 t.link
                     .say(&price.unwrap_or_else(|why| refusal(&said, &why, false)));
+                return true;
+            }
+            "would_rates" => {
+                let rates = t.voice.rates(&l.session, &said);
+                t.link
+                    .say(&rates.unwrap_or_else(|why| refusal(&said, &why, false)));
                 return true;
             }
             // It answers a word that nobody has given: from here on it would hear of one order what came of another.

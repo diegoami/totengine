@@ -51,10 +51,33 @@ impl Played {
         identity: &str,
     ) -> Result<(HumanSession, Self), String> {
         let (civ, seed) = (recorded.civ, recorded.seed);
-        let mut player = recorded.begin(resources, files, civ, identity)?;
+        let player = recorded.begin(resources, files, civ, identity)?;
         // Its own game is only there to be put aside, so the simplest bot will do.
         let bots = AiPolicy::BuiltIn1.into();
-        let mut screen = crate::watched::session(resources, files, civ, bots, None, seed)?;
+        let screen = crate::watched::session(resources, files, civ, bots, None, seed)?;
+        Self::looked_on(screen, player, recorded)
+    }
+
+    /// The same of a new game on a generated world.
+    pub(super) fn begin_world(
+        resources: &Resources,
+        recorded: &Recorded,
+    ) -> Result<(HumanSession, Self), String> {
+        let player = recorded.begin_world(resources)?;
+        let world = recorded.world.ok_or("it is a scenario's")?;
+        let (rules, events) = (resources.rules.clone(), resources.kind_events());
+        let (civ, bots) = (recorded.civ, AiPolicy::BuiltIn1);
+        let screen =
+            HumanSession::watch_generated_with_events(world.config, rules, events, civ, bots)?;
+        Self::looked_on(screen, player, recorded)
+    }
+
+    fn looked_on(
+        mut screen: HumanSession,
+        mut player: HumanSession,
+        recorded: &Recorded,
+    ) -> Result<(HumanSession, Self), String> {
+        let civ = recorded.civ;
         screen.look_on(&mut player)?;
         let played = Self {
             recorded: recorded.clone(),
@@ -174,6 +197,11 @@ impl Client {
     ) -> Result<Started, String> {
         let wrong = |why: String| format!("--replay={file}: {why}");
         let recorded = Recorded::load(Path::new(file)).map_err(wrong)?;
+        if recorded.world.is_some() {
+            return self
+                .show_recorded_world(recorded, follow, anyway)
+                .map_err(wrong);
+        }
         let path = self.scenario_named(&recorded.scenario).or_else(|why| {
             // Whoever recorded it may call the scenario's folder otherwise.
             let edition = recorded.edition.as_ref();
@@ -202,6 +230,48 @@ impl Client {
             Some(said) => Started::OtherEdition(said),
             None => Started::Shows(follow),
         })
+    }
+
+    /// The same of a new game on a generated world.
+    fn show_recorded_world(
+        &mut self,
+        mut recorded: Recorded,
+        follow: Option<&str>,
+        anyway: bool,
+    ) -> Result<Started, String> {
+        let options = recorded.world.ok_or("it is a scenario's")?.config.options;
+        let packed = match options.pack {
+            Some(pack) => self.modpack_of_a_save(pack, options.kind)?,
+            None => None,
+        };
+        let (resources, atlas) = match packed {
+            Some(packed) => packed,
+            None => self.load_kind(options.kind)?,
+        };
+        recorded.compare(&resources);
+        if let Some(other) = recorded.other_edition.as_ref().filter(|_| !anyway) {
+            return Ok(Started::OtherEdition(other.said.clone()));
+        }
+        let (screen, played) = Played::begin_world(&resources, &recorded)?;
+        let follow = follow
+            .map(|who| start::followed(who, &screen.watched_civs()))
+            .transpose()?;
+        let (seed, civ) = (recorded.seed, recorded.civ);
+        let opponents = recorded.opponents.against(civ);
+        let side = Side::new(&played.side).the();
+        self.report_return = None;
+        self.begin(screen, resources, atlas)?;
+        let origin = jump::Origin::RecordedWorld(Box::new(recorded));
+        self.begin_watching(opponents, seed, civ, Follow::Civ(civ), origin);
+        self.status = format!(
+            "Watching a new game · {side} {}, by recorded orders, against {} · seed {seed}",
+            played.how(),
+            seats::who(&opponents)
+        );
+        if let Some(w) = self.watch.as_mut() {
+            w.played = Some(Box::new(played));
+        }
+        Ok(Started::Shows(follow))
     }
 
     fn show_recorded(

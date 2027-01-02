@@ -1,13 +1,14 @@
 //! The table of the programs that know a scenario (`docs/play/players.json`) and the programs' own text, which is a part of
 //! ToTEngine: nothing that a scenario or an installation brings is ever run.
 
+use engine::newgame::NewGameConfig;
 use serde::Deserialize;
 use std::sync::OnceLock;
 
 const TABLE: &str = include_str!("../../../docs/play/players.json");
 
 /// The Python files of the programs that a client can run beside itself.
-pub(crate) const SOURCES: [(&str, &str); 33] = [
+pub(crate) const SOURCES: [(&str, &str); 41] = [
     ("seat", include_str!("../../../tools/player/seat.py")),
     ("skills", include_str!("../../../tools/player/skills.py")),
     (
@@ -109,15 +110,51 @@ pub(crate) const SOURCES: [(&str, &str); 33] = [
         include_str!("../../../tools/player/tweaks/rise_of_rome_wonders.py"),
     ),
     (
+        "tweaks.fall_rome_vandals",
+        include_str!("../../../tools/player/tweaks/fall_rome_vandals.py"),
+    ),
+    (
         "tweaks.american_revolution",
         include_str!("../../../tools/player/tweaks/american_revolution.py"),
+    ),
+    (
+        "fixes.land",
+        include_str!("../../../tools/player/fixes/land.py"),
+    ),
+    (
+        "fixes.grow_cities",
+        include_str!("../../../tools/player/fixes/grow_cities.py"),
+    ),
+    (
+        "fixes.work_land",
+        include_str!("../../../tools/player/fixes/work_land.py"),
+    ),
+    (
+        "fixes.build_up",
+        include_str!("../../../tools/player/fixes/build_up.py"),
+    ),
+    (
+        "fixes.learn_govern",
+        include_str!("../../../tools/player/fixes/learn_govern.py"),
+    ),
+    (
+        "fixes.fly_home",
+        include_str!("../../../tools/player/fixes/fly_home.py"),
+    ),
+    (
+        "tweaks.standard_games",
+        include_str!("../../../tools/player/tweaks/standard_games.py"),
     ),
     // A folder of tweaks, without a text of its own.
     ("tweaks", ""),
 ];
 
 /// The plans, to be read before a game.
-const PLANS: [(&str, &str); 14] = [
+const PLANS: [(&str, &str); 16] = [
+    (
+        "docs/play/standard-games-partner.md",
+        include_str!("../../../docs/play/standard-games-partner.md"),
+    ),
     (
         "docs/play/ae1200/strategy.md",
         include_str!("../../../docs/play/ae1200/strategy.md"),
@@ -133,6 +170,10 @@ const PLANS: [(&str, &str); 14] = [
     (
         "docs/play/rise-of-rome/carthage-seleucids.md",
         include_str!("../../../docs/play/rise-of-rome/carthage-seleucids.md"),
+    ),
+    (
+        "docs/play/nearest-sides/vandals.md",
+        include_str!("../../../docs/play/nearest-sides/vandals.md"),
     ),
     (
         "docs/play/american-revolution/americans.md",
@@ -224,6 +265,9 @@ pub struct Measured {
     /// What the side won, and of how many games, where its seat only ended its turns.
     #[serde(default)]
     pub idle: Option<[u32; 2]>,
+    /// Practice and no judgement: for a version to be looked at, never in a release.
+    #[serde(default)]
+    pub practice: bool,
     /// The program or the game's rules were others then: not to be added to the newer ones.
     #[serde(default)]
     pub apart: bool,
@@ -241,6 +285,12 @@ pub(crate) fn as_often_idle(won: u32, of: u32, idle: Option<[u32; 2]>) -> bool {
 }
 
 impl Measured {
+    /// "18 of 24", or "6 of 8 in practice".
+    pub fn figure(&self) -> String {
+        let practice = if self.practice { " in practice" } else { "" };
+        format!("{} of {}{practice}", self.won, self.of)
+    }
+
     pub fn as_often_idle(&self) -> bool {
         as_often_idle(self.won, self.of, self.idle)
     }
@@ -332,18 +382,104 @@ pub struct Sacrifices {
     pub page: String,
 }
 
+/// The standard game that a program was tested in. Level, barbarians and opponents stand with each measurement; all that is not
+/// named here was as the page of a new game has it first.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct World {
+    /// In the word of [`engine::kinds::Kind`].
+    pub kind: String,
+    /// Columns and rows, as the page says them: 50 and 80.
+    pub size: [u16; 2],
+    /// Civilizations, the person's among them.
+    pub sides: u8,
+}
+
+impl World {
+    /// What of a new game is otherwise than in the tests, in the words of the page.
+    pub fn other(&self, m: &Measured, c: &NewGameConfig, against: &str) -> Vec<&'static str> {
+        let (o, usual) = (&c.options, NewGameConfig::default());
+        let shape = &o.shape;
+        let rules = o.bloodlust || o.simple_combat || o.no_restart || shape.flat;
+        let all = [
+            (
+                "kind of game",
+                o.kind.word() != self.kind || o.pack.is_some(),
+            ),
+            (
+                "world size",
+                [c.world.width / 2, c.world.height] != self.size,
+            ),
+            (
+                "land",
+                c.world.land_percent != usual.world.land_percent
+                    || (shape.form, shape.age) != (0, 0),
+            ),
+            ("climate", (shape.climate, shape.temperature) != (0, 0)),
+            ("difficulty", c.difficulty != m.difficulty),
+            ("number of sides", c.civilizations != self.sides),
+            ("opponents", against != m.against),
+            ("barbarians", o.barbarians != m.barbarians),
+            ("rules", rules),
+            ("start", o.start != 0),
+        ];
+        all.into_iter().filter(|a| a.1).map(|a| a.0).collect()
+    }
+
+    /// "a map of 50 x 80 with 5 civilizations on Prince".
+    pub fn said(&self, m: &Measured) -> String {
+        let [x, y] = self.size;
+        let map = match self.size {
+            [40, 50] => "a small map".into(),
+            [50, 80] => "a normal map".into(),
+            [75, 120] => "a large map".into(),
+            _ => format!("a map of {x}x{y}"),
+        };
+        format!(
+            "{map} with {} civilizations, on {}",
+            self.sides,
+            levels(m.difficulty, m.barbarians)
+        )
+    }
+}
+
+/// The program for a standard game with these settings and the person in the place `civ` that is a partner, and what of them is otherwise than in its tests. The
+/// one with the fewest differences.
+pub fn for_a_new_game(
+    c: &NewGameConfig,
+    against: &str,
+    civ: u8,
+) -> Option<(&'static Program, Vec<&'static str>)> {
+    let all = all().iter().filter(|p| p.is_partner());
+    let fits = all.filter_map(|p| {
+        let mut other = p.world.as_ref()?.other(p.measured.first()?, c, against);
+        // How well it plays another place nobody has tested.
+        if p.civ != 0 && p.civ != civ {
+            other.push("your people");
+        }
+        Some((p, other))
+    });
+    fits.min_by_key(|f| f.1.len())
+}
+
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Program {
     pub id: String,
     /// "the West Roman program".
     pub name: String,
-    /// As the installation has it: `FallRome/ROMFALL.scn`.
+    /// As the installation has it: `FallRome/ROMFALL.scn`. Nothing for a program of standard games.
+    #[serde(default)]
     pub scenario: String,
+    #[serde(default)]
+    pub world: Option<World>,
     /// What that is in any other folder ([`Which`]).
     #[serde(default, deserialize_with = "hex")]
     pub mark: Option<u64>,
+    /// None where it plays any.
+    #[serde(default)]
     pub civ: u8,
+    #[serde(default)]
     pub side: String,
     /// The file of `tools/player` without its ending; a point stands for a folder.
     pub module: String,
@@ -658,6 +794,7 @@ pub fn standard() -> &'static Program {
         id: STANDARD.into(),
         name: "the standard AI".into(),
         scenario: String::new(),
+        world: None,
         mark: None,
         civ: 0,
         side: "your side".into(),
@@ -727,6 +864,7 @@ mod tests {
                 assert!(m.won <= m.of && m.of > 0, "{}", p.id);
                 assert!(m.points.is_none_or(|p| p.needed > 0 && p.mean >= 0.));
                 assert!(m.standard_won.is_none_or(|n| n <= m.of));
+                assert!(!m.practice, "{}: practice is no judgement", p.id);
                 assert!(m.idle.is_none_or(|[won, of]| of > 0 && won <= of));
             }
             if p.plays_with_me() {
@@ -803,6 +941,7 @@ mod tests {
             .chain(counted)
             .collect();
         let mut without = std::collections::BTreeSet::new();
+        let (mut others, mut right) = (without.clone(), without.clone());
         for home in ["CIVTOT_HOME", "CIVMGE_HOME"] {
             let Some(home) = std::env::var_os(home) else {
                 continue;
@@ -821,11 +960,20 @@ mod tests {
                 match row.1 {
                     None => drop(without.insert(format!("{}: \"{mark:016x}\"", row.0))),
                     // Somebody has changed it, or has another edition of it: its path is enough.
-                    Some(known) if known != mark => eprintln!("{file} is {mark:016x} here"),
-                    Some(_) => {}
+                    Some(known) if known != mark => {
+                        eprintln!("{file} is {mark:016x} here");
+                        others.insert(row.0.clone());
+                    }
+                    Some(_) => drop(right.insert(row.0.clone())),
                 }
             }
         }
+        // One that fits none of the files here is most likely a slip of the pen.
+        let wrong: Vec<_> = others.difference(&right).collect();
+        assert!(
+            wrong.is_empty(),
+            "no file here has the \"mark\" of {wrong:?}"
+        );
         let without: Vec<_> = without.into_iter().collect();
         assert!(without.is_empty(), "no \"mark\":\n{}", without.join("\n"));
     }

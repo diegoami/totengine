@@ -19,6 +19,7 @@ pub mod record;
 pub mod standard;
 pub mod voice;
 pub mod words;
+pub mod world;
 
 type At = (u16, u16);
 
@@ -650,6 +651,8 @@ pub struct Recorded {
     pub barbarians: Option<u8>,
     /// What a person has chosen of the scenario besides, if anything.
     pub settings: Settings,
+    /// It is a new game on a generated world and no scenario: then all its settings.
+    pub world: Option<world::World>,
     /// The edition of the scenario it was made with ([`crate::resources::edition`]); older files do not name it.
     pub edition: Option<Edition>,
     /// The files it is played again with are of another edition.
@@ -740,10 +743,25 @@ impl Recorded {
             }
         };
         let (difficulty, barbarians) = (level("difficulty")?, level("barbarian_level")?);
+        let (scenario, seed) = (word("scenario")?, count("seed")?);
+        let world = match &v["world"] {
+            // A program's: its word, with the levels beside it.
+            Value::Null if world::is_one(&scenario) => {
+                let mut config = world::parse(&scenario, seed)?;
+                config.difficulty = difficulty.unwrap_or(config.difficulty);
+                config.options.barbarians = barbarians.unwrap_or(config.options.barbarians);
+                Some(world::World {
+                    config,
+                    names: true,
+                })
+            }
+            Value::Null => None,
+            world => Some(world::World::parse(world)?),
+        };
         Ok(Self {
-            scenario: word("scenario")?,
+            scenario,
             civ: civ.ok_or("its civilization is not one from 1 to 7")?,
-            seed: count("seed")?,
+            seed,
             opponents,
             characters,
             board,
@@ -752,6 +770,7 @@ impl Recorded {
             difficulty,
             barbarians,
             settings: Settings::parse(&v["settings"])?,
+            world,
             edition: Edition::parse(&v["edition"])?,
             other_edition: None,
             by_person: v["together"].is_object(),
@@ -794,6 +813,15 @@ impl Recorded {
         Ok(s)
     }
 
+    /// The same of a new game on a generated world.
+    pub fn begin_world(&self, resources: &Resources) -> Result<HumanSession, String> {
+        let world = self.world.ok_or("it is a scenario's")?;
+        let unwanted = self.corrections.map_or(0, |only| !only);
+        let s = world::begin(resources, world, self.civ, self.opponents, unwanted)?;
+        same_characters(&s, self.characters)?;
+        Ok(s)
+    }
+
     /// The next thing to happen: an item of the others' moves, an answer or an order. False when the game is over, or
     /// the orders are; and what went wrong where this build does not take one of them.
     pub fn step(&mut self, s: &mut HumanSession) -> Result<bool, String> {
@@ -804,6 +832,13 @@ impl Recorded {
             Phase::Opponents if s.advance(1) == 0 => return Err("the round does not go on".into()),
             Phase::Opponents => return Ok(true),
             Phase::Human => {}
+            _ if self
+                .orders
+                .front()
+                .is_some_and(|o| o["action"] == "keep_playing") =>
+            {
+                return self.next_order(s);
+            }
             _ => return Ok(false),
         }
         if goes_on(s)? {

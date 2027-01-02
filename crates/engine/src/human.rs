@@ -2317,6 +2317,14 @@ impl HumanSession {
         self.policy
     }
 
+    /// The settings of a generated game.
+    pub fn new_game(&self) -> Option<&NewGameConfig> {
+        match &self.origin {
+            Origin::Generated(config) => Some(config),
+            Origin::Scenario(_) => None,
+        }
+    }
+
     /// The scenario this session started from, if it is a scenario session.
     pub fn scenario_origin(&self) -> Option<&ScenarioOrigin> {
         match &self.origin {
@@ -3291,6 +3299,16 @@ impl HumanSession {
         self.game
             .world
             .rates_quote(&self.game.rules, self.human, science, tax)
+    }
+
+    /// The same, with the slots of the cities that would be in disorder and the taxes that these do not credit.
+    pub fn preview_rates_of(
+        &self,
+        science: u8,
+        tax: u8,
+    ) -> Result<(crate::rates::RatesQuote, Vec<usize>, i32), &'static str> {
+        let (world, rules) = (&self.game.world, &self.game.rules);
+        world.rates_quote_of(rules, self.human, science, tax)
     }
 
     fn build_view(&self, whole: bool) -> HumanView {

@@ -19,8 +19,10 @@ RECORDS = {
     "tweaks.ae1200": [f"ae1200/orders/{game}.orders" for game in ("babylonians-52449", "babylonians-52469", "egyptians-52404", "sea-peoples-52427", "assyrians-52479", "greeks-52497")],
     "tweaks.civil_war_south": [f"civil-war-south/program-seed{n}.orders" for n in (28601, 28604, 28607)],
     "tweaks.rise_of_rome": ["rise-of-rome/prince-orders/ptolemy-judged-52104.orders"],
-    "tweaks.american_revolution": ["american-revolution/orders/americans-guards-54525.orders"],
+    "tweaks.fall_rome_vandals": [f"nearest-sides/orders/vandals-{n}.orders" for n in (57403, 57413, 57421)],
+    "tweaks.american_revolution": [f"american-revolution/orders/{game}.orders" for game in ("americans-guards-54525", "americans-guards-54530", "americans-guards-54540", "french-54303")],
     "tweaks.rise_of_rome_wonders": [f"rise-of-rome/wonder-orders/{game}.orders" for game in ("seleucids-53502", "seleucids-53503", "carthage-53204", "carthage-53212")],
+    "tweaks.standard_games": [f"standard-games/program-seed{n}.orders" for n in (65005, 65006, 65002, 65008, 65009)],
 }
 
 
@@ -29,7 +31,7 @@ def differs(job):
     name, path = job
     with open(os.path.join(PLAY, path)) as f:
         record = json.load(f)
-    if not os.path.exists(os.path.join(os.environ.get("CIVTOT_HOME", ""), record["scenario"])):
+    if not record["scenario"].startswith("new:") and not os.path.exists(os.path.join(os.environ.get("CIVTOT_HOME", ""), record["scenario"])):
         return f"passed over, {record['scenario']} is not installed"
     p = importlib.import_module(name).PLAYER(record["scenario"], record["civ"], record["seed"], difficulty=record["difficulty"], barbarians=record["barbarian_level"])
     end = p.play()

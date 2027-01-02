@@ -296,9 +296,10 @@ def table(a):
             if not e:
                 continue
             for side_ in e["sides"] if seat == "person" else ():
-                # The seeds of a judgement too, if the seat without orders has played them.
-                still = [g for d in (Path(a.games), *map(Path, a.idle)) for p in by_scenario(d / f"idle-{level}").get(file, []) for g in load(p)
-                         if g.get("person") == side_["civ"]]
+                # The seeds of a judgement instead, if the seat without orders has played them: they are more.
+                folders = [Path(a.games), *map(Path, a.idle)]
+                counts = [[g for p in by_scenario(d / f"idle-{level}").get(file, []) for g in load(p) if g.get("person") == side_["civ"]] for d in folders]
+                still = max(counts, key=len)
                 if still:
                     side_["idle"] = [side(side_["civ"], still)["won"], len(still)]
             if e["scenario"] not in about:

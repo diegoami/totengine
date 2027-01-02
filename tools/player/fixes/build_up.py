@@ -64,6 +64,8 @@ class BuildUp(Fix):
             order = man() if len(here) < 2 else improve(WALLS) or man() if len(here) < self.brave else improve(WALLS)
             if order:
                 return order
+        if state["palace"] == c["index"] and PALACE in can["improvements"]:
+            return {"improvement": PALACE}      # without a capital nearly all trade is lost
         if state["scouts"] > 0 and turn < self.second and shields >= 2:
             state["scouts"] -= 1    # the land beyond has to be seen before anybody can settle it
             return man(cheap=True)
@@ -127,7 +129,8 @@ class BuildUp(Fix):
         if caravan is not None and state["begun"] & set(self.WISHES) and state["carts"] > 0:
             state["carts"] -= 1
             return {"unit_type": caravan}
-        return next((s for s in map(improve, (LIBRARY, MARKET, WALLS)) if s), None) or {"unit_type": state["settler"]}
+        return next((s for s in map(improve, (LIBRARY, MARKET, WALLS)) if s), None) or (
+            {"unit_type": state["settler"]} if state["idle"] else improve(BARRACKS) or man())
 
     def dismiss(self, seat):
         """A newer guard takes the place of the oldest, and where nothing threatens nobody is kept beyond the need: each costs a shield a turn."""
@@ -261,10 +264,13 @@ class BuildUp(Fix):
             "traders": int(self.traders * len(cities) / 2) - sum(seat.kinds[u["type"]]["role"] == 7 for u in seat.state["units"]),
             "scouts": 2 - sum(at(u) not in towns and seat.kinds[u["type"]]["role"] < SETTLER for u in seat.state["units"]) - arming,
             "room": grow.room(seat) - being if grow and settler else 0, "settler": max(settler, default=0), "radius": RADIUS,
-            "workers": self.workers(seat, grow, being), "luxury": seat.state["civ"]["luxury"] or 0, "angelo": any(b["id"] == 50 for c in cities for b in c["improvements"]), "makers": {c["index"] for c in makers}, "wishes": self.WISHES,
+            "idle": being + sum(seat.kinds[u["type"]]["role"] == SETTLER for u in seat.state["units"]) < len(cities),
+            "workers": self.workers(seat, grow, being), "palace": None, "luxury": seat.state["civ"]["luxury"] or 0, "angelo": any(b["id"] == 50 for c in cities for b in c["improvements"]), "makers": {c["index"] for c in makers}, "wishes": self.WISHES,
             "begun": {(c["building"] or {}).get("improvement") for c in cities}, "apollo": self.time_for_apollo(fly, seat, cities), "near": lambda p: capital is None or seat.apart(p, capital) < 7,
         }
         first = max(cities, key=lambda c: (number(c, "shields"), -c["index"]), default={"index": None})["index"]
+        if not any(b["id"] == PALACE for c in cities for b in c["improvements"]):
+            state["palace"] = self.seat_of_government(seat, cities)
         for c in sorted(cities, key=lambda c: (-number(c, "shields"), c["index"])):
             now, box = c["building"] or {}, number(c, "shield_box")
             mine = self.plan.get(c["index"])
@@ -272,6 +278,8 @@ class BuildUp(Fix):
             if fly and c["index"] in fly.at_work:
                 continue
             # The strongest town leaves whatever it does for the wonder that opens the ship.
+            if c["index"] == state["palace"] and now.get("improvement") != PALACE and PALACE in c["can_build"]["improvements"]:
+                mine = None
             if state["apollo"] and c["index"] == first and self.APOLLO in c["can_build"]["improvements"] and now.get("improvement") != self.APOLLO:
                 mine = None
             busy = mine and {k: now.get(k) for k in mine} == mine and box > max(number(c, "shields"), 1) and not (lone and "improvement" in now)
@@ -296,6 +304,13 @@ class BuildUp(Fix):
     def time_for_apollo(self, fly, seat, cities):
         """The Apollo Program opens the race for everybody, so it is to be done when our own parts can be built, and not before."""
         return fly is None  # else `fly_home` sees to it
+
+    def seat_of_government(self, seat, cities):
+        """Where a new Palace is to stand: soon done, and not far from the others."""
+        if not cities:
+            return None
+        far = lambda c: sum(seat.apart(at(c), at(d)) for d in cities) / len(cities)
+        return min(cities, key=lambda c: (100 / max(1, number(c, "shields")) + 2 * far(c), c["index"]))["index"]
 
     def workers(self, seat, grow, being):
         """How many more are to work the land than do."""

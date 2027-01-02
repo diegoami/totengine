@@ -124,6 +124,30 @@ class Towns(unittest.TestCase):
         self.assertIs(k.before(b, {"action": "move", "unit": 51, "to": [5, 5]}), False)
         self.assertIsNone(k.before(b, {"action": "move", "unit": 9, "to": [5, 5]}))
 
+    def test_a_new_palace_where_it_is_soon_done_when_the_capital_is_lost(self):
+        b = Land().guarded()
+        for c in b.state["cities"]:
+            c["can_build"]["improvements"] = [1, 4, 6]
+            c["shield_box"] = 15
+        b.town(2)["shields"] = 9
+        k = Kit(["build_up"])
+        k.apply(b)
+        self.assertEqual([c for c, what in b.builds().items() if what == 1], [2])
+        b.orders.clear()
+        b.town(1)["improvements"] = [dict(id=1, name="Palace", wonder=False)]
+        Kit(["build_up"]).apply(b)
+        self.assertNotIn(1, b.builds().values())
+
+    def test_with_nothing_to_do_no_settlers_without_end(self):
+        for there, made in ((0, True), (2, False)):
+            b = Land().guarded()
+            for c in b.state["cities"]:
+                c["can_build"] = dict(units=[FOOT, WORKER], improvements=[])
+            for i in range(there):
+                b.unit(20 + i, WORKER, 10, 10)
+            Kit(["build_up"]).apply(b)
+            self.assertEqual(("unit", WORKER) in b.builds().values(), made, there)
+
     def test_walls_where_an_enemy_comes_near(self):
         b = Land().guarded()
         b.unit(9, FOOT, 4, 4)

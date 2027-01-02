@@ -105,10 +105,16 @@ not win by themselves, the AI in the person's seat, seeds 1 to 4. Fifteen sides 
 | Dictator II, the final battle | British Allies |
 | Yom Kipur 1973 (`2Players.scn`, `October War.scn`, `Yom Kipur War.scn`) | Israelis, in all three |
 | Spanish Civil War (ToTPP) | Nationalist Spanish |
-| Vietnam 1965-1975 | North Vietnam: **not judged**. It is played on three maps, and the engine's seat for programs begins on the first alone |
+| Vietnam 1965-1975 | North Vietnam, in the next block: it has to be begun on all its three maps |
 
 The fourteen others are judged as the sides above were: the program itself (`tools/player/standard.py`, `governs`), build 7b0ea84f, Prince, the author's barbarians, 24 seeds that nobody has played, 66001 to 66024. **Passed: 12 of 24**; a game that breaks
 off is lost; no side is played again on other seeds. Beside it the seat without orders on the same seeds, and who wins 15 of them that way wins by itself and is no partner.
 
 Seen before this was written: one practice game of the program, seed 1, of seven of them, and three more of the Korean War. Six won; the United Nations won one of four, where the Rust tool had won four of four. The cause is no fault of the
 program's moves: the tool asks the AI also the first question of the game, before the first turn, which takes dice. Without that question the tool plays the program's game and loses it too.
+
+Two rules were added when 13 of the 336 games had been played, and before any other was looked at:
+
+- **A game that its author's event ends** gives the program no verdict (Fortress Europe ends so on every practice seed). The points at that moment decide, as the criterion says, and the author's own ending is written beside them: in Fortress Europe the
+  fall of Suez to the Axis is their victory, and the fall of Berlin to the Soviets the Allies'. If the two disagree, the author's ending counts. The one game of Fortress Europe played without that being written down is played again, seed 66001 like the rest.
+- **The seat without orders may win no more than three quarters as often** as the program on the same seeds; the older rule, 15 of 24 by itself, stays.

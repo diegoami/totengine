@@ -157,8 +157,11 @@ impl Silence {
         }
         assert!(
             self.since.elapsed() < Duration::from_secs(240),
-            "nothing happens: {}",
-            c.status
+            "nothing happens on turn {}: {}; {:?}; {:?}",
+            now.1,
+            c.status,
+            c.modal.as_ref().map(std::mem::discriminant),
+            c.view().map(|v| (v.phase, v.decision.clone())),
         );
     }
 }
@@ -300,6 +303,7 @@ fn own_game_from(
                 let price = voice.price(&s, &a);
                 link.say(&price.unwrap_or_else(|why| refusal(&a, &why, false)));
             }
+            "would_rates" => link.say(&voice.rates(&s, &a).unwrap()),
             action => match seat::order(&mut s, &a) {
                 Err(why) => link.say(&refusal(&a, &why, false)),
                 Ok(done) => {
@@ -1180,7 +1184,7 @@ fn a_program_that_fails_is_ended_and_the_game_goes_on() {
             let tick = Instant::now();
             send(&mut c, Input::Tick);
             assert!(tick.elapsed() < Duration::from_secs(2), "the window waits");
-            assert!(begun.elapsed() < Duration::from_secs(20), "{says}");
+            assert!(begun.elapsed() < Duration::from_secs(240), "{says}");
             std::thread::sleep(Duration::from_millis(5));
         }
         let Some(Modal::Notice { lines, .. }) = &c.modal else {

@@ -35,6 +35,12 @@ What differs:
 - A `turn` or `state` has `rules`: the tables of `hello` that have changed since (`move_fragments`, `ways`, `unit_types`,
   `improvements`, `terrain`, `terrain_of_maps`), as a scenario's seasons change them. Movement is counted in the new parts then.
 - `price` (`unit`, `city`) is what the menu of Incite a Revolt shows a Diplomat beside the city.
+- `would_rates` (`rates`: a list of `{"tax", "science"}` in tenths, 1 to 66 of them) asks what each of these rates would bring, all at once.
+  **It is no order**: nothing changes, it stands in no record, and beside a person it is no proposal. The `result` has `rates`, a row for each in the
+  same order: `tax`, `science` and `luxury`; `taxes`, what the towns would credit a turn; `disorder`, the indices of our towns that would
+  riot; `taxes_lost`, what these would bring if they did not (a rioting town credits none); `upkeep`, `research` and `luxuries`. So
+  `taxes + taxes_lost` is the sum of the cities' `tax` in `state`, and `research` that of their `science`. Rates that the government does not allow have `error` in
+  place of figures. Towns on other maps than the first are not counted. In Python: `seat.would_rates((4, 6), (3, 7))` gives the rows.
 - `save` and `load` write and read an engine checkpoint. It derives from private files: keep it out of git.
 - `game_over` comes at the scenario's deadline, with the verdict by its thresholds and the checksum of the board.
 
@@ -68,6 +74,12 @@ files here are of another edition, and say which part differs; `--anyway` goes o
 Both clients say it and ask. For this `seat ... edition=JSON` takes the record's, and `hello` answers with `other_edition` (`said`, `cause`) if
 it is another. Where there is no file at the record's path, `seat ... edition=JSON` and both clients look for one with its `scenario` mark
 in any folder. A record without `edition` is an older one: it plays as ever, and only when it breaks the message adds that it names none.
+
+**A new game on a generated world** has its word in `scenario`, as `new:original:normal:5`: kind, size (`small`, `normal`, `large` or
+columns x rows) and the number of civilizations. A program's game is whole with that, the seed and the two levels. A person's has more settings, so
+its record has `world` as well: `setup`, the line with all of them that a saved game has too (size, land, seed, sides, level, and then what differs
+from the plainest game: kind, barbarians, people, names of one's own in hex digits, climate, rules, start, modpack), and `city_names`, whether cities are
+named from the installation's lists. `seat ... world=JSON` begins that very game. One with a modpack is shown by the clients only.
 
 **What the standard AI would order** (`standard`): see [below](#the-standard-ai-in-your-seat-and-a-file-of-tweaks).
 

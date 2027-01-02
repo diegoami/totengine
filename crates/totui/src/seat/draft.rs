@@ -77,6 +77,12 @@ impl Day {
                 let state = self.voice.state(self.draft.session(), "state");
                 return Answer::Say(state);
             }
+            "would_rates" => {
+                return match self.voice.rates(self.draft.session(), said) {
+                    Ok(rates) => Answer::Say(rates),
+                    Err(why) => no(&why, false),
+                }
+            }
             "save" | "load" | "board" | "" => return no("not here", false),
             "price" => open = Some(Unknown::Theirs),
             _ => {}

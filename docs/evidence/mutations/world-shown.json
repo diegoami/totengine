@@ -1,0 +1,3 @@
+[
+ ["the recorded corrections are not taken", "self.corrections.map_or(0, |only| !only);\n        let s = world::begin", "0;\n        let s = world::begin"]
+]

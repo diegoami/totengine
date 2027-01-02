@@ -20,6 +20,7 @@ class TakeObjectives(Fix):
             "where it breaks a treaty.")
 
     stay, bare = 0.6, 0.8       # a night in any other town of ours, and the price of one without a guard, in steps
+    brazen = False      # does it break a treaty also to walk into a town where nobody is seen?
     shelter = 0.6       # so many steps is a night in a town on the way worth
 
     def __init__(self, **numbers):
@@ -232,7 +233,7 @@ class TakeObjectives(Fix):
                     continue
                 seat.act("move", unit=unit_of(seat, uid(u))["index"], to=list(target), **sure)
         if not seat.over and target in board(seat).away:
-            enter(seat, target, [u for u in (unit_of(seat, i) for i in war["men"]) if u], why)
+            enter(seat, target, [u for u in (unit_of(seat, i) for i in war["men"]) if u], why, **(sure if self.brazen else {}))
         if not seat.over and town(seat, target):
             self.won(seat, war, [u for u in (unit_of(seat, i) for i in war["men"]) if u])
         return True

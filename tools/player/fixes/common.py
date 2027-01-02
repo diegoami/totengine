@@ -253,8 +253,8 @@ def beside(view, u, target, far=12):
     return (min(spots, key=lambda p: (best[p], -(view.ground(p)["defense"] or 2))), via) if spots else None
 
 
-def enter(seat, target, men, why):
-    """One of the men walks into a town where nobody is seen from beside it."""
+def enter(seat, target, men, why, **sure):
+    """One of the men walks into a town where nobody is seen from beside it; `sure=True`: even if it breaks a treaty."""
     for u in sorted(men, key=lambda u: board(seat).kind(u)["cost"] or 0):
         u, view = unit_of(seat, uid(u)), board(seat)
         if not u or u["moves_left"] <= 0 or view.foes_at(target) or target not in view.away:
@@ -267,7 +267,7 @@ def enter(seat, target, men, why):
                 continue
             if board(seat).foes_at(target):
                 return False    # from near by somebody is seen
-            if seat.act("move", unit=u["index"], to=list(target)).get("ok"):
+            if seat.act("move", unit=u["index"], to=list(target), **sure).get("ok"):
                 seat.look()
                 if town(seat, target):
                     return True

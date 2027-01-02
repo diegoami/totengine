@@ -13,11 +13,12 @@ class Landings(TakeObjectives):
     symptom = "all that can be reached on foot is ours, the points still missing lie across a little water, and a hundred units stand idle"
     does = ("When no enemy town with points can be reached by land any more, it chooses one across the sea that lies near a port of ours, draws an army and transports together there (and has transports built), takes the "
             "men aboard beside the port, lands all of them next to the town on one day and storms it on the next; then it goes on by land to the others on that island. `always`: also while there are targets on land.")
-    numbers = {"most": 14, "far": 30, "days": 8, "setout": 0.75, "storm": 0.5, "unknown": 4, "guards": 1, "front": 2, "stack": 99, "patience": 20, "spend": 500, "reserve": 60, "leave": 2, "always": False,
+    numbers = {"least": 4, "most": 14, "far": 30, "days": 8, "setout": 0.75, "storm": 0.5, "unknown": 4, "guards": 1, "front": 2, "stack": 99, "patience": 20, "spend": 500, "reserve": 60, "leave": 2, "always": False,
                "against": ()}
     costs = "Up to `most` attackers and the transports for them, and up to `spend` gold a turn for the ships."
     harm = "Where an enemy fleet rules the sea: the transports sail without cover. Towns that no land touches, or only land held by the enemy, are left alone."
     nights = 99
+    brazen = True
 
     def __init__(self, **numbers):
         super().__init__(**numbers)
@@ -26,6 +27,18 @@ class Landings(TakeObjectives):
     def enemy(self, view, place):
         c = view.away.get(place)
         return bool(c) and (c["owner"] in self.against or c["owner"] in self.kit.memory.foes or view.ties.get(c["owner"]) not in TREATY)
+
+    def strikers(self, view, men):
+        """Who attacks with 99 is a missile to the game: gone after one blow, and shot down where there is a defence against missiles."""
+        return super().strikers(view, [u for u in men if view.kind(u)["attack"] < 99])
+
+    def band(self, view, men, target):
+        """At least three attackers: who lands has no second wave."""
+        out = super().band(view, men, target)
+        if out:
+            more = [u for u in self.strikers(view, men) if u not in out]
+            out += more[: max(0, self.least - len(self.strikers(view, out)))]
+        return out if out and len(self.strikers(view, out)) >= self.least else None
 
     # Whither, and from where.
 

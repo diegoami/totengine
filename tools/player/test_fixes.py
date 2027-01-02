@@ -372,6 +372,35 @@ class Fixes(unittest.TestCase):
         self.next_day(b)
         k.apply(b)
 
+    def test_an_army_crosses_the_water_and_takes_a_town(self):
+        b, k = Board(), Kit([{"landings": {"least": 2, "unknown": 1}}])
+        boat = 9
+        b.kinds[boat] = dict(kind(boat, "Transport", 0, 1, 4), domain=2, hold=6, move=15)
+        for (x, y), q in list(b.squares.items()):
+            if x in (10, 11, 12):
+                b.squares[x, y] = [x, y, 10, 0, 0, 0]
+        b.state["seen_cities"] = [dict(index=7, owner=2, name="Far", x=14, y=4, size=5, walled=False)]
+        for i in (1, 2):
+            b.unit(i, FOOT, 8, 4)
+        for i in (3, 4, 5):
+            b.unit(i, TOWER, 8, 4)
+        b.unit(6, boat, 8, 4, moves_left=15)
+        b.look()
+        fix = k.fixes[0]
+        for _ in range(8):
+            k.apply(b)
+            if not fix.trip and fix.tally["sailed"]:
+                break
+            # Who is aboard goes where the ship goes: the small board knows nothing of that.
+            ship = next(u for u in b.state["units"] if u["type"] == boat)
+            for u in b.state["units"]:
+                if u["type"] != boat and b.squares[u["x"], u["y"]][2] == 10:
+                    u.update(x=ship["x"], y=ship["y"])
+            self.next_day(b)
+            ship["moves_left"] = 15
+        self.assertEqual((fix.tally["sailed"], fix.tally["landed"]), (1, 1))
+        self.assertIn([14, 4], [o["to"] for o in b.given("move")])
+
     def test_a_scout_goes_to_a_town_with_points_that_nobody_has_seen(self):
         b, k = Board(), Kit(["scouts"])
         b.hello["scenario"]["objectives"] = [dict(x=14, y=4, points=1, city="Far")]

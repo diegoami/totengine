@@ -189,6 +189,7 @@
    "id": "ae3500",
    "name": "the Assyrian program",
    "scenario": "Scenario/Ancient Empires 3500 BC (Assyrians)/AE-3500B.SCN",
+   "mark": "9fc47b8af4dfdaa4",
    "civ": 3,
    "side": "Assyrians",
    "module": "ae3500",
@@ -371,13 +372,49 @@
    "plan": "docs/play/rise-of-rome/strategy.md"
   },
   {
+   "id": "american-revolution-americans",
+   "name": "the American program",
+   "scenario": "Scenario/INDEPEND/independ.scn",
+   "mark": "ab4ec86bfa7be68c",
+   "civ": 5,
+   "side": "Americans",
+   "module": "tweaks.american_revolution",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 23,
+     "of": 24,
+     "seeds": "54525 to 54548",
+     "build": "f011023b",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 1,
+     "standard_won": 14,
+     "idle": [
+      5,
+      24
+     ],
+     "note": "on Prince, not the author's Deity; 13 victories were decisive; the game's own AI in the same seat won 14, and without any order it won 5",
+     "page": "docs/play/american-revolution/README.md"
+    }
+   ],
+   "note": "It is the game's own AI with guards added, and like that AI it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/american-revolution/americans.md"
+  },
+  {
    "id": "american-revolution-french",
    "name": "the standard AI for the French",
    "scenario": "Scenario/INDEPEND/independ.scn",
    "mark": "ab4ec86bfa7be68c",
    "civ": 3,
    "side": "French",
-   "module": "standard",
+   "module": "tweaks.american_revolution",
    "uses": [
     "watch",
     "plays_for_me",
@@ -402,7 +439,7 @@
      "page": "docs/play/american-revolution/README.md"
     }
    ],
-   "note": "The French partner is the unchanged standard AI. It sees the whole board when it proposes moves.",
+   "note": "The French partner is the unchanged standard AI as it was judged: it never changes the government. It sees the whole board when it proposes moves.",
    "plan": "docs/play/independence/strategy.md"
   },
   {
@@ -412,7 +449,7 @@
    "mark": "ab4ec86bfa7be68c",
    "civ": 7,
    "side": "Iroquois and Allies",
-   "module": "standard",
+   "module": "tweaks.american_revolution",
    "uses": [
     "watch",
     "plays_for_me",
@@ -437,7 +474,7 @@
      "page": "docs/play/american-revolution/README.md"
     }
    ],
-   "note": "The Iroquois partner is the unchanged standard AI. It sees the whole board when it proposes moves.",
+   "note": "The Iroquois partner is the unchanged standard AI as it was judged: it never changes the government. It sees the whole board when it proposes moves.",
    "plan": "docs/play/independence/strategy.md"
   },
   {
@@ -511,6 +548,588 @@
    ],
    "note": "It is the game's own AI with guards, calm towns and wonders added, and like that AI it knows the whole board when it chooses its marches. Three of the 24 games ended before the deadline.",
    "plan": "docs/play/rise-of-rome/carthage-seleucids.md"
+  },
+  {
+   "id": "fall-of-rome-vandals",
+   "name": "the Vandal program",
+   "scenario": "FallRome/SCN/ROMFALL_VAN.scn",
+   "mark": "2160bfd2c6863410",
+   "civ": 4,
+   "side": "Vandals",
+   "module": "tweaks.fall_rome_vandals",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 8,
+     "of": 24,
+     "seeds": "57401 to 57424",
+     "build": "91e813ad",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 3,
+     "standard_won": 1,
+     "idle": [
+      0,
+      24
+     ],
+     "points": {
+      "mean": 12.3,
+      "standard": 8.3,
+      "needed": 14
+     },
+     "note": "on Prince, not the author's Deity; ten games ended one or two points short",
+     "page": "docs/play/nearest-sides/vandals-judged.md"
+    }
+   ],
+   "note": "It is the game's own AI with an army for Africa and a muster added, and like that AI it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/nearest-sides/vandals.md"
+  },
+  {
+   "id": "ae1200-egyptians",
+   "name": "the Egyptian program",
+   "scenario": "Scenario/ToT_AE-1200BC/ae-1200b.scn",
+   "mark": "88f535439da1cde8",
+   "civ": 5,
+   "side": "Egyptians",
+   "module": "tweaks.ae1200",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 0,
+     "of": 24,
+     "seeds": "52401 to 52424",
+     "build": "ca3b00ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 3,
+     "note": "on Prince",
+     "points": {
+      "mean": 20.17,
+      "standard": 9.38,
+      "needed": 30
+     },
+     "page": "docs/play/ae1200/judged-five-sides.md",
+     "standard_won": 0,
+     "idle": [
+      0,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI with guards, armies and sorties added, and like that AI it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/ae1200/strategy.md"
+  },
+  {
+   "id": "ae1200-sea-peoples",
+   "name": "the program of the Sea Peoples",
+   "scenario": "Scenario/ToT_AE-1200BC/ae-1200b.scn",
+   "mark": "88f535439da1cde8",
+   "civ": 1,
+   "side": "Sea Peoples",
+   "module": "tweaks.ae1200",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 0,
+     "of": 24,
+     "seeds": "52425 to 52448",
+     "build": "ca3b00ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 3,
+     "note": "on Prince",
+     "points": {
+      "mean": 17.62,
+      "standard": 8.0,
+      "needed": 30
+     },
+     "page": "docs/play/ae1200/judged-five-sides.md",
+     "standard_won": 0,
+     "idle": [
+      0,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI with guards, armies and sorties added, and like that AI it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/ae1200/strategy.md"
+  },
+  {
+   "id": "ae1200-babylonians",
+   "name": "the Babylonian program",
+   "scenario": "Scenario/ToT_AE-1200BC/ae-1200b.scn",
+   "mark": "88f535439da1cde8",
+   "civ": 2,
+   "side": "Babylonians",
+   "module": "tweaks.ae1200",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 1,
+     "of": 24,
+     "seeds": "52449 to 52472",
+     "build": "ca3b00ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 3,
+     "note": "on Prince",
+     "points": {
+      "mean": 21.92,
+      "standard": 6.17,
+      "needed": 30
+     },
+     "page": "docs/play/ae1200/judged-five-sides.md",
+     "standard_won": 0,
+     "idle": [
+      0,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI with guards, armies and sorties added, and like that AI it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/ae1200/strategy.md"
+  },
+  {
+   "id": "ae1200-assyrians",
+   "name": "the Assyrian program",
+   "scenario": "Scenario/ToT_AE-1200BC/ae-1200b.scn",
+   "mark": "88f535439da1cde8",
+   "civ": 4,
+   "side": "Assyrians",
+   "module": "tweaks.ae1200",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 0,
+     "of": 24,
+     "seeds": "52473 to 52496",
+     "build": "ca3b00ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 3,
+     "note": "on Prince",
+     "points": {
+      "mean": 11.88,
+      "standard": 0.58,
+      "needed": 30
+     },
+     "page": "docs/play/ae1200/judged-five-sides.md",
+     "standard_won": 0,
+     "idle": [
+      0,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI with guards, armies and sorties added, and like that AI it knows the whole board when it chooses its marches. In 4 of the 24 games the side was wiped out; with the game's own AI in 19.",
+   "plan": "docs/play/ae1200/strategy.md"
+  },
+  {
+   "id": "ae1200-greeks",
+   "name": "the Greek program",
+   "scenario": "Scenario/ToT_AE-1200BC/ae-1200b.scn",
+   "mark": "88f535439da1cde8",
+   "civ": 6,
+   "side": "Greeks",
+   "module": "tweaks.ae1200",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 0,
+     "of": 24,
+     "seeds": "52497 to 52520",
+     "build": "ca3b00ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 3,
+     "note": "on Prince",
+     "points": {
+      "mean": 6.17,
+      "standard": 4.38,
+      "needed": 30
+     },
+     "page": "docs/play/ae1200/judged-five-sides.md",
+     "standard_won": 0,
+     "idle": [
+      0,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI with guards, armies and sorties added, and like that AI it knows the whole board when it chooses its marches. It knows no ships.",
+   "plan": "docs/play/ae1200/strategy.md"
+  },
+  {
+   "id": "standard-great-war-russians",
+   "name": "the standard AI",
+   "scenario": "Scenario/WW1/WW1.SCN",
+   "mark": "5ca76d0b291e9aa8",
+   "civ": 1,
+   "side": "Russians",
+   "module": "standard",
+   "uses": [
+    "plays_with_me"
+   ],
+   "measured": [
+    {
+     "won": 24,
+     "of": 24,
+     "seeds": "62001 to 62024",
+     "build": "78f5a6ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 1,
+     "note": "2 of the victories were decisive",
+     "page": "docs/play/standard-partners.md",
+     "idle": [
+      0,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI, without a plan for this scenario, and it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/standard-beside.md"
+  },
+  {
+   "id": "standard-fall-of-rome-huns",
+   "name": "the standard AI",
+   "scenario": "FallRome/SCN/ROMFALL_ERE.scn",
+   "mark": "4821f9693a538764",
+   "civ": 7,
+   "side": "Huns",
+   "module": "standard",
+   "uses": [
+    "plays_with_me"
+   ],
+   "measured": [
+    {
+     "won": 24,
+     "of": 24,
+     "seeds": "62001 to 62024",
+     "build": "78f5a6ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 3,
+     "note": "10 of the victories were decisive",
+     "page": "docs/play/standard-partners.md",
+     "idle": [
+      9,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI, without a plan for this scenario, and it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/standard-beside.md"
+  },
+  {
+   "id": "standard-zeus-believers",
+   "name": "the standard AI",
+   "scenario": "Scenario/ZEUS/ZEUS.SCN",
+   "mark": "621b516dd0698fce",
+   "civ": 6,
+   "side": "The Believers",
+   "module": "standard",
+   "uses": [
+    "plays_with_me"
+   ],
+   "measured": [
+    {
+     "won": 24,
+     "of": 24,
+     "seeds": "62001 to 62024",
+     "build": "78f5a6ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 2,
+     "note": "all victories were decisive",
+     "page": "docs/play/standard-partners.md",
+     "idle": [
+      0,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI, without a plan for this scenario, and it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/standard-beside.md"
+  },
+  {
+   "id": "standard-zeus-cowards",
+   "name": "the standard AI",
+   "scenario": "Scenario/ZEUS/ZEUS.SCN",
+   "mark": "621b516dd0698fce",
+   "civ": 5,
+   "side": "Cowards",
+   "module": "standard",
+   "uses": [
+    "plays_with_me"
+   ],
+   "measured": [
+    {
+     "won": 20,
+     "of": 24,
+     "seeds": "62001 to 62024",
+     "build": "78f5a6ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 2,
+     "note": "all victories were decisive",
+     "page": "docs/play/standard-partners.md",
+     "idle": [
+      6,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI, without a plan for this scenario, and it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/standard-beside.md"
+  },
+  {
+   "id": "standard-hidden-g-philes",
+   "name": "the standard AI",
+   "scenario": "Scenario/HIDDEN/HIDDEN.SCN",
+   "mark": "4e12e6a1558fc1eb",
+   "civ": 2,
+   "side": "G-Philes",
+   "module": "standard",
+   "uses": [
+    "plays_with_me"
+   ],
+   "measured": [
+    {
+     "won": 20,
+     "of": 24,
+     "seeds": "62001 to 62024",
+     "build": "78f5a6ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 2,
+     "note": "17 of the victories were decisive",
+     "page": "docs/play/standard-partners.md",
+     "idle": [
+      1,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI, without a plan for this scenario, and it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/standard-beside.md"
+  },
+  {
+   "id": "standard-hidden-paranoids",
+   "name": "the standard AI",
+   "scenario": "Scenario/HIDDEN/HIDDEN.SCN",
+   "mark": "4e12e6a1558fc1eb",
+   "civ": 4,
+   "side": "Paranoids",
+   "module": "standard",
+   "uses": [
+    "plays_with_me"
+   ],
+   "measured": [
+    {
+     "won": 19,
+     "of": 24,
+     "seeds": "62001 to 62024",
+     "build": "78f5a6ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 2,
+     "note": "18 of the victories were decisive",
+     "page": "docs/play/standard-partners.md",
+     "idle": [
+      0,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI, without a plan for this scenario, and it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/standard-beside.md"
+  },
+  {
+   "id": "standard-great-war-french",
+   "name": "the standard AI",
+   "scenario": "Scenario/WW1/WW1.SCN",
+   "mark": "5ca76d0b291e9aa8",
+   "civ": 4,
+   "side": "French",
+   "module": "standard",
+   "uses": [
+    "plays_with_me"
+   ],
+   "measured": [
+    {
+     "won": 20,
+     "of": 24,
+     "seeds": "64001 to 64024",
+     "build": "78f5a6ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 1,
+     "note": "3 of the victories were decisive",
+     "page": "docs/play/great-war/judged-french.md",
+     "idle": [
+      12,
+      24
+     ]
+    },
+    {
+     "won": 18,
+     "of": 24,
+     "seeds": "62001 to 62024",
+     "build": "78f5a6ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 1,
+     "note": "2 of the victories were decisive",
+     "page": "docs/play/standard-partners.md",
+     "idle": [
+      12,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI, without a plan for this scenario, and it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/standard-beside.md"
+  },
+  {
+   "id": "standard-ww79-west-european",
+   "name": "the standard AI",
+   "scenario": "Scenario/WW79/WW79.SCN",
+   "mark": "0c5738ede73bee21",
+   "civ": 3,
+   "side": "West European",
+   "module": "standard",
+   "uses": [
+    "plays_with_me"
+   ],
+   "measured": [
+    {
+     "won": 18,
+     "of": 24,
+     "seeds": "63001 to 63024",
+     "build": "78f5a6ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 2,
+     "note": "no victory was decisive",
+     "page": "docs/play/standard-partners.md",
+     "idle": [
+      11,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI, without a plan for this scenario, and it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/standard-beside.md"
+  },
+  {
+   "id": "standard-mongol-horde-turks",
+   "name": "the standard AI",
+   "scenario": "Scenario/MONGOL/mongol.SCN",
+   "mark": "cf9c3bf4415ed237",
+   "civ": 1,
+   "side": "Turks",
+   "module": "standard",
+   "uses": [
+    "plays_with_me"
+   ],
+   "measured": [
+    {
+     "won": 16,
+     "of": 24,
+     "seeds": "62001 to 62024",
+     "build": "78f5a6ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 3,
+     "note": "3 of the victories were decisive",
+     "page": "docs/play/standard-partners.md",
+     "idle": [
+      6,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI, without a plan for this scenario, and it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/standard-beside.md"
+  },
+  {
+   "id": "standard-east-wind-americans",
+   "name": "the standard AI",
+   "scenario": "Scenario/EASTWIND/EASTWIND.SCN",
+   "mark": "01952a1d4e2bee1b",
+   "civ": 7,
+   "side": "Americans",
+   "module": "standard",
+   "uses": [
+    "plays_with_me"
+   ],
+   "measured": [
+    {
+     "won": 15,
+     "of": 24,
+     "seeds": "62001 to 62024",
+     "build": "78f5a6ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 0,
+     "note": "no victory was decisive",
+     "page": "docs/play/standard-partners.md",
+     "idle": [
+      4,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI, without a plan for this scenario, and it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/standard-beside.md"
   }
  ]
 }

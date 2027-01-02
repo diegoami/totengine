@@ -35,3 +35,8 @@ standard AI alone in the same seat on the same seeds. **A side passes if the pro
 
 Lines per game: `judged-carthage.jsonl`, `standard-ai-carthage.jsonl`, `judged-seleucids.jsonl`, `standard-ai-seleucids.jsonl`, `no-orders-carthage.jsonl`, `no-orders-seleucids.jsonl`. Whole games to play again, in `wonder-orders/`: Carthaginians 53204 (won, 10), 53212 (won, 12) and 53201 (Carthage falls on turn 246); Seleucids 53502 (won, 12),
 53503 (decisive, 14) and 53512 (lost, no point left). [How the program plays](carthage-seleucids.md).
+
+## Afterwards: a stronger guard at the end, no gain
+
+Most lost games were lost after turn 200, with the wonders' town. In four of them that were played again, Carthage or Antioch stood with two to four Archers and Pikemen before three or four Cannons and cavalry. So `guard_objectives` learned `prize`: a town with three points or more keeps four of the best defenders, and walls, in the last
+60 turns. In practice with the Carthaginians, seeds 9 to 24, it won **10 of 16, the program without it 9**: no clear gain, and therefore no new judgement. In the two lost games looked at, the four men were as old-fashioned as before. It is off by default, and the program stays as it was judged. With the Seleucids it was not tried to the end.

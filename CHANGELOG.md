@@ -7,6 +7,17 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **Ancient Empires 1200 BC has one AI for five sides**, far better than the standard AI on 24 fresh games each on Prince: Babylonians 21.9 points against 6.2,
+  Egyptians 20.2 against 9.4, Sea Peoples 17.6 against 8.0, Assyrians 11.9 against 0.6, Greeks 6.2 against 4.4. A victory needs 30, which one game of 120
+  reached: so no gold, and the page says so. Sides that such an AI knows are marked with ◇.
+- **A better AI for the Vandals** of The Fall of Rome's version made for them: 8 of 24 test games won on Prince, the standard AI 1. Too few for gold, so the page
+  offers it quietly and says so.
+- **Ten more sides have a partner, in six more scenarios**: The Great War (Russians 24 of 24 test games won on Prince, French 18), Zeus (The Believers 24, Cowards
+  20), Hidden (G-Philes 20, Paranoids 19), WW79 (West Europeans 18), The Mongol Horde (Turks 16), East Wind (Americans 15), and the Huns in The Fall of Rome's
+  Byzantine version (24). It is the standard AI itself; each was compared with a seat that only ends its turns on the same games, and five sides that win
+  as often without an order were left out (`docs/play/standard-partners.md`).
+- **The Americans of The American Revolution have a partner**: 23 of 24 test games won on Prince, the standard AI alone 14, a seat without an order 5. It is the
+  standard AI with guards in the cities that count. A scenario's page opens with the side whose partner wins most.
 - **Two more partners in The Rise of Rome**: the Seleucids, 17 of 24 test games won on Prince, and the Carthaginians, 12 of 24; the standard AI alone and a seat
   without any order win none of the same. With the Ptolemies three sides of that scenario have a partner.
 - New common fixes in the library: `muster` gathers the attackers of a side before they march, `stay_in` keeps an army alive in the first turns.
@@ -91,6 +102,10 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- The results on the scenarios' cards are those of the standard AI that changes its government.
+- A scenario whose peoples all begin on its second or third map can be watched by the tools, as in the clients.
+- **The standard AI beside you changes its government**, as the original's does: it never did, and stayed a Despotism to the end. Partners tested without this
+  play on as they were tested.
 - What a battle leaves in the list, and warnings, follow the colour scheme.
 - The buttons of the recorder and the answers of the panel stand still while the AI plays: they moved with every attack. The newest message is always there.
 - The partner's reasons and "Movement left" can be read in the light colour schemes.

@@ -173,6 +173,10 @@ class BuildUp(Fix):
             used = False
             goals = [c for c in seat.state["cities"] if (c["building"] or {}).get("improvement") in self.WISHES and (c["required"] or 0) > (c["shield_box"] or 0)]
             goals.sort(key=lambda c: self.WISHES.index(c["building"]["improvement"]))
+            fly = next((f for f in self.kit.fixes if f.name == "fly_home"), None)
+            if fly and fly.stocking:    # into what is to be a part of the ship, the nearest first
+                goals += sorted((c for c in seat.state["cities"] if c["index"] in fly.at_work and (c["building"] or {}).get("improvement", 0) > 39 and (c["shield_box"] or 0) < 270),
+                                key=lambda c: (seat.apart(at(u), at(c)), c["index"]))[:3]
             for c in goals:
                 way = seat.way(LAND, at(u), at(c)) if at(u) != at(c) else [at(c)]
                 if not way:
@@ -276,10 +280,7 @@ class BuildUp(Fix):
 
     def time_for_apollo(self, fly, seat, cities):
         """The Apollo Program opens the race for everybody, so it is to be done when our own parts can be built, and not before."""
-        if fly is None:
-            return True
-        best = max((c["shields"] or 0 for c in cities), default=0)
-        return fly.days(seat) <= 600 / max(1, 2 * best)
+        return fly is None  # else `fly_home` sees to it
 
     def workers(self, seat, grow, being):
         """How many more are to work the land than do."""

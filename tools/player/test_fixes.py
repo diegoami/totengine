@@ -435,6 +435,14 @@ class Fixes(unittest.TestCase):
         b.look()
         self.assertFalse(fix.enemy(board(b), (14, 4)))
 
+    def test_each_town_is_a_goal_once(self):
+        from fixes.common import board
+        for blind in (False, True):
+            b, k, fix = self.muster(blind=blind)
+            b.state["seen_cities"].append(dict(index=8, owner=2, name="Farther", x=16, y=8, size=3, walled=False))
+            b.look()
+            self.assertEqual(sorted(t for _, t, _ in fix.goals(board(b))), [(14, 4), (16, 8)])
+
     def test_no_army_sleeps_near_a_town_of_a_civ_that_would_send_it_home(self):
         from fixes.common import board, watched
         b, k, fix = self.muster()

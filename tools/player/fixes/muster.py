@@ -93,7 +93,7 @@ class Muster(TakeObjectives):
     def goals(self, view, start=None, among=None):
         """Towns to take, the best first, with the cost to each from everywhere: value for the way, from our towns or from the army."""
         rows = []
-        for target in [p for p in [*view.away, *view.points] if (p in view.away or self.unseen(view, p)) and self.enemy(view, p) and view.state["turn"] - self.given_up.get(p, -99) >= 8]:
+        for target in [p for p in [*view.away, *(q for q in view.points if self.unseen(view, q))] if self.enemy(view, p) and view.state["turn"] - self.given_up.get(p, -99) >= 8]:
             crow = min((view.apart(target, h) for h in ([start] if start else view.home) if h[1] // 1024 == target[1] // 1024), default=99)
             if crow <= 30:
                 rows.append((self.value(view, target) / (crow + 4), target))

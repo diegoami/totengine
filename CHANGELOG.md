@@ -7,6 +7,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **A partner that wins standard games.** "Begin with the AI partner" on the page of a new game: a program that won 17 of 24 fresh games by spaceship, where
+  the standard AI won none (Original Game, normal map, five civilizations, Prince, Restless Tribes, any people). It spreads fast, builds roads and libraries,
+  changes its government, learns towards the spaceship and flies home. With other settings the page says what it was tested with (`docs/play/standard-games.md`).
+- **Every new game is recorded** from its first turn, of all four kinds, with or without a partner, as games of scenarios are; `--replay` shows it again.
+- Results of the standard AI for about 80 scenarios of the Scenario League.
 - **Ancient Empires 1200 BC has one AI for five sides**, far better than the standard AI on 24 fresh games each on Prince: Babylonians 21.9 points against 6.2,
   Egyptians 20.2 against 9.4, Sea Peoples 17.6 against 8.0, Assyrians 11.9 against 0.6, Greeks 6.2 against 4.4. A victory needs 30, which one game of 120
   reached: so no gold, and the page says so. Sides that such an AI knows are marked with ◇.

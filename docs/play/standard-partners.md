@@ -137,6 +137,9 @@ four games a level. Who won 5 of 8 on some level, and not without orders, is jud
 | Falklands War | Argentinians | 0 of 4, 7 of 8, not played | Warlord | 70701 to 70724 |
 | The Fall of Rome, the Francs' version | Francs | 0, 3, 6 of 8 | Chieftain | 70801 to 70824 |
 | Great War of Africa (`congo[R].SCN`) | Rwandans | 0, 0 of 4, 8 of 8 | Chieftain | 70901 to 70924 |
+| The Fall of Rome, the Visigoths' version | Visigoths | 0, 0 of 4, 5 of 8 | Chieftain | 71001 to 71024 |
+| 30 Years' War | Spanish | 0, 3, 7 of 8 | Chieftain | 71101 to 71124 |
+| 30 Years' War | Swedish | 0, 1, 8 of 8 | Chieftain | 71201 to 71224 |
 
 **The British missed on Warlord, 4 of 24** (none without an order); that stays. Their second row, on Chieftain and on fresh seeds, was written after it and before its own games: it is another level, and the miss is no reason to hide it. Without orders none of them won a game on any level. The other version of Yom Kipur 1973, `2Players.scn` (0, 4, 8 of 8), is the same scenario and is not judged.
 
@@ -145,3 +148,20 @@ game, also in all twelve without an order. By the rule above they win by themsel
 
 **The games**: the program itself (`tools/player/standard.py`, `governs`, no tweak), build 7b0ea84f, the author's barbarians. **Passed: 12 of 24**, victory by the scenario's verdict, and the seat without orders, on the same seeds and level, wins no
 more than three quarters as often. A game that breaks off is lost; no side is played again on other seeds. A partner's row names its level. Further sides of the sweep are added here in the same way, each before its own games.
+
+<!-- levels: results -->
+### The results so far
+
+| Scenario | Side | Level | Won | Decisive | Without an order, same seeds | Seeds | |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- |
+| The American Revolution | British | Warlord | **4 of 24** | 0 | 0 of 24 | 70001 to 70024 | missed |
+| The American Civil War | Federals | Chieftain | **11 of 24** | 0 | 0 of 24 | 70101 to 70124 | missed |
+| World War II, Europe | Axis | Chieftain | **21 of 24** | 0 | 0 of 24 | 70201 to 70224 | passed |
+| The Spanish Armada | Spanish | Chieftain | **18 of 24** | 0 | 0 of 24 | 70301 to 70324 | passed |
+| Congo! (`congo[C].scn`) | Congolese | Chieftain | **15 of 24** | 2 | 0 of 24 | 70401 to 70424 | passed |
+| The Boer War | Boers | Warlord | **17 of 24** | 1 | 0 of 24 | 72101 to 72124 | passed |
+| The American Revolution | British | Chieftain | **24 of 24** | 0 | 0 of 24 | 70601 to 70624 | passed |
+| Falklands War | Argentinians | Warlord | **19 of 24** | 5 | 0 of 24 | 70701 to 70724 | passed |
+| The Fall of Rome, the Francs' version | Francs | Chieftain | **19 of 24** | 19 | 0 of 24 | 70801 to 70824 | passed |
+| Great War of Africa (`congo[R].SCN`) | Rwandans | Chieftain | **21 of 24** | 1 | 0 of 24 | 70901 to 70924 | passed |
+<!-- levels: end -->

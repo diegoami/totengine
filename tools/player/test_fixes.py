@@ -407,6 +407,14 @@ class Fixes(unittest.TestCase):
         self.assertEqual(k.memory.foes, {2})
         self.assertEqual(k.answer(b, demand), {"answer": 0})
         self.assertTrue(k.fixes[1].enemy(board(b), (14, 4)))
+        # A second war only if the number says so.
+        for wars, foes in ((1, set()), (2, {2})):
+            k = Kit([{"press_on": {"near": 12, "wars": wars}}])
+            b.state["others"] = [b.state["others"][0], dict(b.state["others"][0], civ=3, relation="War")]
+            b.state["seen_cities"] = [b.state["seen_cities"][0], dict(index=9, owner=3, name="Near", x=12, y=6, size=3, walled=False)]
+            b.look()
+            k.apply(b)
+            self.assertEqual(k.memory.foes, foes)
 
     def test_an_army_marches_to_a_place_that_only_the_scenario_has_named(self):
         for blind in (False, True):

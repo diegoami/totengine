@@ -429,7 +429,7 @@ impl Standard {
                         let us = usize::from(s.human);
                         board.turn = w.turn;
                         board.techs[us] = w.techs[us];
-                        board.research[us] = w.research[us].clone();
+                        board.research[us] = w.research[us];
                         self.mind.research(board, rules, true)
                     }
                     false => self.mind.research(w, rules, false),

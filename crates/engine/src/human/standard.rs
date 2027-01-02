@@ -805,6 +805,8 @@ mod tests {
                 }
                 n
             };
+            // With so much gold a person's ship would be a reason for the computer to hurry.
+            s.game.world.treasury[1] = 2000;
             assert_eq!(
                 launches(&s, &mut ai),
                 0,

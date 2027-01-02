@@ -298,3 +298,21 @@ kept their exact boards. Each of the four losses became a win. In
 [seed 2](orders/japanese-technology-raid-2.orders), the surviving Diplomat
 reached Seattle on turn 4 and Howitzer production began that turn. This
 is the candidate for seeds 58201–58224.
+
+The candidate was frozen at `c1a8d7ff`, with the same `23ffe10f` release
+engine used for practice. Its separate worktree matched practice seed 2
+order for order and produced the same 37-point final board.
+All 72 fresh games reached turn 46.
+
+| Judgement arm | Wins | Mean Japanese points | Range |
+| --- | ---: | ---: | --- |
+| [Loaded landings and the second technology mission](japanese-judged.jsonl) | 9/24 | 25.79 | 17–34 |
+| [Plain standard AI](japanese-judged-plain.jsonl) | 0/24 | 17.17 | 10–25 |
+| [Idle seat](japanese-judged-idle.jsonl) | 0/24 | 7.04 | 3–10 |
+
+The candidate scored higher in 21 paired games and lower in three, with a
+mean gain of 8.63 points. It ordered Howitzers in 16 of 24 games and won
+nine of those. Seven games with Howitzers still fell short, and none of
+the eight without a Howitzer order won. The fresh result fell three wins
+short of the gate. [Seed 58217](orders/japanese-58217.orders) ended at 34
+points and [seed 58209](orders/japanese-58209.orders) at 27.

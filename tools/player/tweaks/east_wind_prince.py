@@ -21,10 +21,13 @@ class IslandLandings(Tweak):
         quiet = p.peaceful()
         targets = [p.foreign_city_at(p.place(name)) for name in self.targets]
         targets = [p.at(c) for c in targets if c and c["owner"] not in quiet]
-        for ship in p.transports():
-            if not ship["moves_left"] or len(self.marines(p, ship)) < 2:
+        used = set()
+        for index in [ship["index"] for ship in p.transports()]:
+            ship = p.unit(index)
+            if not ship or not ship["moves_left"] or len(self.marines(p, ship)) < 2:
                 continue
-            nearby = [target for target in targets if p.apart(p.at(ship), target) <= 10]
+            nearby = [target for target in targets if target not in used and not p.city_at(target)
+                      and p.apart(p.at(ship), target) <= 10]
             if not nearby:
                 continue
             sea, _ = p.field(SEA, p.at(ship), 2 * p.kind(ship)["move"])
@@ -32,8 +35,10 @@ class IslandLandings(Tweak):
                           if water in sea and p.terrain(water) == OCEAN and not p.enemies_at(water)]
             if approaches:
                 _, target, water = min(approaches)
+                used.add(target)
                 self.land(p, ship, target, water)
-                return
+                if p.over:
+                    return
 
     def land(self, p, ship, target, water):
         p.mine.add(ship["index"])
@@ -57,4 +62,4 @@ class IslandLandings(Tweak):
                 p.walk(u, [target])
 
 
-PLAYER = led([IslandLandings()], use=["guard_objectives", "muster", "sortie", {"hold_conquered": {"turns": 45}}])
+PLAYER = led([IslandLandings()], use=["guard_objectives", "muster", "sortie"])

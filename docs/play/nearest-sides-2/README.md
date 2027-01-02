@@ -263,3 +263,23 @@ fell in the seed 1 replay, it opened five of its last six turns with one
 land fighter and no walls. Chankiang opened at zero on the last day before
 it fell. The other objectives Kuching and Kendari also had single defenders
 at the same time.
+
+[Holding new conquests](japanese-hold-landings.jsonl) won 2/8, at 22, 19,
+26, 19, 27, 20, 31 and 29 points. Seeds 4 and 5 changed from wins to losses.
+Seed 3 gained seven points and still fell two short.
+
+The original landings plan could send only one transport per day. Four
+transport tiles had at least two Marines at the start of loaded-landings
+seed 1, three still did on turn 2, and none did on turns 3–4. The next trial
+lets the other ready transports use that early opening on separate objectives.
+
+[Simultaneous landings](japanese-simultaneous-landings.jsonl) won 3/8,
+at 21, 17, 31, 21, 28, 28, 20 and 19 points. Seeds 3 and 6 became wins,
+and 4, 7 and 8 became losses.
+
+[Combined seed 1](orders/japanese-combined-1.orders) was replayed beside
+the 24-point loaded-landings game on the same seed. The combined package
+had Robotics at dawn on turn 3, Fushun and Tsingtao were building Howitzers,
+and Howitzers won eight fights at Peking. Peking fell on turn 15 and the
+army reached Rangoon on turn 43. The landing variant never got Robotics,
+used Artillery in those towns, and lost 18 attacks at Peking without taking it.

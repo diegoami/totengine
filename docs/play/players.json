@@ -520,7 +520,7 @@
    "mark": "ae28361df006ed0a",
    "civ": 5,
    "side": "Seleucid Greeks",
-   "module": "tweaks.rise_of_rome_wonders",
+   "module": "tweaks.rise_of_rome_peace",
    "uses": [
     "watch",
     "plays_for_me",
@@ -529,16 +529,16 @@
    ],
    "measured": [
     {
-     "won": 17,
+     "won": 24,
      "of": 24,
-     "seeds": "53501 to 53524",
-     "build": "b0b6270d",
-     "day": "1 January 2027",
+     "seeds": "53525 to 53548",
+     "build": "ca3b00ab",
+     "day": "2 January 2027",
      "against": "original-units-1",
      "difficulty": 2,
      "barbarians": 2,
-     "note": "on Prince, not the author's Deity; one victory was decisive; the game's own AI in the same seat won 0, and without any order it won 0",
-     "page": "docs/play/rise-of-rome/judged-carthage-seleucids.md",
+     "note": "on Prince, not the author's Deity; every victory was decisive",
+     "page": "docs/play/rise-of-rome/judged-peace.md",
      "standard_won": 0,
      "idle": [
       0,
@@ -546,8 +546,44 @@
      ]
     }
    ],
-   "note": "It is the game's own AI with guards, calm towns and wonders added, and like that AI it knows the whole board when it chooses its marches. Three of the 24 games ended before the deadline.",
-   "plan": "docs/play/rise-of-rome/carthage-seleucids.md"
+   "note": "It is the game's own AI with peace, guards, calm towns and wonders added, and like that AI it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/rise-of-rome/peace-and-wonders.md"
+  },
+  {
+   "id": "rise-of-rome-macedonians",
+   "name": "the Macedonian program",
+   "scenario": "Scenario/ROME/ROME.SCN",
+   "mark": "ae28361df006ed0a",
+   "civ": 3,
+   "side": "Macedonian Greeks",
+   "module": "tweaks.rise_of_rome_peace",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 19,
+     "of": 24,
+     "seeds": "53301 to 53324",
+     "build": "ca3b00ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 2,
+     "note": "on Prince, not the author's Deity; 13 victories were decisive",
+     "page": "docs/play/rise-of-rome/judged-peace.md",
+     "standard_won": 0,
+     "idle": [
+      0,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI with peace, guards, calm towns and wonders added, and like that AI it knows the whole board when it chooses its marches. One of the 24 games ended before the deadline.",
+   "plan": "docs/play/rise-of-rome/peace-and-wonders.md"
   },
   {
    "id": "rise-of-rome-romans",

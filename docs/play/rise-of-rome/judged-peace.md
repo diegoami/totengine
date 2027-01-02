@@ -31,3 +31,20 @@ program judged before.
 2. **For the Seleucids it takes the place of the older program if it passes and wins more of these 24 than that one.** Otherwise the older one stays.
 
 One judgement only.
+
+## Result: both pass, and for the Seleucids it takes the older program's place
+
+| 24 games each | Won | of these decisive | Points, a wiped-out side as 0 | Wiped out |
+| --- | ---: | ---: | ---: | ---: |
+| **Macedonians, the program** | **19** | 13 | 12.4 | 1 |
+| the standard AI alone | 0 | 0 | 1.8 | 1 |
+| no order at all | 0 | 0 | 0.2 | 12 |
+| **Seleucids, the program** | **24** | **24** | 19.1 | 0 |
+| the program judged before | 16 | 4 | 9.0 | 4 |
+| the standard AI alone | 0 | 0 | 3.5 | 0 |
+| no order at all | 0 | 0 | 0 | 24 |
+
+The Macedonians came out lower than in practice (23 of 24), as was to be expected; the Seleucids did not (24 of 24 there too). The older program of the Seleucids won 16 here and 17 [when it was judged](judged-carthage-seleucids.md).
+
+Lines per game: `judged-peace-macedonians.jsonl`, `judged-peace-seleucids.jsonl`, `older-program-seleucids-53525.jsonl`, `standard-ai-macedonians.jsonl`, `standard-ai-seleucids-53525.jsonl`, `no-orders-macedonians.jsonl`, `no-orders-seleucids-53525.jsonl`. Whole games in `peace-orders/`: Macedonians 53301 (won, 11), 53303 (decisive, 17) and 53307 (not won, 8);
+Seleucids 53525 (19), 53531 (14, the closest) and 53535 (22). Program `46dbc082`, engine `ca3b00ab`. [How the program plays](peace-and-wonders.md).

@@ -235,3 +235,18 @@ seed 2 it chose the connected cities in the Japanese home islands, where
 it had no land objective within reach. The next trial keeps the naval
 landings and lets the army gather on the mainland when the usual camp
 has no reachable target.
+
+[The mainland camp](japanese-mainland-camp.jsonl) won 3/8, at 22, 20, 23,
+32, 22, 25, 34 and 30 points. It improved four scores and lost the win
+on seed 5. The loaded-landings package remains the better starting point.
+The shared muster update was present in the mainland run. Its added
+options kept the earlier behavior by default (`blind=False`, `busy=3`).
+
+[Loaded-landings seed 1](orders/japanese-loaded-landings-1.orders) was
+replayed to its 24-point board. Japan captured twelve point towns by turn
+25 and lost Tsingtao and Chankiang on consecutive turns. It took both back
+before the deadline. On turn 12 a transport and two Marines stood in
+Manila with an Alpine Troop. On turn 30 a transport in Makassar had two
+Marines, Armor and Alpine Troops on its tile. At dawn on turns 35 and 40
+there was no transport at sea. The next trial puts the Marines back on a
+transport when two defenders can stay in port and a target is in reach.

@@ -1,7 +1,8 @@
 """Use the Japanese transports already at sea to claim island objectives."""
 
-from skills import AMPHIBIOUS, OCEAN, SEA
-from standard import Tweak, led
+from fixes.muster import Muster
+from skills import AMPHIBIOUS, LAND, OCEAN, SEA
+from standard import Led, Tweak, Use
 
 
 SCENARIO, CIV = "Scenario/EASTWIND/EASTWIND.SCN", 2
@@ -57,4 +58,26 @@ class IslandLandings(Tweak):
                 p.walk(u, [target])
 
 
-PLAYER = led([IslandLandings()], use=["guard_objectives", "muster", "sortie"])
+class MainlandMuster(Muster):
+    def heart(self, view):
+        strongest = super().heart(view)
+        if self.goals(view, among=strongest):
+            return strongest
+        mainland = ("Harbin", "Fushun", "Seoul", "Pusan", "Tsingtao", "Shanghai")
+        for place, city in view.home.items():
+            if city["name"] in mainland:
+                strongest.update(view.home.keys() & view.field(LAND, place)[0].keys())
+        return strongest
+
+
+class EastWindPlayer(Led):
+    def __init__(self, *args, **kwargs):
+        fixes = Use(["guard_objectives", "muster", "sortie"])
+        muster = MainlandMuster()
+        muster.kit = fixes.kit
+        fixes.kit.fixes[1] = muster
+        self.TWEAKS = (IslandLandings(), fixes)
+        super().__init__(*args, **kwargs)
+
+
+PLAYER = EastWindPlayer

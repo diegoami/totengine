@@ -538,6 +538,21 @@ class Fixes(unittest.TestCase):
         self.assertEqual(k.answer(b, ask), {"answer": 65})
         self.assertEqual(k.answer(b, {**ask, "options": [{"id": 3}]}), {"answer": 3})
 
+    def test_gold_hurries_the_caravans_of_a_wonder(self):
+        for hurry in (False, True):
+            b, k = self.wonders(), Kit([{"finish_wonders": {"hurry": hurry, "reserve": 0}}])
+            b.kinds[4] = kind(4, "Caravan", 0, 1, role=7, cost=5)
+            for c in b.state["cities"]:
+                c["can_build"]["units"] = [FOOT, 4]
+                c["shield_box"] = 1
+            for i in range(10, 12):
+                b.unit(i, FOOT, 4, 4)
+            b.look()
+            k.apply(b)
+            wonder = next(iter(k.fixes[0].sites))
+            self.assertEqual({o["city"] for o in b.given("buy")} - {wonder}, k.fixes[0].suppliers if hurry else set())
+            self.assertEqual(len(k.fixes[0].suppliers), 1)
+
     def test_where_wonders_are_no_points_none_is_begun(self):
         b, k = self.wonders(), Kit(["finish_wonders"])
         del b.state["wonders"]

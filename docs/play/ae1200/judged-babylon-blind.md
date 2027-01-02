@@ -8,3 +8,18 @@
 **Criterion, written before any of the games (2 January 2027).** Babylonians (2) on seeds 52521 to 52544, which nobody has played; Prince, the author's barbarians, all others `original-units-1`; three arms on the same seeds: the new program, the judged program of today, and the standard AI alone.
 **The new program takes the place of today's if the mean of the 24 differences in points, new less today's, is more than two standard errors above zero, and it is not wiped out more often.** Otherwise today's stays. A wiped-out side and a crash count 0 points. A side that only ends its turns is played too and shown.
 If the new program passes and wins at least 12 of 24 (30 points), more than the standard AI and more than without an order, it is a winner as well.
+
+## Result: a miss. Today's program stays
+
+| 24 games | Points | Wiped out | Won |
+| --- | ---: | ---: | ---: |
+| the new program, `blind` and `busy` 99 | 19.1 | 2 | 0 |
+| **today's program** | **19.4** | 1 | 1 |
+| the standard AI alone | 6.2 | 8 | 0 |
+| no order at all | 1.4 | 6 | 0 |
+
+New less today's: -0.3 points with a standard error of 1.2. More than two standard errors above zero were asked for, and it was wiped out once more often. **The 4.6 points of the practice were luck**, although no seed of the eight had been worse: eight games are too few even for that.
+
+For today's program this is a second judgement on fresh seeds: 19.4 points here, 21.9 on [the first](judged-five-sides.md), 2 of 48 games won; the standard AI 6.2 both times.
+
+Lines per game: `babylonians-52521-new.jsonl`, `-today.jsonl`, `-standard-ai.jsonl`, `-no-orders.jsonl`.

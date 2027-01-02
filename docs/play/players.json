@@ -649,6 +649,28 @@
     {
      "won": 1,
      "of": 24,
+     "seeds": "52521 to 52544",
+     "build": "ca3b00ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 3,
+     "note": "on Prince",
+     "points": {
+      "mean": 19.42,
+      "standard": 6.17,
+      "needed": 30
+     },
+     "page": "docs/play/ae1200/judged-babylon-blind.md",
+     "standard_won": 0,
+     "idle": [
+      0,
+      24
+     ]
+    },
+    {
+     "won": 1,
+     "of": 24,
      "seeds": "52449 to 52472",
      "build": "ca3b00ab",
      "day": "2 January 2027",

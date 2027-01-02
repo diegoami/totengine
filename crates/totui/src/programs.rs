@@ -862,10 +862,20 @@ pub fn partner<'a>(which: impl Into<Which<'a>>) -> Option<&'static Program> {
         .next()
 }
 
-/// Partners by the share of games won; of two with the same the one that stands first in the table stays first.
+/// Partners by their level, then by the share of games won: who wins on Prince or above goes before one that was judged on an
+/// easier level, whatever it won there. Of two alike the one that stands first in the table stays first.
 pub fn best_first<T>(mut partners: Vec<T>, of: impl Fn(&T) -> &Program) -> Vec<T> {
-    let share = |p: &Program| (p.won()).map_or(0., |m| f64::from(m.won) / f64::from(m.of.max(1)));
-    partners.sort_by(|a, b| share(of(b)).total_cmp(&share(of(a))));
+    const PRINCE: u8 = 2;
+    let worth = |p: &Program| {
+        p.won().map_or((0, 0.), |m| {
+            let share = f64::from(m.won) / f64::from(m.of.max(1));
+            (m.difficulty.min(PRINCE), share)
+        })
+    };
+    partners.sort_by(|a, b| {
+        let (a, b) = (worth(of(a)), worth(of(b)));
+        b.0.cmp(&a.0).then(b.1.total_cmp(&a.1))
+    });
     partners
 }
 
@@ -878,6 +888,28 @@ pub fn knows<'a>(which: impl Into<Which<'a>>) -> impl Iterator<Item = &'static P
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_partner_on_prince_goes_before_a_better_one_on_an_easier_level() {
+        let table: Table = serde_json::from_str(TABLE).expect("players.json");
+        let of = |id: &str| table.programs.iter().find(|p| p.id == id).expect("a row");
+        let british = of("standard-american-revolution-british");
+        let americans = of("american-revolution-americans");
+        let french = of("american-revolution-french");
+        let share = |p: &Program| p.won().map(|m| (m.difficulty, m.won, m.of));
+        assert_eq!(share(british), Some((0, 24, 24)));
+        assert_eq!(share(americans), Some((2, 23, 24)));
+        let sorted = best_first(vec![british, french, americans], |p| p);
+        let ids = sorted.iter().map(|p| p.id.as_str()).collect::<Vec<_>>();
+        assert_eq!(
+            ids,
+            [
+                "american-revolution-americans",
+                "american-revolution-french",
+                "standard-american-revolution-british"
+            ]
+        );
+    }
 
     #[test]
     fn the_table_can_be_read_and_says_nothing_it_cannot_show() {

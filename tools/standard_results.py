@@ -4,7 +4,7 @@
 standard_results.py play HOME GAMES [--seat computer|person] [--level 2] [--seeds 1-4] [--jobs 4] [--only WORD] [--not WORD]
 standard_results.py sides HOME GAMES [--idle] [--seeds 1-4] [--at-least 2] [--jobs 4] [--only WORD] [--not WORD]
 standard_results.py judge HOME GAMES [--seeds 62001-62024] [--jobs 4]
-standard_results.py table HOME GAMES
+standard_results.py table HOME GAMES [--idle GAMES]
 
 HOME is an installation of Test of Time with the scenarios in it (docs/scenarios.md). GAMES is a folder outside the repository: a file of lines a
 scenario, a game a line, so that a run goes on where it was stopped. The first seed of all scenarios is played before the second of any. A scenario whose first
@@ -62,7 +62,8 @@ def one(home, scenario, seat, level, seed, side=None):
     program = os.environ.get("RESULTS", str(ROOT / "target/release/examples/results"))
     command = [program, str(Path(home) / scenario), "original-units-1", str(seed), f"difficulty={level}"]
     if seat != "computer":
-        command += [f"seat={seat}"] + ([f"civ={side}"] if side else [])
+        # Since 2 January 2027 it may change its government, as `standard.py` does.
+        command += [f"seat={seat}"] + ([f"civ={side}"] if side else []) + (["governs"] if seat == "person" else [])
     env = {**os.environ, "CIVTOT_HOME": str(home), "RESULTS_SECONDS": str(MOST)}
     try:
         done = subprocess.run(command, capture_output=True, text=True, env=env, timeout=MOST + 900)
@@ -165,7 +166,7 @@ FAULTS = [("cannot be read in this version", "Its scripts are written for a Lua 
 
 
 # What is known of a scenario whose games nobody has waited for.
-SLOW = {"Warring States.scn": "A turn takes 2 to 4 seconds: its author's script goes over the whole world."}
+SLOW = {"Warring States.scn": ("0f9a04161322a1cb", "A turn takes 2 to 4 seconds: its author's script goes over the whole world.")}
 
 
 def round1(x):
@@ -290,7 +291,9 @@ def table(a):
             if not e:
                 continue
             for side_ in e["sides"] if seat == "person" else ():
-                still = [g for p in by_scenario(Path(a.games) / f"idle-{level}").get(file, []) for g in load(p) if g.get("person") == side_["civ"]]
+                # The seeds of a judgement too, if the seat without orders has played them.
+                still = [g for d in (Path(a.games), *map(Path, a.idle)) for p in by_scenario(d / f"idle-{level}").get(file, []) for g in load(p)
+                         if g.get("person") == side_["civ"]]
                 if still:
                     side_["idle"] = [side(side_["civ"], still)["won"], len(still)]
             if e["scenario"] not in about:
@@ -301,11 +304,14 @@ def table(a):
     for file in scenarios(a.home):
         if Path(file).name in SLOW and file not in about:
             about[file] = {"title": titles.get(file) or Path(file).stem, **ask(a.home, file, "names")}
-            new.append({"scenario": file, "difficulty": 2, "barbarians": 0, "seat": "computer", "fault": SLOW[Path(file).name], "sides": []})
+            new.append({"scenario": file, "mark": SLOW[Path(file).name][0], "difficulty": 2, "barbarians": 0, "seat": "computer", "fault": SLOW[Path(file).name][1], "sides": []})
     same = lambda e: (e["scenario"], e["difficulty"], e.get("seat", "computer"))
     old["scenarios"] = merged(old["scenarios"], new, same)
     TABLE.write_text(written(old))
-    PAGE.write_text(page(new, about))
+    # Counted where that scenario is at hand: its peoples' names are not known here.
+    others = sorted({e["scenario"] for e in old["scenarios"] if "seat" in e and e["scenario"] not in about})
+    more = "\nCounted elsewhere, with the figures in [standard.json](standard.json): " + ", ".join(f"`{o}`" for o in others) + ".\n" if others else ""
+    PAGE.write_text(page(new, about) + more)
     print(f"{len(new)} entries, {sum('fault' in e for e in new)} of them faults")
 
 
@@ -338,6 +344,14 @@ def sides_said(entry, call, most):
     return "; ".join(words) + (f" ({few} game{'s' * (few > 1)})" if few != 4 else "")
 
 
+def without_order(s):
+    """What the same side wins when nobody gives an order; from 5 of 8 the win is not the AI's."""
+    if "idle" not in s:
+        return ""
+    won, of = s["idle"]
+    return f" ({'wins by itself: ' if won * 8 >= 5 * of else 'doing nothing '}{won} of {of})"
+
+
 def page(entries, about):
     sheets = {}
     for e in entries:
@@ -355,7 +369,7 @@ def page(entries, about):
     out = ["# How the standard AI fares in every scenario", "", "*Made by `tools/standard_results.py`; do not edit by hand.*", "",
            "The standard AI is the original's (`original-units-1`). **Computer's seat**: it plays every side. **Person's seat**: it leads the side that the author means to be played, by a person's rules, against itself; "
            "that is the harder seat ([why](levels.md)). Each at the level that stands there and the author's barbarians, four games if nothing else is said. The figures of all sides: [standard.json](standard.json).", "",
-           "Where one side's points decide for everybody, the others win when it loses, so only their points are given. In \"Who wins there\" the other sides have been led too; \"doing nothing\" is a seat that only ends its turns: where that wins as often, the AI has added nothing. \"Place\" is by score, where no points decide.", "", "@@NEAREST@@", "## All scenarios", "",
+           "Where one side's points decide for everybody, the others win when it loses, so only their points are given. In \"Who wins there\" the other sides have been led too; \"doing nothing\" is a seat that only ends its turns: from 5 of 8 on the side \"wins by itself\": the other side fails, whoever sits here, and it is no proof of the AI. \"Place\" is by score, where no points decide.", "", "@@NEAREST@@", "## All scenarios", "",
            "| Scenario | File | Level | Needed | Computer's seat: the best sides | The author's side | Person's seat, that side | Who wins there |", "| --- | --- | --- | ---: | --- | --- | --- | --- |"]
     near = []
     partners = {(p["scenario"].split("/")[-1].lower(), p["civ"]) for p in json.loads((ROOT / "docs/play/players.json").read_text())["programs"] if "plays_with_me" in p["uses"]}
@@ -366,18 +380,20 @@ def page(entries, about):
         side = about[path].get("meant")
         meant = f"{call(side)}: {WHY[about[path]['why']]}" if side else "–"
         own = person and {**person, "sides": [s for s in person["sides"] if s["civ"] == side] or person["sides"][:1]}
-        winners = [f"{call(s['civ'])} {s['won']} of {s['of']}" + (f" (doing nothing {s['idle'][0]} of {s['idle'][1]})" if "idle" in s else "")
+        winners = [f"{call(s['civ'])} {s['won']} of {s['of']}" + without_order(s)
                    for s in (person or {}).get("sides", ()) if s["won"]]
         out.append(f"| {title(path)} | `{path.removeprefix('Scenario/')}` | {LEVELS[e['difficulty']]} | {e.get('needed', '–')}{decides} | {sides_said(sheet.get('computer'), call, 3)} | {meant} | {sides_said(own, call, 1)} | {"; ".join(winners) or "–"} |")
         if not person or not person["sides"] or "needed" not in person or (path.split("/")[-1].lower(), side) in partners:
             continue
         s = own["sides"][0]
+        if "idle" in s and s["idle"][0] * 8 >= 5 * s["idle"][1]:
+            continue  # it wins by itself
         if person.get("decides") in (None, side) and person["needed"]:
             near.append((s["points"][0] / person["needed"], s["won"] / s["of"], title(path), call(side), f"{said(s)} of {person['needed']} points", s, WHY[about[path]["why"]]))
         else:
             near.append((None, s["won"] / s["of"], title(path), call(side), f"wins when {call(person['decides'])} fall to {about[path].get('defeat')} points or fewer", s, WHY[about[path]["why"]]))
     lines = ["## Nearest to a win in the person's seat", "",
-             "Where no program of ours is a partner yet: by the share of the needed points that the standard AI reaches there by itself, mean of its games. A side whose opponent's points decide has no such share and stands by its wins. \"Only set so in the file\": the side its author had last, perhaps for a test; another may be the better choice.", "",
+             "Where no program of ours is a partner yet: by the share of the needed points that the standard AI reaches there by itself, mean of its games. Left out: sides that win as well when nobody gives an order. A side whose opponent's points decide has no such share and stands by its wins. \"Only set so in the file\": the side its author had last, perhaps for a test; another may be the better choice.", "",
              "| Scenario | Side | Why this side | Reached | Share | Won |", "| --- | --- | --- | --- | ---: | ---: |"]
     for share, _, name, who, what, s, why in sorted(near, key=lambda n: (-(n[0] if n[0] is not None else n[1]), n[2])):
         gone = f", wiped out in {s['gone']}" if s["gone"] else ""
@@ -418,6 +434,7 @@ def main():
     q = does.add_parser("table")
     q.add_argument("home")
     q.add_argument("games")
+    q.add_argument("--idle", action="append", default=[], help="another folder with games of the seat without orders")
     a = p.parse_args()
     {"play": play, "sides": sides_of, "judge": judge, "table": table}[a.does](a)
 

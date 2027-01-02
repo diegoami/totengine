@@ -58,4 +58,23 @@ Seeds 62001 to 62024, Prince, the author's barbarians, build 06f60f79. Beside it
 
 ## The result
 
-*The third count is not played yet.*
+Played on 2 January 2027 by the program itself (`tools/player/standard.py`, build 78f5a6ab), Prince, the author's barbarians. **All ten sides pass.** No game broke off. None of the nine sides of the second count made a revolution in any of its
+games, so the program as it is now has been judged; of the games that had been played before the count was stopped, every one came out the same. WW79 made a revolution in 17 of its 24.
+
+| Scenario | Side | Won | Decisive | Without an order, same seeds | Seeds |
+| --- | --- | ---: | ---: | ---: | --- |
+| The Great War | Russians | **24 of 24** | 2 | 0 of 24 | 62001 to 62024 |
+| The Fall of Rome, the Byzantines' version | Huns | **24 of 24** | 10 | 9 of 24 | 62001 to 62024 |
+| Zeus | The Believers | **24 of 24** | 24 | 0 of 24 | 62001 to 62024 |
+| Zeus | Cowards | **20 of 24** | 20 | 6 of 24 | 62001 to 62024 |
+| Hidden | G-Philes | **20 of 24** | 17 | 1 of 24 | 62001 to 62024 |
+| Hidden | Paranoids | **19 of 24** | 18 | 0 of 24 | 62001 to 62024 |
+| The Great War | French | **18 of 24** | 2 | 12 of 24 | 62001 to 62024 |
+| WW79 | West European | **18 of 24** | 0 | 11 of 24 | 63001 to 63024 |
+| The Mongol Horde | Turks | **16 of 24** | 3 | 6 of 24 | 62001 to 62024 |
+| East Wind | Americans | **15 of 24** | 0 | 4 of 24 | 62001 to 62024 |
+
+**How to read it.** The AI's own merit is large with the Russians, the sides of Zeus and Hidden, the Huns, the Turks and the Americans. With the French of The Great War and the West Europeans of WW79 a seat without orders wins about half of its games, so a
+good part of their victories is the other side's failure. In all ten scenarios the points of one other side decide: to win is to let that side fall short, and is not the same as to hold many points.
+
+The games of the first count (the Rust tool) came to somewhat different figures, 15 to 24; they stand above as what they are.

@@ -8,13 +8,10 @@ Where one side's points decide for everybody, the others win when it loses, so o
 
 ## Nearest to a win in the person's seat
 
-Where no program of ours is a partner yet: by the share of the needed points that the standard AI reaches there by itself, mean of its games. A side whose opponent's points decide has no such share and stands by its wins. "Only set so in the file": the side its author had last, perhaps for a test; another may be the better choice.
+Where no program of ours is a partner yet: by the share of the needed points that the standard AI reaches there by itself, mean of its games. Left out: sides that win as well when nobody gives an order. A side whose opponent's points decide has no such share and stands by its wins. "Only set so in the file": the side its author had last, perhaps for a test; another may be the better choice.
 
 | Scenario | Side | Why this side | Reached | Share | Won |
 | --- | --- | --- | --- | ---: | ---: |
-| The Crusades | Italians and Normans | its text says so | wins when Seljuk Turks fall to 30 points or fewer | – | 4 of 4 |
-| The Great War | Russians | its text says so | wins when Central Powers fall to 38 points or fewer | – | 4 of 4 |
-| ZEUS | HADES | only set so in the file | wins when Right Men fall to 13 points or fewer | – | 4 of 4 |
 | Fall of the Roman Empire (ROMFALL_VAN) | Vandals | only set so in the file | 6 to 16 of 14 points | 70% | 1 of 4 |
 | The American Revolution | British | its text says so | 13 to 18 of 24 points | 62% | 0 of 4 |
 | The American Civil War | Federals | its text says so | 24 to 31 of 46 points | 60% | 0 of 4 |
@@ -47,6 +44,8 @@ Where no program of ours is a partner yet: by the share of the needed points tha
 | Scenario | File | Level | Needed | Computer's seat: the best sides | The author's side | Person's seat, that side | Who wins there |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | 30 Years´ War | `The_Thirty_Years_War_v2_3/30years.SCN` | Prince | 45 | Polish 40, drew 1 of 1; Protestants 31, lost all 1; Swedish 31, lost all 1 (1 game) | Spanish: only set so in the file | not played | – |
+| A CIVILIZATION II SCENARIO BY McMONKEY | `Fortress_Europe/FORTRESSv1-3BETA.scn` | Prince | 142 (Allies decide) | Allies 32, lost all 1; Axis 109; Soviets 10 (1 game) | Allies: its text says so | not played | – |
+| A House Divided | `A_House_Divided_1861_1865/AHD1861.scn` | Prince | 19 (Confederates decide) | Confederates 18, drew 1 of 1; Union 11; Border States 2 (1 game) | Union: its text says so | not played | – |
 | After The Apocalypse | `APOCALYP/apocalyp.scn` | Prince | – | Mutants place 1.2, 37 cities; Eradicators place 2, 29.5 cities; Saurians place 2.8, 26.2 cities | New Beetles: its text says so | New Beetles place 6, 6.2 cities | – |
 | AGE of the CRUSADES | `The_Age_of_Crusades/MEDIEVAL.SCN` | Prince | – | Greeks place 1, 43 cities; Fatamids place 2, 26 cities; Italians place 3, 17 cities (1 game) | Italians: only set so in the file | not played | – |
 | Alexander the Great | `ALEXANDR/Alexandr.scn` | Prince | 21 (Macedonian Greeks decide) | Macedonian Greeks 7 to 8, lost all 4; Independent Greeks 6 to 10; Persians 0 to 10 | Macedonian Greeks: its text says so | Macedonian Greeks 7, lost all 4 | Independent Greeks 4 of 4 (wins by itself: 8 of 8); Persians 4 of 4 (wins by itself: 8 of 8); Indians 4 of 4 (wins by itself: 8 of 8); Egyptians 4 of 4 (wins by itself: 8 of 8) |
@@ -63,7 +62,9 @@ Where no program of ours is a partner yet: by the share of the needed points tha
 | Bonaparte II | `Bonaparte_II/bonapart.scn` | Prince | 50 (French decide) | French 55, won 1 of 1; Russians 40; British 27 (1 game) | British: only set so in the file | not played | – |
 | BRITAIN | `BRIT1011/BRITAIN.SCN` | Prince | 10 | Saxons 17 to 18, won 4 of 4; Scots and Welsh 1 to 2, lost all 4; Normans 0, lost all 4 | Scots and Welsh: only set so in the file | Scots and Welsh 1 to 2, lost all 4 | Saxons 4 of 4 (wins by itself: 8 of 8) |
 | Burma Campaign 1942-45 | `Burma_Campaign/Burma Campaign.SCN` | Prince | – | Japanese place 1, 56 cities; Thais place 2, 9 cities; British place 3, 4 cities (1 game) | British: its text says so | not played | – |
+| Caesar's Gallic Wars | `Caesar_s_Gallic_Wars/Caesar.scn` | Prince | 50 (Romans decide) | Romans 0, lost all 1; Veneti 23; Arverni 19 (1 game) | Romans: its text says so | not played | – |
 | CROSCRES | `CROSCRES/CROSCRES.SCN` | Prince | – | Byzantines place 1.5, 99.2 cities; Arabs place 1.5, 56.2 cities; Franks place 3, 45 cities | Lombards: only set so in the file | Lombards place 6.5, 5.2 cities, wiped out in 3 | – |
+| DARKEST AEON | `Bitterfrost_III_Darkest_Aeon/DA.SCN` | Prince | – | Brotherhood place 1, 93 cities; Skeer Empire place 2, 54 cities; Khaarov Empire place 3, 39 cities (1 game) | Skeer Empire: its text says so | not played | – |
 | Dictator 3 ToT | `Dictator_V/D5.SCN` | Prince | 15 (Third Reich decide) | Third Reich 0, lost all 1, wiped out in 1; USA 14; British Empire 5 (1 game) | British Empire: only set so in the file | not played | – |
 | Dictator 7 | `Dictator_VII_v2/Dictator7.scn` | Prince | 4 (Third Reich decide) | Third Reich 2, drew 1 of 1; Soviet Union 3; Western Allies 1 (1 game) | Third Reich: only set so in the file | not played | – |
 | Die Ordensritter | `The_Teutonic_Knights_Die_Ordensritter/orden.scn` | Prince | – | Schweden place 1, 24 cities; Deutsche Hanse place 2, 10 cities; Deutscher Orden place 3, 20 cities (1 game) | Deutscher Orden: only set so in the file | not played | – |
@@ -101,6 +102,7 @@ Where no program of ours is a partner yet: by the share of the needed points tha
 | Midgard Scenario | `Midgard/Midgard.SCN` | Prince | – | Merfolk place 1.5, 12.5 cities; Buteos place 3, 8.8 cities; Goblins place 3.5, 7.8 cities | Infidels: only set so in the file | Infidels place 6.5, 0.2 cities, wiped out in 3 | – |
 | Mongols: Genghis Kublai | `Mongols_ToT_v3_1a/Mongols.scn` | Prince | 98 (Mongols decide) | Mongols 9, lost all 1; Christians 38; Muslims 28 (1 game) | Mongols: its text says so | not played | – |
 | Napoléon | `Napoleon_I/Napoleon.scn` | Prince | 10 (France decide) | France 0, lost all 1; Prussia 4; Russia 3 (1 game) | France: the rules name it | not played | – |
+| Operation Sea Lion | `Operation_Sea_Lion/SeaLion v2.0.SCN` | Prince | 7 (Germans decide) | Germans 0, lost all 1; British 9 (1 game) | Germans: its text says so | not played | – |
 | PARADISE | `PARADISE/PARADISE.SCN` | Prince | – | Americans place 1, 26.2 cities; Spanish place 2, 8.2 cities, wiped out in 1; English place 3.2, 1.5 cities, wiped out in 2 | Americans: only set so in the file | Americans place 1, 19.5 cities | – |
 | REBEL | `REBEL/REBEL.SCN` | Prince | – | Yuman place 1.8, 25.2 cities; Spanish place 2, 16 cities; Yokuts place 2.2, 9.5 cities, wiped out in 1 | Spanish: only set so in the file | Spanish place 2.5, 12.2 cities | – |
 | Reconquista | `Reconquista/Reconq.scn` | Prince | – | Mauren place 1, 79 cities; Franzosen place 2, 17 cities; Portugiesen place 3, 10 cities (1 game) | Mauren: its text says so | not played | – |
@@ -130,6 +132,7 @@ Where no program of ours is a partner yet: by the share of the needed points tha
 | The Korean War | `The_Korean_War_Alpha/Korea.scn` | Prince | 16 (United Nations decide) | United Nations 0, lost all 1; North Koreans 34; Chinese 0 (1 game) | United Nations: its text says so | not played | – |
 | The Mongol Horde | `MONGOL/mongol.SCN` | Prince | 32 (Mongols decide) | Mongols 0, lost all 4, wiped out in 3; Chinese 26 to 35; Turks 2 to 19 | Mongols: its text says so | Mongols 0, lost all 4, wiped out in 4 | Turks 3 of 4 (doing nothing 9 of 32); Japanese 4 of 4 (wins by itself: 8 of 8); Franks 4 of 4 (wins by itself: 8 of 8); Egyptians 4 of 4 (wins by itself: 8 of 8); Chinese 4 of 4 (wins by itself: 8 of 8); Byzantine Greeks 4 of 4 (wins by itself: 8 of 8) |
 | The New World | `NEWWORLD/NEWWORLD.SCN` | Prince | – | Chinook place 1.8, 43.8 cities; Anasazi place 2.2, 32.5 cities, wiped out in 1; Iroquois place 2.5, 8 cities, wiped out in 3 | Chinook: its text says so | Chinook place 5.2, 7.8 cities, wiped out in 3 | – |
+| The Revolutionary War | `American_War_of_Independence/AWI.scn` | Prince | 13 (British Empire decide) | British Empire 0, lost all 1; Americans 26; Spanish Empire 0 (1 game) | British Empire: the rules name it | not played | – |
 | The Rise Of Rome | `ROME/ROME.SCN` | Prince | 9 | Ptolemaic Greeks 5, drew 4 of 4; Seleucid Greeks 4, drew 4 of 4; Romans 3 to 4, drew 1 of 4 | Celts: only set so in the file | Celts 1 to 2, lost all 4 | – |
 | The River War | `The_River_War_v4_0/riverwar.scn` | Prince | – | Nature place 1, 46 cities; Abyssinians place 2, 2 cities; Italians place 3, 1 cities (1 game) | British and Egyptians: its text says so | not played | – |
 | The Spanish Armada | `The_Spanish_Armada_v1_4/armada.scn` | Prince | 12 (Spanish decide) | Spanish 18, won 1 of 1; English 21; Holy League 2 (1 game) | Spanish: its text says so | not played | – |
@@ -146,6 +149,7 @@ Where no program of ours is a partner yet: by the share of the needed points tha
 | World War One | `World_War_One_v2_0/worldwarone.scn` | Prince | 80 (German Empire decide) | German Empire 24, lost all 1; Entente cordiale 58; Russian Empire 28 (1 game) | Russian Empire: its text says so | not played | – |
 | X-COM | `X-COM/X-COM.SCN` | Prince | – | Aliens place 1, 8.5 cities; X-COM Squad place 2, 0.5 cities, wiped out in 2 | X-COM Squad: its text says so | X-COM Squad place 2, 1 cities, wiped out in 2 | – |
 | XARTHAGE | `Xarthage/XARTHAGE.SCN` | Prince | – | Xreex place 1, 183 cities; Numixians place 2, 45 cities; Xeltix place 3, 0 cities, wiped out in 1 (1 game) | Numixians: its text says so | not played | – |
+| Yugoslavia | `The_Yugoslav_Wars_v2_0/yugoslav.scn` | Prince | 75 (Serbs decide) | Serbs 54, lost all 1; Croatians 14; Kosovars 8 (1 game) | Serbs: its text says so | not played | – |
 | ZEUS | `ZEUS/ZEUS.SCN` | Prince | 14 (Right Men decide) | Right Men 1, lost all 4; Cowards 9; The Followers 1 to 2 | HADES: only set so in the file | HADES 1, won 4 of 4 | HADES 4 of 4 (wins by itself: 8 of 8); OLYMPUS 4 of 4 (wins by itself: 8 of 8); Goody-goodies 4 of 4 (wins by itself: 8 of 8); The Followers 4 of 4 (wins by itself: 8 of 8); Cowards 4 of 4 (doing nothing 8 of 32); The Believers 4 of 4 (doing nothing 0 of 32) |
 
 Counted elsewhere, with the figures in [standard.json](standard.json): `Scenario/Colonialism/Colonialism.scn`, `Scenario/ColonialismJ/Colonialism.scn`.

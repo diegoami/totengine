@@ -62,7 +62,8 @@ def one(home, scenario, seat, level, seed, side=None):
     program = os.environ.get("RESULTS", str(ROOT / "target/release/examples/results"))
     command = [program, str(Path(home) / scenario), "original-units-1", str(seed), f"difficulty={level}"]
     if seat != "computer":
-        command += [f"seat={seat}"] + ([f"civ={side}"] if side else [])
+        # Since 2 January 2027 it may change its government, as `standard.py` does.
+        command += [f"seat={seat}"] + ([f"civ={side}"] if side else []) + (["governs"] if seat == "person" else [])
     env = {**os.environ, "CIVTOT_HOME": str(home), "RESULTS_SECONDS": str(MOST)}
     try:
         done = subprocess.run(command, capture_output=True, text=True, env=env, timeout=MOST + 900)
@@ -385,12 +386,14 @@ def page(entries, about):
         if not person or not person["sides"] or "needed" not in person or (path.split("/")[-1].lower(), side) in partners:
             continue
         s = own["sides"][0]
+        if "idle" in s and s["idle"][0] * 8 >= 5 * s["idle"][1]:
+            continue  # it wins by itself
         if person.get("decides") in (None, side) and person["needed"]:
             near.append((s["points"][0] / person["needed"], s["won"] / s["of"], title(path), call(side), f"{said(s)} of {person['needed']} points", s, WHY[about[path]["why"]]))
         else:
             near.append((None, s["won"] / s["of"], title(path), call(side), f"wins when {call(person['decides'])} fall to {about[path].get('defeat')} points or fewer", s, WHY[about[path]["why"]]))
     lines = ["## Nearest to a win in the person's seat", "",
-             "Where no program of ours is a partner yet: by the share of the needed points that the standard AI reaches there by itself, mean of its games. A side whose opponent's points decide has no such share and stands by its wins. \"Only set so in the file\": the side its author had last, perhaps for a test; another may be the better choice.", "",
+             "Where no program of ours is a partner yet: by the share of the needed points that the standard AI reaches there by itself, mean of its games. Left out: sides that win as well when nobody gives an order. A side whose opponent's points decide has no such share and stands by its wins. \"Only set so in the file\": the side its author had last, perhaps for a test; another may be the better choice.", "",
              "| Scenario | Side | Why this side | Reached | Share | Won |", "| --- | --- | --- | --- | ---: | ---: |"]
     for share, _, name, who, what, s, why in sorted(near, key=lambda n: (-(n[0] if n[0] is not None else n[1]), n[2])):
         gone = f", wiped out in {s['gone']}" if s["gone"] else ""

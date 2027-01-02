@@ -5,18 +5,64 @@
 //! The rest is as the page for a new game has it chosen: every people by lot, Prince, Restless Tribes, half the world land. The
 //! seed is that of the world and of the play.
 use crate::resources::Resources;
-use engine::human::HumanSession;
+use engine::human::{Command, HumanSession};
 use engine::kinds::Kind;
 use engine::lineup::LineUp;
 use engine::newgame::NewGameConfig;
 use engine::tribes::{Options, Tribes};
 use engine::worldgen::WorldConfig;
+use serde_json::{json, Value};
 use std::path::Path;
 
 const LAND: u8 = 47;
 /// As the page for a new game has them: Prince, and Restless Tribes.
 const LEVEL: u8 = 2;
 const BARBARIANS: u8 = 2;
+
+/// A new game as a record has it: all its settings, in the engine's own words, so that the very same one begins again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct World {
+    pub config: NewGameConfig,
+    /// Its cities are named from the lists of the installation.
+    pub names: bool,
+}
+
+impl World {
+    /// The new game that this one began as; `None` for a scenario.
+    pub fn of(s: &HumanSession) -> Option<Self> {
+        let named = |c: Option<Command>| matches!(c, Some(Command::CityNames { .. }));
+        Some(Self {
+            config: *s.new_game()?,
+            names: s.given(0).take(4).any(named),
+        })
+    }
+
+    pub fn parse(v: &Value) -> Result<Self, String> {
+        let setup = v["setup"].as_str().ok_or("its world has no setup")?;
+        let config =
+            NewGameConfig::from_descriptor(setup).map_err(|why| format!("its world: {why}"))?;
+        Ok(Self {
+            config,
+            names: v["city_names"] == true,
+        })
+    }
+
+    pub fn words(&self) -> Value {
+        json!({"setup": self.config.descriptor(), "city_names": self.names})
+    }
+
+    /// Kind, size and number of sides, in the word that [`parse`] reads.
+    pub fn word(&self) -> String {
+        let c = &self.config;
+        let size = match (c.world.width / 2, c.world.height) {
+            (40, 50) => "small".into(),
+            (50, 80) => "normal".into(),
+            (75, 120) => "large".into(),
+            (w, h) => format!("{w}x{h}"),
+        };
+        format!("new:{}:{size}:{}", c.options.kind.word(), c.civilizations)
+    }
+}
 
 /// Whether this is the word of a new game and no scenario's path.
 pub fn is_one(word: &str) -> bool {
@@ -68,22 +114,32 @@ pub fn parse(word: &str, seed: u64) -> Result<NewGameConfig, String> {
 
 /// The files of this kind of game.
 pub fn load(home: &Path, config: &NewGameConfig) -> Result<Resources, String> {
+    if let Some(pack) = config.options.pack {
+        return Err(format!(
+            "it was played with the modpack {}, which only the client can show",
+            pack.name.as_str()
+        ));
+    }
     Resources::load_kind(home, config.options.kind)
 }
 
 /// The game as it begins in the client, against one player in all other seats; `unwanted` are corrections it does without.
 pub fn begin(
     resources: &Resources,
-    config: NewGameConfig,
+    world: World,
     civ: u8,
     opponents: LineUp,
     unwanted: u64,
 ) -> Result<HumanSession, String> {
     let policy = opponents.against(civ).alike();
     let policy = policy.ok_or("on a generated world one policy plays all others")?;
+    let config = world.config;
     let (rules, events) = (resources.rules.clone(), resources.kind_events());
     let mut s = HumanSession::generated_with_events(config, rules, events, civ, policy)?;
-    super::before_the_first_turn(&mut s, unwanted)?;
+    match world.names {
+        true => super::before_the_first_turn(&mut s, unwanted)?,
+        false => s.ask_corrections_but(unwanted)?,
+    }
     Ok(s)
 }
 

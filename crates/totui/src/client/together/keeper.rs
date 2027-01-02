@@ -4,6 +4,7 @@ use super::super::*;
 use super::{Matter, Span};
 use crate::client::teller::Pace;
 use crate::seat::record::{Game, Record};
+use crate::seat::world::World;
 use crate::seat::Settings;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -21,7 +22,7 @@ pub(in crate::client) struct Keeper {
 }
 
 impl Keeper {
-    fn new(record: Record, path: PathBuf) -> Self {
+    pub(super) fn new(record: Record, path: PathBuf) -> Self {
         Self {
             written: record.size(),
             record,
@@ -160,17 +161,23 @@ impl Client {
     /// Whose game runs now, as a record names it.
     fn game_of_record(&self, settings: Settings) -> Option<Game> {
         let session = &self.loaded.as_ref()?.session;
-        let origin = session.scenario_origin()?;
+        let world = World::of(session);
+        let (scenario, seed) = match (session.scenario_origin(), world) {
+            (Some(origin), _) => (origin.path.clone(), origin.seed),
+            (None, Some(w)) => (w.word(), w.config.gameplay_seed.into()),
+            (None, None) => return None,
+        };
         Some(Game {
-            scenario: origin.path.clone(),
+            scenario,
             civ: session.glance().observation.civ,
-            seed: origin.seed,
+            seed,
             opponents: session.seats(),
             settings,
+            world,
         })
     }
 
-    /// A new game of a scenario has begun: it is recorded from here on.
+    /// A new game has begun, of a scenario or on a world of its own: it is recorded from here on.
     pub(in crate::client) fn begin_the_record(&mut self, settings: Settings) {
         self.keeper = None;
         let Some(game) = self.game_of_record(settings) else {
@@ -190,19 +197,17 @@ impl Client {
     /// file has more than the save, that was another way the game went, and it is left as it is.
     pub(in crate::client) fn take_up_the_record(&mut self) {
         self.keeper = None;
-        let Some(origin) = self
-            .loaded
-            .as_ref()
-            .and_then(|l| l.session.scenario_origin())
-        else {
-            return;
-        };
-        let settings = Settings {
+        let Some(l) = &self.loaded else { return };
+        let of = |origin: &engine::human::ScenarioOrigin| Settings {
             all_maps: origin.all_maps,
             woman: origin.woman,
             leader: origin.leader,
             ..Settings::default()
         };
+        let settings = l
+            .session
+            .scenario_origin()
+            .map_or_else(Settings::default, of);
         let Some(game) = self.game_of_record(settings) else {
             return;
         };

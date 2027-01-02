@@ -1,0 +1,3 @@
+[
+ ["a rioting town's taxes are lost without a word", "true => lost += totals.finance.taxes,", "true => {}"]
+]

@@ -3560,6 +3560,7 @@ impl Client {
                 )?;
                 session.ask_corrections()?;
                 self.begin(session, resources, atlas)?;
+                self.begin_the_record(Default::default());
                 self.remember_setup(None);
                 self.remember_game(None);
             }

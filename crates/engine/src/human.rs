@@ -3301,6 +3301,16 @@ impl HumanSession {
             .rates_quote(&self.game.rules, self.human, science, tax)
     }
 
+    /// The same, with the slots of the cities that would be in disorder and the taxes that these do not credit.
+    pub fn preview_rates_of(
+        &self,
+        science: u8,
+        tax: u8,
+    ) -> Result<(crate::rates::RatesQuote, Vec<usize>, i32), &'static str> {
+        let (world, rules) = (&self.game.world, &self.game.rules);
+        world.rates_quote_of(rules, self.human, science, tax)
+    }
+
     fn build_view(&self, whole: bool) -> HumanView {
         let (world, rules, last) = (&self.game.world, &self.game.rules, self.last_human.clone());
         let mut observation = match self.watch {

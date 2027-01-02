@@ -214,7 +214,39 @@ impl Voice {
     pub fn price(&self, s: &HumanSession, a: &Value) -> Result<Value, String> {
         self.ear(s).price(a)
     }
+
+    /// What each of several rates would bring, asked at once. It is no order.
+    pub fn rates(&self, s: &HumanSession, a: &Value) -> Result<Value, String> {
+        let asked = a["rates"]
+            .as_array()
+            .ok_or("rates: a list of {tax, science}")?;
+        if asked.is_empty() || asked.len() > MOST_RATES {
+            return Err(format!("rates: 1 to {MOST_RATES} at once"));
+        }
+        let of = |one: &Value| {
+            let tenths = |key: &str| {
+                let n = one[key].as_u64().and_then(|n| u8::try_from(n).ok());
+                n.ok_or(format!("rates: {key} is a number from 0 to 10"))
+            };
+            let (tax, science) = (tenths("tax")?, tenths("science")?);
+            Ok(match s.preview_rates_of(science, tax) {
+                Ok((q, riots, lost)) => {
+                    json!({"tax": tax, "science": science, "luxury": q.luxury, "taxes": q.taxes,
+                    "taxes_lost": lost, "upkeep": q.maintenance, "research": q.science_output, "luxuries": q.luxuries, "disorder": riots})
+                }
+                Err(why) => json!({"tax": tax, "science": science, "error": why}),
+            })
+        };
+        let rates = asked
+            .iter()
+            .map(of)
+            .collect::<Result<Vec<Value>, String>>()?;
+        Ok(json!({"type": "result", "action": "would_rates", "ok": true, "rates": rates}))
+    }
 }
+
+/// So many rates can be asked at once: more than there are.
+const MOST_RATES: usize = 66;
 
 /// The game as the seat sees it.
 struct Ear<'a> {

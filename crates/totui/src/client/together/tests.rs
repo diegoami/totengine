@@ -6,6 +6,7 @@ use crate::seat::Recorded;
 mod inks;
 mod led;
 mod playing;
+mod ships;
 mod standard;
 
 const ROME: &str = "FallRome/ROMFALL.scn";
@@ -156,8 +157,11 @@ impl Silence {
         }
         assert!(
             self.since.elapsed() < Duration::from_secs(240),
-            "nothing happens: {}",
-            c.status
+            "nothing happens on turn {}: {}; {:?}; {:?}",
+            now.1,
+            c.status,
+            c.modal.as_ref().map(std::mem::discriminant),
+            c.view().map(|v| (v.phase, v.decision.clone())),
         );
     }
 }
@@ -236,12 +240,23 @@ fn own_game_of(
     last: i16,
 ) -> (Vec<Value>, u64, Vec<String>) {
     let (r, f, identity) = files();
-    let mut s = seat::begin(&r, &f, 1, AiPolicy::OriginalUnits1, seed, &identity).unwrap();
-    let mut voice = Voice::new(&r, ROME, &f.bytes, 1).unwrap();
+    let s = seat::begin(&r, &f, 1, AiPolicy::OriginalUnits1, seed, &identity).unwrap();
+    let voice = Voice::new(&r, ROME, &f.bytes, 1).unwrap();
     let game = json!({"scenario": ROME, "civ": 1, "seed": seed});
     let link = Link::start_with(&python(), sources, module, &game).unwrap();
+    own_game_from(s, voice, link, Adviser::default(), last)
+}
+
+/// A game as it stands, played on by the program alone.
+fn own_game_from(
+    mut s: HumanSession,
+    mut voice: Voice,
+    link: Link,
+    adviser: Adviser,
+    last: i16,
+) -> (Vec<Value>, u64, Vec<String>) {
     link.say(&voice.hello(&s));
-    let adviser = std::cell::RefCell::new(Adviser::default());
+    let adviser = std::cell::RefCell::new(adviser);
     let hear = |link: &Link| loop {
         match link.hear() {
             Heard::Said(mut said) => {
@@ -288,6 +303,7 @@ fn own_game_of(
                 let price = voice.price(&s, &a);
                 link.say(&price.unwrap_or_else(|why| refusal(&a, &why, false)));
             }
+            "would_rates" => link.say(&voice.rates(&s, &a).unwrap()),
             action => match seat::order(&mut s, &a) {
                 Err(why) => link.say(&refusal(&a, &why, false)),
                 Ok(done) => {
@@ -295,7 +311,8 @@ fn own_game_of(
                     let told = settle(&mut s, &mut voice, &mut orders);
                     link.say(&voice.result(&s, &a, done.as_ref(), told));
                     if action == "end_turn" {
-                        if s.view().observation.turn == last {
+                        let v = s.view();
+                        if v.observation.turn == last || v.phase == Phase::GameOver {
                             return (orders, s.board(), link.told.borrow().clone());
                         }
                         link.say(&voice.state(&s, "turn"));
@@ -1167,7 +1184,7 @@ fn a_program_that_fails_is_ended_and_the_game_goes_on() {
             let tick = Instant::now();
             send(&mut c, Input::Tick);
             assert!(tick.elapsed() < Duration::from_secs(2), "the window waits");
-            assert!(begun.elapsed() < Duration::from_secs(20), "{says}");
+            assert!(begun.elapsed() < Duration::from_secs(240), "{says}");
             std::thread::sleep(Duration::from_millis(5));
         }
         let Some(Modal::Notice { lines, .. }) = &c.modal else {

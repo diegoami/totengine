@@ -18,7 +18,7 @@ use std::path::Path;
 use tot_kit::Rules;
 use totui::resources::edition::Edition;
 use totui::resources::{recorded_start, Resources, ScenarioFiles};
-use totui::seat::{self, standard::Adviser, voice::Voice, world};
+use totui::seat::{self, standard::Adviser, voice::Voice, world, world::World};
 
 #[allow(
     clippy::large_enum_variant,
@@ -27,7 +27,7 @@ use totui::seat::{self, standard::Adviser, voice::Voice, world};
 enum Start {
     Scenario(ScenarioFiles),
     /// A generated world, and the only corrections its game may ask for, where a recording names them.
-    World(NewGameConfig, Option<u64>),
+    World(World, Option<u64>),
 }
 
 struct Files {
@@ -43,7 +43,8 @@ impl Files {
             let config = world::parse(path, seed)?;
             let resources = world::load(Path::new(&home), &config)?;
             let identity = resources.identity();
-            let start = Start::World(config, None);
+            let names = true;
+            let start = Start::World(World { config, names }, None);
             return Ok(Self {
                 resources,
                 start,
@@ -89,9 +90,9 @@ impl Files {
             Start::Scenario(files) => {
                 seat::begin(&self.resources, files, civ, opponents, seed, &self.identity)
             }
-            Start::World(config, only) => {
+            Start::World(world, only) => {
                 let unwanted = only.map_or(0, |only| !only);
-                world::begin(&self.resources, *config, civ, opponents, unwanted)
+                world::begin(&self.resources, *world, civ, opponents, unwanted)
             }
         }
     }
@@ -234,6 +235,13 @@ impl Seat {
                 });
                 return Ok(());
             }
+            "would_rates" => {
+                self.say(&match self.voice.rates(&self.s, a) {
+                    Ok(v) => v,
+                    Err(why) => error(why),
+                });
+                return Ok(());
+            }
             // What the standard AI would order now.
             "standard" => {
                 let out = self.adviser.hear(&self.s, a);
@@ -354,6 +362,20 @@ fn main() -> Result<(), String> {
             recorded = Edition::parse(&named)?;
             continue;
         }
+        // All settings of a person's new game, as its record has them.
+        if let Some(text) = word.strip_prefix("world=") {
+            let world = serde_json::from_str(text).map_err(|e| e.to_string())?;
+            let Start::World(of_the_word, _) = &mut f.start else {
+                return Err("a scenario has no world of its own".into());
+            };
+            *of_the_word = World::parse(&world)?;
+            f.resources = {
+                let home = std::env::var("CIVTOT_HOME").map_err(|_| "set CIVTOT_HOME")?;
+                world::load(Path::new(&home), &of_the_word.config)?
+            };
+            f.identity = f.resources.identity();
+            continue;
+        }
         if let Some(path) = word.strip_prefix("tally=") {
             tally = Some(std::fs::File::create(path).map_err(|e| format!("{path}: {e}"))?);
             continue;
@@ -371,7 +393,7 @@ fn main() -> Result<(), String> {
                 true
             }
             (_, Start::Scenario(files)) => set(files, level),
-            (_, Start::World(config, only)) => set_world(config, only, level),
+            (_, Start::World(world, only)) => set_world(&mut world.config, only, level),
         };
         if !known {
             return Err(format!(
@@ -380,8 +402,8 @@ fn main() -> Result<(), String> {
         }
     }
     let edition = f.resources.edition();
+    let other = recorded.and_then(|r: Edition| r.against(&edition));
     let edition = (matches!(f.start, Start::Scenario(_))).then_some(edition);
-    let other = recorded.and_then(|r: Edition| r.against(edition.as_ref()?));
     // What does not even begin may be refused for that.
     let known = |why: String| match &other {
         Some(other) => format!("{} {why}", other.said),

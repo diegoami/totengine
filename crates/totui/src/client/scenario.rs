@@ -410,14 +410,14 @@ impl Client {
             Some(&best) if !meant.contains(&civ) => best,
             _ => civ,
         };
-        // The page opens with the side whose AI partner wins most.
+        // The page opens with the side whose AI partner wins most; a version made for one civ opens with that one.
         let which = crate::programs::Which::of(&files.path, resources.known_by);
         let partners = preflight.civs.iter().enumerate().filter_map(|(n, c)| {
             let knows = crate::programs::beside(which, c.civ).filter(|p| p.is_partner());
             Some((n, knows?))
         });
         let partners = crate::programs::best_first(partners.collect(), |p| p.1);
-        let partner = partners.first().map(|p| p.0);
+        let partner = (partners.first().map(|p| p.0)).filter(|_| files.lent_by.is_none());
         let meant: Vec<String> = meant.iter().map(|&n| names[n].trim().into()).collect();
         // The original's AI, where it can play the file: a scenario's own, or a save whose round goes on.
         let blocker = |human| {

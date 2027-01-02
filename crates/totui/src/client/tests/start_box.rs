@@ -467,6 +467,10 @@ fn the_side_chosen_first_prefers_a_partner_to_the_authors_choice() {
             .partners()
             .next()
             .map_or(choice.usual, |(seat, _)| seat);
+        // A version made for one civ opens with that one, whoever else has a partner there.
+        let version = choice.preflight.gaps.iter();
+        let version = version.clone().any(|g| g.contains("the folder above"));
+        let first = if version { choice.usual } else { first };
         assert_eq!(choice.civ, first, "{path}: side selected at startup");
         if path.ends_with("TotalWar_BR.scn") {
             assert_eq!(civ.name, "British");

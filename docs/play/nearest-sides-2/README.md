@@ -204,3 +204,34 @@ with the Vandals at 12, one point short of a Roman victory. The candidate
 fell two wins short of qualification. [Seed 59114](orders/west-romans-59114.orders)
 ended at 5 Vandal points and [seed 59123](orders/west-romans-59123.orders)
 at 12.
+
+## Japanese
+
+East Wind, Rain sets Prince (2) and Villages Only (0), the settings used
+here. Every opening game reached turn 46.
+
+| Practice arm | Wins | Japanese points by seed |
+| --- | ---: | --- |
+| [Plain standard AI](japanese-plain.jsonl) | 0/8 | 17, 19, 20, 10, 12, 17, 17, 19 |
+| [Objective guards](japanese-guards.jsonl) | 0/8 | 16, 21, 20, 23, 23, 18, 20, 22 |
+| [Sortie](japanese-sortie.jsonl) | 1/8 | 18, 15, 33, 17, 19, 16, 27, 18 |
+| [Guards, muster and sortie](japanese-combined.jsonl) | 2/8 | 29, 26, 30, 20, 18, 25, 26, 16 |
+
+[Combined seed 2](orders/japanese-combined-2.orders) was followed order by
+order to the same final board. It scored 26 of the 28 needed.
+
+- On turn 10 Japan held 18 points. Five fighters were in each of Tokyo, Seoul and Niigata. Nine of eleven transports were in port. Four transports had started the game at sea with at least two Marines on each tile.
+- Turn 20 opened at 23 points, after taking Balikpapan, Kendari, Makassar and Kuching. Seven transports were at sea, and four of those shared a tile with one Marine each.
+- Turn 40 opened at 24 points. Five transports remained and all were in port. Sixty of 85 land fighters opened the turn on the same square as the previous turn.
+- The treasury opened turns 10, 20 and 40 at 420, 176 and 209 gold. One hundred rush purchases cost 8,837 gold. Japan held no wonders.
+- The AI won eight attacks at Koepang, two at Surabaya, and two at Singapore without occupying any of them. The first experiment gives the transports already at sea a landing order while they still have two Marines.
+
+[Loaded transport landings](japanese-loaded-landings.jsonl) won 4/8, at
+24, 18, 19, 29, 30, 23, 31 and 30 points. All four wins came on seeds the
+combined opening had lost, and both of its original wins became losses.
+
+Muster issued no orders in four of the combined games. At the start of
+seed 2 it chose the connected cities in the Japanese home islands, where
+it had no land objective within reach. The next trial keeps the naval
+landings and lets the army gather on the mainland when the usual camp
+has no reachable target.

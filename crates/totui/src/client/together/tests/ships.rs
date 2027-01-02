@@ -116,6 +116,22 @@ fn it_plays_its_own_standard_game_beside_a_person() {
         };
         let text = c.checkpoint().unwrap();
         let last = turn(&c) + 20;
+        // The first plan says what is to be found and learnt, and why.
+        while !until_the_plan(&mut c) {
+            yes(&mut c);
+        }
+        let rows = &c.plan().unwrap().rows;
+        let goal = rows.iter().find(|r| r.title.starts_with("Research goal: "));
+        let goal = goal.unwrap_or_else(|| panic!("{rows:?}"));
+        assert!(
+            goal.title.len() > 18 && goal.why.contains("plan for research"),
+            "{goal:?}"
+        );
+        assert!(
+            rows.iter()
+                .any(|r| r.why.contains("A town is to stand there")),
+            "{rows:?}"
+        );
         play(&mut c, last);
         same_as_alone(&c, &text, seed, last);
     }

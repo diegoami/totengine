@@ -286,7 +286,7 @@ impl Client {
             lines.extend(wrapped(&part));
             lines.push(String::new());
         }
-        let plan: Vec<String> = p.plan_text().lines().flat_map(wrapped).collect();
+        let plan = brief::plan_lines(&p.plan_text(), style::TYPE_BODY, 500.);
         let name = capital(&p.name);
         let files = [
             (name.clone(), lines),

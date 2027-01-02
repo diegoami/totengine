@@ -22,3 +22,14 @@ including any failures. Each judgment gets one run.
 
 Stop work on a side after four investigated causes if no candidate reaches
 3 wins in 8 practice games, or after three hours.
+
+
+## Frozen Vandal candidate
+
+The Vandal candidate is `tweaks.fall_rome_vandals` from the commit adding this
+section. Its 5/8 practice result came from the African objective column with
+early muster. The same commit supplies the engine sources for all three arms.
+The 24 seeds are 57401–57424, with Prince (2), Raging Hordes (3), and
+`original-units-1` on all other sides. A pass requires at least 12 wins,
+strictly more than both the plain standard-AI and idle controls. Each game's
+engine verdict decides whether it counts as a win.

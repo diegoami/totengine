@@ -10,7 +10,7 @@ native barbarians. The plain AI and the tweaked AI in the seat both use
 | Federals | 0/8, 22–31 of 46 points | 0/8, up to 38 | Stopped after four trials |
 | Japanese | 0/8, 10–20 of 28 points | 0/8, up to 26 | Stopped after four trials |
 | Allies | 0/8, Axis at 17–20 | 2/8, lowest Axis score 14 | Stopped after four trials |
-| Vandals | 0/8, 5–13 of 14 points | 1/8, up to 14 | Pending the practice threshold |
+| Vandals | 0/8, 5–13 of 14 points | 5/8, up to 16 | Qualified for judgment |
 
 ## Federals
 
@@ -133,9 +133,13 @@ Seed 1, followed order by order to the same final board as the baseline.
 | --- | ---: | --- | --- |
 | [Muster earlier and keep two in conquests](vandals-muster.jsonl) | 1/8 | 10, 9, 14, 12, 11, 7, 9, 9 | Mean rose from 7.88 to 10.13. Six seeds improved and two matched. The seed-1 camp concentrated mainly in Hispania and never occupied Carthago. |
 | [Add dedicated objective guards to muster](vandals-guards.jsonl) | 0/8 | 12, 8, 7, 6, 8, 7, 7, 9 | Mean fell to 8.00. Attacks per game fell from 129.00 with muster to 80.25. |
+| [Concentrate the African attackers on the coastal objectives](vandals-africa.jsonl) | 5/8 | 14, 16, 15, 13, 15, 8, 12, 15 | Mean 13.50. In seed 1 Carthago was ours by turn 62 and the scoring Leptis Magna by turn 80. The game finished at 14. |
 
 In seed 1 the muster kept more of Hispania and took Tarraco twice. Valentia
 was still lost between turns 8 and 9. The guard trial kept more troops at home and reduced offensive activity.
 The next trial uses muster beside a separately directed African column.
 It keeps the stronger attackers on the route through Caesarea, Hippo Regius,
 Carthago and the objective at Leptis Magna.
+
+The African column with muster is the candidate for seeds 57401–57424.
+The practice score met the gate of 5 wins in 8 games.

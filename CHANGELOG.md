@@ -7,6 +7,11 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **A partner for the Romans in The Rise of Rome**: 15 of 24 fresh games won on Prince, where the standard AI and a seat without orders won none
+  (`docs/play/rise-of-rome/judged-romans.md`).
+- **Three better AIs beside you** (quiet, no gold: below half of the games): the Japanese in East Wind, Rain 9 of 24 (standard AI 0), the West Romans in the
+  Vandals' version of The Fall of Rome 10 of 24 (4), the Byzantines in Jihad 8 of 24 (6). The British in the American Revolution and the Revolutionaries of
+  `HIDDEN.SCN` found no partner (`docs/play/nearest-sides-2/`).
 - **A partner that wins standard games.** "Begin with the AI partner" on the page of a new game: a program that won 17 of 24 fresh games by spaceship, where
   the standard AI won none (Original Game, normal map, five civilizations, Prince, Restless Tribes, any people). It spreads fast, builds roads and libraries,
   changes its government, learns towards the spaceship and flies home. With other settings the page says what it was tested with (`docs/play/standard-games.md`).

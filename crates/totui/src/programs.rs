@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 const TABLE: &str = include_str!("../../../docs/play/players.json");
 
 /// The Python files of the programs that a client can run beside itself.
-pub(crate) const SOURCES: [(&str, &str); 41] = [
+pub(crate) const SOURCES: [(&str, &str); 48] = [
     ("seat", include_str!("../../../tools/player/seat.py")),
     ("skills", include_str!("../../../tools/player/skills.py")),
     (
@@ -145,12 +145,52 @@ pub(crate) const SOURCES: [(&str, &str); 41] = [
         "tweaks.standard_games",
         include_str!("../../../tools/player/tweaks/standard_games.py"),
     ),
+    (
+        "fixes.buy_towns",
+        include_str!("../../../tools/player/fixes/buy_towns.py"),
+    ),
+    (
+        "fixes.good_odds",
+        include_str!("../../../tools/player/fixes/good_odds.py"),
+    ),
+    (
+        "fixes.hold_conquered",
+        include_str!("../../../tools/player/fixes/hold_conquered.py"),
+    ),
+    (
+        "fixes.sell_buildings",
+        include_str!("../../../tools/player/fixes/sell_buildings.py"),
+    ),
+    (
+        "tweaks.jihad_byzantines",
+        include_str!("../../../tools/player/tweaks/jihad_byzantines.py"),
+    ),
+    (
+        "tweaks.fall_rome_west_romans",
+        include_str!("../../../tools/player/tweaks/fall_rome_west_romans.py"),
+    ),
+    (
+        "tweaks.east_wind_prince",
+        include_str!("../../../tools/player/tweaks/east_wind_prince.py"),
+    ),
     // A folder of tweaks, without a text of its own.
     ("tweaks", ""),
 ];
 
 /// The plans, to be read before a game.
-const PLANS: [(&str, &str); 16] = [
+const PLANS: [(&str, &str); 19] = [
+    (
+        "docs/play/nearest-sides-2/byzantines.md",
+        include_str!("../../../docs/play/nearest-sides-2/byzantines.md"),
+    ),
+    (
+        "docs/play/nearest-sides-2/west-romans.md",
+        include_str!("../../../docs/play/nearest-sides-2/west-romans.md"),
+    ),
+    (
+        "docs/play/nearest-sides-2/japanese.md",
+        include_str!("../../../docs/play/nearest-sides-2/japanese.md"),
+    ),
     (
         "docs/play/standard-games-partner.md",
         include_str!("../../../docs/play/standard-games-partner.md"),

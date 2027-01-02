@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 const TABLE: &str = include_str!("../../../docs/play/players.json");
 
 /// The Python files of the programs that a client can run beside itself.
-pub(crate) const SOURCES: [(&str, &str); 27] = [
+pub(crate) const SOURCES: [(&str, &str); 30] = [
     ("seat", include_str!("../../../tools/player/seat.py")),
     ("skills", include_str!("../../../tools/player/skills.py")),
     (
@@ -85,6 +85,18 @@ pub(crate) const SOURCES: [(&str, &str); 27] = [
         include_str!("../../../tools/player/tweaks/rise_of_rome_wonders.py"),
     ),
     (
+        "fixes.muster",
+        include_str!("../../../tools/player/fixes/muster.py"),
+    ),
+    (
+        "fixes.take_objectives",
+        include_str!("../../../tools/player/fixes/take_objectives.py"),
+    ),
+    (
+        "tweaks.fall_rome_vandals",
+        include_str!("../../../tools/player/tweaks/fall_rome_vandals.py"),
+    ),
+    (
         "tweaks.american_revolution",
         include_str!("../../../tools/player/tweaks/american_revolution.py"),
     ),
@@ -93,7 +105,7 @@ pub(crate) const SOURCES: [(&str, &str); 27] = [
 ];
 
 /// The plans, to be read before a game.
-const PLANS: [(&str, &str); 13] = [
+const PLANS: [(&str, &str); 14] = [
     (
         "docs/play/standard-beside.md",
         include_str!("../../../docs/play/standard-beside.md"),
@@ -105,6 +117,10 @@ const PLANS: [(&str, &str); 13] = [
     (
         "docs/play/rise-of-rome/carthage-seleucids.md",
         include_str!("../../../docs/play/rise-of-rome/carthage-seleucids.md"),
+    ),
+    (
+        "docs/play/nearest-sides/vandals.md",
+        include_str!("../../../docs/play/nearest-sides/vandals.md"),
     ),
     (
         "docs/play/american-revolution/americans.md",

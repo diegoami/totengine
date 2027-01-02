@@ -414,6 +414,12 @@ impl Wizard {
         (title, choices)
     }
 
+    #[cfg(test)]
+    pub(super) fn people_for_tests(&mut self, tribe: usize) {
+        self.chosen.tribe = tribe;
+        self.chosen.style = self.tribes[tribe].style;
+    }
+
     /// One of the settings is another than the page has first.
     #[cfg(test)]
     pub(super) fn otherwise_for_tests(&mut self, which: usize) {

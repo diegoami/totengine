@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 const TABLE: &str = include_str!("../../../docs/play/players.json");
 
 /// The Python files of the programs that a client can run beside itself.
-pub(crate) const SOURCES: [(&str, &str); 34] = [
+pub(crate) const SOURCES: [(&str, &str); 40] = [
     ("seat", include_str!("../../../tools/player/seat.py")),
     ("skills", include_str!("../../../tools/player/skills.py")),
     (
@@ -116,6 +116,30 @@ pub(crate) const SOURCES: [(&str, &str); 34] = [
     (
         "tweaks.american_revolution",
         include_str!("../../../tools/player/tweaks/american_revolution.py"),
+    ),
+    (
+        "fixes.grow_cities",
+        include_str!("../../../tools/player/fixes/grow_cities.py"),
+    ),
+    (
+        "fixes.work_land",
+        include_str!("../../../tools/player/fixes/work_land.py"),
+    ),
+    (
+        "fixes.build_up",
+        include_str!("../../../tools/player/fixes/build_up.py"),
+    ),
+    (
+        "fixes.learn_govern",
+        include_str!("../../../tools/player/fixes/learn_govern.py"),
+    ),
+    (
+        "fixes.fly_home",
+        include_str!("../../../tools/player/fixes/fly_home.py"),
+    ),
+    (
+        "tweaks.standard_games",
+        include_str!("../../../tools/player/tweaks/standard_games.py"),
     ),
     // A folder of tweaks, without a text of its own.
     ("tweaks", ""),

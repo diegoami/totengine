@@ -21,7 +21,7 @@ pub(in crate::client) struct Keeper {
 }
 
 impl Keeper {
-    fn new(record: Record, path: PathBuf) -> Self {
+    pub(super) fn new(record: Record, path: PathBuf) -> Self {
         Self {
             written: record.size(),
             record,

@@ -6,6 +6,7 @@ use crate::seat::Recorded;
 mod inks;
 mod led;
 mod playing;
+mod ships;
 mod standard;
 
 const ROME: &str = "FallRome/ROMFALL.scn";
@@ -236,12 +237,23 @@ fn own_game_of(
     last: i16,
 ) -> (Vec<Value>, u64, Vec<String>) {
     let (r, f, identity) = files();
-    let mut s = seat::begin(&r, &f, 1, AiPolicy::OriginalUnits1, seed, &identity).unwrap();
-    let mut voice = Voice::new(&r, ROME, &f.bytes, 1).unwrap();
+    let s = seat::begin(&r, &f, 1, AiPolicy::OriginalUnits1, seed, &identity).unwrap();
+    let voice = Voice::new(&r, ROME, &f.bytes, 1).unwrap();
     let game = json!({"scenario": ROME, "civ": 1, "seed": seed});
     let link = Link::start_with(&python(), sources, module, &game).unwrap();
+    own_game_from(s, voice, link, Adviser::default(), last)
+}
+
+/// A game as it stands, played on by the program alone.
+fn own_game_from(
+    mut s: HumanSession,
+    mut voice: Voice,
+    link: Link,
+    adviser: Adviser,
+    last: i16,
+) -> (Vec<Value>, u64, Vec<String>) {
     link.say(&voice.hello(&s));
-    let adviser = std::cell::RefCell::new(Adviser::default());
+    let adviser = std::cell::RefCell::new(adviser);
     let hear = |link: &Link| loop {
         match link.hear() {
             Heard::Said(mut said) => {
@@ -295,7 +307,8 @@ fn own_game_of(
                     let told = settle(&mut s, &mut voice, &mut orders);
                     link.say(&voice.result(&s, &a, done.as_ref(), told));
                     if action == "end_turn" {
-                        if s.view().observation.turn == last {
+                        let v = s.view();
+                        if v.observation.turn == last || v.phase == Phase::GameOver {
                             return (orders, s.board(), link.told.borrow().clone());
                         }
                         link.say(&voice.state(&s, "turn"));

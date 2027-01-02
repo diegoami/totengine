@@ -316,3 +316,33 @@ nine of those. Seven games with Howitzers still fell short, and none of
 the eight without a Howitzer order won. The fresh result fell three wins
 short of the gate. [Seed 58217](orders/japanese-58217.orders) ended at 34
 points and [seed 58209](orders/japanese-58209.orders) at 27.
+
+## British
+
+The American Revolution sets Deity (5) and Roving Bands (1). The trials
+used Prince (2) and Roving Bands. All 32 opening games reached turn 78.
+
+| Practice arm | Wins | British points by seed |
+| --- | ---: | --- |
+| [Plain standard AI](british-plain.jsonl) | 1/8 | 14, 19, 24, 7, 17, 22, 14, 10 |
+| [Objective guards](british-guards.jsonl) | 0/8 | 16, 14, 17, 9, 20, 15, 12, 12 |
+| [Sortie](british-sortie.jsonl) | 0/8 | 16, 6, 18, 10, 22, 18, 10, 6 |
+| [Guards, muster and sortie](british-combined.jsonl) | 1/8 | 10, 6, 16, 17, 24, 16, 11, 12 |
+
+[Plain seed 6](orders/british-plain-6.orders) scored 22, two points short.
+The plain AI had the highest mean of the four arms and is the starting
+point for the next trial.
+
+The order-by-order replay reached the same board.
+
+- On turn 10 the British had 11 points, 28 land fighters and two in New York. Wilmington counted for a point and had walls with no land fighter inside.
+- Turn 20 opened at 15 points and 37 fighters. Savannah had fallen on turn 16, and Wilmington still had no land fighter at dawn.
+- Turn 40 opened at 21 points and 42 fighters. Boston had fallen on turn 33 and opened turn 40 undefended behind its walls.
+- The treasury opened turns 10, 20 and 40 at 237, 198 and 184 gold. It spent 1,559 on 34 rush purchases and took 1,183 in city captures.
+- The fleet lost a Warship and a Frigate attacking Charlestown on turn 1. Its transport left with three land fighters still on board. The British never occupied the town. At Philadelphia, 15 attacks went in one at a time and all lost. The first tweak keeps the escorts from charging the town while the transport lands the three fighters nearby.
+
+[The Charlestown landing](british-charlestown-landing.jsonl) won 0/8, at
+13, 6, 16, 6, 16, 16, 10 and 15 points. The existing win and the 22-point
+near miss both became losses. The next trial returns to the plain AI and
+gathers at least four Artillery for Philadelphia to replace the observed
+piecemeal attacks on that city.

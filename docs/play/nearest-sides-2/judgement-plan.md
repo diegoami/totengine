@@ -55,3 +55,16 @@ The game file sets Deity (5) and Raging Hordes (3). Play all three arms on
 Prince (2) with Raging Hordes. A win requires turn 111 with the Vandals at
 11 points or fewer. The candidate must win at least 12 of seeds 59101–59124
 and satisfy both control comparisons above.
+
+## Frozen Japanese candidate
+
+The candidate is `tweaks.east_wind_prince`, with guards, muster and sortie.
+It uses loaded Marine transports for island objectives. From turn 3, if
+Japan still lacks Robotics, a remaining Diplomat can attempt another
+technology mission in an American town. The engine is `23ffe10f`, as used
+for practice, and the Python program is frozen with these criteria.
+
+Play all three arms on Prince (2) with Villages Only (0), the original
+barbarian setting. A win requires at least 28 Japanese points on turn 46.
+The candidate must win at least 12 of seeds 58201–58224 and satisfy both
+control comparisons above.

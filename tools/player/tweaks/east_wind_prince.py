@@ -1,6 +1,6 @@
 """Use the Japanese transports already at sea to claim island objectives."""
 
-from skills import AMPHIBIOUS, OCEAN, SEA
+from skills import AMPHIBIOUS, LAND, OCEAN, SEA
 from standard import Tweak, led
 
 
@@ -21,13 +21,10 @@ class IslandLandings(Tweak):
         quiet = p.peaceful()
         targets = [p.foreign_city_at(p.place(name)) for name in self.targets]
         targets = [p.at(c) for c in targets if c and c["owner"] not in quiet]
-        used = set()
-        for index in [ship["index"] for ship in p.transports()]:
-            ship = p.unit(index)
-            if not ship or not ship["moves_left"] or len(self.marines(p, ship)) < 2:
+        for ship in p.transports():
+            if not ship["moves_left"] or len(self.marines(p, ship)) < 2:
                 continue
-            nearby = [target for target in targets if target not in used and not p.city_at(target)
-                      and p.apart(p.at(ship), target) <= 10]
+            nearby = [target for target in targets if p.apart(p.at(ship), target) <= 10]
             if not nearby:
                 continue
             sea, _ = p.field(SEA, p.at(ship), 2 * p.kind(ship)["move"])
@@ -35,10 +32,8 @@ class IslandLandings(Tweak):
                           if water in sea and p.terrain(water) == OCEAN and not p.enemies_at(water)]
             if approaches:
                 _, target, water = min(approaches)
-                used.add(target)
                 self.land(p, ship, target, water)
-                if p.over:
-                    return
+                return
 
     def land(self, p, ship, target, water):
         p.mine.add(ship["index"])
@@ -62,4 +57,38 @@ class IslandLandings(Tweak):
                 p.walk(u, [target])
 
 
-PLAYER = led([IslandLandings()], use=["guard_objectives", "muster", "sortie"])
+class SeekRobotics(Tweak):
+    reason = "Another American town may have Robotics for the guns"
+    towns = ("Seattle", "Portland", "Spokane", "Sacramento", "San Francisco", "Los Angeles")
+
+    def morning(self, p):
+        if p.state["turn"] < 3:
+            return
+        robotics = next(a["id"] for a in p.hello["advances"] if a["name"] == "Robotics")
+        if robotics in p.state["civ"]["advances"]:
+            return
+        tried = p.known.setdefault("robotics_towns", set())
+        targets = [p.foreign_city_at(p.place(name)) for name in self.towns]
+        targets = [c for c in targets if c and c["name"] not in tried and c["owner"] not in p.peaceful()]
+        for u in p.units:
+            if p.kind(u)["name"] != "Diplomat" or not u["moves_left"]:
+                continue
+            start = p.at(u)
+            nearby = [c for c in targets if p.apart(start, p.at(c)) <= 10]
+            if not nearby:
+                continue
+            near, _ = p.field(LAND, start, 3 * p.kind(u)["move"])
+            choices = [(near[pos], c["name"], pos, c) for c in nearby for pos in p.around(p.at(c))
+                       if pos in near and not p.enemies_at(pos) and not p.foreign_city_at(pos)]
+            if not choices:
+                continue
+            _, name, pos, city = min(choices)
+            p.mine.add(u["index"])
+            u = p.go(u, pos)
+            if u and p.at(u) == pos and u["moves_left"] and not p.over:
+                tried.add(name)
+                p.act("mission", mission=2, unit=u["index"], city=city["index"])
+            return
+
+
+PLAYER = led([SeekRobotics(), IslandLandings()], use=["guard_objectives", "muster", "sortie"])

@@ -283,3 +283,18 @@ had Robotics at dawn on turn 3, Fushun and Tsingtao were building Howitzers,
 and Howitzers won eight fights at Peking. Peking fell on turn 15 and the
 army reached Rangoon on turn 43. The landing variant never got Robotics,
 used Artillery in those towns, and lost 18 attacks at Peking without taking it.
+
+The turn 2 Diplomat at Portland stole Robotics in the 29-point replay and
+Communism in the 24-point replay. Across the combined, loaded and
+simultaneous landing arms, Japan built Howitzers in 11 games and won nine
+of them. It won none of the 13 games without Howitzer production. The
+next experiment sends a remaining North American Diplomat to another
+American town from turn 3 if the earlier missions have left Japan without
+Robotics.
+
+[The second technology mission](japanese-another-technology-raid.jsonl)
+won 8/8 at 32, 37, 39, 29, 30, 35, 31 and 30 points. All four earlier wins
+kept their exact boards. Each of the four losses became a win. In
+[seed 2](orders/japanese-technology-raid-2.orders), the surviving Diplomat
+reached Seattle on turn 4 and Howitzer production began that turn. This
+is the candidate for seeds 58201–58224.

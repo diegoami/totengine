@@ -187,3 +187,20 @@ from turn 50, while keeping the buyback and conquest-guard orders.
 at Vandal scores of 8, 11, 18, 16, 12, 8, 6 and 11. All four previous
 wins held, and seed 2 crossed the threshold. This is the candidate for
 seeds 59101–59124.
+
+The candidate was frozen at `1f48b0e4`. Its release build reproduced
+practice seed 2 order for order and matched its board. All 72 fresh games
+reached turn 111.
+
+| Judgement arm | Wins | Mean Vandal points | Range |
+| --- | ---: | ---: | ---: |
+| [Buybacks and the Carthago guard](west-romans-judged.jsonl) | 10/24 | 11.46 | 5–17 |
+| [Plain standard AI](west-romans-judged-plain.jsonl) | 4/24 | 13.33 | 7–19 |
+| [Idle seat](west-romans-judged-idle.jsonl) | 0/24 | 15.42 | 12–24 |
+
+The candidate lowered the Vandal tally by 1.88 points per game. It
+improved 13 games, tied four and scored worse in seven. Four games ended
+with the Vandals at 12, one point short of a Roman victory. The candidate
+fell two wins short of qualification. [Seed 59114](orders/west-romans-59114.orders)
+ended at 5 Vandal points and [seed 59123](orders/west-romans-59123.orders)
+at 12.

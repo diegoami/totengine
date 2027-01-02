@@ -113,8 +113,8 @@ off is lost; no side is played again on other seeds. Beside it the seat without 
 Seen before this was written: one practice game of the program, seed 1, of seven of them, and three more of the Korean War. Six won; the United Nations won one of four, where the Rust tool had won four of four. The cause is no fault of the
 program's moves: the tool asks the AI also the first question of the game, before the first turn, which takes dice. Without that question the tool plays the program's game and loses it too.
 
-Two rules were added when 13 of the 336 games had been played, and before any other was looked at:
+Two rules were added when 26 of the 336 games had been played and 13 of them looked at:
 
-- **A game that its author's event ends** gives the program no verdict (Fortress Europe ends so on every practice seed). The points at that moment decide, as the criterion says, and the author's own ending is written beside them: in Fortress Europe the
-  fall of Suez to the Axis is their victory, and the fall of Berlin to the Soviets the Allies'. If the two disagree, the author's ending counts. The one game of Fortress Europe played without that being written down is played again, seed 66001 like the rest.
+- **A game that its author's event ends** gives the program no verdict (Fortress Europe ends so on every practice seed). There the author's own ending counts: the fall of Suez to the Axis is their victory, the fall of Berlin to the Soviets the
+  Allies'. An ending that names no winner is no victory. The one game of Fortress Europe that was played without that being written down is played again on its seed.
 - **The seat without orders may win no more than three quarters as often** as the program on the same seeds; the older rule, 15 of 24 by itself, stays.

@@ -8,6 +8,10 @@ Nothing goes out that the seat does not see in a client.
 
 What differs:
 
+- `new:KIND:SIZE:CIVS` in the scenario's place, as `new:original:normal:5`, is a [standard game](standard-games.md) on a new world: no scenario's file (`hello.scenario.file` is null), no objectives, no last turn. `game_over` has the cause as
+  `verdict` (`Conquest`, `Spaceship`, `RivalSpaceship`, `Defeat`, `DateLimit`), and `won` is true for the first two.
+- `ships`, once anybody has begun a spaceship: for each its civ, parts, chance, flight and arrival, as F10 shows them to everybody. `hello.advances` names for each advance those it `requires`.
+- `seat ... tally=FILE` writes after each round how all sides stand, for a judge. The player is told nothing of it.
 - `hello.scenario` has the civs, the last turn, the objective cities with their points and the thresholds.
 - `hello.difficulty` (0 Chieftain, 1 Warlord, 2 Prince, 3 King, 4 Emperor, 5 Deity) and `hello.barbarian_level` (0 Villages Only,
   1 Roving Bands, 2 Restless Tribes, 3 Raging Hordes) are the levels the game is played at; `difficulty_of_file` and
@@ -35,6 +39,12 @@ What differs:
 - A `turn` or `state` has `rules`: the tables of `hello` that have changed since (`move_fragments`, `ways`, `unit_types`,
   `improvements`, `terrain`, `terrain_of_maps`), as a scenario's seasons change them. Movement is counted in the new parts then.
 - `price` (`unit`, `city`) is what the menu of Incite a Revolt shows a Diplomat beside the city.
+- `would_rates` (`rates`: a list of `{"tax", "science"}` in tenths, 1 to 66 of them) asks what each of these rates would bring, all at once.
+  **It is no order**: nothing changes, it stands in no record, and beside a person it is no proposal. The `result` has `rates`, a row for each in the
+  same order: `tax`, `science` and `luxury`; `taxes`, what the towns would credit a turn; `disorder`, the indices of our towns that would
+  riot; `taxes_lost`, what these would bring if they did not (a rioting town credits none); `upkeep`, `research` and `luxuries`. So
+  `taxes + taxes_lost` is the sum of the cities' `tax` in `state`, and `research` that of their `science`. Rates that the government does not allow have `error` in
+  place of figures. Towns on other maps than the first are not counted. In Python: `seat.would_rates((4, 6), (3, 7))` gives the rows.
 - `save` and `load` write and read an engine checkpoint. It derives from private files: keep it out of git.
 - `game_over` comes at the scenario's deadline, with the verdict by its thresholds and the checksum of the board.
 
@@ -68,6 +78,12 @@ files here are of another edition, and say which part differs; `--anyway` goes o
 Both clients say it and ask. For this `seat ... edition=JSON` takes the record's, and `hello` answers with `other_edition` (`said`, `cause`) if
 it is another. Where there is no file at the record's path, `seat ... edition=JSON` and both clients look for one with its `scenario` mark
 in any folder. A record without `edition` is an older one: it plays as ever, and only when it breaks the message adds that it names none.
+
+**A new game on a generated world** has its word in `scenario`, as `new:original:normal:5`: kind, size (`small`, `normal`, `large` or
+columns x rows) and the number of civilizations. A program's game is whole with that, the seed and the two levels. A person's has more settings, so
+its record has `world` as well: `setup`, the line with all of them that a saved game has too (size, land, seed, sides, level, and then what differs
+from the plainest game: kind, barbarians, people, names of one's own in hex digits, climate, rules, start, modpack), and `city_names`, whether cities are
+named from the installation's lists. `seat ... world=JSON` begins that very game. One with a modpack is shown by the clients only.
 
 **What the standard AI would order** (`standard`): see [below](#the-standard-ai-in-your-seat-and-a-file-of-tweaks).
 
@@ -192,6 +208,8 @@ index): the AI then keeps its hands off it in this turn. `p` is the player of `s
 - `"sees": "seat"` in the **first** question keeps the AI from everything that the seat does not see (not in a game with scripts).
 - `"governs": true` in the **first** question lets the AI change the government. It thinks of that in every eighth turn alone, and an older rule here, which asked for three turns in a row, kept every
   side that it led in the government it began with. `standard.py` says it (`led(..., governs=False)` does not); the programs judged without it are pinned to that until they are judged anew.
+  Since 2 January 2027 it also means: with `"sees": "seat"` the AI says what to learn (before, the seat got the game's default there: the first advance by its number), and the others' advances count only where the seat
+  is told of them, by an embassy or a wonder; it chooses the parts of a spaceship and launches it, by the rule of the computer's own ships.
 - from the first question on, every `question` of the game has the AI's answer in `standard`, where it has an opinion: research, government, emissaries, and the
   audiences that it has asked for itself.
 - These questions are no orders: they stand in no record, and a game led so is replayed without the AI.

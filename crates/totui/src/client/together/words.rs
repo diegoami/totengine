@@ -405,6 +405,10 @@ impl Client {
                     "Research goal"
                 }
                 .into();
+                if let Some(goal) = order["advance"].as_u64() {
+                    let goal = self.tech_name(goal as usize);
+                    w.lines.push(format!("Research goal: {goal}"));
+                }
                 w.matters.insert(Matter::Realm);
             }
             "talk" | "audience" => {

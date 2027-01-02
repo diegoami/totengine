@@ -201,8 +201,11 @@ impl Client {
             programs::beside(which, session.glance().observation.civ)
         });
         let knows = knows.or_else(|| {
-            let (program, other) =
-                programs::for_a_new_game(session.new_game()?, session.policy().id())?;
+            let (program, other) = programs::for_a_new_game(
+                session.new_game()?,
+                session.policy().id(),
+                session.glance().observation.civ,
+            )?;
             other.is_empty().then_some(program)
         });
         knows.or_else(|| session.standard(false).is_ok().then(programs::standard))
@@ -1154,6 +1157,12 @@ impl Client {
                 let price = t.voice.price(&l.session, &said);
                 t.link
                     .say(&price.unwrap_or_else(|why| refusal(&said, &why, false)));
+                return true;
+            }
+            "would_rates" => {
+                let rates = t.voice.rates(&l.session, &said);
+                t.link
+                    .say(&rates.unwrap_or_else(|why| refusal(&said, &why, false)));
                 return true;
             }
             // It answers a word that nobody has given: from here on it would hear of one order what came of another.

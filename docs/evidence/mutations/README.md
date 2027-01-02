@@ -533,6 +533,13 @@ when a later fix added breakages.
 | `inks-battle.json` | `crates/totui/src/client/battles.rs` | `tests::inks` (`-p totui --lib`) | 1 |
 | `inks-roles.json` | `crates/totui/src/client/schemes.rs` | `tests::inks` (`-p totui --lib`) | 1 |
 | `inks-card.json` | `crates/totui/src/client/teller.rs` | `tests::inks` (`-p totui --lib`) | 1 |
+| `world-rates.json` | `crates/engine/src/rates.rs` | `tests::ships` (`-p totui --lib`) | 1 |
+| `world-record.json` | `crates/totui/src/seat/world.rs` | `tests::ships` (`-p totui --lib`) | 1 |
+| `world-start.json` | `crates/totui/src/client/setup.rs` | `tests::ships` (`-p totui --lib`) | 1 |
+| `world-shown.json` | `crates/totui/src/seat.rs` | `tests::ships` (`-p totui --lib`) | 1 |
+| `world-kept.json` | `crates/totui/src/seat.rs` | `tests::kept` (`-p totui --lib`) | 1 |
+| `world-told.json` | `crates/totui/src/client/together/keeper.rs` | `scenario_game_over` (`-p totui --lib`) | 1 |
+| `world-goal.json` | `crates/totui/src/client/together/words.rs` | `tests::ships` (`-p totui --lib`) | 1 |
 | `partner-sum.json` | `crates/totui/src/programs.rs` | `programs::` (`-p totui --lib`) | 2 |
 | `standard-beside.json` | `crates/totui/src/client/together.rs` | `tests::standard` (`-p totui --lib`) | 2 |
 | `standard-beside-panel.json` | `crates/totui/src/client/teller.rs` | `tests::standard` (`-p totui --lib`) | 1 |

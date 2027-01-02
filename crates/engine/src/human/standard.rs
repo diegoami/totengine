@@ -77,8 +77,13 @@ pub struct Standard {
     mind: Mind,
     /// It is given no more than the person sees.
     seen: bool,
-    /// It changes the government of the side.
+    /// It changes the government of the side, leads its spaceship, and has its say in research too where it is `seen`.
     governs: bool,
+    /// Where it is `seen` and governs: the board as the person saw it last, without what they do not know, for a question that stands open
+    /// when there is none to look at.
+    board: Option<Box<WorldState>>,
+    /// The turn in which it last spoke of the launch.
+    launch: i16,
     turn: i16,
     wishes: VecDeque<Wish>,
     last: Option<Last>,
@@ -104,6 +109,8 @@ impl HumanSession {
             mind: Mind::new(self.human),
             seen,
             governs: false,
+            board: None,
+            launch: i16::MIN,
             turn: i16::MIN,
             wishes: VecDeque::new(),
             last: None,
@@ -126,8 +133,9 @@ fn city(w: &WorldState, slot: usize) -> Entity {
 }
 
 impl Standard {
-    /// This one changes the government when it wants another. Without it none ever does, which was a mistake; programs that were
-    /// judged so go on without it.
+    /// This one changes the government when it wants another, answers what to learn also where it knows no more than the person does, and
+    /// chooses the parts of a spaceship and launches it by the rule of the computer's own. Without it none of that is ever done, which
+    /// was a mistake; programs that were judged so go on without it.
     pub fn governing(mut self, governs: bool) -> Self {
         self.governs = governs;
         self
@@ -176,6 +184,17 @@ impl Standard {
             match self.mind.visit(w, rules, self.seen) {
                 Some(wishes) => self.wishes = wishes.into(),
                 None => {
+                    if self.governs && self.launch != w.turn && w.would_launch(rules, s.human) {
+                        self.launch = w.turn;
+                        let command = Command::LaunchShip;
+                        if s.refusal(command).is_none() {
+                            let part = Part::Realm;
+                            return Some(Advice { part, command });
+                        }
+                    }
+                    if self.governs && self.seen {
+                        self.board = Some(Box::new(without_their_secrets(w, rules, s.human)));
+                    }
                     self.mind.night(&s.game.world);
                     return None;
                 }
@@ -404,8 +423,15 @@ impl Standard {
         match s.decision.as_ref()? {
             Decision::Research { id, available, .. } => {
                 let advance = match self.seen {
-                    // No board of what is seen while a question is open: what is asked for here lies in the own advances.
-                    true => None,
+                    // There is no board of what is seen while a question is open: the last one, with what the person has learnt since.
+                    true => {
+                        let board = self.board.as_deref_mut()?;
+                        let us = usize::from(s.human);
+                        board.turn = w.turn;
+                        board.techs[us] = w.techs[us];
+                        board.research[us] = w.research[us];
+                        self.mind.research(board, rules, true)
+                    }
                     false => self.mind.research(w, rules, false),
                 };
                 let advance = advance.filter(|a| available.contains(a))?;
@@ -421,6 +447,10 @@ impl Standard {
                     government,
                 })
             }
+            Decision::ShipPart { id, open } if self.governs => Some(Command::ShipPart {
+                decision: *id,
+                kind: w.part_for(s.human, open)?,
+            }),
             Decision::Emissary { id, civ, key, .. } => {
                 let peace = matches!(
                     *key,
@@ -456,6 +486,15 @@ impl Standard {
             _ => None,
         }
     }
+}
+
+/// The board without what a person is not told of the others: which advances they have, where there is no embassy.
+fn without_their_secrets(w: &WorldState, rules: &tot_kit::Rules, us: u8) -> WorldState {
+    let mut out = w.clone();
+    for civ in (1..8u8).filter(|&c| c != us && !super::foreign::tells(w, rules, us, c)) {
+        out.techs[usize::from(civ)].fill(0);
+    }
+    out
 }
 
 fn last(w: &WorldState, slot: usize) -> Last {
@@ -686,6 +725,94 @@ mod tests {
             let anarchy = governments.iter().position(|&g| g == 0);
             let then = anarchy.and_then(|a| governments[a..].iter().find(|&&g| g != 0));
             assert_eq!(then, Some(&2), "{governments:?}");
+        }
+    }
+
+    /// What it would learn next once its day is over and the game asks.
+    fn learns(s: &HumanSession, governs: bool) -> Option<Command> {
+        let mut s = s.clone();
+        let mut ai = s.standard(true).unwrap();
+        if governs {
+            ai = ai.governing(true);
+        }
+        while ai.next(&s).is_some() {
+            ai.leave();
+        }
+        s.decision = Some(Decision::Research {
+            id: 1,
+            available: (s.game.world).human_research_candidates(&s.game.rules, 1),
+            default: None,
+        });
+        ai.answer(&s)
+    }
+
+    /// Where it governs it has a say in research with no more than the person's sight, and then the others' advances count only where the
+    /// person is told of them.
+    #[test]
+    fn research_goes_by_what_the_person_is_told() {
+        let mut s = game(1);
+        let mut ai = s.standard(true).unwrap();
+        answer(&mut s, &mut ai);
+        assert_eq!(learns(&s, false), None);
+        let choice = learns(&s, true).expect("it knows what to learn");
+        let w = &mut s.game.world;
+        w.treasury[2] = 9999;
+        // They know all there is, and nobody tells us so.
+        for civ in [2, 3] {
+            w.techs[civ].fill(0xff);
+            w.diplomacy[1][civ] &= !0x80;
+        }
+        let board = without_their_secrets(w, &s.game.rules, 1);
+        assert!([2, 3].iter().all(|&c| board.techs[c] == [0; 32]));
+        assert_eq!(board.techs[1], w.techs[1]);
+        assert_eq!(learns(&s, true), Some(choice));
+        s.game.world.diplomacy[1][2] |= 0x80;
+        let told = without_their_secrets(&s.game.world, &s.game.rules, 1);
+        assert_eq!((told.techs[2], told.techs[3]), ([0xff; 32], [0; 32]));
+    }
+
+    /// The parts of the ship and its launch, by the rule of the computer's own; spoken of once a day.
+    #[test]
+    fn it_leads_the_ship_where_it_governs() {
+        for governs in [false, true] {
+            let mut s = game(1);
+            let mut ai = s.standard(true).unwrap();
+            if governs {
+                ai = ai.governing(true);
+            }
+            answer(&mut s, &mut ai);
+            let ship = |s: &mut HumanSession, parts: [i16; 6]| {
+                let w = &mut s.game.world;
+                w.wonders[crate::spaceship::APOLLO] = 0;
+                w.ai_state.ships[1].flags = crate::spaceship::BEGUN;
+                w.ai_state.ships[1].parts = parts;
+            };
+            ship(&mut s, [21, 2, 1, 1, 1, 0]);
+            let asked = |s: &mut HumanSession, ai: &mut Standard, open: Vec<u8>| {
+                let before = s.decision.replace(Decision::ShipPart { id: 7, open });
+                let said = ai.answer(s);
+                s.decision = before;
+                said
+            };
+            let kind = |kind| governs.then_some(Command::ShipPart { decision: 7, kind });
+            assert_eq!(asked(&mut s, &mut ai, vec![1, 2]), kind(2));
+            assert_eq!(asked(&mut s, &mut ai, vec![3, 4, 5]), kind(5));
+            let launches = |s: &HumanSession, ai: &mut Standard| {
+                let mut n = 0;
+                while let Some(advice) = ai.next(s) {
+                    n += usize::from(advice.command == Command::LaunchShip);
+                    ai.leave();
+                }
+                n
+            };
+            assert_eq!(
+                launches(&s, &mut ai),
+                0,
+                "without solar panels it has no chance"
+            );
+            ship(&mut s, [21, 5, 5, 1, 1, 1]);
+            assert_eq!(launches(&s, &mut ai), usize::from(governs));
+            assert_eq!(launches(&s, &mut ai), 0, "once a day");
         }
     }
 

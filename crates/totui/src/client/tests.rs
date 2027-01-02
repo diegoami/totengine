@@ -7325,6 +7325,7 @@ fn scenario_game_over_shows_every_box_and_blocks_further_play() {
     let labels: Vec<_> = c.buttons().into_iter().map(|b| b.label).collect();
     assert_eq!(labels, ["Close [Enter]", "Start screen [Esc]"]);
     key(&mut c, "Enter");
+    told_of_the_record(&mut c);
     assert!(c.modal.is_none());
     assert!(c
         .frame()
@@ -7410,6 +7411,7 @@ fn an_end_by_an_event_shows_the_authors_words_and_no_verdict_of_ours() {
         assert!(!lines.iter().any(|l| l.contains(word)), "{lines:?}");
     }
     key(&mut c, "Enter");
+    told_of_the_record(&mut c);
     assert!(
         c.modal.is_none() && c.status.starts_with("Game over."),
         "{}",
@@ -11287,6 +11289,7 @@ mod endings {
         }
         let saved = c.checkpoint().unwrap();
         key(&mut c, "Enter");
+        told_of_the_record(&mut c);
         assert!(c.modal.is_none());
         key(&mut c, "Ctrl+r");
         assert!(c.modal.is_none(), "a finished game cannot retire again");
@@ -11389,9 +11392,19 @@ mod endings {
         assert!(shown(&c, "Your reign has reached its final year."));
         assert!(shown(&c, "CIVILIZATION SCORE"));
         button(&mut c, "No, I'm done.");
+        told_of_the_record(&mut c);
         assert_eq!(cause(&c), Some(Cause::DateLimit));
         assert!(c.modal.is_none());
     }
+}
+
+/// A box says where the record of the game is, once its last screen is closed.
+fn told_of_the_record(c: &mut Client) {
+    let Some(Modal::Notice { title, .. }) = &c.modal else {
+        panic!("no word of the record: {}", c.status);
+    };
+    assert_eq!(*title, "The record of this game");
+    key(c, "Enter");
 }
 
 #[test]

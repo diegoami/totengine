@@ -72,7 +72,7 @@ def names():
     """All that are there. In a client there are no files: the fixes of its programs are built in, and nobody asks for a list."""
     if not os.path.isdir(HERE):
         return []
-    return sorted(f[:-3] for f in os.listdir(HERE) if f.endswith(".py") and f not in ("__init__.py", "common.py"))
+    return sorted(f[:-3] for f in os.listdir(HERE) if f.endswith(".py") and f not in ("__init__.py", "common.py", "land.py"))
 
 
 def fix(name):

@@ -1,0 +1,3 @@
+[
+ ["a record forgets whether cities have names", "names: v[\"city_names\"] == true,", "names: true,"]
+]

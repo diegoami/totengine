@@ -115,6 +115,39 @@ pub(super) type Line = (String, bool);
 /// One of a ReadMe's screens: the name of its file, and its lines.
 pub(super) type Screen = (String, Vec<Line>);
 
+/// The text of a plan, in lines of this width.
+pub(super) fn plan_lines(text: &str, size: u32, room: f64) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    // The documents break their lines where it suits them: a paragraph is one until an empty line or a new point.
+    let mut whole = String::new();
+    let end = |whole: &mut String, lines: &mut Vec<String>| {
+        if !whole.is_empty() {
+            lines.extend(plain_wrap(whole, size, room));
+            whole.clear();
+        }
+    };
+    for line in text.lines() {
+        let words = line.trim();
+        let point = words.starts_with(['-', '#', '|'])
+            || words
+                .split_once(". ")
+                .is_some_and(|w| w.0.parse::<u8>().is_ok());
+        if words.is_empty() || point {
+            end(&mut whole, &mut lines);
+        }
+        if words.is_empty() {
+            lines.push(String::new());
+            continue;
+        }
+        if !whole.is_empty() {
+            whole.push(' ');
+        }
+        whole.push_str(words.trim_start_matches('#').trim_start());
+    }
+    end(&mut whole, &mut lines);
+    lines
+}
+
 pub(super) fn plain_wrap(words: &str, size: u32, room: f64) -> Vec<String> {
     let whole = [Part {
         text: words.into(),
@@ -538,34 +571,7 @@ impl ScenarioChoice {
 
     fn plan_pages(&self, who: usize) -> Vec<Vec<String>> {
         let text = (self.knowers().get(who)).map_or_else(String::new, |p| p.plan_text());
-        let mut lines: Vec<String> = Vec::new();
-        // The documents break their lines where it suits them: a paragraph is one until an empty line or a new point.
-        let mut whole = String::new();
-        let end = |whole: &mut String, lines: &mut Vec<String>| {
-            if !whole.is_empty() {
-                lines.extend(plain_wrap(whole, style::TYPE_SMALL, ROOM));
-                whole.clear();
-            }
-        };
-        for line in text.lines() {
-            let words = line.trim();
-            let point = words.starts_with(['-', '#', '|'])
-                || words
-                    .split_once(". ")
-                    .is_some_and(|w| w.0.parse::<u8>().is_ok());
-            if words.is_empty() || point {
-                end(&mut whole, &mut lines);
-            }
-            if words.is_empty() {
-                lines.push(String::new());
-                continue;
-            }
-            if !whole.is_empty() {
-                whole.push(' ');
-            }
-            whole.push_str(words.trim_start_matches('#').trim_start());
-        }
-        end(&mut whole, &mut lines);
+        let lines = plan_lines(&text, style::TYPE_SMALL, ROOM);
         let most = ((FOOT - TOP + 6.) / SMALL) as usize;
         lines.chunks(most).map(<[String]>::to_vec).collect()
     }

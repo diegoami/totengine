@@ -1,0 +1,112 @@
+[
+ [
+  "tools/player/fixes/grow_cities.py",
+  "if any(seat.apart(p, c) < self.apart for c in ours)",
+  "if any(seat.apart(p, c) < 0 for c in ours)"
+ ],
+ [
+  "tools/player/fixes/grow_cities.py",
+  "if len(seat.state[\"cities\"]) >= self.most:",
+  "if False:"
+ ],
+ [
+  "tools/player/fixes/grow_cities.py",
+  "return False\n        return None",
+  "return None\n        return None"
+ ],
+ [
+  "tools/player/fixes/work_land.py",
+  "if not bits & ROAD:",
+  "if bits & ROAD:"
+ ],
+ [
+  "tools/player/fixes/work_land.py",
+  "if not bits & (IRRIGATION | MINE):",
+  "if False:"
+ ],
+ [
+  "tools/player/fixes/build_up.py",
+  "if not here:\n",
+  "if False:\n"
+ ],
+ [
+  "tools/player/fixes/build_up.py",
+  "if state[\"room\"] > 0 and",
+  "if state[\"room\"] > 99 and"
+ ],
+ [
+  "tools/player/fixes/build_up.py",
+  "improve(WALLS) or man() if len(here) < self.brave",
+  "man() if len(here) < self.brave"
+ ],
+ [
+  "tools/player/fixes/build_up.py",
+  "in self.posted(seat) else None",
+  "in () else None"
+ ],
+ [
+  "tools/player/fixes/build_up.py",
+  "if seat.city_at(goal) else seat.act(\"move\"",
+  "if True else seat.act(\"move\""
+ ],
+ [
+  "tools/player/fixes/build_up.py",
+  "if step == at(c):   #",
+  "if False:   #"
+ ],
+ [
+  "tools/player/fixes/learn_govern.py",
+  "and not (early and g in (REPUBLIC, DEMOCRACY))",
+  "and True"
+ ],
+ [
+  "tools/player/fixes/learn_govern.py",
+  "if goals and self.goal != goals[0]:",
+  "if goals and self.goal is None:"
+ ],
+ [
+  "tools/player/fixes/fly_home.py",
+  "todo += [r for r in",
+  "[r for r in"
+ ],
+ [
+  "tools/player/fixes/fly_home.py",
+  "if not able or self.days(seat) > 5:",
+  "if not able:"
+ ],
+ [
+  "tools/player/fixes/fly_home.py",
+  "key=lambda c: (stock(c),",
+  "key=lambda c: (-stock(c),"
+ ],
+ [
+  "tools/player/fixes/fly_home.py",
+  "self.given.append(kind)",
+  "pass"
+ ],
+ [
+  "tools/player/fixes/fly_home.py",
+  "if not any(lacks.values()):",
+  "if lacks[STRUCTURAL] == 0:"
+ ],
+ [
+  "tools/player/fixes/fly_home.py",
+  "next((p for p in (MODULE, COMPONENT, STRUCTURAL)",
+  "next((p for p in (STRUCTURAL, COMPONENT, MODULE)"
+ ],
+ [
+  "tools/player/fixes/fly_home.py",
+  "{\"improvement\": WALLS} if WALLS in c[\"can_build\"][\"improvements\"] else",
+  "None if WALLS in c[\"can_build\"][\"improvements\"] else"
+ ],
+ [
+  "tools/player/fixes/fly_home.py",
+  ">= set(NEEDED) or not",
+  ">= set() or not"
+ ],
+ [
+  "tools/player/world_games.py",
+  "c[\"score\"] > mine",
+  "c[\"score\"] >= mine"
+ ]
+]

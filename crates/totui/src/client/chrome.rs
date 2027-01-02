@@ -400,7 +400,7 @@ impl Client {
                     false => entry(
                         "Save the Record of This Game",
                         "",
-                        Err("Only a game of a scenario is recorded."),
+                        Err("A game that you only watch is not recorded."),
                     ),
                 },
                 order("|&Retire", "Ctrl+R", Action::Retire, false),

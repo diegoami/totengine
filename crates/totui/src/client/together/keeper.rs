@@ -287,12 +287,17 @@ impl Client {
     /// Writes the record as a turn begins, and at the end of the game.
     pub(super) fn keep_the_record(&mut self) {
         let Some(v) = self.whole_view() else { return };
-        let Some(k) = &self.keeper else { return };
+        let Some(k) = &mut self.keeper else { return };
         let over = v.phase != Phase::Human && v.phase != Phase::Opponents
             || self
                 .loaded
                 .as_ref()
                 .is_some_and(|l| l.session.deadline().is_some());
+        if !over && k.ended {
+            // The person keeps playing after the end of a new game: so does the record.
+            k.ended = false;
+            self.record_is_saved = None;
+        }
         let turn = v.observation.turn;
         let begins = v.phase == Phase::Human && k.turn != Some(turn);
         if !begins && (!over || k.ended) {
@@ -332,7 +337,7 @@ impl Client {
     /// Game, Save the record of this game; and where it is.
     pub(super) fn save_record(&mut self) -> Result<(), String> {
         let (Some(l), Some(k)) = (&self.loaded, &mut self.keeper) else {
-            return Err("Only a game of a scenario that began here is recorded".into());
+            return Err("A game that you only watch is not recorded".into());
         };
         k.record.person(&l.session);
         let turn = l.session.glance().observation.turn;
@@ -378,8 +383,17 @@ impl Client {
 
     /// The game is over and its last boxes have been read: where the record of it is.
     pub(in crate::client) fn tell_of_the_record(&mut self) {
+        let plays = |s: &HumanSession| {
+            matches!(s.phase(), Phase::Human | Phase::Opponents) && s.deadline().is_none()
+        };
+        if self.loaded.as_ref().is_some_and(|l| plays(&l.session)) {
+            // They keep playing, and the record goes on.
+            self.record_is_saved = None;
+        }
+        // The last words of a scenario's author come first.
+        let said = self.event_boxes.is_empty() && self.picture_boxes.is_empty();
         let free = self.modal.is_none() && !self.city_open && !self.advancing;
-        if free {
+        if free && said {
             if let Some((path, shares)) = self.record_is_saved.take() {
                 self.show_where_the_record_is(&path, None, shares);
             }
@@ -396,7 +410,7 @@ impl Client {
         let proposal = self.together.as_ref().and_then(|t| t.waiting.as_ref());
         let proposal = proposal.map(|p| (p.number, p.order.clone()));
         let (Some(l), Some(k)) = (&self.loaded, &mut self.keeper) else {
-            return Err("Only a game of a scenario is recorded".into());
+            return Err("A game that you only watch is not recorded".into());
         };
         let proposal = proposal.as_ref().map(|(n, order)| (*n, order));
         k.record.person(&l.session);

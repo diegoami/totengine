@@ -116,7 +116,7 @@ impl Client {
             buttons: Vec::new(),
             focus: self.focus_button,
         };
-        self.new_head(chosen, w.pack.map(|p| &w.found.packs[p.0]), &mut s);
+        let told_to = self.new_head(chosen, w.pack.map(|p| &w.found.packs[p.0]), &mut s);
         // A kind that is the only one is no choice: then the two rows stand in the middle of what is free, a little high.
         let several = w.kinds.len() > 1;
         let packed = !w.found.packs.is_empty() || !w.found.archives.is_empty();
@@ -160,7 +160,7 @@ impl Client {
         let second = (begin.0 + begin.2 + 14., begin.1, wide_key, BEGIN_H);
         s.key(second, &with, Action::BeginBeside, look);
         if let Some((p, other)) = &partner {
-            self.partner_line(p, other, &mut s);
+            self.partner_line(p, other, told_to, &mut s);
         }
         if several {
             self.new_cards(w, packed, &mut s);
@@ -192,7 +192,7 @@ impl Client {
     }
 
     /// What the partner for standard games has shown, and where: a word at the head of the page.
-    fn partner_line(&self, p: &Program, other: &[&str], s: &mut Sheet) {
+    fn partner_line(&self, p: &Program, other: &[&str], from: f64, s: &mut Sheet) {
         let (Some(world), Some(m)) = (&p.world, p.won()) else {
             return;
         };
@@ -210,10 +210,21 @@ impl Client {
                 ),
                 style::gold(),
             ),
+            ["your people"] => (
+                format!(
+                    "An AI partner knows this game, but it was tested only {}.",
+                    self.peoples_of(p)
+                ),
+                style::text_dim(),
+            ),
             _ => (
                 format!(
-                    "An AI partner was tested on {}. Here another is: {}.",
+                    "An AI partner was tested on {}{}. Here another is: {}.",
                     world.said(&m),
+                    match other.contains(&"your people") {
+                        true => format!(", {}", self.peoples_of(p)),
+                        false => String::new(),
+                    },
                     other.join(", ")
                 ),
                 style::text_dim(),
@@ -225,14 +236,36 @@ impl Client {
         );
         let lines = brief::plain_wrap(&words, small, room / style::WIDEST);
         let y = HEAD - 30. - lines.len() as f64 * SMALL;
-        s.lines((EDGE, y), &lines, small, color);
-        s.link(
-            EDGE,
-            HEAD - 28.,
-            "About the partner and its plan",
-            small,
-            Action::AboutNewPartner,
-        );
+        let link = "About the partner and its plan";
+        let after = s.link(EDGE, HEAD - 28., link, small, Action::AboutNewPartner) + 14.;
+        if y >= from {
+            s.lines((EDGE, y), &lines, small, color);
+        } else if !other.is_empty() {
+            // Without room above it, beside it; the conditions are behind the link too.
+            let short = format!("It was tested with another: {}.", other.join(", "));
+            s.words(
+                after,
+                HEAD - 28.,
+                &fit(&short, small, room - after + EDGE),
+                small,
+                color,
+            );
+        }
+    }
+
+    /// "as the Romans, Russians or Celts": those who take the place among the civilizations that it was tested in.
+    fn peoples_of(&self, p: &Program) -> String {
+        let rules = self.wizard.as_deref().map(|w| &w.resources.rules);
+        let all = rules.map_or_else(Vec::new, engine::tribes::tribes);
+        let all: Vec<String> = (all.into_iter().filter(|t| t.slot == p.civ))
+            .map(|t| t.plural)
+            .collect();
+        match all.split_last() {
+            _ if p.civ == 0 => "as any people".into(),
+            None => "in the first place".into(),
+            Some((one, [])) => format!("as the {one}"),
+            Some((last, others)) => format!("as the {} or {last}", others.join(", ")),
+        }
     }
 
     /// The record and the plan of the partner for standard games.
@@ -243,12 +276,8 @@ impl Client {
         let wrapped = |words: &str| brief::plain_wrap(words, style::TYPE_BODY, 500.);
         let mut lines = Vec::new();
         let world = p.world.as_ref().zip(p.measured.first());
-        let world = world.map(|(w, m)| {
-            format!(
-                "It plays any civilization, and was tested on {}.",
-                w.said(m)
-            )
-        });
+        let world =
+            world.map(|(w, m)| format!("It was tested on {}, {}.", w.said(m), self.peoples_of(p)));
         let all = world.into_iter().chain(p.record(crate::seat::own_commit()));
         for part in all
             .chain(p.older_records())
@@ -314,7 +343,8 @@ impl Client {
     }
 
     /// The band at the top: the kind that is chosen, with its picture.
-    fn new_head(&self, about: &About, pack: Option<&Modpack>, s: &mut Sheet) {
+    /// With where its words end.
+    fn new_head(&self, about: &About, pack: Option<&Modpack>, s: &mut Sheet) -> f64 {
         let w = self.stage_w;
         s.draws.push(rect(0., 0., w, HEAD, style::night()));
         let pictured = (w * PICTURED).floor();
@@ -347,6 +377,7 @@ impl Client {
             .flat_map(|t| brief::plain_wrap(t, style::TYPE_BODY, room))
             .collect();
         s.lines((EDGE, 130.), &lines, style::TYPE_BODY, style::text());
+        130. + lines.len() as f64 * LINE
     }
 }
 

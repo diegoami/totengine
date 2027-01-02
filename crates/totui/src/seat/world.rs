@@ -160,7 +160,11 @@ mod tests {
         let config = parse("new:original:small:3", 5).unwrap();
         let resources: Resources = load(&home, &config).unwrap();
         let opponents = LineUp::parse("original-units-1").unwrap();
-        let s = begin(&resources, config, 1, opponents, 0).unwrap();
+        let world = World {
+            config,
+            names: true,
+        };
+        let s = begin(&resources, world, 1, opponents, 0).unwrap();
         let tally = s.tally();
         assert_eq!(tally.iter().map(|t| t.civ).collect::<Vec<_>>(), [1, 2, 3]);
         assert!(tally.iter().all(|t| t.settlers > 0 && t.cities == 0));
@@ -180,7 +184,7 @@ mod tests {
         assert!(settlers >= tally[0].settlers);
         assert!(state.get("ships").is_none(), "nobody has begun one");
         // Other corrections than these are not asked for.
-        let without = begin(&resources, config, 1, opponents, !0).unwrap();
+        let without = begin(&resources, world, 1, opponents, !0).unwrap();
         assert_eq!(
             without.corrections_in_force() & !s.corrections_in_force(),
             0

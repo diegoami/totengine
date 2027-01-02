@@ -832,6 +832,13 @@ impl Recorded {
             Phase::Opponents if s.advance(1) == 0 => return Err("the round does not go on".into()),
             Phase::Opponents => return Ok(true),
             Phase::Human => {}
+            _ if self
+                .orders
+                .front()
+                .is_some_and(|o| o["action"] == "keep_playing") =>
+            {
+                return self.next_order(s);
+            }
             _ => return Ok(false),
         }
         if goes_on(s)? {

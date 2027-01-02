@@ -214,7 +214,7 @@ pub(super) struct Wizard {
     /// The page, and the boxes of the setting that was clicked.
     steps: Vec<Step>,
     at: usize,
-    resources: Resources,
+    pub(super) resources: Resources,
     atlas: Atlas,
     words: Option<String>,
     tribes: Vec<Tribe>,
@@ -1643,7 +1643,10 @@ impl Client {
         &self,
     ) -> Option<(&'static crate::programs::Program, Vec<&'static str>)> {
         let config = self.wizard_config().ok()?;
-        crate::programs::for_a_new_game(&config, self.wizard.as_deref()?.opponents().id())
+        let w = self.wizard.as_deref()?;
+        let civ = (config.tribe_slot(&w.resources.rules))
+            .unwrap_or_else(|| self.human.min(w.chosen.civs));
+        crate::programs::for_a_new_game(&config, w.opponents().id(), civ)
     }
 
     /// The game that the boxes describe.

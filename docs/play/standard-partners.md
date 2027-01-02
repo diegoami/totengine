@@ -78,3 +78,5 @@ games, so the program as it is now has been judged; of the games that had been p
 good part of their victories is the other side's failure. In all ten scenarios the points of one other side decide: to win is to let that side fall short, and is not the same as to hold many points.
 
 The games of the first count (the Rust tool) came to somewhat different figures, 15 to 24; they stand above as what they are.
+
+A second count of the French of The Great War on seeds 64001 to 64024: 20 of 24, and 12 without an order ([with sorties they are no better](great-war/judged-french.md)).

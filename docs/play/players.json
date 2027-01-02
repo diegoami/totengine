@@ -590,6 +590,211 @@
    "plan": "docs/play/nearest-sides/vandals.md"
   },
   {
+   "id": "ae1200-egyptians",
+   "name": "the Egyptian program",
+   "scenario": "Scenario/ToT_AE-1200BC/ae-1200b.scn",
+   "mark": "88f535439da1cde8",
+   "civ": 5,
+   "side": "Egyptians",
+   "module": "tweaks.ae1200",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 0,
+     "of": 24,
+     "seeds": "52401 to 52424",
+     "build": "ca3b00ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 3,
+     "note": "on Prince",
+     "points": {
+      "mean": 20.17,
+      "standard": 9.38,
+      "needed": 30
+     },
+     "page": "docs/play/ae1200/judged-five-sides.md",
+     "standard_won": 0,
+     "idle": [
+      0,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI with guards, armies and sorties added, and like that AI it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/ae1200/strategy.md"
+  },
+  {
+   "id": "ae1200-sea-peoples",
+   "name": "the program of the Sea Peoples",
+   "scenario": "Scenario/ToT_AE-1200BC/ae-1200b.scn",
+   "mark": "88f535439da1cde8",
+   "civ": 1,
+   "side": "Sea Peoples",
+   "module": "tweaks.ae1200",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 0,
+     "of": 24,
+     "seeds": "52425 to 52448",
+     "build": "ca3b00ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 3,
+     "note": "on Prince",
+     "points": {
+      "mean": 17.62,
+      "standard": 8.0,
+      "needed": 30
+     },
+     "page": "docs/play/ae1200/judged-five-sides.md",
+     "standard_won": 0,
+     "idle": [
+      0,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI with guards, armies and sorties added, and like that AI it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/ae1200/strategy.md"
+  },
+  {
+   "id": "ae1200-babylonians",
+   "name": "the Babylonian program",
+   "scenario": "Scenario/ToT_AE-1200BC/ae-1200b.scn",
+   "mark": "88f535439da1cde8",
+   "civ": 2,
+   "side": "Babylonians",
+   "module": "tweaks.ae1200",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 1,
+     "of": 24,
+     "seeds": "52449 to 52472",
+     "build": "ca3b00ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 3,
+     "note": "on Prince",
+     "points": {
+      "mean": 21.92,
+      "standard": 6.17,
+      "needed": 30
+     },
+     "page": "docs/play/ae1200/judged-five-sides.md",
+     "standard_won": 0,
+     "idle": [
+      0,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI with guards, armies and sorties added, and like that AI it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/ae1200/strategy.md"
+  },
+  {
+   "id": "ae1200-assyrians",
+   "name": "the Assyrian program",
+   "scenario": "Scenario/ToT_AE-1200BC/ae-1200b.scn",
+   "mark": "88f535439da1cde8",
+   "civ": 4,
+   "side": "Assyrians",
+   "module": "tweaks.ae1200",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 0,
+     "of": 24,
+     "seeds": "52473 to 52496",
+     "build": "ca3b00ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 3,
+     "note": "on Prince",
+     "points": {
+      "mean": 11.88,
+      "standard": 0.58,
+      "needed": 30
+     },
+     "page": "docs/play/ae1200/judged-five-sides.md",
+     "standard_won": 0,
+     "idle": [
+      0,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI with guards, armies and sorties added, and like that AI it knows the whole board when it chooses its marches. In 4 of the 24 games the side was wiped out; with the game's own AI in 19.",
+   "plan": "docs/play/ae1200/strategy.md"
+  },
+  {
+   "id": "ae1200-greeks",
+   "name": "the Greek program",
+   "scenario": "Scenario/ToT_AE-1200BC/ae-1200b.scn",
+   "mark": "88f535439da1cde8",
+   "civ": 6,
+   "side": "Greeks",
+   "module": "tweaks.ae1200",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 0,
+     "of": 24,
+     "seeds": "52497 to 52520",
+     "build": "ca3b00ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 3,
+     "note": "on Prince",
+     "points": {
+      "mean": 6.17,
+      "standard": 4.38,
+      "needed": 30
+     },
+     "page": "docs/play/ae1200/judged-five-sides.md",
+     "standard_won": 0,
+     "idle": [
+      0,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI with guards, armies and sorties added, and like that AI it knows the whole board when it chooses its marches. It knows no ships.",
+   "plan": "docs/play/ae1200/strategy.md"
+  },
+  {
    "id": "standard-great-war-russians",
    "name": "the standard AI",
    "scenario": "Scenario/WW1/WW1.SCN",
@@ -793,6 +998,22 @@
     "plays_with_me"
    ],
    "measured": [
+    {
+     "won": 20,
+     "of": 24,
+     "seeds": "64001 to 64024",
+     "build": "78f5a6ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 1,
+     "note": "3 of the victories were decisive",
+     "page": "docs/play/great-war/judged-french.md",
+     "idle": [
+      12,
+      24
+     ]
+    },
     {
      "won": 18,
      "of": 24,

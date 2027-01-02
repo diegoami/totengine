@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 const TABLE: &str = include_str!("../../../docs/play/players.json");
 
 /// The Python files of the programs that a client can run beside itself.
-pub(crate) const SOURCES: [(&str, &str); 30] = [
+pub(crate) const SOURCES: [(&str, &str); 34] = [
     ("seat", include_str!("../../../tools/player/seat.py")),
     ("skills", include_str!("../../../tools/player/skills.py")),
     (
@@ -81,16 +81,32 @@ pub(crate) const SOURCES: [(&str, &str); 30] = [
         include_str!("../../../tools/player/fixes/finish_wonders.py"),
     ),
     (
-        "tweaks.rise_of_rome_wonders",
-        include_str!("../../../tools/player/tweaks/rise_of_rome_wonders.py"),
+        "fixes.take_objectives",
+        include_str!("../../../tools/player/fixes/take_objectives.py"),
     ),
     (
         "fixes.muster",
         include_str!("../../../tools/player/fixes/muster.py"),
     ),
     (
-        "fixes.take_objectives",
-        include_str!("../../../tools/player/fixes/take_objectives.py"),
+        "fixes.sortie",
+        include_str!("../../../tools/player/fixes/sortie.py"),
+    ),
+    (
+        "fixes.keep_peace",
+        include_str!("../../../tools/player/fixes/keep_peace.py"),
+    ),
+    (
+        "fixes.press_on",
+        include_str!("../../../tools/player/fixes/press_on.py"),
+    ),
+    (
+        "tweaks.ae1200",
+        include_str!("../../../tools/player/tweaks/ae1200.py"),
+    ),
+    (
+        "tweaks.rise_of_rome_wonders",
+        include_str!("../../../tools/player/tweaks/rise_of_rome_wonders.py"),
     ),
     (
         "tweaks.fall_rome_vandals",
@@ -105,7 +121,11 @@ pub(crate) const SOURCES: [(&str, &str); 30] = [
 ];
 
 /// The plans, to be read before a game.
-const PLANS: [(&str, &str); 14] = [
+const PLANS: [(&str, &str); 15] = [
+    (
+        "docs/play/ae1200/strategy.md",
+        include_str!("../../../docs/play/ae1200/strategy.md"),
+    ),
     (
         "docs/play/standard-beside.md",
         include_str!("../../../docs/play/standard-beside.md"),
@@ -791,6 +811,7 @@ mod tests {
             .chain(counted)
             .collect();
         let mut without = std::collections::BTreeSet::new();
+        let (mut others, mut right) = (without.clone(), without.clone());
         for home in ["CIVTOT_HOME", "CIVMGE_HOME"] {
             let Some(home) = std::env::var_os(home) else {
                 continue;
@@ -809,11 +830,20 @@ mod tests {
                 match row.1 {
                     None => drop(without.insert(format!("{}: \"{mark:016x}\"", row.0))),
                     // Somebody has changed it, or has another edition of it: its path is enough.
-                    Some(known) if known != mark => eprintln!("{file} is {mark:016x} here"),
-                    Some(_) => {}
+                    Some(known) if known != mark => {
+                        eprintln!("{file} is {mark:016x} here");
+                        others.insert(row.0.clone());
+                    }
+                    Some(_) => drop(right.insert(row.0.clone())),
                 }
             }
         }
+        // One that fits none of the files here is most likely a slip of the pen.
+        let wrong: Vec<_> = others.difference(&right).collect();
+        assert!(
+            wrong.is_empty(),
+            "no file here has the \"mark\" of {wrong:?}"
+        );
         let without: Vec<_> = without.into_iter().collect();
         assert!(without.is_empty(), "no \"mark\":\n{}", without.join("\n"));
     }

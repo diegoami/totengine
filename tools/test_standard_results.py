@@ -35,6 +35,10 @@ class Counting(unittest.TestCase):
         entry = lambda civ, of: {"scenario": "a", "sides": [{"civ": civ, "of": of}]}
         self.assertEqual([s["civ"] for s in r.together([entry(4, 4), None, entry(2, 4), entry(4, 1)])["sides"]], [4, 2])
 
+    def test_who_is_near(self):
+        near = [r.is_near({"won": won}, share) for won, share in ((1, None), (0, 0.6), (0, 0.59), (0, None))]
+        self.assertEqual(near, [True, True, False, False])
+
     def test_a_line_for_each_side(self):
         text = r.written({"about": "x", "scenarios": [{"scenario": "é", "sides": [{"civ": 1}, {"civ": 2}]}, {"scenario": "b", "sides": []}]})
         self.assertEqual(json.loads(text)["scenarios"][0]["sides"], [{"civ": 1}, {"civ": 2}])

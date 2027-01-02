@@ -3,4 +3,4 @@ from standard import *
 
 SCENARIO, CIV = "new:original:normal:5", 1
 
-PLAYER = led([Peace()], sees="seat", use=["grow_cities", "work_land", "build_up", "learn_govern"])
+PLAYER = led([Peace()], sees="seat", use=["grow_cities", "work_land", "build_up", "learn_govern", "fly_home"])

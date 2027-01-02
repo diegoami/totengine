@@ -3,6 +3,7 @@ from fixes.build_up import at
 from skills import LAND
 
 STRUCTURAL, COMPONENT, MODULE = 36, 37, 38
+NEEDED = ("Space Flight", "Plastics", "Superconductor")
 APOLLO, FACTORY, WALLS, PALACE = 65, 15, 8, 1
 
 
@@ -17,7 +18,28 @@ class FlyHome(Fix):
 
     def __init__(self, **numbers):
         super().__init__(**numbers)
-        self.at_work, self.flying = {}, False
+        self.at_work, self.flying, self.given = {}, False, []
+
+    def missing(self, seat):
+        """The advances that the ship still lacks, with all that leads to them."""
+        rows, have, out = seat.hello["advances"], set(seat.state["civ"]["advances"]), set()
+        todo = [a["id"] for a in rows if a["name"] in NEEDED]
+        while todo:
+            i = todo.pop()
+            if i not in have and i not in out:
+                out.add(i)
+                todo += [r for r in rows[i].get("requires") or [] if r is not None]
+        return out
+
+    def ready(self, seat):
+        """Nothing more has to be learnt for the ship."""
+        return not self.missing(seat)
+
+    def days(self, seat):
+        """Turns until then, at the pace of today."""
+        civ, pace = seat.state["civ"], sum(c["science"] or 0 for c in seat.state["cities"])
+        lacks = len(self.missing(seat))
+        return max(0, lacks * (civ["research_cost"] or 0) - (civ["research_progress"] or 0)) / max(pace, 1) if lacks else 0
 
     def ship(self, seat):
         own = next((s for s in seat.state.get("ships") or [] if s["civ"] == seat.state["player"]), None)
@@ -31,7 +53,7 @@ class FlyHome(Fix):
         return [min(self.frame, frame) if pairs < self.pairs else self.frame, pairs, pairs, 1, 1, 1]
 
     def apply(self, seat):
-        ship, cities = self.ship(seat), seat.state["cities"]
+        ship, cities, self.given = self.ship(seat), seat.state["cities"], []
         self.at_work = {i: p for i, p in self.at_work.items() if any(c["index"] == i for c in cities)}
         if ship["launched"]:
             self.at_work, self.flying = {}, True
@@ -95,8 +117,11 @@ class FlyHome(Fix):
         if q["ask"] != "ship_part":
             return None
         aims, parts = self.aims(seat), self.ship(seat)["parts"]
+        # Several can be ready on one morning, and the ship as the seat knows it is that of last evening.
         rows = [o["id"] for o in q["options"]]
-        return {"answer": max(rows, key=lambda k: (aims[k] - parts[k], -k))}
+        kind = max(rows, key=lambda k: (aims[k] - parts[k] - self.given.count(k), -k))
+        self.given.append(kind)
+        return {"answer": kind}
 
 
 FIX = FlyHome

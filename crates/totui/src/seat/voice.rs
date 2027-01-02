@@ -327,6 +327,7 @@ impl Ear<'_> {
                 })
             })
             .collect();
+        let tree = TechTree::of(r);
         let improvements: Vec<Value> = (1..67)
             .map(|k| {
                 json!({"id": k, "name": self.improvement_name(k), "cost": r.improvement_cost(k),
@@ -377,7 +378,7 @@ impl Ear<'_> {
             "move_fragments": o.movement_parts, "ways": self.ways(),
             "unit_types": units, "improvements": improvements, "terrain": terrain(0), "terrain_of_maps": of_maps,
             "advances": r.tech_defs().iter().enumerate()
-                .map(|(i, d)| json!({"id": i, "name": d.name})).collect::<Vec<_>>(),
+                .map(|(i, d)| json!({"id": i, "name": d.name, "requires": tree.techs.get(i).map(|t| t.prereqs)})).collect::<Vec<_>>(),
             "governments": r.government_names(),
             "scenario": {
                 "file": self.known.path, "civs": civs,

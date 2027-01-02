@@ -2,7 +2,7 @@ from fixes import Fix
 
 ANARCHY, DESPOTISM, MONARCHY, COMMUNISM, FUNDAMENTALISM, REPUBLIC, DEMOCRACY = range(7)
 ORDER = ("Monarchy", "Pottery", "Writing", "Trade", "Mysticism", "Philosophy", "Republic", "Monotheism", "Astronomy", "University", "Construction", "Invention", "Sanitation", "Theory of Gravity", "Navigation",
-         "Railroad", "Gunpowder", "Corporation", "Electronics", "Conscription", "Refining", "Computers", "Space Flight", "Plastics", "Superconductor", "Labor Union")
+         "Railroad", "Gunpowder", "Corporation", "Electronics", "Conscription", "Refining", "Computers", "Superconductor", "Plastics", "Space Flight", "Labor Union")
 
 
 class LearnGovern(Fix):
@@ -71,7 +71,13 @@ class LearnGovern(Fix):
             return True
 
         with seat.because("As much science as the upkeep and the calm of the towns allow."):
-            best, tried = None, 0
+            best, fly = None, next((f for f in self.kit.fixes if f.name == "fly_home"), None)
+            if fly and fly.ready(seat) and not fly.flying:  # there is nothing more to learn: gold hurries the parts
+                for luxury in range(0, most + 1):
+                    tax = min(most, 10 - luxury)
+                    if given(tax, 10 - luxury - tax) and not self.standing(seat)[1]:
+                        return
+                return
             for luxury in range(0, min(most, 4) + 1):
                 for tax in range(max(0, 10 - luxury - most), min(most, 10 - luxury) + 1):
                     if not given(tax, 10 - luxury - tax):

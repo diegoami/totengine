@@ -152,7 +152,7 @@ class BuildUp(Fix):
     def wonder(self, seat, c, state, which=None):
         if c["index"] not in state["makers"]:
             return None
-        return next(({"improvement": w} for w in which or state["wishes"] if w in c["can_build"]["improvements"] and w not in state["begun"]), None)
+        return next(({"improvement": w} for w in which or state["wishes"] if (w != self.APOLLO or state["apollo"]) and w in c["can_build"]["improvements"] and w not in state["begun"]), None)
 
     # What the ship needs, those that calm every town at once (Hanging Gardens, Michelangelo, the Oracle, Bach), Leonardo who arms
     # the guards anew, and those that teach. The others are not worth their shields here.
@@ -200,7 +200,7 @@ class BuildUp(Fix):
             "scouts": 2 - sum(at(u) not in towns and seat.kinds[u["type"]]["role"] < SETTLER for u in seat.state["units"]) - arming,
             "room": grow.room(seat) - being if grow and settler else 0, "settler": max(settler, default=0), "radius": RADIUS,
             "workers": self.workers(seat, grow, being), "angelo": any(b["id"] == 50 for c in cities for b in c["improvements"]), "makers": {c["index"] for c in makers}, "wishes": self.WISHES,
-            "begun": {(c["building"] or {}).get("improvement") for c in cities}, "near": lambda p: capital is None or seat.apart(p, capital) < 7,
+            "begun": {(c["building"] or {}).get("improvement") for c in cities}, "apollo": self.time_for_apollo(fly, seat, cities), "near": lambda p: capital is None or seat.apart(p, capital) < 7,
         }
         first = max(cities, key=lambda c: (c["shields"] or 0, -c["index"]), default={"index": None})["index"]
         for c in sorted(cities, key=lambda c: (-(c["shields"] or 0), c["index"])):
@@ -210,7 +210,7 @@ class BuildUp(Fix):
             if fly and c["index"] in fly.at_work:
                 continue
             # The strongest town leaves whatever it does for the wonder that opens the ship.
-            if c["index"] == first and self.APOLLO in c["can_build"]["improvements"] and now.get("improvement") != self.APOLLO:
+            if state["apollo"] and c["index"] == first and self.APOLLO in c["can_build"]["improvements"] and now.get("improvement") != self.APOLLO:
                 mine = None
             busy = mine and {k: now.get(k) for k in mine} == mine and box > max(c["shields"] or 0, 1) and not (lone and "improvement" in now)
             if busy:
@@ -230,6 +230,13 @@ class BuildUp(Fix):
         self.dismiss(seat)
         self.caravans(seat)
         self.hurry(seat, settler)
+
+    def time_for_apollo(self, fly, seat, cities):
+        """The Apollo Program opens the race for everybody, so it is to be done when our own parts can be built, and not before."""
+        if fly is None:
+            return True
+        best = max((c["shields"] or 0 for c in cities), default=0)
+        return fly.days(seat) <= 600 / max(1, 2 * best)
 
     def workers(self, seat, grow, being):
         """How many more are to work the land than do."""

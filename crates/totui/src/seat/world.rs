@@ -1,6 +1,8 @@
-//! A new game on a generated world for a program's seat, by one word in the scenario's place: `new:KIND[:SIZE[:CIVS]]`, as
+//! A new game on a generated world for a program's seat, by one word in the scenario's place: `new:KIND[:SIZE[:CIVS[:PLACE]]]`, as
 //! `new:original:normal:5`. KIND is a word of [`Kind::word`]; SIZE is `small`, `normal` (without one), `large`, or the map's own
 //! two numbers as the original writes them (`50x80`); CIVS is how many play, the seat's among them (5 without one).
+//! With PLACE the seat's people is a chosen one, as a person chooses on that page, and stands in this place, 1 to 7, whatever CIVS
+//! is; the seed says which of the three peoples of that place.
 //!
 //! The rest is as the page for a new game has it chosen: every people by lot, Prince, Restless Tribes, half the world land. The
 //! seed is that of the world and of the play.
@@ -9,12 +11,13 @@ use engine::human::{Command, HumanSession};
 use engine::kinds::Kind;
 use engine::lineup::LineUp;
 use engine::newgame::NewGameConfig;
-use engine::tribes::{Options, Tribes};
+use engine::tribes::{Options, Player, Tribes};
 use engine::worldgen::WorldConfig;
 use serde_json::{json, Value};
 use std::path::Path;
 
 const LAND: u8 = 47;
+const PLACES: u8 = 7;
 /// As the page for a new game has them: Prince, and Restless Tribes.
 const LEVEL: u8 = 2;
 const BARBARIANS: u8 = 2;
@@ -88,10 +91,25 @@ pub fn parse(word: &str, seed: u64) -> Result<NewGameConfig, String> {
     let civs = parts.next().unwrap_or("5").parse::<u8>().ok();
     let civs = civs.filter(|c| (2..=7).contains(c));
     let civilizations = civs.ok_or_else(|| bad("2 to 7 civilizations play"))?;
+    let place = parts.next().map(|p| p.parse::<u8>().ok());
+    let place = place.map(|p| p.filter(|p| (1..=7).contains(p)));
+    let place = place.map(|p| p.ok_or_else(|| bad("a place is 1 to 7")));
+    let place = place.transpose()?;
     if parts.next().is_some() {
         return Err(bad("too many parts"));
     }
     let seed = u32::try_from(seed).map_err(|_| bad("its seed is too large"))?;
+    // Three peoples have each colour, and the colour is the place.
+    let people = |place: u8| Player {
+        leader: place - 1 + PLACES * (seed % 3) as u8,
+        female: false,
+        style: None,
+        name: None,
+        people: None,
+        adjective: None,
+        titles: Default::default(),
+        rivals: Default::default(),
+    };
     Ok(NewGameConfig {
         world: WorldConfig {
             // The engine counts a row's squares twice.
@@ -106,7 +124,7 @@ pub fn parse(word: &str, seed: u64) -> Result<NewGameConfig, String> {
         options: Options {
             kind,
             barbarians: BARBARIANS,
-            tribes: Tribes::Rivals,
+            tribes: place.map_or(Tribes::Rivals, |p| Tribes::Player(people(p))),
             ..Options::default()
         },
     })
@@ -204,6 +222,14 @@ mod tests {
         let named = (other.options.kind, other.world.width, other.world.height);
         assert_eq!(named, (Kind::ScienceFiction, 120, 90));
         assert_eq!((other.civilizations, other.world.seed), (3, 8));
+        // A people in a place of its own, one of the three that have its colour.
+        for seed in 0..3 {
+            let chosen = parse("new:original:normal:5:6", seed).unwrap();
+            let Tribes::Player(p) = chosen.options.tribes else {
+                panic!("no people is chosen");
+            };
+            assert_eq!(u64::from(p.leader), 5 + 7 * seed);
+        }
         for wrong in [
             "new:",
             "new:other",
@@ -211,7 +237,9 @@ mod tests {
             "new:original:10x80",
             "new:original:small:1",
             "new:original:small:8",
-            "new:original:small:5:5",
+            "new:original:small:5:0",
+            "new:original:small:5:8",
+            "new:original:small:5:5:5",
         ] {
             assert!(parse(wrong, 1).is_err(), "{wrong}");
         }

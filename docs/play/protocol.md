@@ -8,7 +8,7 @@ Nothing goes out that the seat does not see in a client.
 
 What differs:
 
-- `new:KIND:SIZE:CIVS` in the scenario's place, as `new:original:normal:5`, is a [standard game](standard-games.md) on a new world: no scenario's file (`hello.scenario.file` is null), no objectives, no last turn. `game_over` has the cause as
+- `new:KIND:SIZE:CIVS` (and `:PLACE`, 1 to 7, for a chosen people that stands there) in the scenario's place, as `new:original:normal:5`, is a [standard game](standard-games.md) on a new world: no scenario's file (`hello.scenario.file` is null), no objectives, no last turn. `game_over` has the cause as
   `verdict` (`Conquest`, `Spaceship`, `RivalSpaceship`, `Defeat`, `DateLimit`), and `won` is true for the first two.
 - `ships`, once anybody has begun a spaceship: for each its civ, parts, chance, flight and arrival, as F10 shows them to everybody. `hello.advances` names for each advance those it `requires`.
 - `seat ... tally=FILE` writes after each round how all sides stand, for a judge. The player is told nothing of it.

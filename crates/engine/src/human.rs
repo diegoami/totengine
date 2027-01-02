@@ -2317,6 +2317,14 @@ impl HumanSession {
         self.policy
     }
 
+    /// The settings of a generated game.
+    pub fn new_game(&self) -> Option<&NewGameConfig> {
+        match &self.origin {
+            Origin::Generated(config) => Some(config),
+            Origin::Scenario(_) => None,
+        }
+    }
+
     /// The scenario this session started from, if it is a scenario session.
     pub fn scenario_origin(&self) -> Option<&ScenarioOrigin> {
         match &self.origin {

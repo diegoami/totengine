@@ -811,6 +811,7 @@ mod tests {
             .chain(counted)
             .collect();
         let mut without = std::collections::BTreeSet::new();
+        let (mut others, mut right) = (without.clone(), without.clone());
         for home in ["CIVTOT_HOME", "CIVMGE_HOME"] {
             let Some(home) = std::env::var_os(home) else {
                 continue;
@@ -829,11 +830,20 @@ mod tests {
                 match row.1 {
                     None => drop(without.insert(format!("{}: \"{mark:016x}\"", row.0))),
                     // Somebody has changed it, or has another edition of it: its path is enough.
-                    Some(known) if known != mark => eprintln!("{file} is {mark:016x} here"),
-                    Some(_) => {}
+                    Some(known) if known != mark => {
+                        eprintln!("{file} is {mark:016x} here");
+                        others.insert(row.0.clone());
+                    }
+                    Some(_) => drop(right.insert(row.0.clone())),
                 }
             }
         }
+        // One that fits none of the files here is most likely a slip of the pen.
+        let wrong: Vec<_> = others.difference(&right).collect();
+        assert!(
+            wrong.is_empty(),
+            "no file here has the \"mark\" of {wrong:?}"
+        );
         let without: Vec<_> = without.into_iter().collect();
         assert!(without.is_empty(), "no \"mark\":\n{}", without.join("\n"));
     }

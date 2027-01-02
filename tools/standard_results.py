@@ -352,6 +352,11 @@ def without_order(s):
     return f" ({'wins by itself: ' if won * 8 >= 5 * of else 'doing nothing '}{won} of {of})"
 
 
+def is_near(s, share):
+    """Worth a player's work: the AI wins now and then, or comes to 60 of 100 of the points."""
+    return s["won"] > 0 or share is not None and share >= 0.6
+
+
 def page(entries, about):
     sheets = {}
     for e in entries:
@@ -383,21 +388,26 @@ def page(entries, about):
         winners = [f"{call(s['civ'])} {s['won']} of {s['of']}" + without_order(s)
                    for s in (person or {}).get("sides", ()) if s["won"]]
         out.append(f"| {title(path)} | `{path.removeprefix('Scenario/')}` | {LEVELS[e['difficulty']]} | {e.get('needed', '–')}{decides} | {sides_said(sheet.get('computer'), call, 3)} | {meant} | {sides_said(own, call, 1)} | {"; ".join(winners) or "–"} |")
-        if not person or not person["sides"] or "needed" not in person or (path.split("/")[-1].lower(), side) in partners:
+        if not person or "needed" not in person:
             continue
-        s = own["sides"][0]
-        if "idle" in s and s["idle"][0] * 8 >= 5 * s["idle"][1]:
-            continue  # it wins by itself
-        if person.get("decides") in (None, side) and person["needed"]:
-            near.append((s["points"][0] / person["needed"], s["won"] / s["of"], title(path), call(side), f"{said(s)} of {person['needed']} points", s, WHY[about[path]["why"]]))
-        else:
-            near.append((None, s["won"] / s["of"], title(path), call(side), f"wins when {call(person['decides'])} fall to {about[path].get('defeat')} points or fewer", s, WHY[about[path]["why"]]))
+        for s in person["sides"]:
+            civ, theirs = s["civ"], s["civ"] == own["sides"][0]["civ"]
+            if (path.split("/")[-1].lower(), civ) in partners or "idle" in s and s["idle"][0] * 8 >= 5 * s["idle"][1]:
+                continue  # a partner is there, or it wins by itself
+            share = s["points"][0] / person["needed"] if person.get("decides") in (None, civ) and person["needed"] else None
+            close = is_near(s, share)
+            if not theirs and not close:
+                continue
+            what = f"{said(s)} of {person['needed']} points" if share is not None else f"wins when {call(person['decides'])} fall to {about[path].get('defeat')} points or fewer"
+            near.append((share, s["won"] / s["of"], title(path), call(civ), what, s, WHY[about[path]["why"]] if theirs else "another side", close))
     lines = ["## Nearest to a win in the person's seat", "",
              "Where no program of ours is a partner yet: by the share of the needed points that the standard AI reaches there by itself, mean of its games. Left out: sides that win as well when nobody gives an order. A side whose opponent's points decide has no such share and stands by its wins. \"Only set so in the file\": the side its author had last, perhaps for a test; another may be the better choice.", "",
-             "| Scenario | Side | Why this side | Reached | Share | Won |", "| --- | --- | --- | --- | ---: | ---: |"]
-    for share, _, name, who, what, s, why in sorted(near, key=lambda n: (-(n[0] if n[0] is not None else n[1]), n[2])):
+             "**● is near**: the AI wins there now and then, or reaches 60 % of the points; those come first, and are the ones most worth a plan.", "",
+             "| ● | Scenario | Side | Why this side | Reached | Share | Won | Without an order |", "| --- | --- | --- | --- | --- | ---: | ---: | ---: |"]
+    for share, _, name, who, what, s, why, close in sorted(near, key=lambda n: (not n[7], -max(n[0] or 0, n[1]), n[2])):
         gone = f", wiped out in {s['gone']}" if s["gone"] else ""
-        lines.append(f"| {name} | {who} | {why} | {what}{gone} | {f'{share:.0%}' if share is not None else '–'} | {s['won']} of {s['of']} |")
+        still = f"{s['idle'][0]} of {s['idle'][1]}" if "idle" in s else "–"
+        lines.append(f"| {'●' if close else ''} | {name} | {who} | {why} | {what}{gone} | {f'{share:.0%}' if share is not None else '–'} | {s['won']} of {s['of']} | {still} |")
     return "\n".join(out).replace("@@NEAREST@@\n", "\n".join(lines) + "\n\n" if near else "") + "\n"
 
 

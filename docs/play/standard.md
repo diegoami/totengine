@@ -10,34 +10,43 @@ Where one side's points decide for everybody, the others win when it loses, so o
 
 Where no program of ours is a partner yet: by the share of the needed points that the standard AI reaches there by itself, mean of its games. Left out: sides that win as well when nobody gives an order. A side whose opponent's points decide has no such share and stands by its wins. "Only set so in the file": the side its author had last, perhaps for a test; another may be the better choice.
 
-| Scenario | Side | Why this side | Reached | Share | Won |
-| --- | --- | --- | --- | ---: | ---: |
-| Fall of the Roman Empire (ROMFALL_VAN) | Vandals | only set so in the file | 6 to 16 of 14 points | 70% | 1 of 4 |
-| The American Revolution | British | its text says so | 13 to 18 of 24 points | 62% | 0 of 4 |
-| The American Civil War | Federals | its text says so | 24 to 31 of 46 points | 60% | 0 of 4 |
-| EASTWIND | Japanese | only set so in the file | 10 to 20 of 28 points | 59% | 0 of 4 |
-| Fall of the Roman Empire (ROMFALL_FRA) | Francs | only set so in the file | 8 to 11 of 16 points | 57% | 0 of 4 |
-| World War II -- Europe | Axis | only set so in the file | 16 to 20 of 32 points | 56% | 0 of 4 |
-| Roman Civil War | Roman Senate | only set so in the file | 13 to 14 of 24 points | 55% | 0 of 4 |
-| HIDDEN | Martians | only set so in the file | wins when Hidden Foundation fall to 20 points or fewer, wiped out in 2 | – | 2 of 4 |
-| The Alien Invasion | Hodads | only set so in the file | 2 to 10 of 13 points | 50% | 0 of 4 |
-| ATOLON | Hypnotists | only set so in the file | 0 to 5 of 10 points, wiped out in 1 | 38% | 0 of 4 |
-| The Age Of Napoleon | French | its text says so | 10 of 27 points | 37% | 0 of 4 |
-| Alexander the Great | Macedonian Greeks | its text says so | 7 of 21 points | 33% | 0 of 4 |
-| Fall of the Roman Empire (ROMFALL_HUN) | Huns | only set so in the file | 9 to 22 of 49 points | 32% | 0 of 4 |
-| Fall of the Roman Empire (ROMFALL_ERE) | Byzantines | only set so in the file | 3 to 33 of 46 points | 29% | 0 of 4 |
-| Fall of the Roman Empire (ROMFALL_VIS) | Visigoths | only set so in the file | 1 to 6 of 13 points | 29% | 0 of 4 |
-| Fall of the Roman Empire (ROMFALL_WRE) | West Romans | only set so in the file | 6 to 15 of 37 points | 26% | 0 of 4 |
-| ANCIENT EMPIRES SERIES #1 (1200 BC) | Sea Peoples | only set so in the file | 1 to 15 of 30 points | 25% | 0 of 4 |
-| Fall of the Roman Empire (ROMFALL_SAX) | Anglo-Saxons | only set so in the file | 0 to 4 of 12 points | 25% | 0 of 4 |
-| Total War | Soviet Bloc | its text says so | 5 to 16 of 52 points | 18% | 0 of 4 |
-| The Rise Of Rome | Celts | only set so in the file | 1 to 2 of 9 points | 17% | 0 of 4 |
-| Seeds of Greatness | Hittites | only set so in the file | 0 to 1 of 5 points, wiped out in 1 | 16% | 0 of 4 |
-| BRITAIN | Scots and Welsh | only set so in the file | 1 to 2 of 10 points | 15% | 0 of 4 |
-| KESH | Ancients | only set so in the file | 0 to 3 of 60 points, wiped out in 1 | 1% | 0 of 4 |
-| Jihad, The Rise Of Islam | Arabs | its text says so | wins when Byzantines fall to 18 points or fewer, wiped out in 3 | – | 0 of 4 |
-| The Age of Constantine | Romans | its text says so | wins when Western Dyarchy fall to 7 points or fewer | – | 0 of 4 |
-| The Mongol Horde | Mongols | its text says so | 0 of 32 points, wiped out in 4 | 0% | 0 of 4 |
+**● is near**: the AI wins there now and then, or reaches 60 % of the points; those come first, and are the ones most worth a plan.
+
+| ● | Scenario | Side | Why this side | Reached | Share | Won | Without an order |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: |
+| ● | Jihad, The Rise Of Islam | Byzantines | another side | 17 to 21 of 21 points | 90% | 1 of 4 | – |
+| ● | Fall of the Roman Empire (ROMFALL_VAN) | Vandals | only set so in the file | 6 to 16 of 14 points | 70% | 1 of 4 | – |
+| ● | The American Revolution | British | its text says so | 13 to 18 of 24 points | 62% | 0 of 4 | – |
+| ● | Fall of the Roman Empire (ROMFALL_VAN) | West Romans | another side | wins when Vandals fall to 11 points or fewer | – | 2 of 4 | 0 of 8 |
+| ● | Fall of the Roman Empire (ROMFALL_VAN) | Huns | another side | wins when Vandals fall to 11 points or fewer | – | 2 of 4 | 4 of 8 |
+| ● | HIDDEN | Martians | only set so in the file | wins when Hidden Foundation fall to 20 points or fewer, wiped out in 2 | – | 2 of 4 | – |
+| ● | HIDDEN | Revolutionaries | another side | wins when Hidden Foundation fall to 20 points or fewer, wiped out in 2 | – | 2 of 4 | 0 of 8 |
+| ● | Total War | Indians | another side | wins when Soviet Bloc fall to 30 points or fewer | – | 2 of 4 | 4 of 8 |
+| ● | The Age Of Napoleon | Austrians | another side | wins when French fall to 15 points or fewer | – | 1 of 4 | – |
+| ● | The American Civil War | Kentuckians | another side | wins when Federals fall to 40 points or fewer, wiped out in 3 | – | 1 of 4 | – |
+|  | The American Civil War | Federals | its text says so | 24 to 31 of 46 points | 60% | 0 of 4 | – |
+|  | EASTWIND | Japanese | only set so in the file | 10 to 20 of 28 points | 59% | 0 of 4 | – |
+|  | Fall of the Roman Empire (ROMFALL_FRA) | Francs | only set so in the file | 8 to 11 of 16 points | 57% | 0 of 4 | – |
+|  | World War II -- Europe | Axis | only set so in the file | 16 to 20 of 32 points | 56% | 0 of 4 | – |
+|  | Roman Civil War | Roman Senate | only set so in the file | 13 to 14 of 24 points | 55% | 0 of 4 | – |
+|  | The Alien Invasion | Hodads | only set so in the file | 2 to 10 of 13 points | 50% | 0 of 4 | – |
+|  | ATOLON | Hypnotists | only set so in the file | 0 to 5 of 10 points, wiped out in 1 | 38% | 0 of 4 | – |
+|  | The Age Of Napoleon | French | its text says so | 10 of 27 points | 37% | 0 of 4 | – |
+|  | Alexander the Great | Macedonian Greeks | its text says so | 7 of 21 points | 33% | 0 of 4 | – |
+|  | Fall of the Roman Empire (ROMFALL_HUN) | Huns | only set so in the file | 9 to 22 of 49 points | 32% | 0 of 4 | – |
+|  | Fall of the Roman Empire (ROMFALL_ERE) | Byzantines | only set so in the file | 3 to 33 of 46 points | 29% | 0 of 4 | – |
+|  | Fall of the Roman Empire (ROMFALL_VIS) | Visigoths | only set so in the file | 1 to 6 of 13 points | 29% | 0 of 4 | – |
+|  | Fall of the Roman Empire (ROMFALL_WRE) | West Romans | only set so in the file | 6 to 15 of 37 points | 26% | 0 of 4 | – |
+|  | ANCIENT EMPIRES SERIES #1 (1200 BC) | Sea Peoples | only set so in the file | 1 to 15 of 30 points | 25% | 0 of 4 | – |
+|  | Fall of the Roman Empire (ROMFALL_SAX) | Anglo-Saxons | only set so in the file | 0 to 4 of 12 points | 25% | 0 of 4 | – |
+|  | Total War | Soviet Bloc | its text says so | 5 to 16 of 52 points | 18% | 0 of 4 | – |
+|  | The Rise Of Rome | Celts | only set so in the file | 1 to 2 of 9 points | 17% | 0 of 4 | – |
+|  | Seeds of Greatness | Hittites | only set so in the file | 0 to 1 of 5 points, wiped out in 1 | 16% | 0 of 4 | – |
+|  | BRITAIN | Scots and Welsh | only set so in the file | 1 to 2 of 10 points | 15% | 0 of 4 | – |
+|  | KESH | Ancients | only set so in the file | 0 to 3 of 60 points, wiped out in 1 | 1% | 0 of 4 | – |
+|  | Jihad, The Rise Of Islam | Arabs | its text says so | wins when Byzantines fall to 18 points or fewer, wiped out in 3 | – | 0 of 4 | – |
+|  | The Age of Constantine | Romans | its text says so | wins when Western Dyarchy fall to 7 points or fewer | – | 0 of 4 | – |
+|  | The Mongol Horde | Mongols | its text says so | 0 of 32 points, wiped out in 4 | 0% | 0 of 4 | – |
 
 ## All scenarios
 

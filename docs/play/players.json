@@ -999,6 +999,22 @@
    ],
    "measured": [
     {
+     "won": 20,
+     "of": 24,
+     "seeds": "64001 to 64024",
+     "build": "78f5a6ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 1,
+     "note": "3 of the victories were decisive",
+     "page": "docs/play/great-war/judged-french.md",
+     "idle": [
+      12,
+      24
+     ]
+    },
+    {
      "won": 18,
      "of": 24,
      "seeds": "62001 to 62024",

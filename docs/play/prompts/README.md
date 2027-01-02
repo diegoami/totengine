@@ -1,9 +1,11 @@
 # Prompts for playing sessions
 
 Each page is a whole prompt: one scenario, and every side of it that can realistically win, led by the standard AI with a few corrections. Give a
-session the line "Read `docs/play/prompts/nearest-sides-2.md` and do what it says."
+session the line "Read `docs/play/prompts/near-misses.md` and do what it says."
 
-1. **[The next near sides](nearest-sides-2.md)**: Byzantines (Jihad), Revolutionaries (Hidden), West Romans (the Vandals' version of The Fall of Rome), Japanese (East Wind), British (1776). Begin here.
+1. **[Near misses, on any level](near-misses.md)**: sides that never won: Boers, United Arab Republic (Yom Kippur), Spanish (Armada), British (1776), Serbs. Prince first, then Warlord, then Chieftain. Begin here.
+
+Done: [the next near sides](nearest-sides-2.md): Japanese 9, West Romans 10 and Byzantines 8 of 24, better than the standard AI and no gold; Revolutionaries and British no.
 
 Tried, and open again for who has a new idea (the first tries kept the AI to the seat's sight, which the plain AI beside it was not):
 

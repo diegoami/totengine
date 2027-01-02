@@ -1,9 +1,38 @@
-"""Keep enough defenders at the West Roman objectives on the Vandal front."""
+"""Save gold to buy back the objectives that have fallen to the Vandals."""
 
-from standard import Garrison, led
+from fixes.buy_towns import BuyTowns, ENVOY
+from standard import Keep, Tweak, Use, led
 
 
 SCENARIO, CIV = "FallRome/SCN/ROMFALL_VAN.scn", 1
-AFRICAN_OBJECTIVES = ((38, 96), (35, 97), (28, 98), (51, 113))
-SPANISH_OBJECTIVES = ("Tarraco", "Valentia", "Caesaraugusta", "Carteia")
-PLAYER = led([Garrison(4, AFRICAN_OBJECTIVES + SPANISH_OBJECTIVES)])
+VANDALS = 4
+
+
+class VandalTowns(BuyTowns):
+    def goals(self, view):
+        return [place for place in super().goals(view) if view.away[place]["owner"] == VANDALS]
+
+
+class BuyBack(Tweak):
+    reason = "Diplomats can buy back what the Vandals took"
+
+    def judge(self, player, order, part):
+        if order["action"] in ("move", "goto", "disband"):
+            unit = player.unit(order["unit"])
+            if unit and player.kind(unit)["role"] == ENVOY:
+                return False
+        return None
+
+    def evening(self, player):
+        if "vandal_buyer" not in player.known:
+            player.known["vandal_buyer"] = VandalTowns(envoys=4, each=800, days=12, reserve=200)
+        buyer = player.known["vandal_buyer"]
+        buyer.paid = 0
+        player.look()
+        buyer.apply(player)
+
+
+PLAYER = led(
+    [Keep(3000, but=("Diplomat", "Spy")), Use([{"sell_buildings": {"floor": 3000}}]), BuyBack()],
+    use=["good_odds"],
+)

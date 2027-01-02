@@ -92,3 +92,47 @@ won 0/8. Vandal scores were 18, 12, 15, 18, 15, 12, 16 and 16.
 The second experiment leaves deployments to the plain AI and uses
 `good_odds` to conserve its soldiers. In the traced game 48 of the
 54 Roman attack losses had estimated odds below 10%.
+
+[Refusing poor attacks](west-romans-conserve.jsonl) won 3/8. Vandal scores
+were 15, 9, 12, 12, 12, 10, 19 and 10. The traced seed’s hopeless losses
+fell from 48 to zero, but it still ended at 15 Vandal points. Three other
+seeds finished one point short.
+
+With the static garrisons, seed 1 held Tarraco and Caesarea through turn
+24 and Hippo Regius through turn 34. It still lost Carthago on turn 49 and
+gave up 18 Vandal points. Roman Infantry and Legions both defend at 2.
+Vandal Warlords attack at 8, and enemy Assassins at 15. The third experiment
+keeps the attack filter and gives the frontier towns first call on Assassins
+for counterattacks. At the start Carthago and Leptis Magna are building
+warships, and Tarraco a Catapult.
+
+[Frontier Assassin production](west-romans-frontier-assassins.jsonl) won 2/8.
+Vandal scores were 15, 13, 18, 12, 12, 9, 18 and 9. On seed 3 with
+`good_odds` alone, the Vandals took Hippo Regius on turn 20 and Carthago
+on turn 39. The Romans never attacked either city. The next trial adds
+`sortie` to strike at approaching stacks before they reach the walls.
+
+[Poor-attack filter and sorties](west-romans-conserve-sortie.jsonl) won 3/8.
+Vandal scores were 16, 11, 12, 12, 12, 9, 8 and 15. Defensive sorties
+changed which seeds won, and three games again fell one point short.
+In the seed-3 replay with the attack filter, Rome spent 7,997 gold on rush
+purchases and entered turn 20 with 40 gold. The next trial keeps money for
+Diplomats to recover Vandal-held objectives. Buying back was effective in
+the published West Roman plan for the main Fall of Rome scenario.
+[West Roman plan](../rome/strategy.md)
+
+[Saving gold for buybacks](west-romans-buy-back.jsonl) won 2/8, at Vandal
+scores of 12, 13, 14, 13, 10, 12, 15 and 9. On seed 1 a Diplomat reached
+Olisipo and asked for a price on turn 8. The game quoted 665 gold and said
+the seat could not afford it. The next trial sells surplus buildings
+before the Diplomats act, so they can afford their first quotes.
+
+[Funding the buybacks with sales](west-romans-funded-buy-back.jsonl)
+won 2/8, at Vandal scores of 11, 12, 14, 19, 14, 19, 15 and 11. Seed 1
+made the Olisipo purchase on turn 8 and won by one point. The package
+failed to do better across the eight games.
+
+In plain seed 1, 50 Roman Infantry and six Legions disappeared during
+rounds in which their home cities fell. Ten of those units disappeared in
+the first round. The next trial puts `rehome` beside `good_odds` to preserve
+units already stationed in safer cities.

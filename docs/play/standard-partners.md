@@ -80,3 +80,10 @@ good part of their victories is the other side's failure. In all ten scenarios t
 The games of the first count (the Rust tool) came to somewhat different figures, 15 to 24; they stand above as what they are.
 
 A second count of the French of The Great War on seeds 64001 to 64024: 20 of 24, and 12 without an order ([with sorties they are no better](great-war/judged-french.md)).
+
+## Later: the Indians of WW79, written before their games
+
+With the AI that may change its government the practice games were played again (2 January 2027). One more side comes under the rule at the head of this page: the Indians of WW79 (side 7), 3 of 4, and 4 of 8 without an order. They are judged as the others
+were: the program itself, `governs`, build 78f5a6ab, Prince, the author's barbarians, 24 seeds that nobody has played, 65001 to 65024; 12 of 24 to pass; the seat without orders on the same seeds, and who wins 15 of them that way is no partner.
+
+**No partner.** The program won 14 of 24 (4 decisive), and the seat without orders 17 of the same 24 (6 decisive). The Soviet Bloc falls short by itself; the AI's moves with the Indians add nothing to that.

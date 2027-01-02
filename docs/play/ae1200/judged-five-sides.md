@@ -40,3 +40,4 @@ No game crashed. **Nobody passes as a winner:** 30 points are needed, and only o
 This time the practice kept its word: 18.0, 19.0, 21.1, 17.1 and 6.9 had been found there. Only the Assyrians fell clearly short of it, and they are still wiped out in one game of six. The gain of the Greeks is certain, but small.
 
 Lines per game: `SIDE-SEED-program.jsonl`, `-standard-ai.jsonl` and `-no-orders.jsonl`. Engine: `ca3b00ab`.
+Whole games to play again, in `orders/`: an ordinary one of each side (Egyptians 52404, Sea Peoples 52427, Babylonians 52449, Assyrians 52479, Greeks 52497) and the game that was won (Babylonians 52469). [How the program plays](strategy.md).

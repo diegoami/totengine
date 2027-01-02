@@ -1,8 +1,7 @@
-"""Use the Japanese transports already at sea to claim island objectives."""
+"""Use the Japanese transports to claim island objectives."""
 
-from fixes.muster import Muster
 from skills import AMPHIBIOUS, LAND, OCEAN, SEA
-from standard import Led, Tweak, Use
+from standard import Tweak, led
 
 
 SCENARIO, CIV = "Scenario/EASTWIND/EASTWIND.SCN", 2
@@ -35,6 +34,35 @@ class IslandLandings(Tweak):
                 _, target, water = min(approaches)
                 self.land(p, ship, target, water)
                 return
+        self.reload(p, targets)
+
+    def reload(self, p, targets):
+        """Send idle Marines out again while two defenders stay in port."""
+        for ship in p.transports(loaded=False):
+            port = p.at(ship)
+            if not ship["moves_left"] or not p.city_at(port):
+                continue
+            ready = [u for u in self.marines(p, ship) if u["moves_left"] and 2 * u["hp"] >= u["hp_most"]]
+            if len(ready) < 2 or len(p.fighters(port)) < 4:
+                continue
+            nearby = [target for target in targets if p.apart(port, target) <= 10]
+            if not nearby:
+                continue
+            sea, _ = p.field(SEA, port, ship["moves_left"])
+            approaches = [(sea[water], target, water) for target in nearby for water in p.around(target)
+                          if water in sea and p.terrain(water) == OCEAN and not p.enemies_at(water)]
+            if not approaches:
+                continue
+            chosen = {u["index"] for u in ready[:2]}
+            for u in p.here(port, LAND):
+                index = u["index"]
+                if index in chosen and u["orders"] != 3:
+                    p.act("sentry", unit=index)
+                elif index not in chosen and u["orders"] == 3:
+                    p.act("wake", unit=index)
+            _, target, water = min(approaches)
+            self.land(p, ship, target, water)
+            return
 
     def land(self, p, ship, target, water):
         p.mine.add(ship["index"])
@@ -58,26 +86,4 @@ class IslandLandings(Tweak):
                 p.walk(u, [target])
 
 
-class MainlandMuster(Muster):
-    def heart(self, view):
-        strongest = super().heart(view)
-        if self.goals(view, among=strongest):
-            return strongest
-        mainland = ("Harbin", "Fushun", "Seoul", "Pusan", "Tsingtao", "Shanghai")
-        for place, city in view.home.items():
-            if city["name"] in mainland:
-                strongest.update(view.home.keys() & view.field(LAND, place)[0].keys())
-        return strongest
-
-
-class EastWindPlayer(Led):
-    def __init__(self, *args, **kwargs):
-        fixes = Use(["guard_objectives", "muster", "sortie"])
-        muster = MainlandMuster()
-        muster.kit = fixes.kit
-        fixes.kit.fixes[1] = muster
-        self.TWEAKS = (IslandLandings(), fixes)
-        super().__init__(*args, **kwargs)
-
-
-PLAYER = EastWindPlayer
+PLAYER = led([IslandLandings()], use=["guard_objectives", "muster", "sortie"])

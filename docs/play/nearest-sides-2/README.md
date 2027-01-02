@@ -243,10 +243,23 @@ The shared muster update was present in the mainland run. Its added
 options kept the earlier behavior by default (`blind=False`, `busy=3`).
 
 [Loaded-landings seed 1](orders/japanese-loaded-landings-1.orders) was
-replayed to its 24-point board. Japan captured twelve point towns by turn
+replayed to its 24-point board. Japan captured thirteen point towns by the end of turn
 25 and lost Tsingtao and Chankiang on consecutive turns. It took both back
 before the deadline. On turn 12 a transport and two Marines stood in
 Manila with an Alpine Troop. On turn 30 a transport in Makassar had two
 Marines, Armor and Alpine Troops on its tile. At dawn on turns 35 and 40
 there was no transport at sea. The next trial puts the Marines back on a
 transport when two defenders can stay in port and a target is in reach.
+
+[Reloading at defended ports](japanese-reloaded-landings.jsonl) won 3/8,
+at 22, 18, 19, 27, 30, 23, 31 and 30 points. All eight scored the same or
+lower than the loaded-landings package. Seed 4 finished one point short.
+The first attempt at the practice batch was restarted after a missing
+import. The linked scores are from eight fresh starts with the import fixed.
+
+The next trial returns to the loaded-landings package and keeps guards in
+the towns won, using `hold_conquered` for the whole game. Before Tsingtao
+fell in the seed 1 replay, it opened five of its last six turns with one
+land fighter and no walls. Chankiang opened at zero on the last day before
+it fell. The other objectives Kuching and Kendari also had single defenders
+at the same time.

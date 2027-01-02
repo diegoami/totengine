@@ -15,8 +15,8 @@ class FinishWonders(Fix):
     name = "finish_wonders"
     symptom = "each wonder is a point here (why_lost.py says so), and nobody builds any"
     does = ("One wonder at a time: the calm town with `guards` men that finishes one soonest builds it, caravans within `days` turns go there and add their shields, the next "
-            "best town makes more of them, and the last shields are bought. Of advances it prefers those that open a wonder. `carts` towns make caravans for each project, and `hurry`: gold buys them. It does nothing in a scenario where wonders are no points.")
-    numbers = {"projects": 1, "guards": 2, "days": 8, "late": 12, "research": True, "reserve": 150, "spend": 1000, "carts": 1, "hurry": False}
+            "best town makes more of them, and the last shields are bought. Of advances it prefers those that open a wonder. `carts` towns make caravans for each project, and `hurry`: gold buys them. `gate`: caravans from other towns hand over their shields at the gate; without it they stand there for ever (the programs judged before 2 January 2027 are so). It does nothing in a scenario where wonders are no points.")
+    numbers = {"projects": 1, "guards": 2, "days": 8, "late": 12, "research": True, "reserve": 150, "spend": 1000, "carts": 1, "hurry": False, "gate": False}
     costs = "The work of two towns for each project, the caravans, and up to `spend` gold a turn."
     harm = "A side that fights for its life; towns too small to finish one in time; advances that the war needs more."
 
@@ -133,7 +133,13 @@ class FinishWonders(Fix):
             with seat.because(f"Its shields are for the wonder in {c['name']}."):
                 for p in steps_to(via, at(u), place):
                     now = next((m for m in seat.state["units"] if uid(m) == uid(u)), None)
-                    if not now or now["moves_left"] <= 0 or not seat.act("move", unit=u["index"], to=list(p)).get("ok"):
+                    if self.gate and p == place and now and now["moves_left"] > 0:
+                        # At the gate the game asks what he brings, and refuses a plain step: there he hands it over.
+                        town = next((t for t in seat.state["cities"] if t["index"] == index), None)
+                        if town and town["required"] and town["shield_box"] < town["required"] and seat.act("help_wonder", unit=u["index"], city=index).get("ok"):
+                            seat.look()
+                        break
+                    if not now or now["moves_left"] <= 0 or not seat.act("move", unit=u["index"], to=list(p), **({"plain": True} if self.gate and p in view.home else {})).get("ok"):
                         break
                 now = next((m for m in seat.state["units"] if uid(m) == uid(u)), None)
                 town = next((t for t in seat.state["cities"] if t["index"] == index), None)

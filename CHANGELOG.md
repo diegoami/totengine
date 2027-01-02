@@ -7,6 +7,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **The Americans of The American Revolution have a partner**: 23 of 24 test games won on Prince, the standard AI alone 14, a seat without an order 5. It is the
+  standard AI with guards in the cities that count. A scenario's page opens with the side whose partner wins most.
 - **Two more partners in The Rise of Rome**: the Seleucids, 17 of 24 test games won on Prince, and the Carthaginians, 12 of 24; the standard AI alone and a seat
   without any order win none of the same. With the Ptolemies three sides of that scenario have a partner.
 - New common fixes in the library: `muster` gathers the attackers of a side before they march, `stay_in` keeps an army alive in the first turns.
@@ -91,6 +93,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- **The standard AI beside you changes its government**, as the original's does: it never did, and stayed a Despotism to the end. Partners tested without this
+  play on as they were tested.
 - What a battle leaves in the list, and warnings, follow the colour scheme.
 - The buttons of the recorder and the answers of the panel stand still while the AI plays: they moved with every attack. The newest message is always there.
 - The partner's reasons and "Movement left" can be read in the light colour schemes.

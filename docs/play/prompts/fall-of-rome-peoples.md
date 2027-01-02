@@ -34,7 +34,7 @@ You work on **The Fall of Rome, the smaller peoples**, on **Prince**, for **ever
 **Report** after each side, in one table: side, standard AI, your program, judged or given up. Three records of won games (`.orders`) a side.
 
 **Rules**
-- Prince (2), the author's barbarians, the standard AI on all other sides; only what the side can see.
+- Prince (2), the author's barbarians, the standard AI on all other sides. Your tweaks read only the seat's view; leave `SEES` at `None`, so that the AI that leads sees what it sees in all partners.
 - No change in `crates/`. A fault of the engine is an issue with the shortest way to see it.
 - Nothing of the scenario goes into git: no file, picture or text; records and our own words are allowed.
 - Push every hour. Open a pull request when the first side has passed and go on in the same branch; do not merge, the session in Claude checks and merges.

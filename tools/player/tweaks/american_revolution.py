@@ -12,16 +12,17 @@ CIV = int(os.environ.get("AMERICAN_REVOLUTION_CIV", "6"))
 # Each row gives the common fixes in the order they run.
 SIDES = {
     6: (),
-    5: (),
+    5: ("guard_objectives",),
     3: (),
     7: (),
 }
 
 
 class AmericanRevolution(Led):
+    GOVERNS = False  # judged without
+
     def __init__(self, scenario, civ, seed, **kwargs):
         self.USE = SIDES[civ]
-        self.SEES = "seat" if self.USE else None
         kwargs.setdefault("difficulty", 2)
         super().__init__(scenario, civ, seed, **kwargs)
 

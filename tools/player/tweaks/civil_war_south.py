@@ -3,4 +3,4 @@ from standard import *
 
 SCENARIO, CIV = "Scenario/CIVILWAR/civilwar.SCN", 6
 
-PLAYER = led(use=["guard_objectives", "spend_gold", "calm_cities"])
+PLAYER = led(use=["guard_objectives", "spend_gold", "calm_cities"], governs=False)  # judged without

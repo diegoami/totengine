@@ -44,7 +44,7 @@ class Tweak:
 
 
 class Led(Player):
-    TWEAKS, SEES, USE = (), None, ()
+    TWEAKS, SEES, USE, GOVERNS = (), None, (), True
 
     def __init__(self, *a, **k):
         self.mine, self.asked = set(), False
@@ -64,6 +64,8 @@ class Led(Player):
         said = {"action": "standard"}
         if not self.asked and self.SEES:
             said["sees"] = self.SEES
+        if not self.asked and self.GOVERNS:
+            said["governs"] = True
         if no:
             said["no"] = True
         self.write(said)
@@ -150,10 +152,11 @@ class Led(Player):
         return next((k for k in self.kinds.values() if k["name"] == name), None)
 
 
-def led(tweaks=(), sees=None, use=()):
-    """A player class with these tweaks, and after them the common fixes named in `use` (tools/player/fixes). `sees="seat"`: the AI is to know no more than the seat does; not in a game with scripts."""
+def led(tweaks=(), sees=None, use=(), governs=True):
+    """A player class with these tweaks, and after them the common fixes named in `use` (tools/player/fixes). `sees="seat"`: the AI is to know no more than the seat does; not in a game with scripts.
+    `governs=False`: it never changes the government, for programs that were judged so, before 2027-01-02."""
     class WithTweaks(Led):
-        TWEAKS, SEES, USE = tuple(tweaks), sees, tuple(use)
+        TWEAKS, SEES, USE, GOVERNS = tuple(tweaks), sees, tuple(use), governs
     return WithTweaks
 
 

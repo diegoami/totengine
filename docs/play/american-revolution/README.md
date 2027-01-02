@@ -33,3 +33,9 @@ AMERICAN_REVOLUTION_CIV=3 python3 tools/player/judge.py tweaks.american_revoluti
 ```
 
 **Without an order**, added when this was merged: a side that only ends its turns, on the same seeds: French 8 of 24 ([games](idle-civ3.jsonl)), Iroquois 23 of 24 ([games](idle-civ7.jsonl)). The British fall short by themselves. An AI is a partner only where its orders win something.
+
+## The Americans with guards: 23 of 24
+
+Judged on 2 January 2027 on seeds 54525 to 54548, by the criterion written before ([plan](judgement-plan.md)): the standard AI with `guard_objectives` **23 of 24**, 13 of them decisive and one draw ([games](judged-americans-guards.jsonl));
+the standard AI alone 14 of the same 24, a seat that only ends its turns 5 ([games](idle-civ5.jsonl)). **Passed.** The British ended with 6 to 17 points, in the middle with 8; against the standard AI alone with 6 to 28. [How it plays](americans.md).
+Records: [54525](orders/americans-guards-54525.orders), [54530](orders/americans-guards-54530.orders), [54540](orders/americans-guards-54540.orders). In both judgements together the standard AI alone won 23 of 48.

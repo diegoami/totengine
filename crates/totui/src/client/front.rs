@@ -204,13 +204,14 @@ impl ScenarioChoice {
         self.program().filter(|p| p.is_partner())
     }
 
-    /// The places in the list of sides that have such a program.
+    /// The places in the list of sides that have such a program, the best first.
     pub(super) fn partners(&self) -> impl Iterator<Item = (usize, &'static Program)> + '_ {
         let civs = self.preflight.civs.iter().enumerate();
-        civs.filter_map(|(n, c)| {
+        let all = civs.filter_map(|(n, c)| {
             let knows = crate::programs::beside(self.which(), c.civ);
             Some((n, knows.filter(|p| p.is_partner())?))
-        })
+        });
+        crate::programs::best_first(all.collect(), |p| p.1).into_iter()
     }
 
     /// What Enter does on the first page.

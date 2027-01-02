@@ -1,0 +1,3 @@
+[
+ ["a replay stops at the victory", "o[\"action\"] == \"keep_playing\"", "o[\"action\"] == \"never\""]
+]

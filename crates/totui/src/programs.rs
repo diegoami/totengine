@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 const TABLE: &str = include_str!("../../../docs/play/players.json");
 
 /// The Python files of the programs that a client can run beside itself.
-pub(crate) const SOURCES: [(&str, &str); 40] = [
+pub(crate) const SOURCES: [(&str, &str); 48] = [
     ("seat", include_str!("../../../tools/player/seat.py")),
     ("skills", include_str!("../../../tools/player/skills.py")),
     (
@@ -118,6 +118,10 @@ pub(crate) const SOURCES: [(&str, &str); 40] = [
         include_str!("../../../tools/player/tweaks/american_revolution.py"),
     ),
     (
+        "fixes.land",
+        include_str!("../../../tools/player/fixes/land.py"),
+    ),
+    (
         "fixes.grow_cities",
         include_str!("../../../tools/player/fixes/grow_cities.py"),
     ),
@@ -141,12 +145,56 @@ pub(crate) const SOURCES: [(&str, &str); 40] = [
         "tweaks.standard_games",
         include_str!("../../../tools/player/tweaks/standard_games.py"),
     ),
+    (
+        "fixes.buy_towns",
+        include_str!("../../../tools/player/fixes/buy_towns.py"),
+    ),
+    (
+        "fixes.good_odds",
+        include_str!("../../../tools/player/fixes/good_odds.py"),
+    ),
+    (
+        "fixes.hold_conquered",
+        include_str!("../../../tools/player/fixes/hold_conquered.py"),
+    ),
+    (
+        "fixes.sell_buildings",
+        include_str!("../../../tools/player/fixes/sell_buildings.py"),
+    ),
+    (
+        "tweaks.jihad_byzantines",
+        include_str!("../../../tools/player/tweaks/jihad_byzantines.py"),
+    ),
+    (
+        "tweaks.fall_rome_west_romans",
+        include_str!("../../../tools/player/tweaks/fall_rome_west_romans.py"),
+    ),
+    (
+        "tweaks.east_wind_prince",
+        include_str!("../../../tools/player/tweaks/east_wind_prince.py"),
+    ),
     // A folder of tweaks, without a text of its own.
     ("tweaks", ""),
 ];
 
 /// The plans, to be read before a game.
-const PLANS: [(&str, &str); 15] = [
+const PLANS: [(&str, &str); 19] = [
+    (
+        "docs/play/nearest-sides-2/byzantines.md",
+        include_str!("../../../docs/play/nearest-sides-2/byzantines.md"),
+    ),
+    (
+        "docs/play/nearest-sides-2/west-romans.md",
+        include_str!("../../../docs/play/nearest-sides-2/west-romans.md"),
+    ),
+    (
+        "docs/play/nearest-sides-2/japanese.md",
+        include_str!("../../../docs/play/nearest-sides-2/japanese.md"),
+    ),
+    (
+        "docs/play/standard-games-partner.md",
+        include_str!("../../../docs/play/standard-games-partner.md"),
+    ),
     (
         "docs/play/ae1200/strategy.md",
         include_str!("../../../docs/play/ae1200/strategy.md"),
@@ -435,15 +483,20 @@ impl World {
     }
 }
 
-/// The program for a standard game with these settings that is a partner, and what of them is otherwise than in its tests. The
+/// The program for a standard game with these settings and the person in the place `civ` that is a partner, and what of them is otherwise than in its tests. The
 /// one with the fewest differences.
 pub fn for_a_new_game(
     c: &NewGameConfig,
     against: &str,
+    civ: u8,
 ) -> Option<(&'static Program, Vec<&'static str>)> {
     let all = all().iter().filter(|p| p.is_partner());
     let fits = all.filter_map(|p| {
-        let other = p.world.as_ref()?.other(p.measured.first()?, c, against);
+        let mut other = p.world.as_ref()?.other(p.measured.first()?, c, against);
+        // How well it plays another place nobody has tested.
+        if p.civ != 0 && p.civ != civ {
+            other.push("your people");
+        }
         Some((p, other))
     });
     fits.min_by_key(|f| f.1.len())

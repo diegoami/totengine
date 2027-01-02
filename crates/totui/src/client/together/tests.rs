@@ -4,6 +4,7 @@ use crate::seat::draft::{Answer, Day, Drafted};
 use crate::seat::Recorded;
 
 mod inks;
+mod kept;
 mod led;
 mod playing;
 mod ships;

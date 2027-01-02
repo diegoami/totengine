@@ -380,10 +380,10 @@ def page(entries, about):
     out = ["# How the standard AI fares in every scenario", "", "*Made by `tools/standard_results.py`; do not edit by hand.*", "",
            "The standard AI is the original's (`original-units-1`). **Computer's seat**: it plays every side. **Person's seat**: it leads the side that the author means to be played, by a person's rules, against itself; "
            "that is the harder seat ([why](levels.md)). Since 2 January 2027 it may change its government there (`governs` in the entries); before, it never did. Each at the level that stands there and the author's barbarians, four games if nothing else is said. The figures of all sides: [standard.json](standard.json).", "",
-           "Where one side's points decide for everybody, the others win when it loses, so only their points are given. In \"Who wins there\" the other sides have been led too; \"doing nothing\" is a seat that only ends its turns: from 5 of 8 on the side \"wins by itself\": the other side fails, whoever sits here, and it is no proof of the AI. \"Place\" is by score, where no points decide.", "", "@@NEAREST@@", "## All scenarios", "",
+           "Where one side's points decide for everybody, the others win when it loses, so only their points are given. In \"Who wins there\" the other sides have been led too; \"doing nothing\" is a seat that only ends its turns: from 5 of 8 on the side \"wins by itself\": the other side fails, whoever sits here, and it is no proof of the AI. \"Place\" is by score, where no points decide. A scenario whose file knows no end, or only one that a player has to bring about, is looked at after 600 turns.", "", "@@NEAREST@@", "## All scenarios", "",
            "| Scenario | File | Level | Needed | Computer's seat: the best sides | The author's side | Person's seat, that side | Who wins there |", "| --- | --- | --- | ---: | --- | --- | --- | --- |"]
     near = []
-    partners = {(p["scenario"].split("/")[-1].lower(), p["civ"]) for p in json.loads((ROOT / "docs/play/players.json").read_text())["programs"] if "plays_with_me" in p["uses"]}
+    partners = {(p["scenario"].split("/")[-1].lower(), p["civ"]) for p in json.loads((ROOT / "docs/play/players.json").read_text())["programs"] if "plays_with_me" in p["uses"] and "scenario" in p}
     for path, sheet in sorted(sheets.items(), key=lambda s: (title(s[0]).lower(), s[0])):
         call, person = call_in(path), sheet.get("person")
         e = sheet.get("computer") or person

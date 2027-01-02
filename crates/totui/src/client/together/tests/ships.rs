@@ -9,7 +9,7 @@ const MODULE: &str = "tweaks.standard_games";
 fn begun(scratch: &Path, seed: u64, tribe: usize) -> Option<Client> {
     let home = home()?;
     let mut p = all().iter().find(|p| p.id == "civil-war-south")?.clone();
-    (p.id, p.name) = ("new-world".into(), "the builder of ships".into());
+    (p.id, p.name) = ("standard-games".into(), "the spaceship program".into());
     (p.scenario, p.mark, p.civ, p.side) = Default::default();
     (p.module, p.sacrifices) = (MODULE.into(), None);
     p.world = Some(World {
@@ -30,7 +30,7 @@ fn begun(scratch: &Path, seed: u64, tribe: usize) -> Option<Client> {
     press(&mut c, "Begin with the AI partner");
     assert_eq!(
         c.together.as_ref().expect(&c.status).program.id,
-        "new-world"
+        "standard-games"
     );
     Some(c)
 }
@@ -116,6 +116,22 @@ fn it_plays_its_own_standard_game_beside_a_person() {
         };
         let text = c.checkpoint().unwrap();
         let last = turn(&c) + 20;
+        // The first plan says what is to be found and learnt, and why.
+        while !until_the_plan(&mut c) {
+            yes(&mut c);
+        }
+        let rows = &c.plan().unwrap().rows;
+        let goal = rows.iter().find(|r| r.title.starts_with("Research goal: "));
+        let goal = goal.unwrap_or_else(|| panic!("{rows:?}"));
+        assert!(
+            goal.title.len() > 18 && goal.why.contains("plan for research"),
+            "{goal:?}"
+        );
+        assert!(
+            rows.iter()
+                .any(|r| r.why.contains("A town is to stand there")),
+            "{rows:?}"
+        );
         play(&mut c, last);
         same_as_alone(&c, &text, seed, last);
     }
@@ -195,6 +211,22 @@ fn shown_again(c: &Client, scratch: &Path) {
     let mut s = again
         .begin_world(&c.loaded.as_ref().unwrap().resources)
         .unwrap();
+    // It begins as the played one did, names of cities and all.
+    assert_eq!(
+        seat::world::World::of(&s),
+        seat::world::World::of(session(c))
+    );
+    // And by the corrections that the record names, though this build has more.
+    let mut older: Value = serde_json::from_str(&text).unwrap();
+    let all = older["corrections"].as_u64().unwrap();
+    let one = 1 << (63 - all.leading_zeros());
+    older["corrections"] = json!(all & !one);
+    let older = Recorded::parse(&older.to_string()).unwrap();
+    let older = older
+        .begin_world(&c.loaded.as_ref().unwrap().resources)
+        .unwrap();
+    assert_eq!(older.corrections_in_force() & one, 0);
+    assert_ne!(s.corrections_in_force() & one, 0);
     while again.step(&mut s).unwrap() {}
     assert!(!again.unfinished());
     assert_eq!(s.board(), session(c).board());

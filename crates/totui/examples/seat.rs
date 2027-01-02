@@ -252,6 +252,7 @@ impl Seat {
                 self.say_board();
                 return Ok(());
             }
+            "keep_playing" => self.over = false,
             _ if self.over => {
                 self.say(&error("the game is over".into()));
                 return Ok(());

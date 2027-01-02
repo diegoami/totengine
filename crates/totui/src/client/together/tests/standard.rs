@@ -53,7 +53,10 @@ fn it_can_be_called_in_a_standard_game() {
         o.cities.iter().any(|k| k.owner == o.civ),
         "it has founded a city"
     );
-    assert!(c.keeper.is_none(), "no record: that is for scenarios");
+    assert!(
+        record(&c)["world"].is_object(),
+        "new games are recorded too"
+    );
 }
 
 /// The page of a new game has a second way to begin: with the AI there from the first turn, which answers the first question.
@@ -61,13 +64,15 @@ fn it_can_be_called_in_a_standard_game() {
 fn a_new_game_begins_with_it() {
     let Some(home) = home() else { return };
     for (way, sits) in [
-        ("Begin with the standard AI beside you", true),
+        // On level Prince the partner has that place.
+        ("Begin with the standard AI", true),
         ("Begin [Enter]", false),
     ] {
         let scratch = tempfile::tempdir().unwrap();
         let mut c = Client::with_fallback(home.clone(), scratch.path().join("saves"), None);
         press(&mut c, "New Game");
         assert!(c.new_page_open(), "{}", c.status);
+        c.wizard.as_mut().unwrap().otherwise_for_tests(3);
         for stage in [1024., 1366.] {
             c.stage_w = stage;
             let all = c.buttons();
@@ -187,6 +192,30 @@ fn a_partner_for_standard_games_has_its_settings() {
         });
         words.collect::<Vec<_>>().join(" ")
     };
+    // Tested in one place among the civilizations, it is gold for the peoples of that place alone.
+    let mut first = p.clone();
+    first.civ = 1;
+    made_up(vec![first]);
+    for (people, its_own) in [(0, true), (7, true), (14, true), (1, false), (20, false)] {
+        let mut c = open();
+        c.wizard.as_mut().unwrap().people_for_tests(people);
+        assert_eq!(has(&c, gold), its_own, "{people}");
+        let word = "it was tested only as the Romans, Russians or Celts.";
+        assert_eq!(said(&c).contains(word), !its_own, "{}", said(&c));
+        press(
+            &mut c,
+            if its_own {
+                gold
+            } else {
+                "Begin with the standard AI"
+            },
+        );
+        assert_eq!(
+            c.together.as_ref().unwrap().program.id == "new-world",
+            its_own
+        );
+    }
+    made_up(vec![p.clone()]);
     let mut c = open();
     assert!(
         has(&c, gold) && said(&c).contains("it won 18 of 24 test games."),

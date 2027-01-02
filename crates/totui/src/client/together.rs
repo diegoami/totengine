@@ -201,8 +201,11 @@ impl Client {
             programs::beside(which, session.glance().observation.civ)
         });
         let knows = knows.or_else(|| {
-            let (program, other) =
-                programs::for_a_new_game(session.new_game()?, session.policy().id())?;
+            let (program, other) = programs::for_a_new_game(
+                session.new_game()?,
+                session.policy().id(),
+                session.glance().observation.civ,
+            )?;
             other.is_empty().then_some(program)
         });
         knows.or_else(|| session.standard(false).is_ok().then(programs::standard))

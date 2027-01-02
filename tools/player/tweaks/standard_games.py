@@ -3,4 +3,5 @@ from standard import *
 
 SCENARIO, CIV = "new:original:normal:5", 1
 
-PLAYER = led([Peace()], sees="seat", use=["grow_cities", "work_land", "build_up", "learn_govern", "fly_home"])
+# Towns two squares apart and up to forty: in practice nearly all games with too few towns by turn 200 were lost.
+PLAYER = led([Peace()], sees="seat", use=[{"grow_cities": {"apart": 2, "most": 40}}, {"work_land": {"each": 0.5}}, "build_up", "learn_govern", "fly_home"])

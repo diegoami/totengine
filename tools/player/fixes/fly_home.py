@@ -21,6 +21,11 @@ class FlyHome(Fix):
         super().__init__(**numbers)
         self.at_work, self.flying, self.given, self.stocking = {}, False, [], False
 
+    def left(self, seat):
+        """Turns to the last year, 2020, of which each has one by then; other maps and levels come to it on other turns. Where no such date is told, `end` is the last turn."""
+        era, _, year = str(seat.state.get("date") or "").rpartition(" ")
+        return 2020 - int(year) if era == "A.D." and year.isdigit() else self.end - seat.state["turn"]
+
     def missing(self, seat):
         """The advances that the ship still lacks, with all that leads to them."""
         rows, have, out = (seat.hello.get("advances") or []), set((seat.state["civ"].get("advances") or [])), set()
@@ -48,7 +53,7 @@ class FlyHome(Fix):
 
     def aims(self, seat):
         """How many of each kind: fewer engines where the time no longer allows more."""
-        left = self.end - seat.state["turn"]
+        left = self.left(seat)
         pairs = self.pairs if left > 30 else 3
         frame = max(15, 4 * pairs + 1)
         return [min(self.frame, frame) if pairs < self.pairs else self.frame, pairs, pairs, 1, 1, 1]

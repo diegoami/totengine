@@ -134,6 +134,8 @@ four games a level. Who won 5 of 8 on some level, and not without orders, is jud
 | Congo! (`congo[C].scn`) | Congolese | 0, 1, 6 of 8 | Chieftain | 70401 to 70424 |
 | Yom Kipur 1973 (`October War.scn`) | United Arab Republic | 0, 6, 8 of 8 | Warlord | 70501 to 70524 |
 | The Boer War | Boers | 0, 6 of 8, Chieftain not played yet | Warlord | 72101 to 72124 |
+| Falklands War | Argentinians | 0 of 4, 7 of 8, not played | Warlord | 70701 to 70724 |
+| The Fall of Rome, the Francs' version | Francs | 0, 3, 6 of 8 | Chieftain | 70801 to 70824 |
 
 **The British missed on Warlord, 4 of 24** (none without an order); that stays. Their second row, on Chieftain and on fresh seeds, was written after it and before its own games: it is another level, and the miss is no reason to hide it. Without orders none of them won a game on any level. The other version of Yom Kipur 1973, `2Players.scn` (0, 4, 8 of 8), is the same scenario and is not judged.
 

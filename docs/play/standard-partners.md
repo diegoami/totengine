@@ -87,3 +87,61 @@ With the AI that may change its government the practice games were played again 
 were: the program itself, `governs`, build 78f5a6ab, Prince, the author's barbarians, 24 seeds that nobody has played, 65001 to 65024; 12 of 24 to pass; the seat without orders on the same seeds, and who wins 15 of them that way is no partner.
 
 **No partner.** The program won 14 of 24 (4 decisive), and the seat without orders 17 of the same 24 (6 decisive). The Soviet Bloc falls short by itself; the AI's moves with the Indians add nothing to that.
+
+## The Scenario League, written before its games
+
+Two more steps were put before the judgement, for 152 sides of the Scenario League's scenarios had won at least 2 of 4 games as computers: first the seat without orders, seeds 1 to 8, until 5 were won or 4 were not; then, for those who do
+not win by themselves, the AI in the person's seat, seeds 1 to 4. Fifteen sides come under the rule at the head of this page, 3 of 4 and fewer than 5 of 8 without an order:
+
+| Scenario | Sides |
+| --- | --- |
+| The Korean War (`Korea.scn`) | United Nations |
+| Falklands War | British |
+| Yugoslavia | N.A.T.O. |
+| Fortress Europe | Axis |
+| Congo! | South Africans, Ugandans |
+| Total War 1941-1945 (`TotalWar.scn`, `TotalWar_BR.scn`) | Japanese, in both |
+| Red October | Poles |
+| Dictator II, the final battle | British Allies |
+| Yom Kipur 1973 (`2Players.scn`, `October War.scn`, `Yom Kipur War.scn`) | Israelis, in all three |
+| Spanish Civil War (ToTPP) | Nationalist Spanish |
+| Vietnam 1965-1975 | North Vietnam, in the next block: it has to be begun on all its three maps |
+
+The fourteen others are judged as the sides above were: the program itself (`tools/player/standard.py`, `governs`), build 7b0ea84f, Prince, the author's barbarians, 24 seeds that nobody has played, 66001 to 66024. **Passed: 12 of 24**; a game that breaks
+off is lost; no side is played again on other seeds. Beside it the seat without orders on the same seeds, and who wins 15 of them that way wins by itself and is no partner.
+
+Seen before this was written: one practice game of the program, seed 1, of seven of them, and three more of the Korean War. Six won; the United Nations won one of four, where the Rust tool had won four of four. The cause is no fault of the
+program's moves: the tool asks the AI also the first question of the game, before the first turn, which takes dice. Without that question the tool plays the program's game and loses it too.
+
+Two rules were added when 26 of the 336 games had been played and 13 of them looked at:
+
+- **A game that its author's event ends** gives the program no verdict (Fortress Europe ends so on every practice seed). There the author's own ending counts: the fall of Suez to the Axis is their victory, the fall of Berlin to the Soviets the
+  Allies'. An ending that names no winner is no victory. The one game of Fortress Europe that was played without that being written down is played again on its seed.
+- **The seat without orders may win no more than three quarters as often** as the program on the same seeds; the older rule, 15 of 24 by itself, stays.
+
+## Near misses on easier levels, written before their judgement
+
+The League's judgement above waits. First come sides with which the standard AI won nothing on Prince and reached about half of the points or more. It played each on Prince, Warlord and Chieftain, seeds 1 to 8, and the seat without orders
+four games a level. Who won 5 of 8 on some level, and not without orders, is judged on the **hardest** such level:
+
+| Scenario | Side | Won on Prince, Warlord, Chieftain | Judged on | Seeds |
+| --- | --- | --- | --- | --- |
+| The American Revolution | British | 1, 6, 8 of 8 | Warlord | 70001 to 70024 |
+| the same, after the miss on Warlord | British | 8 of 8 on Chieftain | Chieftain | 70601 to 70624 |
+| The American Civil War | Federals | 0, 0, 6 of 8 | Chieftain | 70101 to 70124 |
+| World War II, Europe | Axis | 0, 0, 7 of 8 | Chieftain | 70201 to 70224 |
+| The Spanish Armada | Spanish | 0, 3, 7 of 8 | Chieftain | 70301 to 70324 |
+| Congo! (`congo[C].scn`) | Congolese | 0, 1, 6 of 8 | Chieftain | 70401 to 70424 |
+| Yom Kipur 1973 (`October War.scn`) | United Arab Republic | 0, 6, 8 of 8 | Warlord | 70501 to 70524 |
+| The Boer War | Boers | 0, 6 of 8, Chieftain not played yet | Warlord | 72101 to 72124 |
+| Falklands War | Argentinians | 0 of 4, 7 of 8, not played | Warlord | 70701 to 70724 |
+| The Fall of Rome, the Francs' version | Francs | 0, 3, 6 of 8 | Chieftain | 70801 to 70824 |
+| Great War of Africa (`congo[R].SCN`) | Rwandans | 0, 0 of 4, 8 of 8 | Chieftain | 70901 to 70924 |
+
+**The British missed on Warlord, 4 of 24** (none without an order); that stays. Their second row, on Chieftain and on fresh seeds, was written after it and before its own games: it is another level, and the miss is no reason to hide it. Without orders none of them won a game on any level. The other version of Yom Kipur 1973, `2Players.scn` (0, 4, 8 of 8), is the same scenario and is not judged.
+
+**A House Divided, the Confederates, is not judged.** By points they win 5 of 8 on Chieftain; but its author ends the game with "the South has won its independence" when Lincoln falls, or on turn 44 when the Union has not done enough, and that came in every
+game, also in all twelve without an order. By the rule above they win by themselves.
+
+**The games**: the program itself (`tools/player/standard.py`, `governs`, no tweak), build 7b0ea84f, the author's barbarians. **Passed: 12 of 24**, victory by the scenario's verdict, and the seat without orders, on the same seeds and level, wins no
+more than three quarters as often. A game that breaks off is lost; no side is played again on other seeds. A partner's row names its level. Further sides of the sweep are added here in the same way, each before its own games.

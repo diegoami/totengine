@@ -22,11 +22,12 @@ class Muster(TakeObjectives):
             "in `against` (by number).")
     days = property(lambda self: self.reach)
     nights = 99
+    edge, crow, haul = 8, 30, 25     # so far from known land an unseen place may lie, so far a target as the crow flies, and by the way there
     shelter = 2.0       # a night in a town further on is worth so many steps
 
     def __init__(self, **numbers):
         super().__init__(**numbers)
-        self.past, self.why, self.pace = [], "first", 1
+        self.past, self.why, self.pace, self.seen_days = [], "first", 1, 0
         self.camp, self.field_armies, self.factories, self.won_at = None, [], set(), {}
 
     # Whom, and with what.
@@ -47,7 +48,7 @@ class Muster(TakeObjectives):
         kept = view.__dict__.setdefault("_blind", {})
         if target not in kept:
             kept[target] = {}
-            known = [p for p in view.squares if view.apart(p, target) <= 8 and view.terrain(p) != OCEAN and p not in view.theirs and not view.ground(p).get("closed")]
+            known = [p for p in view.squares if view.apart(p, target) <= self.edge and view.terrain(p) != OCEAN and p not in view.theirs and not view.ground(p).get("closed")]
             for edge in sorted(known, key=lambda p: (view.apart(p, target), p))[:3]:
                 near = view.field(LAND, edge, reverse=True)[0]
                 if any(h in near for h in view.home):
@@ -95,13 +96,13 @@ class Muster(TakeObjectives):
         rows = []
         for target in [p for p in [*view.away, *(q for q in view.points if self.unseen(view, q))] if self.enemy(view, p) and view.state["turn"] - self.given_up.get(p, -99) >= 8]:
             crow = min((view.apart(target, h) for h in ([start] if start else view.home) if h[1] // 1024 == target[1] // 1024), default=99)
-            if crow <= 30:
+            if crow <= self.crow:
                 rows.append((self.value(view, target) / (crow + 4), target))
         out = []
         for _, target in sorted(rows, reverse=True)[:10]:
             near = self.roads(view, target)     # a town that bars the road comes before those behind it
             way = near.get(start) if start else min((near[h] for h in among or view.home if h in near), default=None)
-            if way is not None and way / view.parts <= 25:
+            if way is not None and way / view.parts <= self.haul:
                 # Each night in the open costs men: what is a day away comes before what is three, and a town on the way before those behind it.
                 out.append((self.value(view, target) / (1 + way / max(self.pace, 1)) ** 2, target, near))
         return sorted(out, key=lambda r: (-r[0], r[1]))
@@ -135,6 +136,8 @@ class Muster(TakeObjectives):
             return None
         _, target, near = goals[0]
         towns = [p for p in heart if p in near]
+        if not towns:
+            return None
         quiet = [p for p in towns if not approached(view, p)] or towns
         rally = min(quiet, key=lambda p: (near[p] - 2 * view.parts * (len(infantry(view, p)) >= 2), p))
         return dict(target=target, near=near, rally=rally, men=[], day=view.state["turn"], marching=False, best=math.inf)
@@ -369,7 +372,8 @@ class Muster(TakeObjectives):
         lost = sum(len(a - b) for a, b in list(zip(self.past, self.past[1:]))[-8:])
         own = {p for p, t in self.won_at.items() if turn - t <= 10}
         grown = len(self.past[-1] - self.past[0] - own)
-        if len(self.past) < self.wait:
+        self.seen_days += 1
+        if self.seen_days < self.wait:
             return "first"
         if lost >= 2 and lost > len(self.past[-1] - self.past[0]):
             return "holds"

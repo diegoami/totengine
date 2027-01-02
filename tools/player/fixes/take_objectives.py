@@ -19,6 +19,7 @@ class TakeObjectives(Fix):
     harm = ("Where every man is needed at home, and across the sea: it knows no ships. It attacks only whom we are at war with, and whoever is named in `against` (by number), "
             "where it breaks a treaty.")
 
+    stay, bare = 0.6, 0.8       # a night in any other town of ours, and the price of one without a guard, in steps
     shelter = 0.6       # so many steps is a night in a town on the way worth
 
     def __init__(self, **numbers):
@@ -327,8 +328,8 @@ class TakeObjectives(Fix):
                     return shy + near[p] / parts
                 if p in foreign:        # he is there already: away, as soon as there is another square
                     return 99 + near[p] / parts
-                return (near[p] / parts - 0.15 * ((view.ground(p)["defense"] or 2) - 2) - (self.shelter if near[p] < near.get(at(u), math.inf) else 0.6) * inside
-                        - 0.3 * (0 < asleep[0]) + (0 if strong or inside or asleep[1] else 0.8))
+                return (near[p] / parts - 0.15 * ((view.ground(p)["defense"] or 2) - 2) - (self.shelter if near[p] < near.get(at(u), math.inf) else self.stay) * inside
+                        - 0.3 * (0 < asleep[0]) + (0 if strong or inside or asleep[1] else self.bare))
             free = [p for p in reach[uid(u)] if near[p] >= line - parts and (p in view.home or nights.get(p, [0])[0] < self.stack)]
             goal = min(free, key=lambda p: (worth(p), p), default=at(u))
             sleepers = nights.setdefault(goal, [0, False])

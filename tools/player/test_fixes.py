@@ -443,6 +443,41 @@ class Fixes(unittest.TestCase):
             b.look()
             self.assertEqual(sorted(t for _, t, _ in fix.goals(board(b))), [(14, 4), (16, 8)])
 
+    def test_a_siege_takes_the_weapon_for_the_walls(self):
+        from fixes.common import board
+        b, k = Board(), Kit([{"siege": {"wait": 0}}])
+        b.kinds[4] = kind(4, "Ram", 4, 1, cost=2)
+        b.kinds[4]["flags"] = 0x40
+        b.kinds[TOWER] = dict(b.kinds[TOWER], attack=4, move=9)
+        for c in b.state["cities"]:
+            c["can_build"]["units"] = [FOOT, TOWER, 4]
+        b.state["seen_cities"] = [dict(index=7, owner=2, name="Far", x=14, y=4, size=3, walled=True)]
+        for i in range(5, 9):
+            b.foe(i, FOOT, 14, 4)
+        for i in (1, 2):
+            b.unit(i, FOOT, 4, 4), b.unit(10 + i, FOOT, 8, 4)
+        b.unit(3, TOWER, 8, 4)
+        for i in range(20, 32):
+            b.unit(i, 4, 8, 4)
+        b.look()
+        k.apply(b)
+        fix = k.fixes[0]
+        self.assertEqual(fix.weapon(board(b), (14, 4))[0], 4)
+        army = {i for a in fix.field_armies for i, _ in a["men"]}
+        self.assertTrue(army & set(range(20, 32)) and 3 not in army)        # the fast one would only be wasted on the walls
+        # They make one step a day, and make it.
+        self.next_day(b)
+        k.apply(b)
+        self.assertGreater(min(u["x"] for u in b.state["units"] if u["index"] in range(20, 32) and (u["index"], u["id"]) in fix.field_armies[0]["men"]), 8)
+
+    def test_a_long_wait_ends(self):
+        b, k, fix = self.muster(wait=20)
+        moods = []
+        for _ in range(21):
+            moods.append(fix.mood(b))
+            b.look()
+        self.assertEqual((moods[18], moods[19]), ("first", "gathers"))
+
     def test_no_army_sleeps_near_a_town_of_a_civ_that_would_send_it_home(self):
         from fixes.common import board, watched
         b, k, fix = self.muster()

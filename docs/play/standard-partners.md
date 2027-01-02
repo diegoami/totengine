@@ -127,6 +127,7 @@ four games a level. Who won 5 of 8 on some level, and not without orders, is jud
 | Scenario | Side | Won on Prince, Warlord, Chieftain | Judged on | Seeds |
 | --- | --- | --- | --- | --- |
 | The American Revolution | British | 1, 6, 8 of 8 | Warlord | 70001 to 70024 |
+| the same, after the miss on Warlord | British | 8 of 8 on Chieftain | Chieftain | 70601 to 70624 |
 | The American Civil War | Federals | 0, 0, 6 of 8 | Chieftain | 70101 to 70124 |
 | World War II, Europe | Axis | 0, 0, 7 of 8 | Chieftain | 70201 to 70224 |
 | The Spanish Armada | Spanish | 0, 3, 7 of 8 | Chieftain | 70301 to 70324 |
@@ -134,7 +135,7 @@ four games a level. Who won 5 of 8 on some level, and not without orders, is jud
 | Yom Kipur 1973 (`October War.scn`) | United Arab Republic | 0, 6, 8 of 8 | Warlord | 70501 to 70524 |
 | The Boer War | Boers | 0, 6 of 8, Chieftain not played yet | Warlord | 72101 to 72124 |
 
-Without orders none of them won a game on any level. The other version of Yom Kipur 1973, `2Players.scn` (0, 4, 8 of 8), is the same scenario and is not judged.
+**The British missed on Warlord, 4 of 24** (none without an order); that stays. Their second row, on Chieftain and on fresh seeds, was written after it and before its own games: it is another level, and the miss is no reason to hide it. Without orders none of them won a game on any level. The other version of Yom Kipur 1973, `2Players.scn` (0, 4, 8 of 8), is the same scenario and is not judged.
 
 **A House Divided, the Confederates, is not judged.** By points they win 5 of 8 on Chieftain; but its author ends the game with "the South has won its independence" when Lincoln falls, or on turn 44 when the Union has not done enough, and that came in every
 game, also in all twelve without an order. By the rule above they win by themselves.

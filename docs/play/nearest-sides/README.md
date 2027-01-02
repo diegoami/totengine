@@ -132,7 +132,10 @@ Seed 1, followed order by order to the same final board as the baseline.
 | Practice change | Wins | Final points by seed | What happened |
 | --- | ---: | --- | --- |
 | [Muster earlier and keep two in conquests](vandals-muster.jsonl) | 1/8 | 10, 9, 14, 12, 11, 7, 9, 9 | Mean rose from 7.88 to 10.13. Six seeds improved and two matched. The seed-1 camp concentrated mainly in Hispania and never occupied Carthago. |
+| [Add dedicated objective guards to muster](vandals-guards.jsonl) | 0/8 | 12, 8, 7, 6, 8, 7, 7, 9 | Mean fell to 8.00. Attacks per game fell from 129.00 with muster to 80.25. |
 
 In seed 1 the muster kept more of Hispania and took Tarraco twice. Valentia
-was still lost between turns 8 and 9. The next trial adds dedicated guards
-to see whether more of those points can be kept.
+was still lost between turns 8 and 9. The guard trial kept more troops at home and reduced offensive activity.
+The next trial uses muster beside a separately directed African column.
+It keeps the stronger attackers on the route through Caesarea, Hippo Regius,
+Carthago and the objective at Leptis Magna.

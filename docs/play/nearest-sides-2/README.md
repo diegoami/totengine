@@ -64,3 +64,31 @@ in eight games. The idle comparison disqualifies this candidate.
 [Guarded seed 59705](orders/revolutionaries-59705.orders) reached turn 400
 with the Foundation at 7 points. [Idle seed 59707](orders/revolutionaries-idle-59707.orders)
 reached the deadline with the Foundation at 12.
+
+## West Romans
+
+The Vandal version of The Fall of Rome sets Deity (5) and Raging Hordes (3).
+The trials used Prince (2) and Raging Hordes. All 32 opening games reached
+turn 111.
+
+| Practice arm | Wins | Vandal points by seed |
+| --- | ---: | --- |
+| [Plain standard AI](west-romans-plain.jsonl) | 2/8 | 15, 15, 16, 15, 16, 21, 9, 10 |
+| [Objective guards](west-romans-guards.jsonl) | 1/8 | 12, 16, 10, 15, 18, 12, 18, 15 |
+| [Sortie](west-romans-sortie.jsonl) | 2/8 | 15, 15, 15, 6, 7, 15, 13, 16 |
+| [Guards, muster and sortie](west-romans-combined.jsonl) | 2/8 | 10, 18, 16, 13, 12, 12, 10, 18 |
+
+[Plain seed 1](orders/west-romans-plain-1.orders), followed order by order to
+the same final board, ended with 15 Vandal points.
+
+- Turn 10 opened with 95 Roman fighters, down from 152. Carthago still had four, Hippo Regius three, Caesarea two, and Tarraco and the scoring Leptis Magna one each.
+- On turn 18 a Vandal Assassin killed Tarraco’s sole defender and the city fell. Caesarea’s last infantry fell to a Warlord on turn 19. The undefended city was taken on turn 20.
+- Turn 40 opened with 38 fighters. Carthago had four, Leptis Magna three and newly captured Arelate one. Vandal Warlords had killed Hippo Regius’s last land defenders before it fell on turn 28.
+- The treasury opened turns 10, 20 and 40 at 1,490, 80 and 64 gold. Fifty-four rush purchases cost 7,064 gold. No Roman attack was made on Caesarea or Hippo Regius.
+- Three Vandal attackers beat three infantry in Leptis Magna on turn 110. Its three points made the difference between a Vandal win and stalemate. The first experiment concentrates four defenders in the named African and Spanish objectives.
+
+[Four defenders in the named objectives](west-romans-frontier-garrisons.jsonl)
+won 0/8. Vandal scores were 18, 12, 15, 18, 15, 12, 16 and 16.
+The second experiment leaves deployments to the plain AI and uses
+`good_odds` to conserve its soldiers. In the traced game 48 of the
+54 Roman attack losses had estimated odds below 10%.

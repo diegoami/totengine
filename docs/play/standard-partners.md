@@ -137,6 +137,9 @@ four games a level. Who won 5 of 8 on some level, and not without orders, is jud
 | Falklands War | Argentinians | 0 of 4, 7 of 8, not played | Warlord | 70701 to 70724 |
 | The Fall of Rome, the Francs' version | Francs | 0, 3, 6 of 8 | Chieftain | 70801 to 70824 |
 | Great War of Africa (`congo[R].SCN`) | Rwandans | 0, 0 of 4, 8 of 8 | Chieftain | 70901 to 70924 |
+| The Fall of Rome, the Visigoths' version | Visigoths | 0, 0 of 4, 5 of 8 | Chieftain | 71001 to 71024 |
+| 30 Years' War | Spanish | 0, 3, 7 of 8 | Chieftain | 71101 to 71124 |
+| 30 Years' War | Swedish | 0, 1, 8 of 8 | Chieftain | 71201 to 71224 |
 
 **The British missed on Warlord, 4 of 24** (none without an order); that stays. Their second row, on Chieftain and on fresh seeds, was written after it and before its own games: it is another level, and the miss is no reason to hide it. Without orders none of them won a game on any level. The other version of Yom Kipur 1973, `2Players.scn` (0, 4, 8 of 8), is the same scenario and is not judged.
 

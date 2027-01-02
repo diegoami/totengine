@@ -9,6 +9,72 @@
 - **Passed**: 12 of 24 or more. A miss stays in the table as a miss, and no side is played again on other seeds.
 - **No tweaks**: the AI plays as it is, and it knows more than the seat sees, as the original's does.
 
+## An addition, written after the first count and before the second
+
+The 15 sides of the first count were played by the Rust tool (`examples/results`). Beside a person sits `tools/player/standard.py`. Both ask the same AI for every order; but where an envoy asks something that the AI has no answer for, the
+tool gives the game's default and the program its own (`skills.Player.on_question`). On seed 62001, looked at for each side before this was written, 13 of 15 games ended alike and two did not. So **the program itself plays the same 24 seeds**,
+and its count is the one that a partner is shown with. The criterion is the same, 12 of 24; a side has to pass in both counts. Beside it stands what a seat that only ends its turns wins on the same 24 seeds.
+
+## The second count was stopped; the third, written before its first game
+
+After 88 of its 360 games the second count was stopped: in a person's seat the AI never changed its government. The original weighs that every eighth turn, and the adviser waited until it had been wanted three turns in a row
+(`crates/engine/src/human/standard.rs`). With the mended adviser (the word `governs` of the seat's `standard`) it is another player, so:
+
+1. **Who is another player?** The program plays one game of each of the 15 sides with `governs` and without, on seed 62001. A side whose two games are the same order for order, to the end, never changes its government there. It keeps the second
+   count, which is then played to its end on seeds 62001 to 62024. Should a later game of those seeds differ all the same, that is not looked for, but the program is entered without `governs`.
+2. **The others** are judged anew: the program with `governs`, 24 fresh seeds, 63001 to 63024, which nobody has played. The criterion is as before: 12 of 24, a victory by the scenario's verdict, a game that breaks off is lost. The first
+   count, without `governs`, stays below as what it is and carries no partner.
+3. **Beside it**, on the same 24 seeds, the seat that only ends its turns. A side that wins 15 of 24 or more that way (the same share as 5 of 8) wins by itself and is no partner, also where it was let in by its eight games.
+
+4. **Added when the seat without orders had played seeds 62001 to 62024, still before any game of the third count**: five of the 15 sides win 15 or more of those 24 without an order: the British of The Great War, the United Nations of Hidden, and
+   in The Fall of Rome the West Romans (Francs' version), the Anglo-Saxons and the Byzantines (Vandals' version). They win by themselves, are no partners and are not judged again. Eight games had let them in by chance. Ten sides are left.
+
+5. **Who is another player, played** (build 78f5a6ab): of the ten sides only the West Europeans of WW79 make a revolution on seed 62001. The nine others play the same with `governs` and without, order for order, up to 18,576 orders in a
+   game. So those nine end the second count on seeds 62001 to 62024, and WW79 plays 63001 to 63024 with `governs`.
+6. **How the second count is ended, written before it goes on**: all 24 games of each of the nine with this one build, the 88 that were played before among them. They are played with `governs`, as the program is now; a game without a revolution
+   is the same game without it. Where a game has one, it is played without `governs` too, and that one counts, as point 1 says. If no game of a side has one, the program as it is now has been judged, and is entered so.
+
+## The first count: the Rust tool, without a change of government
+
+Seeds 62001 to 62024, Prince, the author's barbarians, build 06f60f79. Beside it a seat that only ends its turns, on seeds 1 to 8 and, played afterwards, on the same 24.
+
+| Scenario | Side | Won | Without an order, seeds 1 to 8 | Without an order, the same 24 seeds |
+| --- | --- | ---: | ---: | ---: |
+| The Great War | Russians | 24 of 24 | 1 of 8 | 0 of 24 |
+| The Great War | French | 21 of 24 | 3 of 8 | 12 of 24 |
+| The Great War | British | 20 of 24 | 4 of 8 | 16 of 24 (wins by itself) |
+| Hidden | G-Philes | 24 of 24 | 2 of 8 | 1 of 24 |
+| Hidden | United Nations | 22 of 24 | 4 of 8 | 16 of 24 (wins by itself) |
+| Hidden | Paranoids | 19 of 24 | 0 of 8 | 0 of 24 |
+| Zeus | The Believers | 22 of 24 | 0 of 8 | 0 of 24 |
+| Zeus | Cowards | 21 of 24 | 2 of 8 | 6 of 24 |
+| WW79 | West European | 20 of 24 | 1 of 8 | 14 of 24 |
+| The Fall of Rome, the Byzantines' version | Huns | 23 of 24 | 2 of 8 | 9 of 24 |
+| The Fall of Rome, the Francs' version | West Romans | 22 of 24 | 4 of 8 | 23 of 24 (wins by itself) |
+| The Fall of Rome, the Vandals' version | Anglo-Saxons | 19 of 24 | 4 of 8 | 19 of 24 (wins by itself) |
+| The Fall of Rome, the Vandals' version | Byzantines | 19 of 24 | 4 of 8 | 21 of 24 (wins by itself) |
+| The Mongol Horde | Turks | 15 of 24 | 3 of 8 | 6 of 24 |
+| East Wind | Americans | 15 of 24 | 0 of 8 | 4 of 24 |
+
 ## The result
 
-*Not played yet.*
+Played on 2 January 2027 by the program itself (`tools/player/standard.py`, build 78f5a6ab), Prince, the author's barbarians. **All ten sides pass.** No game broke off. None of the nine sides of the second count made a revolution in any of its
+games, so the program as it is now has been judged; of the games that had been played before the count was stopped, every one came out the same. WW79 made a revolution in 17 of its 24.
+
+| Scenario | Side | Won | Decisive | Without an order, same seeds | Seeds |
+| --- | --- | ---: | ---: | ---: | --- |
+| The Great War | Russians | **24 of 24** | 2 | 0 of 24 | 62001 to 62024 |
+| The Fall of Rome, the Byzantines' version | Huns | **24 of 24** | 10 | 9 of 24 | 62001 to 62024 |
+| Zeus | The Believers | **24 of 24** | 24 | 0 of 24 | 62001 to 62024 |
+| Zeus | Cowards | **20 of 24** | 20 | 6 of 24 | 62001 to 62024 |
+| Hidden | G-Philes | **20 of 24** | 17 | 1 of 24 | 62001 to 62024 |
+| Hidden | Paranoids | **19 of 24** | 18 | 0 of 24 | 62001 to 62024 |
+| The Great War | French | **18 of 24** | 2 | 12 of 24 | 62001 to 62024 |
+| WW79 | West European | **18 of 24** | 0 | 11 of 24 | 63001 to 63024 |
+| The Mongol Horde | Turks | **16 of 24** | 3 | 6 of 24 | 62001 to 62024 |
+| East Wind | Americans | **15 of 24** | 0 | 4 of 24 | 62001 to 62024 |
+
+**How to read it.** The AI's own merit is large with the Russians, the sides of Zeus and Hidden, the Huns, the Turks and the Americans. With the French of The Great War and the West Europeans of WW79 a seat without orders wins about half of its games, so a
+good part of their victories is the other side's failure. In all ten scenarios the points of one other side decide: to win is to let that side fall short, and is not the same as to hold many points.
+
+The games of the first count (the Rust tool) came to somewhat different figures, 15 to 24; they stand above as what they are.

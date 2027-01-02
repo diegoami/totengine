@@ -2,6 +2,9 @@
 
 **CHANGELOG, Added**: How the standard AI fares in every installed scenario, in the computer's seat and in a person's (docs/play/standard.md).
 
+**CHANGELOG, Added**: The standard AI is a partner for ten more sides, in The Great War, Zeus, Hidden, WW79, The Mongol Horde, East Wind and the Byzantines' version of The Fall of Rome; each won 15 to 24 of 24 fresh games on Prince
+(docs/play/standard-partners.md).
+
 **CHANGELOG, Fixed**: A game took no more than 100,000 orders, so that one in which a program leads a side broke off late in a large scenario. It takes a million now, as many as a recorded game may hold.
 
 **Makefile**: `tools/standard_results.py` and `tools/test_standard_results.py` belong in the lists of Python files that are compiled and tested.

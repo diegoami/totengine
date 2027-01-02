@@ -391,7 +391,11 @@ impl Client {
             self.record_is_saved = None;
         }
         // The last words of a scenario's author come first.
-        let said = self.event_boxes.is_empty() && self.picture_boxes.is_empty();
+        let shown = self.glance().is_none_or(|v| match v.ending {
+            Some(e) => self.ending_seen == Some((e.turn, e.cause.name())),
+            None => self.end_shown || v.game_over.is_none(),
+        });
+        let said = shown && self.event_boxes.is_empty() && self.picture_boxes.is_empty();
         let free = self.modal.is_none() && !self.city_open && !self.advancing;
         if free && said {
             if let Some((path, shares)) = self.record_is_saved.take() {

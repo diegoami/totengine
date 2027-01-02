@@ -1,6 +1,6 @@
 //! The program for standard games (`tools/player/tweaks/standard_games.py`) beside a person, in a game from the page.
 use super::*;
-use crate::programs::{all, made_up};
+use crate::programs::{all, made_up, World};
 use std::collections::BTreeMap;
 
 const MODULE: &str = "tweaks.standard_games";
@@ -8,9 +8,17 @@ const MODULE: &str = "tweaks.standard_games";
 /// A new game with the settings of its tests, for the n-th people, with the program beside the person.
 fn begun(scratch: &Path, seed: u64, tribe: usize) -> Option<Client> {
     let home = home()?;
-    // For every people here, whichever it was tested as.
-    let mut p = all().iter().find(|p| p.id == "standard-games")?.clone();
-    p.civ = 0;
+    let mut p = all().iter().find(|p| p.id == "civil-war-south")?.clone();
+    (p.id, p.name) = ("standard-games".into(), "the spaceship program".into());
+    (p.scenario, p.mark, p.civ, p.side) = Default::default();
+    (p.module, p.sacrifices) = (MODULE.into(), None);
+    p.world = Some(World {
+        kind: "original".into(),
+        size: [50, 80],
+        sides: 5,
+    });
+    p.measured.truncate(1);
+    (p.measured[0].difficulty, p.measured[0].barbarians) = (2, 2);
     made_up(vec![p]);
     let mut c = Client::with_fallback(home, scratch.join("saves"), None);
     c.seed = seed.to_string();

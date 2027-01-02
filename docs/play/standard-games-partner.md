@@ -1,7 +1,7 @@
 # The partner for new games: its plan
 
-**What it wins.** About every second game, always by spaceship: 12 of 24 on worlds that it had never seen. Its ship landed between the turns 389 and 473. It was tested in the Original Game on a normal map with five civilizations,
-on Prince with Restless Tribes, in the first place, which the Romans, Russians and Celts take. The game's own AI won none of these 24 games in the same place, and neither did a side that only ended its turns.
+**What it wins.** Games end with its spaceship, mostly between the turns 390 and 480. How many of its tests it won, and in which kind of game, stands at the head of this page in the client. The game's own AI won none of 24 such games in the
+same place, and neither did a side that only ended its turns.
 
 **How a game goes.**
 
@@ -13,8 +13,8 @@ on Prince with Restless Tribes, in the first place, which the Romans, Russians a
 - The Apollo Program comes late on purpose: it opens the race for everybody. In the last thirty turns of research the towns save up work, and on the day of the last advance that becomes parts of the ship. Then all taxes go into the
   ship, and it flies as soon as it is complete enough.
 
-**What loses it.** Of the twelve lost games a rival's ship landed first in eight, in five of them with ours already under way. In three the last of our cities fell, and in one the last year came. Ten to fifteen turns more speed would help
-most.
+**What loses it.** In the tests of its first version twelve of 24 games were lost: in eight a rival's ship landed first, in five of them with ours already under way, in three the last of our cities fell, and in one the last year came. So ten
+turns more speed decide many a game.
 
 **What you can do better.**
 

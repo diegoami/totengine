@@ -467,6 +467,8 @@ Pull request 1059 merged: the scenarios' results are renewed with the standard A
 
 Pull request 1061 merged: a partner wins standard games, 17 of 24 by spaceship; every new game is recorded. Gate at fecfbff3: Rust 2398 passed, 0 failed, 38 ignored; desktop 813 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Played in the real desktop window from the New Game page on; all 26 recorded games of the partners play order for order.
 
+Pull request 1062 merged: a partner for the Romans in The Rise of Rome, 15 of 24, and three better AIs. Gate at 589a5224: Rust 2398 passed, 0 failed, 38 ignored; desktop 813 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. The four new programs won their recorded games from the client's built-in files alone.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

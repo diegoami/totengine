@@ -47,7 +47,7 @@ From the thirty-five won games above (earliest, middle, latest turn; means for t
 | the ship leaves | 333, **392**, 480 |
 | it lands | 346, **404**, 490 |
 
-**What loses games: a late start.** The thirteen lost ones had 12 towns at turn 100 in place of 17, and 47 advances at turn 300 in place of 58. In six of them our own ship had left, too late.
+**What loses games: a late start.** The thirteen lost ones had 12 towns at turn 100 in place of 17, and 47 advances at turn 300 in place of 58. In five of them our own ship had left, too late.
 
 **What a person can do better:** go to other lands by ship, for the partner settles only what Settlers can walk to; take a weak neighbour's towns, for it conquers nothing by plan; and lead the last soldiers to the capital while the ship flies.
 

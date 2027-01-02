@@ -1,5 +1,7 @@
 # The Rise of Rome as the Carthaginians, the Seleucids or the Romans: how the partner plays
 
+**The Seleucids have a [better program](peace-and-wonders.md) since 2 January 2027;** what is said of them here is about the older one. This page is for Carthaginians and Romans.
+
 **What decides.** At turn 250 you need 9 points for a victory and 14 for a decisive one. Thirteen cities give a point each, and **every wonder you own counts as one point**. The Carthaginians begin with 2 (Carthage and Gades), the
 Seleucids with 3 (Antioch, Seleucia and the Hanging Gardens), the Romans with 3 (Rome, Pisae and the Great Wall). So you need not conquer anybody: **you win by building wonders in cities that hold.**
 

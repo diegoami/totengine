@@ -26,6 +26,7 @@ RECORDS = {
     "tweaks.fall_rome_west_romans": [f"nearest-sides-2/orders/west-romans-{n}.orders" for n in (59114, 59123)],
     "tweaks.east_wind_prince": [f"nearest-sides-2/orders/japanese-{n}.orders" for n in (58209, 58217)],
     "tweaks.standard_games": [f"standard-games/program-seed{n}.orders" for n in (66010, 66026, 66022, 66048, 66034)],
+    "tweaks.rise_of_rome_peace": [f"rise-of-rome/peace-orders/{game}.orders" for game in ("macedonians-53301", "macedonians-53307", "seleucids-53525", "seleucids-53531")],
 }
 
 

@@ -7,6 +7,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **The Rise of Rome by peace and wonders**: the Seleucids win 24 of 24 fresh games on Prince, all decisive (their older program 16 on the same games), and the
+  Macedonians, who had no partner, 19 of 24. The program asks everybody for peace and its caravans now reach the wonders (`docs/play/rise-of-rome/judged-peace.md`).
 - **A partner for the Romans in The Rise of Rome**: 15 of 24 fresh games won on Prince, where the standard AI and a seat without orders won none
   (`docs/play/rise-of-rome/judged-romans.md`).
 - **Three better AIs beside you** (quiet, no gold: below half of the games): the Japanese in East Wind, Rain 9 of 24 (standard AI 0), the West Romans in the

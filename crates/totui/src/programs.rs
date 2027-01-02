@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 const TABLE: &str = include_str!("../../../docs/play/players.json");
 
 /// The Python files of the programs that a client can run beside itself.
-pub(crate) const SOURCES: [(&str, &str); 48] = [
+pub(crate) const SOURCES: [(&str, &str); 49] = [
     ("seat", include_str!("../../../tools/player/seat.py")),
     ("skills", include_str!("../../../tools/player/skills.py")),
     (
@@ -106,6 +106,10 @@ pub(crate) const SOURCES: [(&str, &str); 48] = [
         include_str!("../../../tools/player/tweaks/ae1200.py"),
     ),
     (
+        "tweaks.rise_of_rome_peace",
+        include_str!("../../../tools/player/tweaks/rise_of_rome_peace.py"),
+    ),
+    (
         "tweaks.rise_of_rome_wonders",
         include_str!("../../../tools/player/tweaks/rise_of_rome_wonders.py"),
     ),
@@ -178,7 +182,7 @@ pub(crate) const SOURCES: [(&str, &str); 48] = [
 ];
 
 /// The plans, to be read before a game.
-const PLANS: [(&str, &str); 19] = [
+const PLANS: [(&str, &str); 20] = [
     (
         "docs/play/nearest-sides-2/byzantines.md",
         include_str!("../../../docs/play/nearest-sides-2/byzantines.md"),
@@ -206,6 +210,10 @@ const PLANS: [(&str, &str); 19] = [
     (
         "docs/play/rise-of-rome/strategy.md",
         include_str!("../../../docs/play/rise-of-rome/strategy.md"),
+    ),
+    (
+        "docs/play/rise-of-rome/peace-and-wonders.md",
+        include_str!("../../../docs/play/rise-of-rome/peace-and-wonders.md"),
     ),
     (
         "docs/play/rise-of-rome/carthage-seleucids.md",

@@ -10,7 +10,7 @@ native barbarians. The plain AI and the tweaked AI in the seat both use
 | Federals | 0/8, 22–31 of 46 points | 0/8, up to 38 | Stopped after four trials |
 | Japanese | 0/8, 10–20 of 28 points | 0/8, up to 26 | Stopped after four trials |
 | Allies | 0/8, Axis at 17–20 | 2/8, lowest Axis score 14 | Stopped after four trials |
-| Vandals | 0/8, 5–13 of 14 points | In progress | Pending the practice threshold |
+| Vandals | 0/8, 5–13 of 14 points | 1/8, up to 14 | Pending the practice threshold |
 
 ## Federals
 
@@ -128,3 +128,11 @@ Seed 1, followed order by order to the same final board as the baseline.
 - Turn 40 opened at eight points. Carteia held four fighters and Caesaraugusta three. Hippo Regius, conquered twice, held one. Six Carthago defenders were visible.
 - Opening gold on turns 10, 20 and 40 was 923, 635 and 90. The AI spent 977 gold over 36 rush buys. The Visigoth ceasefire had become war by turn 20.
 - Carthago was worth three points. Genseric won nine attacks there, but separate attacks never secured the city. Tingis, Caesaraugusta and Valentia fell later. The first experiment gathers attackers early with `muster` and leaves two in captured towns.
+
+| Practice change | Wins | Final points by seed | What happened |
+| --- | ---: | --- | --- |
+| [Muster earlier and keep two in conquests](vandals-muster.jsonl) | 1/8 | 10, 9, 14, 12, 11, 7, 9, 9 | Mean rose from 7.88 to 10.13. Six seeds improved and two matched. The seed-1 camp concentrated mainly in Hispania and never occupied Carthago. |
+
+In seed 1 the muster kept more of Hispania and took Tarraco twice. Valentia
+was still lost between turns 8 and 9. The next trial adds dedicated guards
+to see whether more of those points can be kept.

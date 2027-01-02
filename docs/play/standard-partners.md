@@ -132,6 +132,7 @@ four games a level. Who won 5 of 8 on some level, and not without orders, is jud
 | The Spanish Armada | Spanish | 0, 3, 7 of 8 | Chieftain | 70301 to 70324 |
 | Congo! (`congo[C].scn`) | Congolese | 0, 1, 6 of 8 | Chieftain | 70401 to 70424 |
 | Yom Kipur 1973 (`October War.scn`) | United Arab Republic | 0, 6, 8 of 8 | Warlord | 70501 to 70524 |
+| The Boer War | Boers | 0, 6 of 8, Chieftain not played yet | Warlord | 72101 to 72124 |
 
 Without orders none of them won a game on any level. The other version of Yom Kipur 1973, `2Players.scn` (0, 4, 8 of 8), is the same scenario and is not judged.
 

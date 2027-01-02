@@ -1,6 +1,7 @@
 import math
 
 from fixes import Fix
+from fixes.land import number, player
 from skills import LAND, OCEAN
 
 SETTLER = 5
@@ -23,7 +24,7 @@ def square_worth(seat, p):
     if not q:
         return 0.0
     t = seat.ground(p)
-    food, shields, trade = t["food"] or 0, t["shields"] or 0, t["trade"] or 0
+    food, shields, trade = number(t, "food"), number(t, "shields"), t["trade"] or 0
     if q[3]:
         food, shields = food + 1.5, shields + 1
     return 2.0 * food + 1.6 * shields + 0.9 * (trade + (q[4] and 1))
@@ -86,6 +87,7 @@ class GrowCities(Fix):
         return best and best[1]
 
     def apply(self, seat):
+        seat = player(seat)
         if len(seat.state["cities"]) >= self.most:
             self.open = []
             return
@@ -138,6 +140,7 @@ class GrowCities(Fix):
         return [p for p in places if p in out]
 
     def before(self, seat, order):
+        seat = player(seat)
         u = next((u for u in seat.state["units"] if u["index"] == order.get("unit")), None)
         if u and seat.kinds[u["type"]]["role"] == SETTLER and (u["id"] in self.goals or self.open or seat.state["turn"] < 3):
             return False

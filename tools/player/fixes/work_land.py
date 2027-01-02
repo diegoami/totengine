@@ -1,4 +1,5 @@
 from fixes import Fix
+from fixes.land import number, player
 from fixes.grow_cities import at, settlers
 from skills import LAND, OCEAN
 
@@ -46,10 +47,10 @@ class WorkLand(Fix):
         if not bits & ROAD:
             pays = t in (DESERT, PLAINS, GRASS)
             out.append(((self.trade if pays else 0.15) * share, 2 * day, "road"))
-        elif not bits & RAIL and RAILROAD in seat.state["civ"]["advances"]:
-            out.append((0.5 * share * max(1, ground["shields"] or 0), 3 * day, "road"))
+        elif not bits & RAIL and RAILROAD in (seat.state["civ"].get("advances") or []):
+            out.append((0.5 * share * max(1, number(ground, "shields")), 3 * day, "road"))
         if not bits & (IRRIGATION | MINE):
-            food = ground["food"] or 0
+            food = number(ground, "food")
             if t in (DESERT, PLAINS) or t == GRASS and not (despot and food >= 2):
                 out.append((self.food * share, 5, "irrigation"))
             if t == HILLS and not despot:
@@ -57,6 +58,7 @@ class WorkLand(Fix):
         return out
 
     def apply(self, seat):
+        seat = player(seat)
         grow = next((f for f in self.kit.fixes if f.name == "grow_cities"), None)
         free = [u for u in settlers(seat) if not (grow and u["id"] in grow.goals) and u["orders"] not in JOBS and u["moves_left"] > 0]
         if not free:
@@ -95,6 +97,7 @@ class WorkLand(Fix):
                     del todo[p]
 
     def before(self, seat, order):
+        seat = player(seat)
         u = next((u for u in seat.state["units"] if u["index"] == order.get("unit")), None)
         return False if u and seat.kinds[u["type"]]["role"] == 5 else None
 

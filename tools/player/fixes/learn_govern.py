@@ -1,4 +1,5 @@
 from fixes import Fix
+from fixes.land import number, player
 
 ANARCHY, DESPOTISM, MONARCHY, COMMUNISM, FUNDAMENTALISM, REPUBLIC, DEMOCRACY = range(7)
 ORDER = ("Monarchy", "Pottery", "Writing", "Trade", "Mysticism", "Philosophy", "Republic", "Monotheism", "Astronomy", "University", "Construction", "Invention", "Sanitation", "Theory of Gravity", "Navigation",
@@ -19,11 +20,12 @@ class LearnGovern(Fix):
         self.goal, self.changed = None, -99
 
     def goals(self, seat):
-        names = {a["name"]: a["id"] for a in seat.hello["advances"]}
-        have = set(seat.state["civ"]["advances"])
+        names = {a["name"]: a["id"] for a in (seat.hello.get("advances") or [])}
+        have = set((seat.state["civ"].get("advances") or []))
         return [names[n] for n in self.order if n in names and names[n] not in have]
 
     def apply(self, seat):
+        seat = player(seat)
         goals = self.goals(seat)
         if goals and self.goal != goals[0]:
             with seat.because("The next step of the plan for research."):
@@ -36,7 +38,7 @@ class LearnGovern(Fix):
     KNOWN = {MONARCHY: 54, COMMUNISM: 15, FUNDAMENTALISM: 31, REPUBLIC: 71, DEMOCRACY: 21}
 
     def best(self, seat):
-        have = set(seat.state["civ"]["advances"])
+        have = set((seat.state["civ"].get("advances") or []))
         early = seat.state["turn"] < self.free
         return next((g for g in self.rule if self.KNOWN[g] in have and not (early and g in (REPUBLIC, DEMOCRACY))), None)
 
@@ -53,15 +55,15 @@ class LearnGovern(Fix):
 
     def standing(self, seat):
         cities = seat.state["cities"]
-        gold = sum((c["tax"] or 0) - (c["upkeep"] or 0) for c in cities)
-        return gold, sum(bool(c["disorder"]) for c in cities), sum(c["science"] or 0 for c in cities)
+        gold = sum(number(c, "tax") - number(c, "upkeep") for c in cities)
+        return gold, sum(bool(c["disorder"]) for c in cities), sum(number(c, "science") for c in cities)
 
     def rates(self, seat):
         civ = seat.state["civ"]
         if civ["government"] == ANARCHY or not seat.state["cities"] or civ["tax"] is None:
             return
         most, spare = civ["max_rate"], max(0, civ["gold"] - 60) // 15
-        least = (self.save if sum(c["upkeep"] or 0 for c in seat.state["cities"]) else 0) - spare
+        least = (self.save if sum(number(c, "upkeep") for c in seat.state["cities"]) else 0) - spare
 
         def given(tax, science):
             if (seat.state["civ"]["tax"], seat.state["civ"]["science"]) != (tax, science):
@@ -105,13 +107,14 @@ class LearnGovern(Fix):
                     p = (c["x"] + offsets[i][0] if seat.flat else (c["x"] + offsets[i][0]) % seat.width, c["y"] + offsets[i][1])
                     if i != 20 and p in seat.squares:
                         ground = seat.ground(p)
-                        rows.append((2 * (ground["food"] or 0) + 2 * (ground["shields"] or 0) + (ground["trade"] or 0) + bool(seat.squares[p][5] & 0x10), i))
+                        rows.append((2 * number(ground, "food") + 2 * number(ground, "shields") + (ground["trade"] or 0) + bool(seat.squares[p][5] & 0x10), i))
                 if rows:
                     with seat.because(f"{c['name']} would riot."):
                         seat.act("work", city=c["index"], square=min(rows)[1])
             seat.look()
 
     def answer(self, seat, q):
+        seat = player(seat)
         if q["ask"] == "research":
             return {"answer": q["default"]} if "default" in q else None
         if q["ask"] == "government":
@@ -120,6 +123,7 @@ class LearnGovern(Fix):
         return None
 
     def before(self, seat, order):
+        seat = player(seat)
         return False if order["action"] in ("rates", "revolution", "research_goal") else None
 
 

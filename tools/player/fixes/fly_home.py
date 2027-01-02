@@ -1,4 +1,5 @@
 from fixes import Fix
+from fixes.land import number, player
 from fixes.build_up import at
 from skills import LAND
 
@@ -22,7 +23,7 @@ class FlyHome(Fix):
 
     def missing(self, seat):
         """The advances that the ship still lacks, with all that leads to them."""
-        rows, have, out = seat.hello["advances"], set(seat.state["civ"]["advances"]), set()
+        rows, have, out = (seat.hello.get("advances") or []), set((seat.state["civ"].get("advances") or [])), set()
         todo = [a["id"] for a in rows if a["name"] in NEEDED]
         while todo:
             i = todo.pop()
@@ -37,7 +38,7 @@ class FlyHome(Fix):
 
     def days(self, seat):
         """Turns until then, at the pace of today."""
-        civ, pace = seat.state["civ"], sum(c["science"] or 0 for c in seat.state["cities"])
+        civ, pace = seat.state["civ"], sum(number(c, "science") for c in seat.state["cities"])
         lacks = len(self.missing(seat))
         return max(0, lacks * (civ["research_cost"] or 0) - (civ["research_progress"] or 0)) / max(pace, 1) if lacks else 0
 
@@ -53,6 +54,9 @@ class FlyHome(Fix):
         return [min(self.frame, frame) if pairs < self.pairs else self.frame, pairs, pairs, 1, 1, 1]
 
     def apply(self, seat):
+        seat = player(seat)
+        if not {a["name"] for a in seat.hello.get("advances") or []} >= set(NEEDED) or not seat.state.get("player"):
+            return  # no such advances: no race
         ship, cities, self.given = self.ship(seat), seat.state["cities"], []
         self.at_work = {i: p for i, p in self.at_work.items() if any(c["index"] == i for c in cities)}
         if ship["launched"]:
@@ -79,8 +83,8 @@ class FlyHome(Fix):
             if lacks.get(now, 0) > 0:
                 lacks[now] -= 1
                 self.at_work[c["index"]] = now
-        for c in sorted(able, key=lambda c: (-(c["shield_box"] or 0) * ((c["building"] or {}).get("improvement", 0) >= STRUCTURAL) // 40, -(c["shields"] or 0), c["index"])):
-            if c["index"] in self.at_work or (c["shields"] or 0) < 5:
+        for c in sorted(able, key=lambda c: (-number(c, "shield_box") * ((c["building"] or {}).get("improvement", 0) >= STRUCTURAL) // 40, -number(c, "shields"), c["index"])):
+            if c["index"] in self.at_work or number(c, "shields") < 5:
                 continue
             part = next((p for p in (MODULE, COMPONENT, STRUCTURAL) if lacks[p] > 0 and p in c["can_build"]["improvements"]), None)
             if part is None:
@@ -91,9 +95,9 @@ class FlyHome(Fix):
                 seat.act("build", city=c["index"], improvement=part)
         seat.look()
         # Gold for what the ship would wait for longest; for that it may be saved two turns.
-        income = sum((c["tax"] or 0) - (c["upkeep"] or 0) for c in seat.state["cities"])
-        rows = [((c["required"] - c["shield_box"]) / max(1, c["shields"] or 0), c["price"] / max(1, c["required"] - c["shield_box"]), c["price"], c["index"])
-                for c in seat.state["cities"] if c["index"] in self.at_work and c["price"] and c["shield_box"] and c["required"] - c["shield_box"] > (c["shields"] or 0)]
+        income = sum(number(c, "tax") - number(c, "upkeep") for c in seat.state["cities"])
+        rows = [((c["required"] - c["shield_box"]) / max(1, number(c, "shields")), c["price"] / max(1, c["required"] - c["shield_box"]), c["price"], c["index"])
+                for c in seat.state["cities"] if c["index"] in self.at_work and c["price"] and c["shield_box"] and c["required"] - c["shield_box"] > number(c, "shields")]
         for days, dear, price, index in sorted(rows, reverse=True):
             if dear > self.dear:
                 continue
@@ -116,7 +120,7 @@ class FlyHome(Fix):
                 continue
             free = [i for i in c["can_build"]["improvements"] if i > 39 and i != APOLLO]
             armed = any(at(u) == at(c) and seat.kinds[u["type"]]["domain"] == LAND and seat.kinds[u["type"]]["role"] < 5 for u in seat.state["units"])
-            if not armed or not free or now < STRUCTURAL and (c["shield_box"] or 0) > 2 * max(1, c["shields"] or 0):
+            if not armed or not free or now < STRUCTURAL and number(c, "shield_box") > 2 * max(1, number(c, "shields")):
                 continue    # what it has begun in another class is finished first
             self.at_work[c["index"]] = now if now in free else free[-1]
             if now not in free:
@@ -129,8 +133,8 @@ class FlyHome(Fix):
         able = [c for c in cities if APOLLO in c["can_build"]["improvements"]]
         if not able or self.days(seat) > 5:
             return
-        stock = lambda c: (c["shield_box"] or 0) * ((c["building"] or {}).get("improvement", 0) >= STRUCTURAL)
-        c = next((c for c in able if (c["building"] or {}).get("improvement") == APOLLO), None) or max(able, key=lambda c: (stock(c), c["shields"] or 0, -c["index"]))
+        stock = lambda c: number(c, "shield_box") * ((c["building"] or {}).get("improvement", 0) >= STRUCTURAL)
+        c = next((c for c in able if (c["building"] or {}).get("improvement") == APOLLO), None) or max(able, key=lambda c: (stock(c), number(c, "shields"), -c["index"]))
         with seat.because("The Apollo Program: now our own parts can be built."):
             if (c["building"] or {}).get("improvement") != APOLLO:
                 seat.act("build", city=c["index"], improvement=APOLLO)
@@ -157,6 +161,7 @@ class FlyHome(Fix):
             self.buy(seat, c["index"], "The ship is lost with the capital.")
 
     def answer(self, seat, q):
+        seat = player(seat)
         if q["ask"] != "ship_part":
             return None
         aims, parts = self.aims(seat), self.ship(seat)["parts"]

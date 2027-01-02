@@ -135,7 +135,10 @@ def report(path, quick=False, everything=False, out=print, anyway=False):
     by = Counter(o.get("by") for o in orders)
     out(f"{game['scenario']}, civ {game['civ']}, seed {game['seed']}, against {game['policy']}, "
         f"{LEVELS[game['difficulty']]}, barbarians {game['barbarian_level']}, build {game.get('commit')}")
-    out(f"Settings: {json.dumps(game['settings'])}" if game.get("settings") else "Settings: the scenario's own")
+    if game.get("world"):
+        out(f"A new game on a generated world: {game['world']['setup']}")
+    else:
+        out(f"Settings: {json.dumps(game['settings'])}" if game.get("settings") else "Settings: the scenario's own")
     programs = ", ".join(f"{p['name']} from turn {p['from_turn']}" for p in t["programs"]) or "none, a game by hand"
     out(f"Program: {programs}")
     if end:

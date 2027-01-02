@@ -1,0 +1,3 @@
+[
+ ["a game from the page is not recorded", "        self.begin_the_record(Default::default());\n", ""]
+]

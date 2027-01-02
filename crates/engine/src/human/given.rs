@@ -1,7 +1,28 @@
 //! What a person has been given and has given so far, for a record of the game that is written beside it, and whether the
-//! game would take an order. Both only look.
+//! game would take an order; and for whoever judges a game how all stand. All only look.
 use super::{Command, HumanSession, Operation};
 use crate::player::{Order, OrderResult};
+
+/// How one civilization stands, whoever plays it. No side sees this of another: it is for the judge of a game, never for
+/// a player or what stands beside one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Tally {
+    pub civ: u8,
+    /// The score of the original's window F9, as it would be now.
+    pub score: i32,
+    pub cities: usize,
+    pub citizens: i32,
+    pub advances: usize,
+    pub wonders: usize,
+    pub gold: i32,
+    /// Land units that are made for fighting.
+    pub soldiers: usize,
+    pub settlers: usize,
+    /// Towns in disorder.
+    pub disorder: usize,
+    /// Structural parts, components and modules of its spaceship.
+    pub ship: i32,
+}
 
 impl HumanSession {
     /// How many inputs the game has had, the others' moves among them.
@@ -16,6 +37,47 @@ impl HumanSession {
             Operation::Input(request) => Some(request.command),
             Operation::Advance(_) => None,
         })
+    }
+
+    /// How each civilization that is still there stands, in their order.
+    pub fn tally(&self) -> Vec<Tally> {
+        let (w, rules) = (&self.game.world, &self.game.rules);
+        let role = |u: &crate::Unit| rules.unit_role(usize::from(u.type_id));
+        let fights = |u: &crate::Unit| {
+            let kind = usize::from(u.type_id);
+            rules.unit_domain(kind) == Some(0)
+                && role(u) < Some(5)
+                && rules.unit_attack(kind) > Some(0)
+        };
+        let of = |civ: u8| {
+            let towns =
+                || (w.cities.iter()).filter(move |c| c.city_id != 0 && (c.owner & 15) as u8 == civ);
+            let units = || w.units.iter().filter(move |u| u.id != 0 && u.owner == civ);
+            let owns = |&&city: &&i16| {
+                let city = usize::try_from(city).ok().and_then(|i| w.cities.get(i));
+                city.is_some_and(|c| c.city_id != 0 && (c.owner & 15) as u8 == civ)
+            };
+            Tally {
+                civ,
+                score: self.game.score(civ).final_score(),
+                cities: towns().count(),
+                citizens: towns().map(|c| i32::from(c.size)).sum(),
+                advances: (0..rules.advances())
+                    .filter(|&a| w.knows_advance_native(civ, a))
+                    .count(),
+                wonders: w.wonders.iter().filter(owns).count(),
+                gold: w.treasury[usize::from(civ)],
+                soldiers: units().filter(|u| fights(u)).count(),
+                settlers: units().filter(|u| role(u) == Some(5)).count(),
+                disorder: towns().filter(|c| c.flags & 1 != 0).count(),
+                ship: w.ship(civ).parts.iter().map(|&n| i32::from(n)).sum(),
+            }
+        };
+        w.living_civs()
+            .into_iter()
+            .filter(|&c| c != 0)
+            .map(of)
+            .collect()
     }
 
     /// The checksum of the board as it stands, by which two games are told apart. It says nothing about what is on it.

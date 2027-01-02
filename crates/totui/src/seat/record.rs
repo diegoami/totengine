@@ -2,6 +2,7 @@
 //! refused and what the person remarked (`docs/play/together.md`). It is made from the game's own inputs, so that nothing a
 //! person can order is missing, and it has numbers and places where the installation has names.
 
+use super::world::World;
 use super::{own_commit, words, Settings};
 use crate::resources::edition::Edition;
 use engine::human::{Command, HumanSession, Phase};
@@ -18,6 +19,8 @@ pub struct Game {
     /// Who plays the others.
     pub opponents: LineUp,
     pub settings: Settings,
+    /// A new game on a generated world, and no scenario: `scenario` is its word then ([`World::word`]).
+    pub world: Option<World>,
 }
 
 /// How far the game's inputs went after an order, and their mark: by both the record is found again after loading.
@@ -259,6 +262,9 @@ impl Record {
         if let Some(edition) = &self.edition {
             out["edition"] = edition.words();
         }
+        if let Some(world) = &self.game.world {
+            out["world"] = world.words();
+        }
         if let Some(settings) = self.game.settings.words() {
             out["settings"] = settings;
         }
@@ -291,7 +297,8 @@ impl Record {
         let same = v["scenario"] == game.scenario.as_str()
             && v["civ"] == game.civ
             && v["seed"] == game.seed
-            && v["policy"] == game.opponents.to_string();
+            && v["policy"] == game.opponents.to_string()
+            && v["world"] == game.world.map_or(Value::Null, |w| w.words());
         let t = v["together"].as_object().filter(|_| same)?;
         let list = |key: &str| t.get(key).and_then(Value::as_array).cloned();
         let marks: Vec<Mark> = serde_json::from_value(t.get("marks")?.clone()).ok()?;

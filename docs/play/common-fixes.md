@@ -18,6 +18,9 @@ Run everything from the repository's folder, with `CIVTOT_HOME` naming your Test
 5. **Judge once.** Write the criterion down first, then play 24 seeds that nobody has played, with and without the fixes:
    `python3 tools/player/judge.py MODULE 32001-32024 --use '["guard_objectives"]'`. Write the result below, a miss too.
 
+**A new game on an empty land** is another matter: `grow_cities`, `work_land`, `build_up`, `learn_govern` and `fly_home` belong together and replace the program's own housekeeping ([standard games](standard-games.md)). They go by the numbers of the Original game's Rules and were
+tried in no scenario.
+
 **Practice is not proof.** The winner of fifteen tries on twelve seeds looks better than it is: with no real effect at all, about one try in six still beats "one standard error".
 Only step 5 says whether it helps.
 
@@ -50,8 +53,9 @@ program (a guard that would march off). They know only what the side sees. A num
 | a town is taken and lost again within a few turns, with one unit or none in it | `hold_conquered` | `guards` 2, `turns` 6, `well` 0.5, `days` 3, `spend` 150, `reserve` 50, `walls` True | The army is smaller by `guards` for each conquest and waits for the wounded; up to `spend` gold a turn. | A war that is won by speed, or an army of few: then one guard, or none for towns without points. |
 | points that lie in reach are never attacked, or attacked by single men; what one has is held and nothing is won | `take_objectives` | `armies` 2, `days` 8, `most` 12, `setout` 0.75, `storm` 0.6, `unknown` 3, `stack` 3, `nights` 2, `guards` 2, `front` 3, `patience` 8, `against` () | Up to `most` men in each of `armies` armies, who do nothing else. No gold: let spend_gold buy attackers. | Where every man is needed at home, and across the sea: it knows no ships. It attacks only whom we are at war with, and whoever is named in `against` (by number), where it breaks a treaty. |
 | enemies stand before a town for days and choose their hour, and where attack is stronger than defence the town falls, guards or no | `sortie` | `near` 3, `odds` 0.6, `strikes` 30, `spend` 300, `reserve` 20, `build` True, `keep` 30 | Work and gold of the towns at the front; now and then the striker. | Where defence is stronger than attack, and for a side that has no land front. |
-| a hundred units and no conquests: the attackers leave one by one and die one by one | `muster` | `least` 6, `most` 15, `patience` 14, `works` 0.5, `setout` 0.75, `storm` 0.6, `unknown` 3, `guards` 1, `front` 2, `leave` 2, `stack` 4, `odds` 0.7, `reach` 12, `wait` 10, `strikes` 3, `spend` 300, `reserve` 60, `shy` 0, `plain` 0.5, `against` () | The work of `works` of the towns and up to `spend` gold a turn; no attacker does anything else until the army is full. | A side that is overrun while it gathers: give it guard_objectives as well. Across the sea: it knows no ships. Who is at peace with us is left alone unless named in `against` (by number). |
-| the army has won its war and stands idle, for everybody else who holds points has a treaty with us | `press_on` | `after` 30, `share` 1.0, `lost` 2, `near` 12 | Treaties, and what others think of us. | A side that can only just hold its own; a democracy, whose senate forbids it. Without `muster` nobody makes use of it. |
+| a hundred units and no conquests: the attackers leave one by one and die one by one | `muster` | `least` 6, `most` 15, `patience` 14, `works` 0.5, `setout` 0.75, `storm` 0.6, `unknown` 3, `guards` 1, `front` 2, `leave` 2, `stack` 4, `odds` 0.7, `reach` 12, `wait` 10, `strikes` 3, `spend` 300, `reserve` 60, `shy` 0, `plain` 0.5, `blind` False, `busy` 3, `against` () | The work of `works` of the towns and up to `spend` gold a turn; no attacker does anything else until the army is full. | A side that is overrun while it gathers: give it guard_objectives as well. Across the sea: it knows no ships. Who is at peace with us is left alone unless named in `against` (by number). |
+| a few walled towns decide, far away and never seen; armies gather for ever or break on the walls, and siege engines stand idle | `siege` | `least` 4, `most` 40, `patience` 25, `works` 0.5, `setout` 0.75, `storm` 0.6, `unknown` 3, `guards` 1, `front` 2, `leave` 2, `stack` 7, `odds` 0.7, `reach` 25, `wait` 10, `strikes` 3, `spend` 300, `reserve` 60, `shy` 0, `plain` 0.02, `blind` True, `busy` 99, `against` (), `escort` 4, `margin` 1.4 | The work of `works` of the towns, and up to `spend` gold a turn, for a long time before the first town falls. | A side that is attacked at home: give it guard_objectives and sortie. Across the sea it knows no ships. |
+| the army has won its war and stands idle, for everybody else who holds points has a treaty with us | `press_on` | `after` 30, `share` 1.0, `lost` 2, `near` 12, `wars` 1 | Treaties, and what others think of us. | A side that can only just hold its own; a democracy, whose senate forbids it. Without `muster` nobody makes use of it. |
 | towns with points lie a few squares away and nobody has ever seen them, so no army goes there | `scouts` | `scouts` 3, `patience` 6, `far` 40, `rest` 25 | `scouts` of the fastest men. | Who is met offers peace, and a program that accepts has one opponent less: in Ancient Empires it cost 4 points a game. Across the sea it finds nothing: it knows no ships. |
 | the men a side begins with are disbanded, or march out in the first turns and are killed in the open, and their towns fall behind them | `stay_in` | `until` 20, `odds` 0.7, `days` 3, `hoard` 5 | No conquest in the first turns; shields for the upkeep of all the men. | A side whose start is an attack, by the author's plan. |
 | each wonder is a point here (why_lost.py says so), and nobody builds any | `finish_wonders` | `projects` 1, `guards` 2, `days` 8, `late` 12, `research` True, `reserve` 150, `spend` 1000 | The work of two towns for each project, the caravans, and up to `spend` gold a turn. | A side that fights for its life; towns too small to finish one in time; advances that the war needs more. |
@@ -245,7 +249,7 @@ Points a game, a wiped-out side as 0, and in brackets how many of eight were wip
 | Hittites | 0 (8) | 1.2 (6) | 0 (8) |
 
 - **Look at the units first.** Here nearly everybody defends with 2 and attacks with 5 to 9, often with double hit points. Then guards and walls do not hold a town, and whoever strikes first wins. `sortie` is made for that, and it gave Assyria and Babylon most of their points.
-- **The opposite was tried first and is a miss:** `stay_in` keeps everybody behind the walls for 20 turns. Assyrians 0.5, Hittites 0.1.
+- **The opposite helps the Assyrians too, but less:** `stay_in` keeps everybody behind the walls for 20 turns: Assyrians 5.6 against 1.8 without it, Hittites 1.5 against 1.2. On top of the judged program it adds nothing: -2.4 ± 1.9 and +0.1 ± 0.9 on 24 practice seeds each. (Corrected on 2 January 2027. Here stood "a miss, 0.5 and 0.1": those games had a `wait` of 20 for `muster`, which by a fault meant that it never gathered. Repaired, and played again on the same seeds.)
 - Neither did these help the Assyrians and the Hittites: no hopeless attacks (`good_odds`) 2.4 and 0.8, peace with anybody 3.5 and 0.1.
 - **A man sent ahead to look is no attack.** Three faults in `muster` were found only by following each order of one army: it slept near towns of a civilization at peace, which sent everybody home; it went for towns 20 squares away; and it stopped for the day after one man had looked.
 - Eight games say little about a small difference: the gain of the Egyptians, 9.6 here, was 3.6 on 24 fresh seeds. [The judgement](ae1200/judged.md).
@@ -269,7 +273,7 @@ Afterwards, against the judged program (Babylonians 21.1, Egyptians 18.0 on seed
 | `muster` with `blind`: it marches to places that only the scenario has named | 21.6 | 13.4 |
 | the same with `busy` 99: it gathers also while the side grows quickly without it | **25.8**, one game won | 13.0 |
 
-For the Babylonians that was 4.6 points more, and no seed was worse. **Judged, it was a miss:** -0.3 ± 1.2 points against today's program on 24 fresh seeds ([the page](ae1200/judged-babylon-blind.md)). Both are off by default. Why the Egyptians lose by it has not been looked into.
+For the Babylonians that was 4.6 points more, and no seed was worse. **Judged, it was a miss:** -0.3 ± 1.2 points against today's program on 24 fresh seeds ([the page](ae1200/judged-babylon-blind.md)). Both are off by default. Why the Egyptians lose by it has not been looked into. A fault in the change touched these trials as well: towns with points stood twice in the list of goals (repaired). Two wars at once (`press_on` with `wars` 2), Babylonians, 24 practice seeds: -1.1 ± 0.8, nothing.
 
 ### Ancient Empires 1200 BC, Prince and Raging Hordes: earlier checkpoint trials
 
@@ -298,3 +302,22 @@ Neither run reached 30. From the candidate's turn-100 checkpoint, adding
 `buy_towns` paid 2,807 gold for a two-point lead over the replayed control
 at turn 125. The uninterrupted candidate still scored higher at that
 turn, so the two-point result stays a checkpoint finding.
+
+### Ancient Empires 3500 BC, all seven sides, the standard AI in the seat (Prince, practice, seeds 1 to 8, 2 January 2027)
+
+350 turns, most sides begin with one town, and five of the seven capitals are needed. 56 games a line; the Test of Time edition, each side with its own events.
+
+| Program | Capitals a game | Most in one game | Towns at the end | Wiped out |
+| --- | ---: | ---: | ---: | ---: |
+| nothing | 0.75 | 1 | 8.8 | 10 |
+| `grow_cities`, `guard_objectives` | 0.73 | 2 | 18.4 | 8 |
+| `grow_cities` and the program for 1200 BC | **0.86** | 2 | 18.6 | 7 (2 of them crashes, repaired since) |
+| the same with `siege` in place of `muster`, from turn 150 on | 0.75 | 2 | 11.2 | 6 |
+| the same, from turn 220 on | 0.73 | 2 | 15.4 | 8 |
+
+`grow_cities` belongs to the work on standard games and is not in the library yet.
+
+- **Nothing comes near five capitals.** The gain of the best line over nothing is 0.11 with a standard error of 0.06.
+- **The standard AI does not grow here:** its first Farmers found a town on turn 30 to 40 (by hand on turn 4), and it kept up to 1,056 gold unused. `grow_cities` cures that and doubles the towns.
+- **But 30 towns of size 1 to 3 are still a small power,** 70 to 175 shields a turn all together after 350 turns in the three games looked at. `siege` chooses the right weapon, engines that ignore walls, and took Ur twice in single games; their upkeep then ate what the towns make. So larger towns and learning come before armies.
+- **Towns before armies, tried afterwards:** with the fixes for standard games and Granaries the side has three times the standard AI's shields on turn 100 and turn 200, and still takes no capital: they lie 15 to 35 marches away. [What it would need](ae3500/what-it-needs.md).

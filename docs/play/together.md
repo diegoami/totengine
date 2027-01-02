@@ -143,7 +143,9 @@ The file also names the **edition** of the scenario by a few marks, no words of 
 Where the scenario's folder has another name here, it is found by its file's mark.
 
 If you load an older save and play another way, a second file begins (`…-2.orders`), and the first stays as it is.
-Games on a generated world are not recorded yet.
+**New games** on a generated world are recorded like scenarios, from a new game on or from a save: `new-original-normal-5-civ1-seed77.orders` is an
+original game on a normal map with five sides. The record holds all settings of the New Game page, also names that you typed for yourself or
+your people. `--replay` begins the same world and shows it; with a modpack it needs that modpack here.
 
 ## For the session that improves the program
 

@@ -1,0 +1,12 @@
+[
+ [
+  "the other engine part first",
+  "parts[1] < parts[2] { 1 } else { 2 }",
+  "parts[1] < parts[2] { 2 } else { 1 }"
+ ],
+ [
+  "it flies without a chance",
+  "            && chance >= FIT\n            && self.computer_launches",
+  "            && self.computer_launches"
+ ]
+]

@@ -90,10 +90,12 @@ fn seated(
         .strip_prefix(home)
         .map_err(|e| e.to_string())?;
     let inside = inside.to_string_lossy();
-    let (resources, files) = Resources::load_scenario(home, &inside)?;
+    let (resources, mut files) = Resources::load_scenario(home, &inside)?;
     let maps = engine::scenario::has_all_maps(
         &tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?,
     );
+    // The sides are those of the game on all maps, as in the clients.
+    files.all_maps = maps;
     let civ = match civ {
         Some(civ) => civ,
         None => meant(&resources, &files)?.0,

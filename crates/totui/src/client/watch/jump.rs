@@ -20,6 +20,7 @@ pub(super) enum Origin {
     Scenario(Box<ScenarioFiles>, LineUp, u64),
     World(Box<NewGameConfig>, LineUp),
     Recorded(Box<ScenarioFiles>, Box<Recorded>, String),
+    RecordedWorld(Box<Recorded>),
 }
 
 impl Origin {
@@ -41,6 +42,8 @@ impl Origin {
                 *lineup,
             )
             .map(|s| (s, None)),
+            Self::RecordedWorld(recorded) => replay::Played::begin_world(resources, recorded)
+                .map(|(s, played)| (s, Some(Box::new(played)))),
             Self::Recorded(files, recorded, identity) => {
                 replay::Played::begin(resources, files, recorded, identity)
                     .map(|(s, played)| (s, Some(Box::new(played))))

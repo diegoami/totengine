@@ -214,7 +214,7 @@ pub(super) struct Wizard {
     /// The page, and the boxes of the setting that was clicked.
     steps: Vec<Step>,
     at: usize,
-    resources: Resources,
+    pub(super) resources: Resources,
     atlas: Atlas,
     words: Option<String>,
     tribes: Vec<Tribe>,
@@ -412,6 +412,12 @@ impl Wizard {
             .filter(|c| c.len() == ours.len())
             .unwrap_or_else(|| ours.iter().map(|&s| s.into()).collect());
         (title, choices)
+    }
+
+    #[cfg(test)]
+    pub(super) fn people_for_tests(&mut self, tribe: usize) {
+        self.chosen.tribe = tribe;
+        self.chosen.style = self.tribes[tribe].style;
     }
 
     /// One of the settings is another than the page has first.
@@ -1637,7 +1643,10 @@ impl Client {
         &self,
     ) -> Option<(&'static crate::programs::Program, Vec<&'static str>)> {
         let config = self.wizard_config().ok()?;
-        crate::programs::for_a_new_game(&config, self.wizard.as_deref()?.opponents().id())
+        let w = self.wizard.as_deref()?;
+        let civ = (config.tribe_slot(&w.resources.rules))
+            .unwrap_or_else(|| self.human.min(w.chosen.civs));
+        crate::programs::for_a_new_game(&config, w.opponents().id(), civ)
     }
 
     /// The game that the boxes describe.
@@ -1707,6 +1716,7 @@ impl Client {
         self.modal = None;
         self.entry.clear();
         self.begin(session, w.resources, w.atlas)?;
+        self.begin_the_record(Default::default());
         self.tell_of_the_worlds();
         self.remember_setup(Some(memory));
         self.remember_game(None);

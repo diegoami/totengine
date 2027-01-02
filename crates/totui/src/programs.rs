@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 const TABLE: &str = include_str!("../../../docs/play/players.json");
 
 /// The Python files of the programs that a client can run beside itself.
-pub(crate) const SOURCES: [(&str, &str); 34] = [
+pub(crate) const SOURCES: [(&str, &str); 41] = [
     ("seat", include_str!("../../../tools/player/seat.py")),
     ("skills", include_str!("../../../tools/player/skills.py")),
     (
@@ -117,12 +117,44 @@ pub(crate) const SOURCES: [(&str, &str); 34] = [
         "tweaks.american_revolution",
         include_str!("../../../tools/player/tweaks/american_revolution.py"),
     ),
+    (
+        "fixes.land",
+        include_str!("../../../tools/player/fixes/land.py"),
+    ),
+    (
+        "fixes.grow_cities",
+        include_str!("../../../tools/player/fixes/grow_cities.py"),
+    ),
+    (
+        "fixes.work_land",
+        include_str!("../../../tools/player/fixes/work_land.py"),
+    ),
+    (
+        "fixes.build_up",
+        include_str!("../../../tools/player/fixes/build_up.py"),
+    ),
+    (
+        "fixes.learn_govern",
+        include_str!("../../../tools/player/fixes/learn_govern.py"),
+    ),
+    (
+        "fixes.fly_home",
+        include_str!("../../../tools/player/fixes/fly_home.py"),
+    ),
+    (
+        "tweaks.standard_games",
+        include_str!("../../../tools/player/tweaks/standard_games.py"),
+    ),
     // A folder of tweaks, without a text of its own.
     ("tweaks", ""),
 ];
 
 /// The plans, to be read before a game.
-const PLANS: [(&str, &str); 15] = [
+const PLANS: [(&str, &str); 16] = [
+    (
+        "docs/play/standard-games-partner.md",
+        include_str!("../../../docs/play/standard-games-partner.md"),
+    ),
     (
         "docs/play/ae1200/strategy.md",
         include_str!("../../../docs/play/ae1200/strategy.md"),
@@ -411,15 +443,20 @@ impl World {
     }
 }
 
-/// The program for a standard game with these settings that is a partner, and what of them is otherwise than in its tests. The
+/// The program for a standard game with these settings and the person in the place `civ` that is a partner, and what of them is otherwise than in its tests. The
 /// one with the fewest differences.
 pub fn for_a_new_game(
     c: &NewGameConfig,
     against: &str,
+    civ: u8,
 ) -> Option<(&'static Program, Vec<&'static str>)> {
     let all = all().iter().filter(|p| p.is_partner());
     let fits = all.filter_map(|p| {
-        let other = p.world.as_ref()?.other(p.measured.first()?, c, against);
+        let mut other = p.world.as_ref()?.other(p.measured.first()?, c, against);
+        // How well it plays another place nobody has tested.
+        if p.civ != 0 && p.civ != civ {
+            other.push("your people");
+        }
         Some((p, other))
     });
     fits.min_by_key(|f| f.1.len())

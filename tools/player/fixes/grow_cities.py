@@ -43,11 +43,6 @@ class GrowCities(Fix):
         super().__init__(**numbers)
         self.goals, self.open, self.hope, self.beyond = {}, [], None, 0
 
-    def __deepcopy__(self, memo):
-        new = type(self)(**self.set)
-        new.kit, new.goals, new.open = self.kit, dict(self.goals), list(self.open)
-        return new
-
     def worth(self, seat, p, taken):
         """What a town there would work, the squares of other towns left out."""
         rows = sorted((square_worth(seat, q) for q in ((p[0] + dx, p[1] + dy) for dx, dy in RADIUS) if q != p and q not in taken), reverse=True)

@@ -3,6 +3,19 @@
 A standard game is no scenario: the original's "Original Game" on a world made for it. Here it is always the normal map (50x80), five sides, Prince, Restless Tribes, half the
 world land, and the original's AI in the four other seats. The word for it is `new:original:normal:5`, in the place of a scenario's path.
 
+## The third judgement: towns closer together
+
+*The criterion, written down on 2 January 2027 before any of these games was played:*
+
+- **Who:** the third version, `tweaks.standard_games` and the seat as they stand in the commit that adds this text. Its towns stand two squares apart in place of three, there may be forty, fewer Settlers work the land, and the Republic waits until turn 180.
+- **Which games:** seeds 66001 to 66048, which nobody has played or looked at; the side is 1 + seed mod 5. All 48 count, a crash as a lost game.
+- **Four arms on the same worlds and sides:** the third version; the second as it was judged (commit `3ff3063c`); the standard AI with `governs` and the seat's own sight; the seat that only ends its turns.
+- **Won** is a game that ends by our conquest or by our spaceship arriving first.
+- **Passed** with 24 or more of 48, and with more than each of the others. Then it replaces the second version; if it does not win more than the second, the second stays.
+- Nothing is changed and played again. Whatever comes out is written below.
+
+Practice before it, the same seeds for all: on 501 to 524, on which the third version was tuned, the second won 13 and the third 17; on 601 to 624, which no version was tuned on, the second won 10 and the third 20.
+
 ## The second judgement: any of the five sides
 
 *The criterion, written down on 2 January 2027 before any of these games was played:*
@@ -26,6 +39,8 @@ Practice before it: 18 of 24 on seeds 201 to 224 (by side 4 of 4, 4 of 5, 4 of 5
 
 All seventeen by spaceship. Of the other seven, three ended with a rival's ship and four with the last year; no game was lost by conquest (the standard AI's last city fell in 6 games, the idle seat's in all 24). With 17 of 24
 the true share lies somewhere between about five and nine in ten. **The sides:** four or five games say little of one side. Side 1 won 1 of 4 here, and 4 of 4 in the practice before it; no side is known to be better or worse.
+
+**In practice afterwards it won less: 13 of 24 on seeds 501 to 524 and 10 of 24 on 601 to 624.** With the 17 above that is 40 of 72, a little more than half, and that is the better guess at what this version is worth.
 
 Every game is in [`judged-sides.jsonl`](standard-games/judged-sides.jsonl). One won game of each side can be seen again, sides 1 to 5: seeds 65005, 65006, 65002, 65008 and 65009
 (`python3 tools/player/seat.py replay docs/play/standard-games/program-seed65005.orders`).

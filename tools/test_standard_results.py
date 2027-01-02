@@ -49,9 +49,9 @@ class Counting(unittest.TestCase):
         near = [r.is_near({"won": won}, share) for won, share in ((1, None), (0, 0.6), (0, 0.59), (0, None))]
         self.assertEqual(near, [True, True, False, False])
 
-    def test_the_page_stands_a_partner_without_a_scenario(self):
+    def test_the_page_allows_a_partner_without_a_scenario(self):
         """players.json has programs for new games too; they belong to no row here."""
-        self.assertIn("## Nearest to a win", r.page([], {}))
+        self.assertIn("# How the standard AI fares in every scenario", r.page([], {}))
 
     def test_a_line_for_each_side(self):
         text = r.written({"about": "x", "scenarios": [{"scenario": "é", "sides": [{"civ": 1}, {"civ": 2}]}, {"scenario": "b", "sides": []}]})

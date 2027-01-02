@@ -25,7 +25,7 @@ RECORDS = {
     "tweaks.jihad_byzantines": ["nearest-sides-2/orders/byzantines-59614.orders"],
     "tweaks.fall_rome_west_romans": [f"nearest-sides-2/orders/west-romans-{n}.orders" for n in (59114, 59123)],
     "tweaks.east_wind_prince": [f"nearest-sides-2/orders/japanese-{n}.orders" for n in (58209, 58217)],
-    "tweaks.standard_games": [f"standard-games/program-seed{n}.orders" for n in (65005, 65006, 65002, 65008, 65009)],
+    "tweaks.standard_games": [f"standard-games/program-seed{n}.orders" for n in (66010, 66026, 66022, 66048, 66034)],
 }
 
 

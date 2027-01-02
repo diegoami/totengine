@@ -16,6 +16,41 @@ world land, and the original's AI in the four other seats. The word for it is `n
 
 Practice before it, the same seeds for all: on 501 to 524, on which the third version was tuned, the second won 13 and the third 17; on 601 to 624, which no version was tuned on, the second won 10 and the third 20.
 
+### The result, 2 January 2027: passed, and it replaces the second version
+
+| | Won of 48 | Side 1 | Side 2 | Side 3 | Side 4 | Side 5 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **the third version** | **35** | 7 of 9 | 7 of 10 | 7 of 10 | 9 of 10 | 5 of 9 |
+| the second version | 27 | 6 of 9 | 5 of 10 | 8 of 10 | 6 of 10 | 2 of 9 |
+| the standard AI in the same seat | 0 | 0 | 0 | 0 | 0 | 0 |
+| the seat that only ends its turns | 0 | 0 | 0 | 0 | 0 | 0 |
+
+All by spaceship. World by world: 24 were won by both versions, 11 by the third alone, 3 by the second alone, 10 by neither. With 35 of 48 the true share lies somewhere between about six and eight and a half in ten. The third version's ship lands on turn 411 in the mean,
+the second's on 448. Of its thirteen other games eight ended with a rival's ship, four with the last year and one by conquest. Side 5 won least with both versions; nine games are too few to say that it is the harder side.
+
+Every game of all four arms is in [`judged-third.jsonl`](standard-games/judged-third.jsonl). One won game of each side can be seen again, sides 1 to 5: seeds 66010, 66026, 66022, 66048 and 66034
+(`python3 tools/player/seat.py replay docs/play/standard-games/program-seed66010.orders`).
+
+**What was judged is this and nothing else:** the Original game, the normal map (50x80), 47 in a hundred of it land, the land's form, climate, warmth and age in the middle, five sides, Prince, Restless Tribes, every people by lot, the original's AI in the other seats.
+
+## How a won game goes
+
+From the thirty-five won games above (earliest, middle, latest turn; means for towns and advances):
+
+| | |
+| --- | --- |
+| first revolution, Monarchy | between turns 20 and 88 in all 48 games |
+| towns at turn 50, 100, 200, 300 | 4, 17, 34, 36 |
+| advances at turn 100, 200, 300 | 13, 32, 58 |
+| the Republic | from turn 180 |
+| the first part of the ship | 330, **378**, 453 |
+| the ship leaves | 333, **392**, 480 |
+| it lands | 346, **404**, 490 |
+
+**What loses games: a late start.** The thirteen lost ones had 12 towns at turn 100 in place of 17, and 47 advances at turn 300 in place of 58. In six of them our own ship had left, too late.
+
+**What a person can do better:** go to other lands by ship, for the partner settles only what Settlers can walk to; take a weak neighbour's towns, for it conquers nothing by plan; and lead the last soldiers to the capital while the ship flies.
+
 ## The second judgement: any of the five sides
 
 *The criterion, written down on 2 January 2027 before any of these games was played:*
@@ -42,33 +77,12 @@ the true share lies somewhere between about five and nine in ten. **The sides:**
 
 **In practice afterwards it won less: 13 of 24 on seeds 501 to 524 and 10 of 24 on 601 to 624.** With the 17 above that is 40 of 72, a little more than half, and that is the better guess at what this version is worth.
 
-Every game is in [`judged-sides.jsonl`](standard-games/judged-sides.jsonl). One won game of each side can be seen again, sides 1 to 5: seeds 65005, 65006, 65002, 65008 and 65009
-(`python3 tools/player/seat.py replay docs/play/standard-games/program-seed65005.orders`).
+Every game is in [`judged-sides.jsonl`](standard-games/judged-sides.jsonl). The records of this version are in commit `3ff3063c`.
 
-**What was judged is this and nothing else:** the Original game, the normal map (50x80), 47 in a hundred of it land, the land's form, climate, warmth and age in the middle, five sides, Prince, Restless Tribes, every people by lot, the original's AI in the other seats. Of
-other settings nothing is known yet.
-
-## How a won game goes
-
-From the seventeen won games above (earliest, middle, latest turn; means for towns and advances):
-
-| | |
-| --- | --- |
-| first revolution, Monarchy | between turns 24 and 86 in all 24 games |
-| towns at turn 50, 100, 200, 300 | 4, 15, 25, 28 |
-| advances at turn 100, 200, 300, 400 | 12, 32, 53, 72 |
-| the Republic | from turn 150 |
-| the first part of the ship | 354, **415**, 482 |
-| the ship leaves | 367, **438**, 501 |
-| it lands | 377, **448**, 518 |
-
-**What loses games: being late.** The seven lost ones had 13 towns at turn 100 in place of 15, and 46 advances at turn 300 in place of 53. Two of them began with so little land near by that they had 10 and 13 towns in the whole game. In four of the seven our own ship had left, too late.
-
-**What a person can do better:** go to other lands by ship, for the partner settles only what Settlers can walk to; exchange advances in talks, which it never does; take a weak neighbour's towns, for it conquers nothing by plan; and lead the last soldiers to the capital while the ship flies.
 
 ## Other settings: practice, not a judgement
 
-Twelve games each, seeds 401 to 412, the sides mixed, the judged program unchanged, 2 January 2027. One setting differs from the judged ones in each row. **Twelve games show a direction only**, and with any of these settings the partner is worth less than where it was judged, except
+Twelve games each, seeds 401 to 412, the sides mixed, **with the second version**, 2 January 2027. One setting differs from the judged ones in each row. **Twelve games show a direction only**, and with any of these settings the partner is worth less than where it was judged, except
 perhaps on the large map.
 
 | Setting | Won of 12 | The others |
@@ -79,7 +93,7 @@ perhaps on the large map.
 | King | 2 | four conquests, three rivals' ships, three last years |
 | Extended Original | 0 | our ship left in nine games, but see below |
 
-- **On the small map and on King the last year comes on turn 471**, fifty turns earlier than in the judged games, and the partner learns no faster there. Its plan for the ship also reckons with turn 521, which is wrong there.
+- **On the small map and on King the last year comes on turn 471**, fifty turns earlier than in the judged games, and the partner learns no faster there. Its plan for the ship also reckoned with turn 521, which is wrong there; the third version goes by the date.
 - **The Extended game is not won by landing.** The first ship opens the way to Alpha Centauri, and the game goes on there by the events of its file, in practice up to turn 789. The partner has no plan for that half.
 
 ## The first judgement: side 1
@@ -156,6 +170,9 @@ All of this is from practice games, seeds 1 to 8 and 101 to 112, which the progr
 - **Two guards in each town from turn 120 on** did better than one, though under the Republic each costs a shield a turn.
 - **Democracy** fell by two turns of disorder, again and again, in the game that was followed. The partner never takes it.
 - **Caravans** to far towns bring gold and as much research. Ours go by the menu into a town of ours, by a plain step into another's.
+- **Land decides.** With the second version 12 of the 13 practice games with more than 20 or so towns at turn 200 were won, and 1 of the 11 with fewer (seeds 501 to 524). So towns stand closer together now.
+- **Advances exchanged with the neighbours did harm**: one more game lost and five conquered in place of one, in 24. `trade_knowledge` is in the library, not in the partner.
+- **More Settlers on the land did harm** too: each eats, and under the Republic costs a shield.
 - **The game can end by itself**: the Original game's own `Events.txt` ends it some turns after anybody has learnt five future advances. That ended one practice game a turn before our ship would have landed.
 
 Tests: `tools/player/test_growth.py`. Of 22 single changes to the fixes (`docs/evidence/mutations/player-growth.json`) it notices every one.

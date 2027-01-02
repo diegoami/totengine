@@ -791,8 +791,12 @@ impl Ear<'_> {
             }));
         }
         (!matches!(v.phase, Phase::Human | Phase::Opponents)).then(|| {
+            // A generated world has no verdict of a scenario's: who conquers all or arrives first has won.
+            use engine::victory::Cause;
+            let cause = v.ending.filter(|_| self.known.path.is_none()).map(|e| e.cause);
+            let won = cause.map(|c| matches!(c, Cause::Conquest | Cause::Spaceship));
             json!({"type": "game_over", "reason": format!("{:?}", v.phase), "turn": v.observation.turn,
-                "won": null, "ending": format!("{:?}", v.ending), "event": format!("{:?}", v.game_over)})
+                "verdict": cause.map(|c| format!("{c:?}")), "board": format!("{:016x}", self.s.board()), "won": won, "ending": format!("{:?}", v.ending), "event": format!("{:?}", v.game_over)})
         })
     }
 

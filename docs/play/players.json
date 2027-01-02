@@ -550,6 +550,42 @@
    "plan": "docs/play/rise-of-rome/carthage-seleucids.md"
   },
   {
+   "id": "rise-of-rome-romans",
+   "name": "the Roman program",
+   "scenario": "Scenario/ROME/ROME.SCN",
+   "mark": "ae28361df006ed0a",
+   "civ": 1,
+   "side": "Romans",
+   "module": "tweaks.rise_of_rome_wonders",
+   "uses": [
+    "watch",
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 15,
+     "of": 24,
+     "seeds": "53101 to 53124",
+     "build": "ca3b00ab",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 2,
+     "note": "on Prince, not the author's Deity; no victory was decisive",
+     "page": "docs/play/rise-of-rome/judged-romans.md",
+     "standard_won": 0,
+     "idle": [
+      0,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI with guards, calm towns and wonders added, and like that AI it knows the whole board when it chooses its marches. Five of the 24 games ended before the deadline.",
+   "plan": "docs/play/rise-of-rome/carthage-seleucids.md"
+  },
+  {
    "id": "fall-of-rome-vandals",
    "name": "the Vandal program",
    "scenario": "FallRome/SCN/ROMFALL_VAN.scn",

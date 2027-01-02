@@ -19,3 +19,17 @@ A side is judged if it wins 14 of 24 in practice. That is the Romans alone.
 
 **Criterion, written before any of the games (2 January 2027).** Romans (1) on seeds 53101 to 53124, which nobody has played; Prince, the file's own barbarians (Restless Tribes), all others `original-units-1`; on the same seeds in the same seat the standard AI as it is today, with changes of government, and a side that only ends its turns.
 **The program passes if it wins at least 12 of 24 and more than each of the two.** A crash is a lost game. One judgement only.
+
+## Result: passed
+
+| 24 games | Won | Points, a wiped-out side as 0 | Wiped out before the deadline |
+| --- | ---: | ---: | ---: |
+| **the program** | **15**, none decisively | 6.8 | 5 |
+| the standard AI alone | 0 | 3.0 | 0 |
+| no order at all | 0 | 0 | 24 |
+
+As in practice: 15 of 24 there too. **The price is five games lost outright**, on turns 230 to 248; the standard AI alone ended with its three points every time.
+
+**Eight of the nine lost games had had their nine points,** since turn 168 to 227, and lost them at the end: Rome fell in five of these eight between turn 225 and turn 245, with all its wonders or most of them. (It fell in the ninth lost game too, on turn 231.)
+
+Lines per game: `judged-romans.jsonl`, `standard-ai-romans.jsonl`, `no-orders-romans.jsonl`. Whole games in `wonder-orders/`: 53101 (won, 10), 53111 (won, 12) and 53112 (Rome falls on turn 241). Engine `ca3b00ab`. [How the program plays](carthage-seleucids.md).

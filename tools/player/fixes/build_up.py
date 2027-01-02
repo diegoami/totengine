@@ -17,7 +17,7 @@ class BuildUp(Fix):
     symptom = "small towns without Temple, Library or Marketplace, and soldiers made for nobody"
     does = ("Decides what the towns build in place of the program: a guard, Settlers while `grow_cities` knows a place for them, then what feeds, calms and teaches, "
             "in the order of what it brings there, and wonders in the strongest towns. What is above `reserve` gold buys the nearest to done.")
-    numbers = {"reserve": 40, "young": 80, "spend": 400, "dear": 3.2, "second": 60, "guards": 1, "late": 200, "two": 120, "wonders": 3}
+    numbers = {"reserve": 40, "young": 80, "spend": 400, "dear": 3.2, "second": 60, "guards": 1, "late": 200, "two": 120, "wonders": 3, "traders": 1}
     costs = "The program's own soldiers are not built: a side that is attacked needs more guards."
     harm = "War. A short scenario: a Library pays after fifty turns."
 
@@ -84,18 +84,22 @@ class BuildUp(Fix):
         if not great and caravan is not None and TEMPLE in have and state["begun"] & set(self.GREAT) and state["carts"] > 0:
             state["carts"] -= 1
             return {"unit_type": caravan}
+        trader = None
+        if caravan is not None and state["traders"] > 0 and shields >= 4 and turn >= 150:
+            trader = {"unit_type": caravan}
         steps = (
             great,
             improve(TEMPLE, size >= 3 or angry),
             improve(LIBRARY, trade >= 3),
             improve(MARKET, trade >= 6),
-            improve(COLOSSEUM, angry and TEMPLE in have),
-            improve(CATHEDRAL, angry and TEMPLE in have and not state["angelo"]),
+            improve(COLOSSEUM, TEMPLE in have and (angry or size >= 6 and state["luxury"] >= 2)),
+            improve(CATHEDRAL, TEMPLE in have and not state["angelo"] and (angry or size >= 8 and state["luxury"] >= 2)),
             improve(HARBOR, wet >= 5 and size >= 4),
             improve(AQUEDUCT, size >= 7),
             improve(UNIVERSITY, trade >= 8),
             improve(SEWER, size >= 11),
             self.wonder(seat, c, state),
+            trader,
             improve(BANK, (c["tax"] or 0) >= 10),
             improve(FACTORY, shields >= 9),
             improve(COURT, trade >= 14 and not state["near"](at(c))),
@@ -109,10 +113,13 @@ class BuildUp(Fix):
             improve(COINS),
         )
         first = next((s for s in steps if s), None)
+        if first is trader and trader:
+            state["traders"] -= 1
         if first:
             return first
         # Nothing that it needs: what helps another, or what may still come to use. Never a soldier whom nobody asked for.
-        if caravan is not None and state["begun"] & set(self.WISHES):
+        if caravan is not None and state["begun"] & set(self.WISHES) and state["carts"] > 0:
+            state["carts"] -= 1
             return {"unit_type": caravan}
         return next((s for s in map(improve, (LIBRARY, MARKET, WALLS)) if s), None) or {"unit_type": state["settler"]}
 
@@ -161,14 +168,16 @@ class BuildUp(Fix):
     GREAT = (APOLLO, 41, 50, 45, 54, 55)
 
     def caravans(self, seat):
-        """Each goes to the town that builds the wonder wanted most and is spent there."""
+        """Each goes to the town that builds the wonder wanted most and is spent there; else it trades with a far town."""
         for u in [u for u in seat.state["units"] if seat.kinds[u["type"]]["role"] == 7]:
+            used = False
             goals = [c for c in seat.state["cities"] if (c["building"] or {}).get("improvement") in self.WISHES and (c["required"] or 0) > (c["shield_box"] or 0)]
             goals.sort(key=lambda c: self.WISHES.index(c["building"]["improvement"]))
             for c in goals:
                 way = seat.way(LAND, at(u), at(c)) if at(u) != at(c) else [at(c)]
                 if not way:
                     continue
+                used = True
                 with seat.because(f"For {c['building']['name']}."):
                     for step in way:
                         if not u or u["moves_left"] <= 0:
@@ -181,8 +190,41 @@ class BuildUp(Fix):
                             break
                         u = seat.unit(u["index"])
                 break
+            if not used and self.traders:
+                self.trade(seat, u)
             if seat.over:
                 return
+
+    def trade(self, seat, u):
+        """To the town where it brings most gold and research: the farther and the busier both are the more; one of our own pays half."""
+        home = next((c for c in seat.state["cities"] if c["index"] == u.get("home_city")), None)
+        busy = lambda c: (c["tax"] or 0) + (c["science"] or 0) + (c["luxury"] or 0) if "tax" in c else 1.6 * c["size"]
+        cost, back = seat.field(LAND, at(u), 30 * seat.parts, None, True)
+        quiet, rows, here = seat.peaceful(), [], at(home) if home else at(u)
+        for c, share in [(c, 0.5) for c in seat.state["cities"]] + [(c, 1.0) for c in seat.state["seen_cities"] if c["owner"] in quiet]:
+            p = at(c)
+            near = [q for q in seat.around(p) if q in cost]
+            if p == here or not near:
+                continue
+            days = min(cost[q] for q in near) / seat.kind(u)["move"]
+            pays = ((busy(home) if home else 4) + busy(c)) * (seat.apart(here, p) + 10) / 24 * share
+            rows.append((pays / (days + 6), p, c["index"]))
+        if not rows:
+            return
+        _, goal, index = max(rows)
+        with seat.because("A caravan brings gold and knowledge from a far town."):
+            for step in seat.way(LAND, at(u), goal) or []:
+                if not u or u["moves_left"] <= 0:
+                    return
+                if step == goal:
+                    # Into a town of ours by the menu, into another's by the step itself.
+                    done = seat.act("trade_route", unit=u["index"], city=index) if seat.city_at(goal) else seat.act("move", unit=u["index"], to=list(goal))
+                    if done.get("ok"):
+                        seat.look()
+                    return
+                if not seat.act("move", unit=u["index"], to=list(step), **({"plain": True} if seat.city_at(step) else {})).get("ok"):
+                    return
+                u = seat.unit(u["index"])
 
     def apply(self, seat):
         cities = seat.state["cities"]
@@ -196,10 +238,11 @@ class BuildUp(Fix):
         capital = next((at(c) for c in cities if any(b["id"] == PALACE for b in c["improvements"])), None)
         makers = sorted((c for c in cities if (c["shields"] or 0) >= 4), key=lambda c: (-(c["shields"] or 0), c["index"]))[:self.wonders]
         state = {
-            "carts": 1 + len(cities) // 4 - sum(seat.kinds[(c["building"] or {}).get("unit_type", 0)]["role"] == 7 for c in cities),
+            "carts": 1 + len(cities) // 4 - sum(seat.kinds[u["type"]]["role"] == 7 for u in seat.state["units"]) - sum(seat.kinds[(c["building"] or {}).get("unit_type", 0)]["role"] == 7 for c in cities),
+            "traders": int(self.traders * len(cities) / 2) - sum(seat.kinds[u["type"]]["role"] == 7 for u in seat.state["units"]),
             "scouts": 2 - sum(at(u) not in towns and seat.kinds[u["type"]]["role"] < SETTLER for u in seat.state["units"]) - arming,
             "room": grow.room(seat) - being if grow and settler else 0, "settler": max(settler, default=0), "radius": RADIUS,
-            "workers": self.workers(seat, grow, being), "angelo": any(b["id"] == 50 for c in cities for b in c["improvements"]), "makers": {c["index"] for c in makers}, "wishes": self.WISHES,
+            "workers": self.workers(seat, grow, being), "luxury": seat.state["civ"]["luxury"] or 0, "angelo": any(b["id"] == 50 for c in cities for b in c["improvements"]), "makers": {c["index"] for c in makers}, "wishes": self.WISHES,
             "begun": {(c["building"] or {}).get("improvement") for c in cities}, "apollo": self.time_for_apollo(fly, seat, cities), "near": lambda p: capital is None or seat.apart(p, capital) < 7,
         }
         first = max(cities, key=lambda c: (c["shields"] or 0, -c["index"]), default={"index": None})["index"]

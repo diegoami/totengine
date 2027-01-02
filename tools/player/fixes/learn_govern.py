@@ -10,7 +10,7 @@ class LearnGovern(Fix):
     symptom = "Despotism for ever, and no Library before turn 250"
     does = ("Sets the goals of research one after another (`order`), makes a revolution for the first government of `rule` that is known, and looks each turn for the most science that the upkeep "
             "and the calm of the towns allow, with `save` gold a turn to spare. Republic and Democracy only from turn `free` on, when the land is settled and has roads.")
-    numbers = {"order": ORDER, "rule": (REPUBLIC, MONARCHY), "free": 150, "save": 2}
+    numbers = {"order": ORDER, "rule": (REPUBLIC, MONARCHY), "free": 150, "save": 2, "riot": 7}
     costs = "Two turns of anarchy for each change."
     harm = "A scenario whose government is part of the plan."
 
@@ -83,13 +83,12 @@ class LearnGovern(Fix):
                     if not given(tax, 10 - luxury - tax):
                         continue
                     gold, angry, science = self.standing(seat)
-                    score = (min(gold - least, 0) - 6 * angry, science, gold)
+                    # A few towns that riot are calmed by entertainers (`soothe`); luxuries cost all of them.
+                    score = (min(gold - least, 0), science - self.riot * angry, gold)
                     if best is None or score > best[0]:
                         best = (score, (tax, 10 - luxury - tax))
                     if gold >= least:
                         break   # more taxes only cost science
-                if best and best[0][0] == 0:
-                    break
             if best:
                 given(*best[1])
 

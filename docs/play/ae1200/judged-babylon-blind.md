@@ -20,6 +20,9 @@ If the new program passes and wins at least 12 of 24 (30 points), more than the 
 
 New less today's: -0.3 points with a standard error of 1.2. More than two standard errors above zero were asked for, and it was wiped out once more often. **The 4.6 points of the practice were luck**, although no seed of the eight had been worse: eight games are too few even for that.
 
-For today's program this is a second judgement on fresh seeds: 19.4 points here, 21.9 on [the first](judged-five-sides.md), 2 of 48 games won; the standard AI 6.2 both times.
+**A fault, found afterwards.** The change that brought `blind` put towns with points into the list of goals twice, also where `blind` is off. Both arms of this comparison ran with it, so "today's program" in the table is not quite the judged one. It is repaired, and `check_partners.py` now plays several records of a program; one had not been enough to show it.
+The judged program was played again on the same 24 seeds: **19.9 points, 1 wiped out, 2 won.** In 12 of the 24 games the fault had changed nothing. The new program with its fault is 0.8 points behind that (standard error 1.3): a miss either way. `blind` without the fault has not been judged.
 
-Lines per game: `babylonians-52521-new.jsonl`, `-today.jsonl`, `-standard-ai.jsonl`, `-no-orders.jsonl`.
+For the judged program this is a second measurement on fresh seeds: 19.9 here, 21.9 on [the first](judged-five-sides.md), **3 of 48 games won**; the standard AI 6.2 both times.
+
+Lines per game: `babylonians-52521-new.jsonl`, `-today-with-the-fault.jsonl`, `-today.jsonl` (repaired), `-standard-ai.jsonl`, `-no-orders.jsonl`.

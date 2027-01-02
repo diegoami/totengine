@@ -15,8 +15,8 @@ class FinishWonders(Fix):
     name = "finish_wonders"
     symptom = "each wonder is a point here (why_lost.py says so), and nobody builds any"
     does = ("One wonder at a time: the calm town with `guards` men that finishes one soonest builds it, caravans within `days` turns go there and add their shields, the next "
-            "best town makes more of them, and the last shields are bought. Of advances it prefers those that open a wonder. It does nothing in a scenario where wonders are no points.")
-    numbers = {"projects": 1, "guards": 2, "days": 8, "late": 12, "research": True, "reserve": 150, "spend": 1000}
+            "best town makes more of them, and the last shields are bought. Of advances it prefers those that open a wonder. `carts` towns make caravans for each project, and `hurry`: gold buys them. It does nothing in a scenario where wonders are no points.")
+    numbers = {"projects": 1, "guards": 2, "days": 8, "late": 12, "research": True, "reserve": 150, "spend": 1000, "carts": 1, "hurry": False}
     costs = "The work of two towns for each project, the caravans, and up to `spend` gold a turn."
     harm = "A side that fights for its life; towns too small to finish one in time; advances that the war needs more."
 
@@ -105,7 +105,17 @@ class FinishWonders(Fix):
                 self.buy(seat, index, f"The last shields of a wonder in {c['name']}.")
         if left(seat) >= self.late:
             for index in list(self.sites):
-                self.supply(seat, index)
+                for _ in range(self.carts):
+                    self.supply(seat, index)
+            if self.hurry:
+                self.hurries(seat)
+
+    def hurries(self, seat):
+        """What gold is left pays for caravans, the cheapest to finish first: gold becomes shields for the wonder."""
+        for c in sorted((c for c in seat.state["cities"] if c["index"] in self.suppliers and c["shield_box"] and c.get("price")), key=lambda c: (c["price"], c["index"])):
+            self.buy(seat, c["index"], "A caravan for the wonder.")
+            if seat.over:
+                return
 
     def deliver(self, seat, index):
         """Caravans on their way to the town are the fix's own; who is there adds his shields, as long as some are missing."""

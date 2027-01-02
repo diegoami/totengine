@@ -553,6 +553,53 @@ class Fixes(unittest.TestCase):
             self.assertEqual({o["city"] for o in b.given("buy")} - {wonder}, k.fixes[0].suppliers if hurry else set())
             self.assertEqual(len(k.fixes[0].suppliers), 1)
 
+    def test_wonders_wait_until_nobody_can_take_them(self):
+        b, k = self.wonders(), Kit(["late_wonders"])
+        b.kinds[4] = kind(4, "Caravan", 0, 1, role=7, cost=5)
+        b.hello["civ"] = 1
+        for c in b.state["cities"]:
+            c["can_build"]["units"] = [FOOT, 4]
+        for i in range(10, 12):
+            b.unit(i, FOOT, 4, 4)
+        b.hello["scenario"]["last_turn"] = 250
+        b.state["turn"] = 100
+        b.look()
+        k.apply(b)
+        self.assertEqual({o.get("improvement") for o in b.given("build")}, {None})
+        self.assertEqual({o["unit_type"] for o in b.given("build")}, {4})
+        self.assertIs(k.before(b, {"action": "build", "city": 1, "improvement": 40}), False)
+        b.state["turn"] = 240
+        for i in range(20, 24):
+            b.unit(i, 4, *k.fixes[0].store)
+        b.look()
+        k.apply(b)
+        self.assertIn(40, {o.get("improvement") for o in b.given("build")})
+        # A rival with more points than we should have with one more: then there is no need to wait.
+        k = Kit(["late_wonders"])
+        b.state["turn"], b.state["wonders"] = 100, [dict(wonder=n, **{"in": dict(city="Far", index=7, owner=2)}) for n in range(2, 9)]
+        b.look()
+        self.assertFalse(k.fixes[0].hidden(b))
+
+    def test_a_caravan_hands_over_at_the_gate(self):
+        """The game refuses it a plain step into a town that builds a wonder."""
+        for gate, helps in ((False, 0), (True, 1)):
+            b, k = self.wonders(), Kit([{"finish_wonders": {"gate": gate}}])
+            b.kinds[4] = kind(4, "Caravan", 0, 1, role=7, cost=5)
+            b.unit(30, 4, 6, 4, moves_left=9)
+            act, asked = b.act, []
+
+            def game(action, **more):
+                if action == "move" and more["unit"] == 30 and not more.get("plain") and tuple(more["to"]) in ((4, 4), (8, 4)):
+                    return dict(ok=False, error="caravan options")
+                if action == "help_wonder":
+                    asked.append(more)
+                    return dict(ok=True)
+                return act(action, **more)
+            b.act = game
+            b.look()
+            k.apply(b)
+            self.assertEqual(len(asked), helps)
+
     def test_where_wonders_are_no_points_none_is_begun(self):
         b, k = self.wonders(), Kit(["finish_wonders"])
         del b.state["wonders"]

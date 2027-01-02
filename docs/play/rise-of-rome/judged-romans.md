@@ -14,7 +14,7 @@
 A side is judged if it wins 14 of 24 in practice. That is the Romans alone.
 
 - **Changes of government do harm here.** In a game of Romans, Macedonians and Independent Greeks each, looked at turn by turn, the AI went to the Republic by turn 25; the shields of the Macedonians fell from 24 to 8, those of the Independent Greeks from 24 to 12. Shields are all that counts: in these three games nobody else built a new wonder.
-- **Gold that lies idle is not idle.** Spent on caravans it is missing when guards and walls have to be bought.
+- **Gold for caravans: no fair trial** (corrected on 2 January 2027). By a fault of `finish_wonders` the caravans of other towns never handed over what they brought, so the gold paid for nothing. [Repaired since](judged-peace.md); buying caravans has not been tried again.
 - **How the Macedonians lose:** Abdera gathers the wonders and falls with up to eight points in it, held by one Archer or nobody, in about half of the cases without walls. Guards from the start did not help all the same: 8 wins instead of 11.
 
 **Criterion, written before any of the games (2 January 2027).** Romans (1) on seeds 53101 to 53124, which nobody has played; Prince, the file's own barbarians (Restless Tribes), all others `original-units-1`; on the same seeds in the same seat the standard AI as it is today, with changes of government, and a side that only ends its turns.

@@ -45,3 +45,22 @@ turn 400 and had no deadline score.
 Five plain games ended early, at turns 399, 392, 392, 396 and 321. With
 guards, only seed 1 ended early, on turn 374. Guards reached the practice
 gate by themselves and are the candidate for seeds 59701–59724.
+
+The candidate was frozen at `9ca8230e`. Packaged practice on seeds 1, 4 and
+7 matched the trial orders, including the early ending on seed 1 and both
+deadline boards.
+
+| Judgement arm | Wins | Games at turn 400 | Foundation points at turn 400 |
+| --- | ---: | ---: | ---: |
+| [Objective guards](revolutionaries-judged.jsonl) | 16/24 | 16 | 4–18 |
+| [Plain standard AI](revolutionaries-judged-plain.jsonl) | 15/24 | 16 | 4–21 |
+| [Idle seat](revolutionaries-judged-idle.jsonl) | 18/24 | 18 | 3–19 |
+
+The idle seat won 18 times on these fresh seeds. Its records contain only
+end turns and required replies. The guards won five seeds that the plain
+AI lost, and lost four that the plain AI won. Both active arms ended early
+in eight games. The idle comparison disqualifies this candidate.
+
+[Guarded seed 59705](orders/revolutionaries-59705.orders) reached turn 400
+with the Foundation at 7 points. [Idle seed 59707](orders/revolutionaries-idle-59707.orders)
+reached the deadline with the Foundation at 12.

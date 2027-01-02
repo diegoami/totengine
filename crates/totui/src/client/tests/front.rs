@@ -249,8 +249,7 @@ fn a_program_that_never_won_has_no_card() {
     let revolution = "Scenario/INDEPEND/independ.scn";
     let has_partner =
         |civ| crate::programs::beside(revolution, civ).is_some_and(Program::is_partner);
-    assert!(has_partner(3) && has_partner(5));
-    assert!(!has_partner(6));
+    assert!(has_partner(3) && has_partner(5) && has_partner(6));
     // The Iroquois win as often when they only end their turns.
     assert!(!has_partner(7));
 
@@ -263,7 +262,11 @@ fn a_program_that_never_won_has_no_card() {
         button(&mut c, "French ♦");
         assert_eq!(choice(&c).partner().map(|p| p.civ), Some(3));
         assert_eq!(focused(&c), "Play together [Enter]");
-        let seat = "British";
+        // The standard AI wins with the British on Chieftain alone: the page goes to that level, and back with another side.
+        button(&mut c, "British ♦");
+        assert_eq!(choice(&c).partner().map(|p| p.civ), Some(6));
+        assert_eq!(choice(&c).difficulty.chosen, Some(0));
+        let seat = "Iroquois and Allies";
         assert!(has(&c, seat));
         button(&mut c, seat);
         assert!(choice(&c).partner().is_none());

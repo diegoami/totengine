@@ -1,0 +1,7 @@
+[
+ ["old games take it too", "if self.corrections & TAKES_TOWNS == 0 {\n            return false;", "if false {\n            return false;"],
+ ["a treaty is not heeded", "if treaty || self.non_capturing", "if self.non_capturing"],
+ ["nobody takes the city", "self.at_gates.push((unit, u.id, city));", ""],
+ ["the second at the gate loses its orders", "OrderResult::Rejected(_) => ours,", "OrderResult::Rejected(_) => false,"],
+ ["an ally is no reason to stop", "if self.allied_rest(rules, unit, to).is_some() {\n            return true;\n        }", ""]
+]

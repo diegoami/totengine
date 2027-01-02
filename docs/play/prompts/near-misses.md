@@ -12,6 +12,8 @@ You work on **sides that have never won a game, and came near**, one after the o
 
 Each row of seeds is the first of 24. Seeds 1 to 4 on 2 January 2027, the plain AI with `governs`. **A seat that only ends its turns won 0 of 4** for the first four sides on Warlord and on Chieftain too, so a victory there is the AI's own.
 
+**News of 2 January, from fresh games of the plain AI, 24 each:** Boers on Warlord 17, passed; Spanish on Chieftain 18, passed (Warlord 3 of 8 in practice); British on Chieftain 24, passed, **on Warlord only 4**; the United Arab Republic's on Warlord is running. So Prince is open for all, Warlord for the Spanish and the British. Four games mislead: before a judgement let a side win 14 of 24 in practice.
+
 **What the numbers say.** One level makes the difference for sides 1 to 4: the plain AI wins on Warlord already, and a session in Claude judges that as it is. **So your work on them is Prince**: 2 or 3 points for the Boers, 4 to 6 for the others, and for the British 6 to 10. As a *computer's* side the same AI wins on Prince 4 of 4 with the Boers (20 to 24 points) and with the Spanish (14 to 18): it can be done, and the question is what the person's seat loses. The **Serbs** are the one side here that no level brings near: what is missing there is conquest, and every level is open.
 
 **The order on each side**

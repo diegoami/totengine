@@ -7,6 +7,10 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Added
 
+- **Eight partners on easier levels**, for sides that won nothing, or hardly ever, on Prince: the Axis of World War II (21 of 24 fresh games on Chieftain),
+  the British of The American Revolution (24, Chieftain), the Spanish of The Spanish Armada (18, Chieftain), the Congolese (15) and the Rwandans (21, both
+  Chieftain), the Francs of The Fall of Rome (19, Chieftain), the Boers (17, Warlord) and the Argentinians of the Falklands War (19, Warlord). Without an
+  order none of them wins. The page names the level and begins on it; a partner on Prince goes before one on an easier level.
 - **The Rise of Rome by peace and wonders**: the Seleucids win 24 of 24 fresh games on Prince, all decisive (their older program 16 on the same games), and the
   Macedonians, who had no partner, 19 of 24. The program asks everybody for peace and its caravans now reach the wonders (`docs/play/rise-of-rome/judged-peace.md`).
 - **A partner for the Romans in The Rise of Rome**: 15 of 24 fresh games won on Prince, where the standard AI and a seat without orders won none
@@ -114,6 +118,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- **Go To into an empty enemy city takes it**, as the original does. The unit had walked in and the city had stayed the enemy's. Under a treaty it stops
+  beside the city. In new games; recordings go on as they were.
 - The results on the scenarios' cards are those of the standard AI that changes its government.
 - A scenario whose peoples all begin on its second or third map can be watched by the tools, as in the clients.
 - **The standard AI beside you changes its government**, as the original's does: it never did, and stayed a Despotism to the end. Partners tested without this

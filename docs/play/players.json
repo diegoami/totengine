@@ -1344,6 +1344,262 @@
    "plan": "docs/play/standard-beside.md"
   },
   {
+   "id": "standard-world-war-ii-axis",
+   "name": "the standard AI",
+   "scenario": "Scenario/WWII/WWII.SCN",
+   "mark": "f0b9c9512a950b56",
+   "civ": 3,
+   "side": "Axis",
+   "module": "standard",
+   "uses": [
+    "plays_with_me"
+   ],
+   "measured": [
+    {
+     "won": 21,
+     "of": 24,
+     "seeds": "70201 to 70224",
+     "build": "7b0ea84f",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 0,
+     "barbarians": 2,
+     "note": "on Chieftain; on Prince the same AI won none of 8; no victory was decisive",
+     "page": "docs/play/standard-partners.md",
+     "idle": [
+      0,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI, without a plan for this scenario, and it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/standard-beside.md"
+  },
+  {
+   "id": "standard-spanish-armada-spanish",
+   "name": "the standard AI",
+   "scenario": "Scenario/The_Spanish_Armada_v1_4/armada.scn",
+   "mark": "340d6fa23248f31c",
+   "civ": 6,
+   "side": "Spanish",
+   "module": "standard",
+   "uses": [
+    "plays_with_me"
+   ],
+   "measured": [
+    {
+     "won": 18,
+     "of": 24,
+     "seeds": "70301 to 70324",
+     "build": "7b0ea84f",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 0,
+     "barbarians": 2,
+     "note": "on Chieftain; on Prince the same AI won none of 8; no victory was decisive",
+     "page": "docs/play/standard-partners.md",
+     "idle": [
+      0,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI, without a plan for this scenario, and it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/standard-beside.md"
+  },
+  {
+   "id": "standard-boer-war-boers",
+   "name": "the standard AI",
+   "scenario": "Scenario/The_Boer_War_v1_4/BoerWar.scn",
+   "mark": "2a575ac714027e72",
+   "civ": 5,
+   "side": "Boers",
+   "module": "standard",
+   "uses": [
+    "plays_with_me"
+   ],
+   "measured": [
+    {
+     "won": 17,
+     "of": 24,
+     "seeds": "72101 to 72124",
+     "build": "7b0ea84f",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 1,
+     "barbarians": 0,
+     "note": "on Warlord; on Prince the same AI won none of 8",
+     "page": "docs/play/standard-partners.md",
+     "idle": [
+      0,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI, without a plan for this scenario, and it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/standard-beside.md"
+  },
+  {
+   "id": "standard-american-revolution-british",
+   "name": "the standard AI",
+   "scenario": "Scenario/INDEPEND/independ.scn",
+   "mark": "ab4ec86bfa7be68c",
+   "civ": 6,
+   "side": "British",
+   "module": "standard",
+   "uses": [
+    "plays_with_me"
+   ],
+   "measured": [
+    {
+     "won": 24,
+     "of": 24,
+     "seeds": "70601 to 70624",
+     "build": "7b0ea84f",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 0,
+     "barbarians": 1,
+     "note": "on Chieftain; on Prince the same AI won 1 of 8; no victory was decisive",
+     "page": "docs/play/standard-partners.md",
+     "idle": [
+      0,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI, without a plan for this scenario, and it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/standard-beside.md"
+  },
+  {
+   "id": "standard-falklands-argentinians",
+   "name": "the standard AI",
+   "scenario": "Scenario/The_Falklands_War_v2_1/falkland.scn",
+   "mark": "5c99589e0d5a81ba",
+   "civ": 5,
+   "side": "Argentinians",
+   "module": "standard",
+   "uses": [
+    "plays_with_me"
+   ],
+   "measured": [
+    {
+     "won": 19,
+     "of": 24,
+     "seeds": "70701 to 70724",
+     "build": "7b0ea84f",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 1,
+     "barbarians": 0,
+     "note": "on Warlord; on Prince the same AI won none of 4",
+     "page": "docs/play/standard-partners.md",
+     "idle": [
+      0,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI, without a plan for this scenario, and it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/standard-beside.md"
+  },
+  {
+   "id": "standard-congo-congolese",
+   "name": "the standard AI",
+   "scenario": "Scenario/Great_War_of_Africa_congo_C_/congo[C].scn",
+   "mark": "e0e742fbc06f8cd0",
+   "civ": 6,
+   "side": "Congolese",
+   "module": "standard",
+   "uses": [
+    "plays_with_me"
+   ],
+   "measured": [
+    {
+     "won": 15,
+     "of": 24,
+     "seeds": "70401 to 70424",
+     "build": "7b0ea84f",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 0,
+     "barbarians": 0,
+     "note": "on Chieftain; on Prince the same AI won none of 8",
+     "page": "docs/play/standard-partners.md",
+     "idle": [
+      0,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI, without a plan for this scenario, and it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/standard-beside.md"
+  },
+  {
+   "id": "standard-fall-of-rome-francs",
+   "name": "the standard AI",
+   "scenario": "FallRome/SCN/ROMFALL_FRA.scn",
+   "mark": "7999b9ba98b28a54",
+   "civ": 3,
+   "side": "Francs",
+   "module": "standard",
+   "uses": [
+    "plays_with_me"
+   ],
+   "measured": [
+    {
+     "won": 19,
+     "of": 24,
+     "seeds": "70801 to 70824",
+     "build": "7b0ea84f",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 0,
+     "barbarians": 3,
+     "note": "on Chieftain; on Prince the same AI won none of 8",
+     "page": "docs/play/standard-partners.md",
+     "idle": [
+      0,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI, without a plan for this scenario, and it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/standard-beside.md"
+  },
+  {
+   "id": "standard-great-war-of-africa-rwandans",
+   "name": "the standard AI",
+   "scenario": "Scenario/Great_War_of_Africa_congo_C_/congo[R].SCN",
+   "mark": "e79cb4ccdac403ee",
+   "civ": 3,
+   "side": "Rwandans",
+   "module": "standard",
+   "uses": [
+    "plays_with_me"
+   ],
+   "measured": [
+    {
+     "won": 21,
+     "of": 24,
+     "seeds": "70901 to 70924",
+     "build": "7b0ea84f",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 0,
+     "barbarians": 0,
+     "note": "on Chieftain; on Prince the same AI won none of 4",
+     "page": "docs/play/standard-partners.md",
+     "idle": [
+      0,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI, without a plan for this scenario, and it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/standard-beside.md"
+  },
+  {
    "id": "standard-games",
    "name": "the spaceship program",
    "world": {

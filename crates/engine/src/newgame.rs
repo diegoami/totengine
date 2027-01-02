@@ -429,6 +429,7 @@ pub(crate) fn begun(
         },
         barbarians_ashore: None,
         sent: Vec::new(),
+        at_gates: Vec::new(),
         ship_parts_owed: Vec::new(),
         found_submarines: Vec::new(),
         ship_news: Vec::new(),

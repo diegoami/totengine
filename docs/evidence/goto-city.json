@@ -1,0 +1,14 @@
+{
+  "binary_sha256": "f9d20fc09287e96ca6ee95118294ebbc4db857cc9da672608d89d10bb1a1fd14",
+  "cases": 1000,
+  "outcomes": {
+    "city-empty: capture, as the plain step": 277,
+    "city-empty: incident, as the plain step": 150,
+    "city-empty: rest, as the plain step": 173,
+    "city-guarded: incident, as the plain step": 157,
+    "city-guarded: rest, as the plain step": 43,
+    "own-city: in, as the plain step": 200
+  },
+  "vectors_sha256": "108b9f2f0249730c5c6c10359b132fdddb9a55aaf6f0939d3cd80b18851a8caa",
+  "scope": "A person's Go To whose next step is a foreign city: does it stop beside it, or go in and take it?\n\nExecutes unpatched civ2.bak under Unicorn on the contexts of tools/treaty_move_check.py, each of them twice from the same memory:\n\n* the plain step: the unit move 0x54c69b(unit, direction, 3), what the number keys call;\n* the Go To step 0x4a3369(unit) for a unit with orders 0x0c whose destination is the neighbouring tile, with the\n  original finder 0x48e615, the original unit move and everything between them executed unchanged.\n\nThe neighbouring tile holds a city of civ 2 or 3 that nobody defends, or one with defenders, or a city of the unit's own civ; the unit is a\nperson's; the treaty word of the two civs is none, cease-fire, peace, alliance, war and the word's other bits. The incident check\n0x53aede answers the case's verdict, and the capture 0x53c765 is recorded as CAPTURE:city:civ:mode and returns. Its own probe is tools/capture_check.py.\n\nA line has the case, what the plain step did and what the Go To did: the result, the recorded calls, the unit's tile, its orders and the movement spent, and\nthe direction that the Go To step chose. The vectors hold synthetic maps and numbers only."
+}

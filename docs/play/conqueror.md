@@ -2,8 +2,8 @@
 
 The question, 2 January 2027: [OpenCiv2](../openciv2-reuse.md) has a program that plays to win by conquest, `tools/bots/conqueror.py`. Does it win, and what does it do better than ours?
 
-**In short:** it wins 1 of 48 games here, and none of 12 at its own easiest setting. On land it takes seven times as many towns as the standard AI, and it loses more than twice as many as it takes. Its ships do not work. Two ideas are worth a fix
-of their own, and a third as a skeleton only.
+**In short:** it wins 1 of 48 games here, and none of 12 at its own easiest setting. On land it takes seven times as many towns as the standard AI, and it loses more than twice as many as it takes. Its ships do not work. What it does well on land our `muster` does already; its way
+of choosing where to land, and ships that look for the enemy, are the two things that we lack.
 
 ## How it was played
 
@@ -62,13 +62,18 @@ Eight games on the normal map, seeds 901 to 908, up to turn 400:
 It attacks whatever stands next to it, without a look at the odds, and leaves nobody in the towns it takes. What makes the difference on land is simple: from about turn 100 on every town without another need builds the best attacker, and **every attacker goes
 to the nearest enemy town that it knows**, all the time.
 
-## Ideas worth a fix of their own
+## What of it is worth a fix
 
-1. **Every free attacker to one town, and always on** (for the scenario programs). The standard AI's soldiers wander; the bot's all go the same way. Worth it only together with what it lacks: the odds (`good_odds`), a strong enough group (`muster`, `siege`) and a guard for what is
-   taken (`hold_conquered`). To be tried first on a scenario whose enemy stands on the same land.
-2. **Look for the enemy on purpose**: soldiers without a target go to the edge of the seen land, and two empty ships along the seen sea, each to another part. Needed wherever a program has the seat's sight only. In the scenarios the towns are known already, so it is for standard games.
-3. **The ship's plan as a skeleton**: gather at one port, sail, land, and after three turns without a step take another town; a landing square in hills or forest beside the town. The order of the steps is good. As the bot fills it in it took no game: a fix needs one fixed port,
-   several ships that land together, a defender among the men, and no Triremes on the open sea. *This is a guess from its failures; no such fix has been tried.*
+Most of what makes it good on land we have already, and better: `muster` gathers all free attackers for one town, goes by the odds and leaves men in what it takes. Two gaps remain, both about the sea:
+
+1. **A landing that chooses for itself.** `tools/player/fleet.py` gathers, sails, lands and storms, but a program has to name port and targets, and the library of fixes has no landing at all. The bot has the missing choices: the port is the town on the coast nearest to
+   an enemy's town across the water; the landing square lies beside that town, in hills or forest before open ground; after three turns without a step it takes another town. A fix would join the two: these choices, with `Fleet.invade`'s several ships and its army.
+   What the bot adds to that is not to be taken: lone ships with one to four men, no defender among them, Triremes on the open sea.
+2. **Ships that look for the enemy.** `scouts` goes by land only and "knows no ships" ([common fixes](common-fixes.md)). The bot sends two empty ships along the edge of the seen sea, each to another part. It matters where a program has the seat's sight only and no scenario names the towns, so for standard games by conquest.
+
+And one thing to try without a fix: `muster` in a standard game from about turn 100 on. The bot's pressure took 37 towns in eight games without any care for the odds; what `muster` takes there nobody has measured.
+
+*None of this has been tried.* The bot's own landings took no game, so the first point is a guess from what failed.
 
 ## Attribution
 

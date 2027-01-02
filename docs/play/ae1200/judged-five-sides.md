@@ -22,3 +22,21 @@ same seeds in the same seat: the program, the standard AI alone (with changes of
 2. Where the program wins at least 12 of 24 games (30 points), more than the standard AI and more than without an order, it passes as a winner too.
 
 Each side for itself, one judgement only. The arm without an order is shown in any case.
+
+## Result: all five pass, none as a winner
+
+Points a game in the mean of 24 fresh games, a wiped-out side as 0:
+
+| Side | **the program** | standard AI | no order | gain | in standard errors | wiped out (program / AI / no order) | won |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Egyptians** | **20.2** | 9.4 | 0.8 | +10.8 ± 1.6 | 6.7 | 0 / 3 / 9 | 0 |
+| **Sea Peoples** | **17.6** | 8.0 | 0.8 | +9.6 ± 1.9 | 5.1 | 0 / 0 / 4 | 0 |
+| **Babylonians** | **21.9** | 6.2 | 1.3 | +15.8 ± 1.7 | 9.5 | 0 / 7 / 7 | 1 |
+| **Assyrians** | **11.9** | 0.6 | 0.0 | +11.3 ± 1.9 | 6.1 | 4 / 19 / 19 | 0 |
+| **Greeks** | **6.2** | 4.4 | 0.7 | +1.8 ± 0.5 | 3.4 | 0 / 0 / 0 | 0 |
+
+No game crashed. **Nobody passes as a winner:** 30 points are needed, and only one game of 120 had them (Babylonians, seed 52469). The standard AI and the side without an order won none.
+
+This time the practice kept its word: 18.0, 19.0, 21.1, 17.1 and 6.9 had been found there. Only the Assyrians fell clearly short of it, and they are still wiped out in one game of six. The gain of the Greeks is certain, but small.
+
+Lines per game: `SIDE-SEED-program.jsonl`, `-standard-ai.jsonl` and `-no-orders.jsonl`. Engine: `ca3b00ab`.

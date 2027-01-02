@@ -69,7 +69,7 @@ def one(home, scenario, seat, level, seed, side=None):
         done = subprocess.run(command, capture_output=True, text=True, env=env, timeout=MOST + 900)
         lines = [line for line in done.stdout.splitlines() if line.startswith("{")]
         if done.returncode == 0 and lines:
-            return {**json.loads(lines[-1]), "scenario": scenario}
+            return {**json.loads(lines[-1]), "scenario": scenario, "governs": "governs" in command}
         # The last line says it; a crash has more.
         if done.returncode < 0:  # somebody has stopped it: that says nothing of the scenario
             return None
@@ -214,6 +214,8 @@ def entry(path, seat, level):
             "seeds": f"{seeds[0]} to {seeds[-1]}" if len(seeds) > 1 else str(seeds[0]), "turns": round(mean(g["rounds"] for g in good))}
     if seat == "person":
         out["of_sides"] = len(g["sides"])
+        if all(x.get("governs") for x in good):
+            out["governs"] = True
     return out | {"sides": [side(c, good) for c in civs]}
 
 
@@ -261,16 +263,19 @@ def together(entries):
 
 def merged(old, new, same):
     """The older rows and then the new. Of two counts of one side at one level and seat the one with more games stays, the new one if they have
-    as many."""
+    as many, or if the old one is of the AI that never changed its government in a person's seat."""
     fresh = {}
     for e in new:
         fresh.setdefault(same(e), {}).update({s["civ"]: s["of"] for s in e["sides"]})
+    governs = {same(e) for e in new if e.get("governs")}
     kept, held = [], set()
     for e in old:
         if same(e) not in fresh:
             kept.append(e)
             continue
         more = [s for s in e["sides"] if s["of"] > fresh[same(e)].get(s["civ"], 0)]
+        if same(e) in governs and not e.get("governs"):
+            more = [s for s in more if s["civ"] not in fresh[same(e)]]
         if more:
             kept.append({**e, "sides": more})
             held |= {(same(e), s["civ"]) for s in more}
@@ -291,9 +296,10 @@ def table(a):
             if not e:
                 continue
             for side_ in e["sides"] if seat == "person" else ():
-                # The seeds of a judgement too, if the seat without orders has played them.
-                still = [g for d in (Path(a.games), *map(Path, a.idle)) for p in by_scenario(d / f"idle-{level}").get(file, []) for g in load(p)
-                         if g.get("person") == side_["civ"]]
+                # The seeds of a judgement instead, if the seat without orders has played them: they are more.
+                folders = [Path(a.games), *map(Path, a.idle)]
+                counts = [[g for p in by_scenario(d / f"idle-{level}").get(file, []) for g in load(p) if g.get("person") == side_["civ"]] for d in folders]
+                still = max(counts, key=len)
                 if still:
                     side_["idle"] = [side(side_["civ"], still)["won"], len(still)]
             if e["scenario"] not in about:
@@ -373,7 +379,7 @@ def page(entries, about):
     call_in = lambda path: (lambda c, names=dict(map(tuple, about[path].get("names", []))): names.get(c, f"side {c}"))
     out = ["# How the standard AI fares in every scenario", "", "*Made by `tools/standard_results.py`; do not edit by hand.*", "",
            "The standard AI is the original's (`original-units-1`). **Computer's seat**: it plays every side. **Person's seat**: it leads the side that the author means to be played, by a person's rules, against itself; "
-           "that is the harder seat ([why](levels.md)). Each at the level that stands there and the author's barbarians, four games if nothing else is said. The figures of all sides: [standard.json](standard.json).", "",
+           "that is the harder seat ([why](levels.md)). Since 2 January 2027 it may change its government there (`governs` in the entries); before, it never did. Each at the level that stands there and the author's barbarians, four games if nothing else is said. The figures of all sides: [standard.json](standard.json).", "",
            "Where one side's points decide for everybody, the others win when it loses, so only their points are given. In \"Who wins there\" the other sides have been led too; \"doing nothing\" is a seat that only ends its turns: from 5 of 8 on the side \"wins by itself\": the other side fails, whoever sits here, and it is no proof of the AI. \"Place\" is by score, where no points decide.", "", "@@NEAREST@@", "## All scenarios", "",
            "| Scenario | File | Level | Needed | Computer's seat: the best sides | The author's side | Person's seat, that side | Who wins there |", "| --- | --- | --- | ---: | --- | --- | --- | --- |"]
     near = []

@@ -96,7 +96,14 @@ impl Watched {
         let saved = tot_kit::parse_sav(&files.bytes).map_err(|e| e.to_string())?;
         resources.use_events_of(&mut files, saved.player_civ);
         resources.for_scripts(&root, &mut files)?;
-        let preflight = preflight(&resources, &files)?;
+        let preflight = match preflight(&resources, &files) {
+            // Nobody begins on the first map: there is no game without the others.
+            Err(_) if !files.all_maps && engine::scenario::has_all_maps(&saved) => {
+                resources.on_all_maps_of(&root, &mut files)?;
+                preflight(&resources, &files)?
+            }
+            known => known?,
+        };
         let seat = preflight.civs.get(first_seat(&preflight.civs));
         let viewer = seat.ok_or("no civilization has units or cities")?.civ;
         resources.use_events_of(&mut files, viewer);

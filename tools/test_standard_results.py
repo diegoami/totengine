@@ -31,6 +31,16 @@ class Counting(unittest.TestCase):
         self.assertEqual([(e["scenario"], [s["civ"] for s in e["sides"]]) for e in got], [("a", [1]), ("b", [1]), ("a", [2, 3])])
         self.assertEqual(r.merged(got, new, same), got)
 
+    def test_a_count_of_the_older_player_goes(self):
+        same = lambda e: e["scenario"]
+        old = [{"scenario": "a", "sides": [{"civ": 1, "of": 8}, {"civ": 2, "of": 8}]}]
+        new = [{"scenario": "a", "governs": True, "sides": [{"civ": 1, "of": 4}]}]
+        got = r.merged(old, new, same)
+        self.assertEqual([[(s["civ"], s["of"]) for s in e["sides"]] for e in got], [[(2, 8)], [(1, 4)]])
+        # And one of the same player with more games stays.
+        old[0]["governs"] = True
+        self.assertEqual(r.merged(old, new, same), old)
+
     def test_sides_played_apart_come_together(self):
         entry = lambda civ, of: {"scenario": "a", "sides": [{"civ": civ, "of": of}]}
         self.assertEqual([s["civ"] for s in r.together([entry(4, 4), None, entry(2, 4), entry(4, 1)])["sides"]], [4, 2])

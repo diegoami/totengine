@@ -200,6 +200,11 @@ impl Client {
             let which = programs::Which::of(&origin.path, l.resources.known_by);
             programs::beside(which, session.glance().observation.civ)
         });
+        let knows = knows.or_else(|| {
+            let (program, other) =
+                programs::for_a_new_game(session.new_game()?, session.policy().id())?;
+            other.is_empty().then_some(program)
+        });
         knows.or_else(|| session.standard(false).is_ok().then(programs::standard))
     }
 
@@ -306,7 +311,9 @@ impl Client {
             _ => Voice::of_a_world(&l.resources, &l.city_styles, civ),
         };
         let paid = paid_today(&l.session);
-        let (path, seed) = (origin.map(|o| &o.path), origin.map_or(1, |o| o.seed));
+        let path = origin.map(|o| &o.path);
+        let new_seed = l.session.new_game().map_or(1, |c| c.gameplay_seed.into());
+        let seed = origin.map_or(new_seed, |o| o.seed);
         let game = json!({"scenario": path, "civ": civ, "seed": seed, "paid": paid});
         let link = Link::start(&program.module, &game)
             .map_err(|why| format!("{} cannot play: {why}.", capital(&program.name)))?;

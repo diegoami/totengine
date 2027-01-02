@@ -823,6 +823,36 @@ fn each_civs_own_events_are_taken() {
     }
 }
 
+/// A scenario in which nobody begins on the first map is watched on all of them, by itself. Self-skips without Midgard.
+#[test]
+fn where_the_first_map_is_empty_all_are_watched() {
+    let Ok(tot) = std::env::var("CIVTOT_HOME") else {
+        eprintln!("skipping: CIVTOT_HOME unset");
+        return;
+    };
+    let scratch = tempfile::tempdir().unwrap();
+    let home = scratch.path().join("home");
+    with_old_scenario(&home, Path::new(&tot), &Path::new(&tot).join("Midgard"));
+    let path = home.join("Old/Midgard.SCN");
+    let before = crate::watched::Watched::load(&home, &path).unwrap();
+    assert!(!before.on_all_maps());
+    let mut bytes = std::fs::read(&path).unwrap();
+    let saved = tot_kit::parse_sav(&bytes).unwrap();
+    let units = saved.city_offset - 40 * saved.units.len();
+    for (at, size, n) in [
+        (units, 40, saved.units.len()),
+        (saved.city_offset, 92, saved.cities.len()),
+    ] {
+        for record in bytes[at..at + size * n].chunks_mut(size) {
+            record[4] = record[4].max(1);
+        }
+    }
+    std::fs::write(&path, bytes).unwrap();
+    let moved = crate::watched::Watched::load(&home, &path).unwrap();
+    assert!(moved.on_all_maps());
+    assert_eq!(moved.preflight().unwrap().civs.len(), 7);
+}
+
 /// The arena's way to open a scenario and the client's give one game for one seed: a converted file with an events file
 /// of its own for the seat, and one of today's. Self-skips without the installations.
 #[test]

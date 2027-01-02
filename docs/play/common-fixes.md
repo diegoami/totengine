@@ -262,6 +262,15 @@ Tried on top of the three, for Egyptians, Babylonians, Assyrians and Sea Peoples
 
 Why `scouts` harms has not been measured. In the two games looked at, more peoples were met early, and each who is met offers peace to an AI that accepts it.
 
+Afterwards, against the judged program (Babylonians 21.1, Egyptians 18.0 on seeds 1 to 8), why it stops near twenty points. In four games its army lacked a goal on 2 to 10 of 150 days only: mostly it marches on towns without points that it sees, while 2 to 8 towns with points within ten squares have never been seen.
+
+| Change | Babylonians | Egyptians |
+| --- | ---: | ---: |
+| `muster` with `blind`: it marches to places that only the scenario has named | 21.6 | 13.4 |
+| the same with `busy` 99: it gathers also while the side grows quickly without it | **25.8**, one game won | 13.0 |
+
+For the Babylonians that was 4.6 points more, and no seed was worse. **Judged, it was a miss:** -0.3 ± 1.2 points against today's program on 24 fresh seeds ([the page](ae1200/judged-babylon-blind.md)). Both are off by default. Why the Egyptians lose by it has not been looked into.
+
 ### Ancient Empires 1200 BC, Prince and Raging Hordes: earlier checkpoint trials
 
 Egypt's seed-1 continuations started from the same turn-14 board and used

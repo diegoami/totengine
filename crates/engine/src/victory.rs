@@ -1005,6 +1005,7 @@ impl Game {
         let tribe = self.restarts(civ);
         self.begin_scripted_turn(civ);
         self.world.begin_civ_turn(&self.rules, civ);
+        self.take_the_towns();
         self.check_endings();
         self.change_files(civ);
         let plays = self.world.game_over.is_none()
@@ -1015,6 +1016,16 @@ impl Game {
                 .push_str(&format!("Q {} {civ} lost-at-start\n", self.world.turn));
         }
         plays
+    }
+
+    /// Units whose Go To has brought them to an empty foreign city take it, with all that follows from it.
+    pub(crate) fn take_the_towns(&mut self) {
+        if self.world.at_gates.is_empty() {
+            return;
+        }
+        self.world.enter_cities(&self.rules, self.events.as_mut());
+        self.settle_city_news();
+        self.after_scripts();
     }
 
     /// The player `civ` retires (`0x4bcebd`).

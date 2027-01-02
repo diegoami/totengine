@@ -103,6 +103,7 @@ use tot_kit::Rules;
 use crate::movement::NEIGHBOURS;
 use crate::native_ai::automated::{Rounds, Work};
 use crate::pathfinder::PathCache;
+use crate::player::{Order, OrderResult};
 use crate::region::RegionCache;
 use crate::step_finder::StepRequest;
 use crate::unit_orders::NONE;
@@ -261,6 +262,14 @@ pub fn step_orders(orders: u8, outcome: StepOutcome) -> u8 {
         _ => orders,
     }
 }
+
+/// The correction ([`WorldState::corrections`]) by which a Go To into a foreign city that nobody defends takes it. Without it the
+/// unit walks in and the city stays the other's, as in every game recorded before. The original's Go To takes its last step by
+/// the ordinary move (`tools/goto_city_check.py`): it takes the city, after the question about a treaty if there is one, and in an ally's city it
+/// rests. Engine policy: under a treaty the walk ends beside the city, for a Go To has nobody to ask; the person's own step asks.
+pub(crate) const TAKES_TOWNS: u64 = 1 << 44;
+/// The bits of a treaty word for which the original asks before a city is taken (`0x54e8e6`): cease-fire, peace, alliance.
+const TREATIES: u32 = 0xe;
 
 /// Whether these orders are a Go To.
 pub fn is_goto(orders: u8) -> bool {
@@ -584,6 +593,9 @@ impl WorldState {
                 self.units[unit].orders = NONE;
                 break;
             }
+            if self.at_a_foreign_city(rules, unit, (x, y)) {
+                break;
+            }
             // The search does not treat a foreign unit as a wall, and a Go To
             // never attacks: a step onto one is refused (engine policy).
             if self
@@ -640,6 +652,67 @@ impl WorldState {
             }
         }
         WalkEnd::Over
+    }
+
+    /// The step before the unit leads into a foreign city that nobody defends, or into an ally's: then the walk ends here, before
+    /// the step ([`TAKES_TOWNS`]).
+    fn at_a_foreign_city(&mut self, rules: &Rules, unit: usize, to: (u16, u16)) -> bool {
+        if self.corrections & TAKES_TOWNS == 0 {
+            return false;
+        }
+        let civ = self.units[unit].owner;
+        let of_another = |c: &crate::City| (c.owner & 15) as u8 != civ;
+        let Some(city) = self
+            .city_at(to.0, to.1)
+            .filter(|&c| of_another(&self.cities[c]))
+        else {
+            return false;
+        };
+        if self.allied_rest(rules, unit, to).is_some() {
+            return true;
+        }
+        let guard = |u: &crate::Unit| u.id != 0 && u.owner != civ && (u.x, u.y) == to;
+        if self.units.iter().any(guard) {
+            return false;
+        }
+        let other = usize::from(self.cities[city].owner & 7);
+        let treaty = self.diplomacy[usize::from(civ & 7)][other] & TREATIES != 0;
+        let u = &self.units[unit];
+        if treaty || self.non_capturing(rules, unit, to.0, to.1) {
+            self.units[unit].orders = NONE;
+        } else {
+            self.at_gates.push((unit, u.id, city));
+        }
+        true
+    }
+
+    /// Whose Go To has come to an empty foreign city takes it now, as by the step of a person's hand. What the last of them came to.
+    pub(crate) fn enter_cities(
+        &mut self,
+        rules: &Rules,
+        mut events: Option<&mut crate::events::EventEngine>,
+    ) -> Option<OrderResult> {
+        let mut last = None;
+        for (unit, id, city) in std::mem::take(&mut self.at_gates) {
+            let Some(civ) = self.units.get(unit).filter(|u| u.id == id).map(|u| u.owner) else {
+                continue;
+            };
+            let order = Order::OccupyCity { unit, city };
+            let result = self.apply_order(rules, events.as_deref_mut(), civ, order);
+            // Without the movement for the step it tries again next turn; and where another of ours was first it walks on into
+            // what is our city now.
+            let ours = (self.cities[city].owner & 15) as u8 == civ;
+            let goes_on = match result {
+                OrderResult::MovementExhausted => true,
+                OrderResult::Rejected(_) => ours,
+                _ => false,
+            };
+            if let Some(u) = self.units.get_mut(unit).filter(|u| u.id == id && !goes_on) {
+                u.orders = NONE;
+            }
+            last = Some(result);
+        }
+        last
     }
 
     /// The Caravan Options menu a Go To walk of the own `unit` stopped at:
@@ -706,6 +779,7 @@ impl crate::player::Game {
             .long_move_question(civ)
             .ok_or("no unit waits for that answer")?;
         self.world.answer_long_move(&self.rules, civ, yes);
+        self.take_the_towns();
         let answer = if yes { "yes" } else { "no" };
         self.log_line(&format!("Q {} {civ} long-move {answer}", self.world.turn));
         self.check_endings();
@@ -856,6 +930,175 @@ pub(crate) mod tests {
         w.units[0].moves_left = 9;
         w.start_goto(&rules, 1, 0, (6, 2)).unwrap();
         assert_eq!((w.units[0].x, w.units[0].y), (6, 2));
+    }
+
+    /// The Warriors at (2, 2), and at (6, 2) a city of civ 2, whose word with civ 1 is `word`.
+    fn before_a_town(word: u32, corrections: u64) -> WorldState {
+        let mut w = caravan_world();
+        (w.units[0].type_id, w.units[0].moves_left, w.units[0].damage) = (1, 3, 0);
+        w.cities[1].city_id = 0;
+        let between = w.map.stored_index(4, 2).unwrap();
+        w.map.improvements[between] = 0;
+        let (i, town) = (w.map.stored_index(6, 2).unwrap(), &mut w.cities[2]);
+        (town.owner, town.size) = (2, 3);
+        w.map.owner[i] = 2;
+        w.diplomacy = Default::default();
+        (w.diplomacy[1][2], w.diplomacy[2][1]) = (word, word);
+        w.corrections = corrections;
+        w.turn_begun = 0;
+        w
+    }
+
+    /// One order a turn, and then the turns go by until the unit has no Go To left.
+    fn go_there(w: &mut WorldState) -> Vec<OrderResult> {
+        let rules = rules();
+        let mut told = Vec::new();
+        let to = Order::GoTo {
+            unit: 0,
+            to: (6, 2),
+        };
+        told.push(w.apply_order(&rules, None, 1, to));
+        for _ in 0..4 {
+            if w.units[0].id == 0 || !is_goto(w.units[0].orders) {
+                break;
+            }
+            (w.turn_begun, w.units[0].moves_left) = (0, 3);
+            let begun = w.begin_civ_turn(&rules, 1);
+            assert!(begun);
+            told.extend(w.enter_cities(&rules, None));
+        }
+        assert!(w.at_gates.is_empty());
+        told
+    }
+
+    /// As the original does by the vectors of `goto_city_check.py`: it takes the empty city of an enemy, and rests at an ally's. Under a
+    /// treaty the original asks; here the walk ends beside the city. Games recorded before go on as they went.
+    #[test]
+    fn go_to_takes_an_empty_enemy_city() {
+        for word in [0, 0x2000, 0x1000] {
+            let mut w = before_a_town(word, TAKES_TOWNS);
+            let told = go_there(&mut w);
+            assert!(
+                matches!(told.last(), Some(OrderResult::Occupied { city: 2, .. })),
+                "{word:#x}: {told:?}"
+            );
+            let u = &w.units[0];
+            assert_eq!((u.x, u.y, u.orders), (6, 2, NONE));
+            assert_eq!(w.cities[2].owner & 15, 1, "{word:#x}");
+        }
+        for word in [2, 4, 0x2004] {
+            let mut w = before_a_town(word, TAKES_TOWNS);
+            let told = go_there(&mut w);
+            let u = &w.units[0];
+            assert_eq!((u.x, u.y, u.orders), (4, 2, NONE), "{word:#x} {told:?}");
+            assert_eq!(w.cities[2].owner & 15, 2);
+            assert_eq!(w.diplomacy[1][2], word, "no treaty is broken");
+        }
+        // An older game: in the city, which stays the other's.
+        let mut w = before_a_town(0, 0);
+        go_there(&mut w);
+        assert_eq!((w.units[0].x, w.units[0].y), (6, 2));
+        assert_eq!(w.cities[2].owner & 15, 2);
+    }
+
+    /// Two come to the city in one turn: the first takes it, and the second walks in after it.
+    #[test]
+    fn two_go_into_one_city() {
+        let rules = rules();
+        let mut w = before_a_town(0, TAKES_TOWNS);
+        let first = w.units[0].clone();
+        w.units[1] = crate::Unit {
+            id: first.id + 50,
+            ..first
+        };
+        for u in &mut w.units[..2] {
+            (u.x, u.y, u.orders, u.goto) = (4, 2, GOTO, Some((6, 2)));
+        }
+        for turn in 0..2 {
+            w.turn_begun = 0;
+            w.begin_civ_turn(&rules, 1);
+            w.enter_cities(&rules, None);
+            assert_eq!(w.cities[2].owner & 15, 1);
+            let second = &w.units[1];
+            assert_eq!(
+                (second.x, is_goto(second.orders)),
+                ([4, 6][turn], turn == 0)
+            );
+            w.units[1].moves_left = 3;
+        }
+    }
+
+    #[test]
+    fn go_to_rests_at_an_allys_city_and_enters_its_own() {
+        for guarded in [false, true] {
+            let mut w = before_a_town(8, TAKES_TOWNS);
+            if guarded {
+                let d = &mut w.units[1];
+                (d.id, d.owner, d.type_id, d.x, d.y) = (77, 2, 1, 6, 2);
+            }
+            go_there(&mut w);
+            let u = &w.units[0];
+            assert_eq!(
+                (u.x, u.y, u.orders, u.moves_left),
+                (4, 2, NONE, 0),
+                "{guarded}"
+            );
+            assert_eq!(w.cities[2].owner & 15, 2);
+        }
+        let mut w = before_a_town(0, TAKES_TOWNS);
+        w.cities[2].owner = 1;
+        go_there(&mut w);
+        assert_eq!(
+            (w.units[0].x, w.units[0].y, w.units[0].orders),
+            (6, 2, NONE)
+        );
+        assert_eq!(w.cities[2].owner & 15, 1);
+    }
+
+    /// Engine policy, as before: a Go To attacks nobody, a city's defenders neither.
+    #[test]
+    fn go_to_stops_before_a_defended_city() {
+        let mut w = before_a_town(0, TAKES_TOWNS);
+        let d = &mut w.units[1];
+        (d.id, d.owner, d.type_id, d.x, d.y, d.damage) = (77, 2, 1, 6, 2, 0);
+        go_there(&mut w);
+        assert_eq!((w.units[0].x, w.units[0].orders), (4, NONE));
+        assert_eq!((w.units[1].id, w.units[1].damage), (77, 0));
+        assert_eq!(w.cities[2].owner & 15, 2);
+    }
+
+    /// Every native context whose unit goes into or stays before the city, by its kind, treaty and answer.
+    #[test]
+    fn native_go_to_city_vectors() {
+        let text = include_str!("../../../docs/evidence/goto-city-vectors.txt");
+        let (mut taken, mut left, mut rested) = (0, 0, 0);
+        for line in text.lines().filter(|l| !l.starts_with('#')) {
+            let parts: Vec<Vec<&str>> = (line.split(" | "))
+                .map(|p| p.split_whitespace().collect())
+                .collect();
+            // The Go To's unit move is the plain step's, and so is what comes of it.
+            assert_eq!(parts[2], [format!("{}:3", parts[0][5])], "{line}");
+            assert_eq!(parts[1][1..3], parts[3][1..3], "{line}");
+            if parts[0][0] != "land-city-empty" {
+                continue;
+            }
+            let word = u32::from_str_radix(&parts[0][2][2..], 16).unwrap();
+            let mut w = before_a_town(word, TAKES_TOWNS);
+            go_there(&mut w);
+            let (owner, x) = (w.cities[2].owner & 15, w.units[0].x);
+            if parts[3][1].contains("CAPTURE") && word & TREATIES == 0 {
+                taken += 1;
+                assert_eq!((owner, x), (1, 6), "{line}");
+            } else {
+                let rests = parts[3][1] == "ALLIEDREPAIR";
+                *(if rests { &mut rested } else { &mut left }) += 1;
+                assert_eq!((owner, x), (2, 4), "{line}");
+            }
+        }
+        assert!(
+            taken > 100 && left > 100 && rested > 100,
+            "{taken} {left} {rested}"
+        );
     }
 
     /// `0x54cf62` before the attack: a caravan stepping onto a foreign city

@@ -1,0 +1,18 @@
+# Five Prince sides without partners
+
+These trials use `original-units-1`, with government changes enabled and
+its usual sight. Practice games use seeds 1–8. The [judgement plan](judgement-plan.md)
+sets aside fresh seeds and gives the victory criteria.
+
+## Byzantines
+
+The scenario file sets Deity (5) and Raging Hordes (3). The trials used
+Prince (2) and Raging Hordes. All sixteen games reached turn 125.
+
+| Practice arm | Wins | Byzantine points by seed |
+| --- | ---: | --- |
+| [Plain standard AI](byzantines-plain.jsonl) | 1/8 | 19, 19, 19, 20, 20, 20, 19, 22 |
+| [`guard_objectives`](byzantines-guards.jsonl) | 5/8 | 22, 18, 21, 19, 22, 18, 21, 22 |
+
+Guards reached the practice gate by themselves. This is the candidate for
+seeds 59601–59624.

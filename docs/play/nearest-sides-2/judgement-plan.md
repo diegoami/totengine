@@ -1,0 +1,36 @@
+# Prince judgement for five sides without partners
+
+The engine is the PR #1056 merge, `23ffe10f`. Every game uses Prince (2),
+the scenario’s own barbarians and `original-units-1` in every opponent seat.
+The standard AI’s government changes are enabled and `SEES` is `None`.
+Custom orders use the information the seat receives.
+
+Practice uses seeds 1–8. Start with the plain AI, `guard_objectives` alone,
+`sortie` alone, and `guard_objectives`, `muster` and `sortie` together, in that
+order. Judge the first candidate that wins at least five practice games.
+Otherwise follow one loss order by order, make one change for the first cause,
+and play the eight seeds again. Stop after the three opening trials and three
+investigated fixes if no candidate reaches three wins, or after three hours.
+
+| Side | Seat | Scenario | Judgement seeds | Winning score |
+| --- | ---: | --- | --- | --- |
+| Byzantines | 6 | `Scenario/JIHAD/jihad.SCN` | 59601–59624 | At least 21 Byzantine points on turn 125 |
+| Revolutionaries | 6 | `Scenario/HIDDEN/HIDDEN.SCN` | 59701–59724 | Survive to the deadline with the Hidden Foundation (1) at 20 points or fewer |
+| West Romans | 1 | `FallRome/SCN/ROMFALL_VAN.scn` | 59101–59124 | Vandals (4) at 11 points or fewer on turn 111 |
+| Japanese | 2 | `Scenario/EASTWIND/EASTWIND.SCN` | 58201–58224 | At least 28 Japanese points on turn 46 |
+| British | 6 | `Scenario/INDEPEND/independ.scn` | 54601–54624 | At least 24 British points on turn 78 |
+
+Commit and push the exact candidate before opening a judgement seed. Play
+one game per seed in each of three arms from that frozen revision. The arms
+are the candidate, the plain AI, and a seat that only ends its turns. An
+early ending, elimination, crash or hang counts as a loss. A candidate
+passes with at least 12 wins, strictly more wins than the plain AI, and
+strictly fewer than three idle wins per four candidate wins.
+
+## Frozen Byzantine candidate
+
+The candidate is `tweaks.jihad_byzantines`, with `guard_objectives` alone at
+its defaults. The game file sets Deity (5) and Raging Hordes (3). All three
+arms use Prince (2) and Raging Hordes. The candidate must reach 21 points
+on turn 125 in at least 12 of seeds 59601–59624, win more games than the
+plain AI and win more than four thirds as often as the idle seat.

@@ -12911,6 +12911,8 @@ fn installed_new_scenarios_ask_for_their_opening_events() {
             | 1099511627776
             // And ships at all.
             | 4398046511104
+            // A Go To takes an empty enemy city, in every new game.
+            | 17592186044416
             | SHIPS_AS_ORIGINAL
             | MOOD_AS_ORIGINAL
             | SPACESHIP

@@ -652,6 +652,7 @@ when a later fix added breakages.
 | `far-sight.json` | `crates/engine/src/player.rs` | `sight` | 6 |
 | `far-sight-first-look.json` | `crates/engine/src/player.rs` | `a_person_with_far` | 1 |
 | `submarines.json` | `crates/engine/src/submarines.rs` | `submarine` | 7 |
+| `goto-city.json` | `crates/engine/src/goto.rs` | `goto::tests` (`-p engine --lib`) | 5 |
 
 `plant-nuclear.json` lost one breakage (roll) whose text no longer matches the current source, so it
 holds 12 of the original 13 (the evidence prose says 13 of 13). `missile-strike.json` holds 11 of the

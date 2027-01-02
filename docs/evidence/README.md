@@ -6853,6 +6853,31 @@ CIVTOT_HOME=/path/to/CIVTOT python3 tools/goto_loop_check.py --check
 [`goto-units.json`](goto-units.json), [`goto-units-vectors.txt`](goto-units-vectors.txt): 1,000 walks of the original's person's turn `0x47355b` among units of four civs that had made 9,131 ordinary steps (`0x54c69b`), by `tools/goto_units_check.py --check` (about 70 seconds on four cores), replayed by `goto::tests::native_go_to_sees_the_live_units`.
 After every step the unit bit and the owner of every tile are those of the live units, and the search goes by them whether or not the person has seen the tile. [Row 13 fragment](../tracks/fragments/row13.md).
 
+## A person's Go To into a foreign city
+
+[`goto-city.json`](goto-city.json), [`goto-city-vectors.txt`](goto-city-vectors.txt): 1,000 contexts by `tools/goto_city_check.py`, each run twice from the same memory of the unpatched `civ2.bak`: the
+plain step `0x54c69b(unit, direction, 3)`, and the Go To step `0x4a3369` of a person's land unit with orders `0x0c` whose destination is the neighbouring tile, with the finder, the move and all between them executed.
+
+**Proven:** the Go To step calls the unit move once, in the destination's direction and with the flags 3 of the number keys, and what comes of it is the same in all 1,000 contexts (calls, tile, movement, draws).
+
+| The neighbouring tile | The Go To |
+| --- | --- |
+| an empty city, no treaty (also the war bit and others) | goes in and reaches the capture `0x53c765` (136) |
+| an empty city, cease-fire or peace | asks the incident check `0x53aede` with mask `0xE`: a yes goes in and captures (141), a no stays beside it with its orders cleared (150) |
+| an ally's city, empty or guarded | rests before it, `ALLIEDREPAIR` (216) |
+| a guarded city | reaches the battle, as the plain step does (157) |
+| a city of its own | goes in (200) |
+
+**Not proven:** a destination farther off than one tile (the finder's own probes have that), ships, aircraft and helicopters, caravans and Diplomats, the boxes themselves (the incident check's answer is the case's, and the capture returns at
+its entry; both have probes of their own), and anything seen in a window of the original.
+
+**Engine:** with the correction `goto::TAKES_TOWNS` (2^44), on in new games, a Go To takes an empty city and rests at an ally's (`goto::tests::go_to_takes_an_empty_enemy_city`, `native_go_to_city_vectors`).
+Before it the unit walked in and the city stayed the other's; recorded games go on so. *Engine policy:* under a cease-fire or a peace the walk ends beside the city, for a Go To has no box to ask with; the person's own step asks. A Go To still attacks nobody, where the original's would.
+
+```sh
+CIVTOT_HOME=/path/to/CIVTOT python3 tools/goto_city_check.py --check
+```
+
 ## Sea transport (#563)
 
 [`sea-transport.json`](sea-transport.json) and

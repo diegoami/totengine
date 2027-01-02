@@ -1840,6 +1840,7 @@ impl WorldState {
         // The owner's turn-start order pass precedes its first order of the
         // round, so order-log replay repeats it at the same point.
         self.begin_civ_turn(rules, civ);
+        self.enter_cities(rules, events.as_deref_mut());
         if self.terrain_closed {
             if let Some((unit, to)) = self.steps_onto(civ, order) {
                 if self.refuse_closed(rules, unit, to) {
@@ -1886,7 +1887,10 @@ impl WorldState {
                 Err(why) => OrderResult::Rejected(why),
             },
             Order::GoTo { unit, to } => match self.start_goto(rules, civ, unit, to) {
-                Ok(()) => OrderResult::GoToSet,
+                Ok(()) => match self.enter_cities(rules, events) {
+                    Some(taken @ OrderResult::Occupied { .. }) => taken,
+                    _ => OrderResult::GoToSet,
+                },
                 Err(why) => OrderResult::Rejected(why),
             },
             Order::Cross { unit, map } => match self.cross_to(rules, civ, unit, map) {
@@ -3009,6 +3013,7 @@ impl Game {
                 FAR_SIGHT,
             )
             | CITIES_FIRST
+            | crate::goto::TAKES_TOWNS
             | when(
                 (0..self.rules.unit_types()).any(|t| self.rules.unit_domain(t) == Some(2)),
                 crate::open_water::SHIPS_ON_THE_SHORE,

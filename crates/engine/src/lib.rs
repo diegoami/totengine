@@ -477,6 +477,9 @@ pub struct WorldState {
     /// The units that MOVEUNIT has sent and that are still under way, by slot and own number. Not part of the checksum:
     /// it follows from the events, and where the units stand is.
     pub(crate) sent: Vec<(usize, u32)>,
+    /// Units whose Go To has come to an empty foreign city, by slot and own number, with the city: they take it as soon as the
+    /// walk is over ([`goto::TAKES_TOWNS`]). Never kept between two orders.
+    pub(crate) at_gates: Vec<(usize, u32, usize)>,
     /// Parts of the person's spaceship that wait to become a kind ([`spaceship`]), by their group, the oldest first.
     pub(crate) ship_parts_owed: Vec<u8>,
     /// Submarines that a civ has come upon, by their own number, with the tile and the civs' bits: seen until they move
@@ -607,6 +610,7 @@ pub fn boot(sav: &SaveFile, rng_seed: u64) -> WorldState {
         corrections: 0,
         barbarians_ashore: None,
         sent: Vec::new(),
+        at_gates: Vec::new(),
         ship_parts_owed: Vec::new(),
         found_submarines: Vec::new(),
         ship_news: Vec::new(),

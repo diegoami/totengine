@@ -30,3 +30,18 @@ Guards gained 0.88 points per game on the same seeds. They improved 14 games,
 tied five and scored lower in five. Ten games ended one point short. All
 eight wins were marginal. The candidate fell short of the 12-win gate.
 The [order record for seed 59614](orders/byzantines-59614.orders) finishes at 24 points.
+
+## Revolutionaries
+
+The scenario file sets King (3) and Restless Tribes (2). The trials used
+Prince (2) and Restless Tribes. A dash indicates a game that ended before
+turn 400 and had no deadline score.
+
+| Practice arm | Wins | Hidden Foundation points by seed |
+| --- | ---: | --- |
+| [Plain standard AI](revolutionaries-plain.jsonl) | 3/8 | —, 13, 4, —, —, —, —, 15 |
+| [`guard_objectives`](revolutionaries-guards.jsonl) | 7/8 | —, 15, 6, 13, 18, 3, 5, 9 |
+
+Five plain games ended early, at turns 399, 392, 392, 396 and 321. With
+guards, only seed 1 ended early, on turn 374. Guards reached the practice
+gate by themselves and are the candidate for seeds 59701–59724.

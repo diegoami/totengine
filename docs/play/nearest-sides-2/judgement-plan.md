@@ -34,3 +34,12 @@ its defaults. The game file sets Deity (5) and Raging Hordes (3). All three
 arms use Prince (2) and Raging Hordes. The candidate must reach 21 points
 on turn 125 in at least 12 of seeds 59601–59624, win more games than the
 plain AI and win more than four thirds as often as the idle seat.
+
+## Frozen Revolutionary candidate
+
+The candidate is `tweaks.hidden_revolutionaries`, with `guard_objectives`
+alone at its defaults. The game file sets King (3) and Restless Tribes (2).
+Play all three arms on Prince (2) with Restless Tribes. A win requires
+reaching turn 400 with the Hidden Foundation at no more than 20 points.
+The candidate must win at least 12 of seeds 59701–59724 and satisfy both
+control comparisons above.

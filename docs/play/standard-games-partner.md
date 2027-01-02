@@ -1,7 +1,7 @@
 # The partner for new games: its plan
 
 **What it wins.** 35 of 48 games on worlds that it had never seen, in every place among the five civilizations, all by spaceship. The ship landed between the turns 346 and 490, half of them by turn 404. The game's own AI won none of these
-games in the same places, and neither did a side that only ended its turns. It was tested in the Original Game on a normal map with five civilizations, on Prince with Restless Tribes; of other settings nothing is known.
+games in the same places, and neither did a side that only ended its turns. It was tested in the Original Game on a normal map with five civilizations, on Prince with Restless Tribes. With other settings it wins less often ([a first look](standard-games.md)).
 
 **How a game goes.**
 

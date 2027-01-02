@@ -465,6 +465,8 @@ Pull request 1058 merged: Ancient Empires 1200 BC has one AI for five sides, far
 
 Pull request 1059 merged: the scenarios' results are renewed with the standard AI that changes its government; the New Game page has a place for a partner; the partner check plays 21 judged games. Gate at a824fba9: Rust 2390 passed, 0 failed, 37 ignored; desktop 807 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. All 21 recorded games of the partners play order for order.
 
+Pull request 1061 merged: a partner wins standard games, 17 of 24 by spaceship; every new game is recorded. Gate at fecfbff3: Rust 2398 passed, 0 failed, 38 ignored; desktop 813 passed, 0 failed; browser, Python and goldens green; GitHub's checks green. Played in the real desktop window from the New Game page on; all 26 recorded games of the partners play order for order.
+
 Rows 28 (second version) and 29, gate (2026-12-26): at `ce5f77e4`, every step of `make test` green (Rust: 1309 passed 0 failed 28 ignored), desktop suite 222 passed, `make check-browser` green; Fall of Rome watched headless with both bots gives the objectives it gave before (36 with seed 1, 13 with seed 7).
 
 Row 28, first version, gate (2026-12-26): at `266bf6c2`, every step of `make test` green (Rust: 1305 passed 0 failed 27 ignored), desktop suite 221 passed, `make check-browser` green; Fall of Rome watched in the browser client to turn 113.

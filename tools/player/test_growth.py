@@ -209,6 +209,35 @@ class Research(unittest.TestCase):
             self.assertIs(k.before(Land(), {"action": action}), False)
 
 
+class Talks(unittest.TestCase):
+    def setUp(self):
+        self.b, self.k = Land(), Kit([{"trade_knowledge": {"every": 1, "price": 100}}])
+        self.b.state["others"] = [dict(civ=2, name="Blues", relation="Peace", talks=False), dict(civ=3, name="Reds", relation="War", talks=True)]
+
+    def test_it_asks_who_is_no_enemy(self):
+        self.k.apply(self.b)
+        self.assertEqual(self.b.given("audience"), [{"action": "audience", "civ": 2}])
+
+    def test_it_proposes_an_exchange_once_and_then_takes_its_leave(self):
+        menu = lambda key, *roles: {"ask": "audience", "civ": 2, "section": key, "options": [dict(id=i, role=r) for i, r in enumerate(("Leave", *roles))]}
+        main, favour, said = menu("DIPLOMACYMENU", "Line(1)", "Line(7)", "Line(8)"), menu("FAVORMENU", "Line(1)", "Line(2)"), []
+        self.assertIsNone(self.k.answer(self.b, main))      # a talk that somebody else has asked for
+        act = self.b.act
+
+        def asked(action, **what):
+            if action == "audience":
+                said.extend(self.k.answer(self.b, q)["answer"] for q in (main, favour, favour, main))
+            return act(action, **what)
+        self.b.act = asked
+        self.k.apply(self.b)
+        self.assertEqual(said, [2, 1, 1, 0])
+
+    def test_offers_of_knowledge_are_taken_and_bought_if_cheap(self):
+        for key, gold, yes in (("EXCHANGE0", 0, 1), ("LEARN", 0, 1), ("SELLTECH", 100, 1), ("SELLTECH", 101, 0)):
+            self.assertEqual(self.k.answer(self.b, {"ask": "emissary", "section": key, "gold": gold}), {"answer": yes})
+        self.assertIsNone(self.k.answer(self.b, {"ask": "emissary", "section": "TRIBUTE0", "gold": 50}))
+
+
 class Ship(unittest.TestCase):
     def setUp(self):
         self.b, self.k = Land().guarded(), Kit(["fly_home"])
@@ -257,6 +286,11 @@ class Ship(unittest.TestCase):
         b.town(2)["improvements"] = [dict(id=1, name="Palace", wonder=False)]
         self.k.apply(b)
         self.assertEqual(b.builds(), {2: 8})
+
+    def test_it_goes_by_the_date_and_flies_with_less_near_the_end(self):
+        for date, turn, pairs in (("A.D. 1950", 401, 5), ("A.D. 1995", 401, 3), (None, 401, 5), (None, 500, 3), ("50 B.C.", 100, 5)):
+            self.b.state.update(date=date, turn=turn)
+            self.assertEqual(self.fix.aims(self.b)[1], pairs, date or turn)
 
     def test_the_program_does_not_launch_it(self):
         self.assertIs(self.k.before(self.b, {"action": "launch_ship"}), False)

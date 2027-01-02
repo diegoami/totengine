@@ -18,7 +18,7 @@ class BuildUp(Fix):
     symptom = "small towns without Temple, Library or Marketplace, and soldiers made for nobody"
     does = ("Decides what the towns build in place of the program: a guard, Settlers while `grow_cities` knows a place for them, then what feeds, calms and teaches, "
             "in the order of what it brings there, and wonders in the strongest towns. What is above `reserve` gold buys the nearest to done.")
-    numbers = {"reserve": 40, "young": 80, "spend": 400, "dear": 3.2, "second": 60, "guards": 1, "late": 200, "two": 120, "wonders": 3, "traders": 1, "brave": 3}
+    numbers = {"reserve": 40, "young": 80, "spend": 400, "dear": 3.2, "second": 60, "guards": 1, "late": 200, "two": 120, "wonders": 3, "traders": 1, "brave": 3, "granary": 0}
     costs = "The program's own soldiers are not built: a side that is attacked needs more guards."
     harm = "War. A short scenario: a Library pays after fifty turns."
 
@@ -95,6 +95,7 @@ class BuildUp(Fix):
         steps = (
             great,
             improve(TEMPLE, size >= 3 or angry),
+            improve(GRANARY, 0 < self.granary <= size),
             improve(LIBRARY, trade >= 3),
             improve(MARKET, trade >= 6),
             improve(COLOSSEUM, TEMPLE in have and (angry or size >= 6 and state["luxury"] >= 2)),

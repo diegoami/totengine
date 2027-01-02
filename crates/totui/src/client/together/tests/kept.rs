@@ -7,7 +7,7 @@ fn a_won_game_that_goes_on_is_recorded_on() {
         return;
     }
     // A judged game of the partner for standard games, with the two orders of a person who keeps playing.
-    let won = include_str!("../../../../../../docs/play/standard-games/program-seed41011.orders");
+    let won = include_str!("../../../../../../docs/play/standard-games/program-seed65002.orders");
     let mut game: Value = serde_json::from_str(won).unwrap();
     let end = hex(&game["board"]);
     let orders = game["orders"].as_array_mut().unwrap();

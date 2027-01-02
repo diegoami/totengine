@@ -118,3 +118,25 @@ Two rules were added when 26 of the 336 games had been played and 13 of them loo
 - **A game that its author's event ends** gives the program no verdict (Fortress Europe ends so on every practice seed). There the author's own ending counts: the fall of Suez to the Axis is their victory, the fall of Berlin to the Soviets the
   Allies'. An ending that names no winner is no victory. The one game of Fortress Europe that was played without that being written down is played again on its seed.
 - **The seat without orders may win no more than three quarters as often** as the program on the same seeds; the older rule, 15 of 24 by itself, stays.
+
+## Near misses on easier levels, written before their judgement
+
+The League's judgement above waits. First come sides with which the standard AI won nothing on Prince and reached about half of the points or more. It played each on Prince, Warlord and Chieftain, seeds 1 to 8, and the seat without orders
+four games a level. Who won 5 of 8 on some level, and not without orders, is judged on the **hardest** such level:
+
+| Scenario | Side | Won on Prince, Warlord, Chieftain | Judged on | Seeds |
+| --- | --- | --- | --- | --- |
+| The American Revolution | British | 1, 6, 8 of 8 | Warlord | 70001 to 70024 |
+| The American Civil War | Federals | 0, 0, 6 of 8 | Chieftain | 70101 to 70124 |
+| World War II, Europe | Axis | 0, 0, 7 of 8 | Chieftain | 70201 to 70224 |
+| The Spanish Armada | Spanish | 0, 3, 7 of 8 | Chieftain | 70301 to 70324 |
+| Congo! (`congo[C].scn`) | Congolese | 0, 1, 6 of 8 | Chieftain | 70401 to 70424 |
+| Yom Kipur 1973 (`October War.scn`) | United Arab Republic | 0, 6, 8 of 8 | Warlord | 70501 to 70524 |
+
+Without orders none of them won a game on any level. The other version of Yom Kipur 1973, `2Players.scn` (0, 4, 8 of 8), is the same scenario and is not judged.
+
+**A House Divided, the Confederates, is not judged.** By points they win 5 of 8 on Chieftain; but its author ends the game with "the South has won its independence" when Lincoln falls, or on turn 44 when the Union has not done enough, and that came in every
+game, also in all twelve without an order. By the rule above they win by themselves.
+
+**The games**: the program itself (`tools/player/standard.py`, `governs`, no tweak), build 7b0ea84f, the author's barbarians. **Passed: 12 of 24**, victory by the scenario's verdict, and the seat without orders, on the same seeds and level, wins no
+more than three quarters as often. A game that breaks off is lost; no side is played again on other seeds. A partner's row names its level. Further sides of the sweep are added here in the same way, each before its own games.

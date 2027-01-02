@@ -10,7 +10,7 @@ native barbarians. The plain AI and the tweaked AI in the seat both use
 | Federals | 0/8, 22–31 of 46 points | 0/8, up to 38 | Stopped after four trials |
 | Japanese | 0/8, 10–20 of 28 points | 0/8, up to 26 | Stopped after four trials |
 | Allies | 0/8, Axis at 17–20 | 2/8, lowest Axis score 14 | Stopped after four trials |
-| Vandals | 0/8, 5–13 of 14 points | 5/8, up to 16 | Qualified for judgment |
+| Vandals | 0/8, 5–13 of 14 points | 5/8, up to 16 | Miss, 8/24 |
 
 ## Federals
 
@@ -142,4 +142,6 @@ It keeps the stronger attackers on the route through Caesarea, Hippo Regius,
 Carthago and the objective at Leptis Magna.
 
 The African column with muster is the candidate for seeds 57401–57424.
-The practice score met the gate of 5 wins in 8 games.
+The practice score met the gate of 5 wins in 8 games. The candidate then won
+8 of 24 in the [frozen judgment](vandals-judged.md). The plain AI won 1 of 24
+and the idle seat won 0. Twelve wins were required for qualification.

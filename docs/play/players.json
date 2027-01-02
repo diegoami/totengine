@@ -1130,6 +1130,44 @@
    ],
    "note": "It is the game's own AI, without a plan for this scenario, and it knows the whole board when it chooses its marches.",
    "plan": "docs/play/standard-beside.md"
+  },
+  {
+   "id": "standard-games",
+   "name": "the spaceship program",
+   "world": {
+    "kind": "original",
+    "size": [
+     50,
+     80
+    ],
+    "sides": 5
+   },
+   "module": "tweaks.standard_games",
+   "uses": [
+    "plays_for_me",
+    "plays_with_me",
+    "read"
+   ],
+   "measured": [
+    {
+     "won": 17,
+     "of": 24,
+     "seeds": "65001 to 65024",
+     "build": "ce422dbe",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 2,
+     "barbarians": 2,
+     "note": "all seventeen by spaceship, in each of the five places among the civilizations; of the other seven games three ended with a rival's ship and four with the last year",
+     "page": "docs/play/standard-games.md",
+     "idle": [
+      0,
+      24
+     ],
+     "standard_won": 0
+    }
+   ],
+   "plan": "docs/play/standard-games-partner.md"
   }
  ]
 }

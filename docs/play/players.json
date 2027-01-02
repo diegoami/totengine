@@ -189,6 +189,7 @@
    "id": "ae3500",
    "name": "the Assyrian program",
    "scenario": "Scenario/Ancient Empires 3500 BC (Assyrians)/AE-3500B.SCN",
+   "mark": "9fc47b8af4dfdaa4",
    "civ": 3,
    "side": "Assyrians",
    "module": "ae3500",

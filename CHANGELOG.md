@@ -102,6 +102,8 @@ are tags `vX.Y.Z` gated by the [milestone review](docs/milestone-review.md).
 
 ### Fixed
 
+- The results on the scenarios' cards are those of the standard AI that changes its government.
+- A scenario whose peoples all begin on its second or third map can be watched by the tools, as in the clients.
 - **The standard AI beside you changes its government**, as the original's does: it never did, and stayed a Despotism to the end. Partners tested without this
   play on as they were tested.
 - What a battle leaves in the list, and warnings, follow the colour scheme.

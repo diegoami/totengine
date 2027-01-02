@@ -7,6 +7,8 @@
 
 **CHANGELOG, Fixed**: A game took no more than 100,000 orders, so that one in which a program leads a side broke off late in a large scenario. It takes a million now, as many as a recorded game may hold.
 
+**CHANGELOG, Fixed**: The tools that watch a scenario (arena, results, facts) open one in which nobody begins on the first map, such as Escape from Sol; the clients always did.
+
 **Makefile**: `tools/standard_results.py` and `tools/test_standard_results.py` belong in the lists of Python files that are compiled and tested.
 
 **Pinned files changed**: `crates/engine/src/human.rs` (`MOST_REQUESTS`; `whole_board`, hidden, for the example that counts). Nothing in a save, a checkpoint or a recording is different.

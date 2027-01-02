@@ -1,7 +1,7 @@
 """Do the partners still play the games they were judged by? A change of a common fix or of a skill can change a program that nobody had in mind;
 then its figure in docs/play/players.json no longer holds, and it needs a judgement of its own.
 
-check_partners.py [NAME ...]      plays the program of each record below on its seed and compares every order; some minutes
+check_partners.py [NAME ...]      plays the program of each record below on its seed and compares every order; some minutes. Several records each: a change may touch one game and not another
 
 It needs CIVTOT_HOME with the scenarios and `cargo build --release -p totui --example seat`. A scenario that is not installed is passed over and named.
 """
@@ -15,18 +15,20 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 PLAY = os.path.join(os.path.dirname(os.path.dirname(HERE)), "docs", "play")
 RECORDS = {
-    "tweaks.ae1200": "ae1200/orders/babylonians-52449.orders",
-    "tweaks.civil_war_south": "civil-war-south/program-seed28601.orders",
-    "tweaks.rise_of_rome": "rise-of-rome/prince-orders/ptolemy-judged-52104.orders",
-    "tweaks.fall_rome_vandals": "nearest-sides/orders/vandals-57403.orders",
-    "tweaks.american_revolution": "american-revolution/orders/americans-guards-54525.orders",
-    "tweaks.rise_of_rome_wonders": "rise-of-rome/wonder-orders/seleucids-53502.orders",
+    # One game is not enough: on 2 January 2027 a change altered this program in other games and left the first record as it was.
+    "tweaks.ae1200": [f"ae1200/orders/{game}.orders" for game in ("babylonians-52449", "babylonians-52469", "egyptians-52404", "sea-peoples-52427", "assyrians-52479", "greeks-52497")],
+    "tweaks.civil_war_south": [f"civil-war-south/program-seed{n}.orders" for n in (28601, 28604, 28607)],
+    "tweaks.rise_of_rome": ["rise-of-rome/prince-orders/ptolemy-judged-52104.orders"],
+    "tweaks.fall_rome_vandals": [f"nearest-sides/orders/vandals-{n}.orders" for n in (57403, 57413, 57421)],
+    "tweaks.american_revolution": [f"american-revolution/orders/{game}.orders" for game in ("americans-guards-54525", "americans-guards-54530", "americans-guards-54540", "french-54303")],
+    "tweaks.rise_of_rome_wonders": [f"rise-of-rome/wonder-orders/{game}.orders" for game in ("seleucids-53502", "seleucids-53503", "carthage-53204", "carthage-53212")],
 }
 
 
-def differs(name):
-    """None if the program plays its record, else a sentence."""
-    with open(os.path.join(PLAY, RECORDS[name])) as f:
+def differs(job):
+    """None if the program plays this record of it, else a sentence."""
+    name, path = job
+    with open(os.path.join(PLAY, path)) as f:
         record = json.load(f)
     if not os.path.exists(os.path.join(os.environ.get("CIVTOT_HOME", ""), record["scenario"])):
         return f"passed over, {record['scenario']} is not installed"
@@ -40,11 +42,11 @@ def differs(name):
 
 
 def main():
-    wanted = sys.argv[1:] or list(RECORDS)
+    wanted = [(name, path) for name in sys.argv[1:] or RECORDS for path in RECORDS[name]]
     with ProcessPoolExecutor() as pool:
         told = list(zip(wanted, pool.map(differs, wanted)))
-    for name, why in told:
-        print(f"{name}: {why or 'plays its judged game, order for order'}")
+    for (name, path), why in told:
+        print(f"{name}, {os.path.basename(path)}: {why or 'plays its judged game, order for order'}")
     sys.exit(any("OTHERWISE" in (why or "") for _, why in told))
 
 

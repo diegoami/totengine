@@ -187,7 +187,7 @@ class Seat:
         board = (self.over or {}).get("board")
         known = {"board": board, "commit": self.hello.get("commit"), "corrections": self.hello.get("corrections"),
                  "characters": self.hello.get("characters"), "difficulty": self.hello.get("difficulty"),
-                 "barbarian_level": self.hello.get("barbarian_level"), "edition": self.hello.get("edition")}
+                 "barbarian_level": self.hello.get("barbarian_level"), "edition": self.hello.get("edition"), "world": self.hello.get("world")}
         return {**self.start, **{k: v for k, v in known.items() if v is not None}, "orders": self.orders}
 
     def would_rates(self, *pairs):

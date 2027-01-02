@@ -392,3 +392,43 @@ fn a_damaged_or_lying_archive_leaves_nothing() {
         Err("it has more than 5000 files".into())
     );
 }
+
+/// A game that has begun finds its modpack by name and mark, whatever its folder is called by now, and says what is wrong otherwise.
+#[test]
+fn the_modpack_of_a_game_is_known_by_its_mark() {
+    let place = Place::new();
+    for name in ["Broken", "New", "Old"] {
+        place.put(&format!("{name}/Rules.txt"), RULES.as_bytes());
+    }
+    let mut found = place.find();
+    for p in &mut found.packs {
+        p.title = format!("The {}", p.name);
+    }
+    let word = |name: &str, mark: u64| Word {
+        mark,
+        name: Name::new(name).unwrap(),
+    };
+    // What each folder holds now: its mark.
+    let load = |p: &Modpack| match p.name.as_str() {
+        "Old" => Ok(("old", word("Old", 1))),
+        "New" => Ok(("new", word("New", 2))),
+        _ => Err("Its rules cannot be played.".to_string()),
+    };
+    let game = |name: &str, mark: u64| found.of_a_game(word(name, mark), Kind::Original, load);
+    assert_eq!(game("Old", 1), Ok(Some("old")));
+    assert_eq!(game("Renamed", 2), Ok(Some("new")), "by its mark");
+    assert_eq!(
+        game("Old", 2),
+        Ok(Some("new")),
+        "the name belongs to another now"
+    );
+    assert_eq!(game("Old", 3), Err(Gone::Another));
+    assert_eq!(game("Lost", 3), Err(Gone::NotHere));
+    let why = "Its rules cannot be played.".to_string();
+    assert_eq!(game("Broken", 3), Err(Gone::Broken(why)));
+    // Pictures alone decide nothing.
+    assert_eq!(game("Lost", 0), Ok(None));
+    assert_eq!(found.named("new").unwrap().name, "New");
+    assert_eq!(found.named(" the OLD ").unwrap().name, "Old");
+    assert!(found.named("Ol").is_none());
+}

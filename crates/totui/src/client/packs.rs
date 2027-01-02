@@ -157,43 +157,13 @@ impl Client {
         word: Pack,
         kind: Kind,
     ) -> Result<Option<(Resources, Atlas)>, String> {
-        let name = word.name.as_str();
         let found = packs::find(Path::new(self.home.trim()), &self.saves);
-        let mut same_name = None;
-        // By its name first; a folder that has another name now is known by its mark.
-        let (named, others): (Vec<_>, Vec<_>) = found.packs.iter().partition(|p| p.name == name);
-        for (pack, by_name) in named
-            .iter()
-            .map(|p| (p, true))
-            .chain(others.iter().map(|p| (p, false)))
-        {
-            if !by_name && !word.rules() || !pack.kinds().contains(&kind) {
-                continue;
-            }
-            match self.load_modpack(pack, kind) {
-                Ok((resources, atlas, here)) if here.mark == word.mark => {
-                    return Ok(Some((resources, atlas)));
-                }
-                Ok(_) if by_name => same_name = Some("with other rules than these".to_string()),
-                Err(why) if by_name => same_name = Some(why),
-                _ => {}
-            }
-        }
-        if !word.rules() {
-            // Only pictures are missing.
-            return Ok(None);
-        }
+        let load = |pack: &Modpack| {
+            let (resources, atlas, here) = self.load_modpack(pack, kind)?;
+            Ok(((resources, atlas), here))
+        };
         let folder = packs::own_folder(&self.saves);
-        Err(match same_name {
-            Some(why) if why.starts_with("with") => format!(
-                "This game was begun with another edition of the modpack {name}: its rules, events or city names differ, so it cannot go on."
-            ),
-            Some(why) => format!("This game is played with the modpack {name}. {why}"),
-            None => format!(
-                "This game is played with the modpack {name}, which is not here. Put its folder into {}.",
-                folder.display()
-            ),
-        })
+        (found.of_a_game(word, kind, load)).map_err(|gone| gone.said(word.name.as_str(), &folder))
     }
 
     pub(super) fn modpacks(&mut self, act: ShelfAct) -> Result<(), String> {

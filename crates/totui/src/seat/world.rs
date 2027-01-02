@@ -4,7 +4,7 @@
 //!
 //! The rest is as the page for a new game has it chosen: every people by lot, Prince, Restless Tribes, half the world land. The
 //! seed is that of the world and of the play.
-use crate::resources::Resources;
+use crate::resources::{packs, Resources};
 use engine::human::{Command, HumanSession};
 use engine::kinds::Kind;
 use engine::lineup::LineUp;
@@ -112,15 +112,41 @@ pub fn parse(word: &str, seed: u64) -> Result<NewGameConfig, String> {
     })
 }
 
-/// The files of this kind of game.
+/// The environment variable that names a folder of modpacks besides the installation's own `Mods`.
+pub const MODS: &str = "TOTENGINE_MODS";
+
+fn modpacks(home: &Path) -> packs::Found {
+    let own = std::env::var_os(MODS).filter(|f| !f.is_empty());
+    packs::find_in(home, own.map(Into::into))
+}
+
+/// The files of this kind of game, with its modpack if it has one.
 pub fn load(home: &Path, config: &NewGameConfig) -> Result<Resources, String> {
-    if let Some(pack) = config.options.pack {
-        return Err(format!(
-            "it was played with the modpack {}, which only the client can show",
-            pack.name.as_str()
-        ));
+    let Options { kind, pack, .. } = config.options;
+    let Some(pack) = pack else {
+        return Resources::load_kind(home, kind);
+    };
+    let read = |p: &packs::Modpack| Resources::load_pack(home, p, kind);
+    match modpacks(home).of_a_game(pack, kind, read) {
+        Ok(Some(all)) => Ok(all),
+        Ok(None) => Resources::load_kind(home, kind),
+        Err(gone) => Err(gone.said(
+            pack.name.as_str(),
+            Path::new(&format!("a folder and name that in {MODS}")),
+        )),
     }
-    Resources::load_kind(home, config.options.kind)
+}
+
+/// The same game with the modpack of this name, which then stands among its settings.
+pub fn with_pack(home: &Path, config: &mut NewGameConfig, name: &str) -> Result<Resources, String> {
+    let found = modpacks(home);
+    let pack = found.named(name).ok_or_else(|| {
+        let there: Vec<&str> = found.packs.iter().map(|p| p.name.as_str()).collect();
+        format!("no modpack {name:?}; there are: {}", there.join(", "))
+    })?;
+    let (all, word) = Resources::load_pack(home, pack, config.options.kind)?;
+    config.options.pack = Some(word);
+    Ok(all)
 }
 
 /// The game as it begins in the client, against one player in all other seats; `unwanted` are corrections it does without.

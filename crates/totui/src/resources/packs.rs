@@ -116,14 +116,18 @@ fn entries(folder: &Path) -> Vec<(String, PathBuf, bool)> {
 
 /// Every modpack and every archive there is.
 pub fn find(home: &Path, saves: &Path) -> Found {
+    find_in(home, Some(own_folder(saves)))
+}
+
+/// The same with `own` as our own folder, or with that of the installation alone.
+pub fn find_in(home: &Path, own: Option<PathBuf>) -> Found {
     let mut found = Found::default();
-    let own = own_folder(saves);
     let installed = home
         .canonicalize()
         .ok()
         .filter(|_| !home.as_os_str().is_empty());
     let installed = installed.and_then(|root| folder_in(&root, "Mods").ok()?);
-    for (folder, ours) in [(Some(own), true), (installed, false)] {
+    for (folder, ours) in [(own, true), (installed, false)] {
         let Some(folder) = folder.and_then(|f| f.canonicalize().ok()) else {
             continue;
         };
@@ -149,6 +153,73 @@ pub fn find(home: &Path, saves: &Path) -> Found {
     // First those that are a game of their own, last those that were made for one scenario.
     (found.packs).sort_by_key(|p| (p.fault.is_some(), p.for_a_scenario, p.own.is_empty()));
     found
+}
+
+/// Why the modpack of a game that has begun cannot be had.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Gone {
+    /// None of that name, and none with its mark.
+    NotHere,
+    /// One of that name with other rules, events or names of cities.
+    Another,
+    /// One of that name that cannot be played.
+    Broken(String),
+}
+
+impl Gone {
+    /// In a player's words; `put` says where its folder belongs.
+    pub fn said(&self, name: &str, put: &Path) -> String {
+        match self {
+            Self::NotHere => format!("This game is played with the modpack {name}, which is not here. Put its folder into {}.", put.display()),
+            Self::Another => format!("This game was begun with another edition of the modpack {name}: its rules, events or city names differ, so it cannot go on."),
+            Self::Broken(why) => format!("This game is played with the modpack {name}. {why}"),
+        }
+    }
+}
+
+impl Found {
+    /// The modpack of a game that has begun, as `load` reads it: by its name first, and a folder that has another name now by its mark.
+    /// `None` where only its pictures are missing, which decide nothing.
+    pub fn of_a_game<T>(
+        &self,
+        word: Word,
+        kind: Kind,
+        load: impl Fn(&Modpack) -> Result<(T, Word), String>,
+    ) -> Result<Option<T>, Gone> {
+        let named = |p: &&Modpack| p.name == word.name.as_str();
+        let mut gone = Gone::NotHere;
+        for pack in self.packs.iter().filter(named) {
+            if !pack.kinds().contains(&kind) {
+                continue;
+            }
+            match load(pack) {
+                Ok((all, here)) if here.mark == word.mark => return Ok(Some(all)),
+                Ok(_) => gone = Gone::Another,
+                Err(why) => gone = Gone::Broken(why),
+            }
+        }
+        if !word.rules() {
+            return Ok(None);
+        }
+        for pack in self
+            .packs
+            .iter()
+            .filter(|p| !named(p) && p.kinds().contains(&kind))
+        {
+            if let Ok((all, _)) = load(pack)
+                .and_then(|l| (l.1.mark == word.mark).then_some(l).ok_or_else(String::new))
+            {
+                return Ok(Some(all));
+            }
+        }
+        Err(gone)
+    }
+
+    /// The one that somebody means: by its short name, or by what its card says.
+    pub fn named(&self, name: &str) -> Option<&Modpack> {
+        let same = |a: &str| a.eq_ignore_ascii_case(name.trim());
+        self.packs.iter().find(|p| same(&p.name) || same(&p.title))
+    }
 }
 
 /// A folder's name as a modpack is called: without the number that a web page gave the file.

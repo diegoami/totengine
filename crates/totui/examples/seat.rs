@@ -7,7 +7,7 @@
 //!
 //! SCENARIO lies in the installation of `CIVTOT_HOME`, CIV is a number, POLICY plays every other seat
 //! (`original-units-1` without one). `new:original:normal:5` in its place is a new game on a generated world
-//! ([`totui::seat::world`]). `tally=FILE` writes there after each round how all sides stand, for a judge: the player is told nothing of it. `tools/player/seat.py` is the other end, for a person at a prompt too.
+//! ([`totui::seat::world`]), and `pack=NAME` plays it with that modpack, from the installation's `Mods` or the folder that TOTENGINE_MODS names. `tally=FILE` writes there after each round how all sides stand, for a judge: the player is told nothing of it. `tools/player/seat.py` is the other end, for a person at a prompt too.
 use engine::events::EventEngine;
 use engine::human::{HumanSession, Phase};
 use engine::lineup::LineUp;
@@ -363,6 +363,16 @@ fn main() -> Result<(), String> {
             recorded = Edition::parse(&named)?;
             continue;
         }
+        // A modpack for the new game, by its name.
+        if let Some(name) = word.strip_prefix("pack=") {
+            let Start::World(world, _) = &mut f.start else {
+                return Err("a modpack goes with a new game, not with a scenario".into());
+            };
+            let home = std::env::var("CIVTOT_HOME").map_err(|_| "set CIVTOT_HOME")?;
+            f.resources = world::with_pack(Path::new(&home), &mut world.config, name)?;
+            f.identity = f.resources.identity();
+            continue;
+        }
         // All settings of a person's new game, as its record has them.
         if let Some(text) = word.strip_prefix("world=") {
             let world = serde_json::from_str(text).map_err(|e| e.to_string())?;
@@ -432,6 +442,12 @@ fn main() -> Result<(), String> {
     let mut hello = seat.voice.hello(&seat.s);
     if let Some(edition) = &edition {
         hello["edition"] = edition.words();
+    }
+    // Only with these words does a game with a modpack begin again.
+    if let Start::World(world, _) = &seat.f.start {
+        if world.config.options.pack.is_some() {
+            hello["world"] = world.words();
+        }
     }
     if let Some(other) = other {
         hello["other_edition"] = json!({"said": other.said, "cause": other.cause});

@@ -1,12 +1,12 @@
 """Plays standard games, each on a new generated world, and shows how the seat stood beside the others.
 
-world_games.py PLAYER SEEDS [--game new:original:normal:5] [--civ 1..7] --out DIR [--use FIXES] [--difficulty N] [--barbarians N] [--until TURN]     SEEDS as 1-12
+world_games.py PLAYER SEEDS [--game new:original:normal:5] [--civ 1..7] --out DIR [--use FIXES] [--difficulty N] [--barbarians N] [--until TURN] [--pack MODPACK] [--policy POLICY]     SEEDS as 1-12
 
 PLAYER is `idle` (only ends its turns), `standard` (the standard AI with the seat's own sight) or a module with a PLAYER, as for
 judge.py. Without --civ the side goes with the seed, so that all are tried alike: 1 + seed mod 5 among five. In the word of the game stand its kind, the size of the map and how many play (crates/totui/src/seat/world.rs); the
 levels are Prince and Restless Tribes without the words for others. DIR gets a file of each game with its result and how all
 stood after each round, and its record, which seat.py replays; a game that is there is not played again. `--until` stops a game
-that is not over by then: for a look at an opening.
+that is not over by then: for a look at an opening. `--pack` plays with that modpack (docs/play/modpacks.md), and `--policy` names who plays the others, where the original's AI cannot.
 
 The figures of the others come from the judge's file (`tally=`), which the player is never told of.
 """
@@ -47,20 +47,21 @@ def place(row, civ):
 
 
 def play(job):
-    name, word, civ, seed, out, levels, use, until = job
+    name, word, civ, seed, out, levels, use, until, pack, policy = job
     path = os.path.join(out, f"{name}-{seed}".replace("/", "-"))
     if os.path.exists(path + ".json"):
         with open(path + ".json") as f:
             return json.load(f)
     began, tally = time.time(), path + ".tally"
-    result = {"seed": seed, "civ": civ, "game": word, "player": name, "use": use, **levels}
+    more = {**levels, **({"policy": policy} if policy else {})}
+    result = {"seed": seed, "civ": civ, "game": word, "player": name, "use": use, **more, **({"pack": pack} if pack else {})}
     try:
         player = player_of(name)
         if use:
             from fixes import fixed
             player = fixed(player, use)
         log = open(path + ".log", "w")
-        p = player(word, civ, seed, more=[f"tally={tally}"], log=lambda line: print(line, file=log), **levels)
+        p = player(word, civ, seed, more=([f"pack={pack}"] if pack else []) + [f"tally={tally}"], log=lambda line: print(line, file=log), **more)
         while not p.over and (not until or p.state["turn"] < until):
             if name != "idle":
                 p.turn()
@@ -130,10 +131,12 @@ def main():
     parser.add_argument("--difficulty", type=int)
     parser.add_argument("--barbarians", type=int)
     parser.add_argument("--until", type=int)
+    parser.add_argument("--pack")
+    parser.add_argument("--policy")
     args = parser.parse_args()
     levels = {n: getattr(args, n) for n in ("difficulty", "barbarians") if getattr(args, n) is not None}
     os.makedirs(args.out, exist_ok=True)
-    jobs = [(args.player, args.game, args.civ or side(args.game, s), s, args.out, levels, args.use, args.until) for s in args.seeds]
+    jobs = [(args.player, args.game, args.civ or side(args.game, s), s, args.out, levels, args.use, args.until, args.pack, args.policy) for s in args.seeds]
     results = []
     with ProcessPoolExecutor(int(os.environ.get("JOBS", os.cpu_count() or 1))) as pool:
         for r in pool.map(play, jobs):

@@ -83,7 +83,11 @@ in any folder. A record without `edition` is an older one: it plays as ever, and
 columns x rows) and the number of civilizations. A program's game is whole with that, the seed and the two levels. A person's has more settings, so
 its record has `world` as well: `setup`, the line with all of them that a saved game has too (size, land, seed, sides, level, and then what differs
 from the plainest game: kind, barbarians, people, names of one's own in hex digits, climate, rules, start, modpack), and `city_names`, whether cities are
-named from the installation's lists. `seat ... world=JSON` begins that very game. One with a modpack is shown by the clients only.
+named from the installation's lists. `seat ... world=JSON` begins that very game.
+
+**With a modpack:** `seat new:original:normal:5 CIV SEED POLICY pack=NAME`, in Python `more=["pack=NAME"]`, and `world_games.py ... --pack NAME`. It is looked for in the installation's `Mods` and in the folder that the environment variable
+`TOTENGINE_MODS` names, by its name or its card's title. The files are read as the client reads them, and nothing in them is ever run. `hello` then has `world`, and the record with it, for `setup` names the pack and a mark of all of it that decides the game: rules,
+events, names of cities. A replay takes the pack of that name and mark, or another folder with the same mark; it says so if it is missing or another edition. Where the original's AI cannot play by a pack's rules, POLICY is `builtin-1`.
 
 **What the standard AI would order** (`standard`): see [below](#the-standard-ai-in-your-seat-and-a-file-of-tweaks).
 

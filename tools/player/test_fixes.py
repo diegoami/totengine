@@ -408,6 +408,25 @@ class Fixes(unittest.TestCase):
         self.assertEqual(k.answer(b, demand), {"answer": 0})
         self.assertTrue(k.fixes[1].enemy(board(b), (14, 4)))
 
+    def test_an_army_marches_to_a_place_that_only_the_scenario_has_named(self):
+        for blind in (False, True):
+            b, k, fix = self.muster(blind=blind)
+            b.state["seen_cities"], b.state["seen_units"] = [], []
+            b.squares = {p: q for p, q in b.squares.items() if p[0] <= 11}
+            for i in range(3, 12):
+                b.unit(i, TOWER, 8, 4)
+            b.look()
+            for _ in range(3):
+                k.apply(b)
+                self.next_day(b)
+            far = max(u["x"] for u in b.state["units"] if u["type"] == TOWER)
+            self.assertEqual(far > 9, blind)
+        # When the land is known and there is no town, nobody goes there any more.
+        from fixes.common import board
+        b.squares = {(x, y): [x, y, PLAIN, 0, 0, 0] for x in range(20) for y in range(20) if (x + y) % 2 == 0}
+        b.look()
+        self.assertFalse(fix.enemy(board(b), (14, 4)))
+
     def test_no_army_sleeps_near_a_town_of_a_civ_that_would_send_it_home(self):
         from fixes.common import board, watched
         b, k, fix = self.muster()

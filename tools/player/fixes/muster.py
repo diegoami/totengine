@@ -14,9 +14,9 @@ class Muster(TakeObjectives):
     symptom = "a hundred units and no conquests: the attackers leave one by one and die one by one"
     does = ("Gathers the attackers of the whole side in one safe town near the front, and nobody leaves before `least` to `most` of them are whole, as many as the garrisons "
             "ask for. Meanwhile the busy quiet towns build the best attacker there is, and gold hurries it. Then all march together from town to town, storm at good odds, rest "
-            "when half of them are hurt and leave `leave` men in each town they win, while the next army gathers. `shy`: so many steps of detour it takes not to sleep in the open beside an enemy. `plain`: what a town without points is worth to it, where one point is 1.")
+            "when half of them are hurt and leave `leave` men in each town they win, while the next army gathers. `shy`: so many steps of detour it takes not to sleep in the open beside an enemy. `plain`: what a town without points is worth to it, where one point is 1. `blind`: it marches also to towns with points that nobody has seen yet, by the place that the scenario names. It does not gather while the side wins `busy` towns in ten turns without it.")
     numbers = {"least": 6, "most": 15, "patience": 14, "works": 0.5, "setout": 0.75, "storm": 0.6, "unknown": 3, "guards": 1, "front": 2, "leave": 2, "stack": 4, "odds": 0.7,
-               "reach": 12, "wait": 10, "strikes": 3, "spend": 300, "reserve": 60, "shy": 0, "plain": 0.5, "against": ()}
+               "reach": 12, "wait": 10, "strikes": 3, "spend": 300, "reserve": 60, "shy": 0, "plain": 0.5, "blind": False, "busy": 3, "against": ()}
     costs = "The work of `works` of the towns and up to `spend` gold a turn; no attacker does anything else until the army is full."
     harm = ("A side that is overrun while it gathers: give it guard_objectives as well. Across the sea: it knows no ships. Who is at peace with us is left alone unless named "
             "in `against` (by number).")
@@ -34,7 +34,27 @@ class Muster(TakeObjectives):
     def enemy(self, view, place):
         """Whoever has no treaty with us, met or not, and those who are named."""
         c = view.away.get(place)
-        return bool(c) and (c["owner"] in self.against or c["owner"] in self.kit.memory.foes or view.ties.get(c["owner"]) not in TREATY)
+        return self.unseen(view, place) or bool(c) and (c["owner"] in self.against or c["owner"] in self.kit.memory.foes or view.ties.get(c["owner"]) not in TREATY)
+
+    def unseen(self, view, target):
+        """A town with points that the scenario names, at a place that nobody has seen yet."""
+        return self.blind and target in view.points and target not in view.away and target not in view.home and target not in view.squares
+
+    def roads(self, view, target):
+        """What the way to the target costs from everywhere; to an unseen place as far as the known land leads, and then as the crow flies."""
+        if not self.unseen(view, target):
+            return view.field(LAND, target, reverse=True)[0]
+        kept = view.__dict__.setdefault("_blind", {})
+        if target not in kept:
+            kept[target] = {}
+            known = [p for p in view.squares if view.apart(p, target) <= 8 and view.terrain(p) != OCEAN and p not in view.theirs and not view.ground(p).get("closed")]
+            for edge in sorted(known, key=lambda p: (view.apart(p, target), p))[:3]:
+                near = view.field(LAND, edge, reverse=True)[0]
+                if any(h in near for h in view.home):
+                    rest = 2 * view.parts * view.apart(edge, target)
+                    kept[target] = {p: n + rest for p, n in near.items()}
+                    break
+        return kept[target]
 
     def attacker(self, view, u):
         """Made for attack, and no slower than half of the best: who lags behind holds up all the others for a night in the open."""
@@ -52,7 +72,7 @@ class Muster(TakeObjectives):
         return max(able, key=lambda k: (worth(k), k), default=None)
 
     def need(self, view, target):
-        foes = len(self.garrison(view, target))
+        foes = self.unknown if self.unseen(view, target) else len(self.garrison(view, target))
         return max(self.least, min(self.most, math.ceil(1.5 * foes) + 3))
 
     def value(self, view, target):
@@ -73,13 +93,13 @@ class Muster(TakeObjectives):
     def goals(self, view, start=None, among=None):
         """Towns to take, the best first, with the cost to each from everywhere: value for the way, from our towns or from the army."""
         rows = []
-        for target in [p for p in view.away if self.enemy(view, p) and view.state["turn"] - self.given_up.get(p, -99) >= 8]:
+        for target in [p for p in [*view.away, *view.points] if (p in view.away or self.unseen(view, p)) and self.enemy(view, p) and view.state["turn"] - self.given_up.get(p, -99) >= 8]:
             crow = min((view.apart(target, h) for h in ([start] if start else view.home) if h[1] // 1024 == target[1] // 1024), default=99)
             if crow <= 30:
                 rows.append((self.value(view, target) / (crow + 4), target))
         out = []
         for _, target in sorted(rows, reverse=True)[:10]:
-            near = view.field(LAND, target, reverse=True)[0]     # a town that bars the road comes before those behind it
+            near = self.roads(view, target)     # a town that bars the road comes before those behind it
             way = near.get(start) if start else min((near[h] for h in among or view.home if h in near), default=None)
             if way is not None and way / view.parts <= 25:
                 # Each night in the open costs men: what is a day away comes before what is three, and a town on the way before those behind it.
@@ -212,6 +232,8 @@ class Muster(TakeObjectives):
             if not self.aims(view, army, men):
                 self.comes_back(army)
                 return
+            if self.unseen(view, army["target"]):       # nobody can storm what he does not see
+                break
             blind = not view.foes_at(army["target"])
             if not self.strike(seat, army, men) or seat.over:
                 break
@@ -229,7 +251,7 @@ class Muster(TakeObjectives):
         hope = lambda target: self.chance(view, [(u, view.parts) for u in men], target)
         target = army["target"]
         if self.enemy(view, target) and hope(target) >= self.storm and now - army["day"] <= 8:
-            army["near"] = view.field(LAND, target, reverse=True)[0]
+            army["near"] = self.roads(view, target)
             far = max((army["near"].get(at(u), math.inf) for u in men), default=math.inf)
             if far < army["best"]:
                 army["best"], army["day"] = far, now
@@ -238,7 +260,7 @@ class Muster(TakeObjectives):
         if target in view.away:
             self.given_up[target] = now
         for _, target, _ in self.goals(view, where):
-            near = view.field(LAND, target, reverse=True)[0]
+            near = self.roads(view, target)
             if where in near and hope(target) >= self.storm:
                 army.update(target=target, near=near, best=math.inf, day=now)
                 return True
@@ -351,7 +373,7 @@ class Muster(TakeObjectives):
             return "first"
         if lost >= 2 and lost > len(self.past[-1] - self.past[0]):
             return "holds"
-        return "grows" if grown >= 3 and not self.field_armies else "gathers"
+        return "grows" if grown >= self.busy and not self.field_armies else "gathers"
 
     def join(self, view):
         """Small armies that are near each other are one; each alone is too weak and waits for nothing."""

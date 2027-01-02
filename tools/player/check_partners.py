@@ -22,7 +22,7 @@ RECORDS = {
     "tweaks.fall_rome_vandals": [f"nearest-sides/orders/vandals-{n}.orders" for n in (57403, 57413, 57421)],
     "tweaks.american_revolution": [f"american-revolution/orders/{game}.orders" for game in ("americans-guards-54525", "americans-guards-54530", "americans-guards-54540", "french-54303")],
     "tweaks.rise_of_rome_wonders": [f"rise-of-rome/wonder-orders/{game}.orders" for game in ("seleucids-53502", "seleucids-53503", "carthage-53204", "carthage-53212")],
-    "tweaks.standard_games": [f"standard-games/program-seed{n}.orders" for n in (41011, 41023, 41024)],
+    "tweaks.standard_games": [f"standard-games/program-seed{n}.orders" for n in (65005, 65006, 65002, 65008, 65009)],
 }
 
 

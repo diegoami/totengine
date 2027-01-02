@@ -16,7 +16,44 @@ world land, and the original's AI in the four other seats. The word for it is `n
 
 Practice before it: 18 of 24 on seeds 201 to 224 (by side 4 of 4, 4 of 5, 4 of 5, 4 of 5, 2 of 5), and 8 of 12 with side 5 alone on seeds 301 to 312. The program was not tuned on either.
 
+### The result, 2 January 2027: passed
+
+| | Won of 24 | Side 1 | Side 2 | Side 3 | Side 4 | Side 5 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **the partner** | **17** | 1 of 4 | 5 of 5 | 5 of 5 | 3 of 5 | 3 of 5 |
+| the standard AI in the same seat | 0 | 0 | 0 | 0 | 0 | 0 |
+| the seat that only ends its turns | 0 | 0 | 0 | 0 | 0 | 0 |
+
+All seventeen by spaceship. Of the other seven, three ended with a rival's ship and four with the last year; no game was lost by conquest (the standard AI's last city fell in 6 games, the idle seat's in all 24). With 17 of 24
+the true share lies somewhere between about five and nine in ten. **The sides:** four or five games say little of one side. Side 1 won 1 of 4 here, and 4 of 4 in the practice before it; no side is known to be better or worse.
+
+Every game is in [`judged-sides.jsonl`](standard-games/judged-sides.jsonl). One won game of each side can be seen again, sides 1 to 5: seeds 65005, 65006, 65002, 65008 and 65009
+(`python3 tools/player/seat.py replay docs/play/standard-games/program-seed65005.orders`).
+
+**What was judged is this and nothing else:** the Original game, the normal map (50x80), 47 in a hundred of it land, the land's form, climate, warmth and age in the middle, five sides, Prince, Restless Tribes, every people by lot, the original's AI in the other seats. Of
+other settings nothing is known yet.
+
+## How a won game goes
+
+From the seventeen won games above (earliest, middle, latest turn; means for towns and advances):
+
+| | |
+| --- | --- |
+| first revolution, Monarchy | between turns 24 and 86 in all 24 games |
+| towns at turn 50, 100, 200, 300 | 4, 15, 25, 28 |
+| advances at turn 100, 200, 300, 400 | 12, 32, 53, 72 |
+| the Republic | from turn 150 |
+| the first part of the ship | 354, **415**, 482 |
+| the ship leaves | 367, **438**, 501 |
+| it lands | 377, **448**, 518 |
+
+**What loses games: being late.** The seven lost ones had 13 towns at turn 100 in place of 15, and 46 advances at turn 300 in place of 53. Two of them began with so little land near by that they had 10 and 13 towns in the whole game. In four of the seven our own ship had left, too late.
+
+**What a person can do better:** go to other lands by ship, for the partner settles only what Settlers can walk to; exchange advances in talks, which it never does; take a weak neighbour's towns, for it conquers nothing by plan; and lead the last soldiers to the capital while the ship flies.
+
 ## The first judgement: side 1
+
+*Of an earlier version, which tried the rates out by ordering them. Its program is that of commit `ea20835f`, and its records are there too, in `8c02c9f3` and `7dbf4ffb`.*
 
 
 *The criterion, written down on 2 January 2027 before any of these games was played:*
@@ -50,7 +87,7 @@ Means, and in brackets for each figure by itself the best of the other four:
 | 200 | 1.0 | 25.3 (10.8) | 100 (46) | 30.7 (22.7) | 165 (92) |
 | 300 | 1.6 | 25.7 (15.3) | 142 (102) | 50.7 (40.2) | 310 (264) |
 
-Every game with its end is in [`judged.jsonl`](standard-games/judged.jsonl). The won game of seed 41011 can be seen again: `python3 tools/player/seat.py replay docs/play/standard-games/program-seed41011.orders`.
+Every game with its end is in [`judged.jsonl`](standard-games/judged.jsonl).
 
 **What would help most:** ten to fifteen turns. Five games were lost with our own ship in flight.
 
@@ -100,4 +137,4 @@ python3 tools/player/world_games.py tweaks.standard_games 1-4 --out /tmp/games  
 python3 tools/player/seat.py replay /tmp/games/tweaks.standard_games-1.orders        # must end on the same board
 ```
 
-The word of the game has its kind, the size of the map and how many play: `new:original:small:3`, `new:extended:50x80:7` (`crates/totui/src/seat/world.rs`). **The partner was tried in `new:original:normal:5` alone.**
+The word of the game has its kind, the size of the map and how many play: `new:original:small:3`, `new:extended:50x80:7` (`crates/totui/src/seat/world.rs`). Without `--civ` the side goes with the seed.

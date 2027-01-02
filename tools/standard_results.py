@@ -169,6 +169,34 @@ FAULTS = [("cannot be read in this version", "Its scripts are written for a Lua 
 SLOW = {"Warring States.scn": ("0f9a04161322a1cb", "A turn takes 2 to 4 seconds: its author's script goes over the whole world.")}
 
 
+# Where the author's own event ends a game: by a few words of its text, who has won by it, who has lost, and how the table says it. Who is not named
+# stands by his points. The results tool gives the text (`told`); the ending is the box before "scenario ENDGAME".
+ENDS = {"AHD1861.scn": [("SOUTH HAS WON", (1,), (5,), "the South wins")],
+        "FORTRESSv1-3BETA.scn": [("fall of Suez", (3,), (6,), "the Axis wins by Suez"), ("Reichstag", (1, 6), (3,), "Berlin has fallen")],
+        "KOREAN WAR ToTPP v1.scn": [("march of Communism", (3,), (4,), "the North wins by Pusan")],
+        "Nam65.scn": [("NORTH HAS WON", (1,), (5,), "the North wins"), ("SURRENDERS TO HANOI", (1,), (5,), "the North wins"),
+                      ("WINS THE PEACE", (5,), (1,), "the South wins"), ("REUNITED UNDER PRESIDENT THIEU", (5,), (1,), "the South wins")],
+        "Burma Campaign.SCN": [("You have lost the game", (2,), (5, 6), "the Japanese win")],
+        "SeaLion v2.0.SCN": [("in disgrace", (6,), (3,), "the landing has failed")],
+        "kjitsu.SCN": [("you have lost the first part", (), (3, 4), "the Japanese have lost")]}
+
+
+def ending(game):
+    """Who has won and lost by the author's own ending of a game, and in what words; None without one that names them."""
+    told = game.get("told") or []
+    at = next((n for n, text in enumerate(told) if text and "scenario ENDGAME" in text), None)
+    if not at:
+        return None
+    words = " ".join(told[at - 1].replace("^", " ").split())
+    return next((known[1:] for known in ENDS.get(Path(game.get("scenario", "")).name, ()) if known[0] in words), None)
+
+
+def verdict(game, s):
+    """As the scenario judges a side: by the author's ending where that names it, else by the points; a people that is gone has lost."""
+    won, lost, _ = ending(game) or ((), (), None)
+    return 4 if not s["alive"] or s["civ"] in lost else 0 if s["civ"] in won else s["verdict"]
+
+
 def round1(x):
     x = round(x, 1)
     return int(x) if x == int(x) else x
@@ -177,7 +205,7 @@ def round1(x):
 def side(civ, games):
     """One side over the games of a scenario. A people that is gone has lost, whoever's points decide."""
     mine = [next(s for s in g["sides"] if s["civ"] == civ) for g in games]
-    verdicts = [4 if not s["alive"] else s["verdict"] for s in mine]
+    verdicts = [verdict(g, s) for g, s in zip(games, mine)]
     counted = [v for v in verdicts if v is not None]
     points = [s["points"] for s in mine if s["points"] is not None]
     worth = lambda s: (s["alive"], s["score"], s["cities"][1])
@@ -216,6 +244,9 @@ def entry(path, seat, level):
         out["of_sides"] = len(g["sides"])
         if all(x.get("governs") for x in good):
             out["governs"] = True
+    ends = [e[2] for e in map(ending, good) if e]
+    if ends:
+        out["ends"] = {word: ends.count(word) for word in sorted(set(ends))}
     return out | {"sides": [side(c, good) for c in civs]}
 
 
@@ -347,6 +378,8 @@ def sides_said(entry, call, most):
             text += f", won {s['won']} of {s['of']}" if s["won"] else f", drew {s['drawn']} of {s['of']}" if s["drawn"] else f", lost all {s['of']}"
         words.append(text + (f", wiped out in {s['gone']}" if s["gone"] else ""))
     few = entry["sides"][0]["of"]
+    if entry.get("ends"):
+        words.append("ends by the author's event: " + ", ".join(f"{word} in {n}" for word, n in entry["ends"].items()))
     return "; ".join(words) + (f" ({few} game{'s' * (few > 1)})" if few != 4 else "")
 
 

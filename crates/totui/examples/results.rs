@@ -272,11 +272,14 @@ fn main() -> Result<(), String> {
         (_, true) => "over",
         _ => "stopped",
     };
+    // The boxes before the end: where the author's event ends the game, its words say who has won.
+    let told = s.glance().event_texts.clone();
+    let told = &told[told.len().saturating_sub(4)..];
     println!(
         "{}",
         json!({"mark": mark.map(|m| format!("{m:016x}")), "seed": seed, "person": person, "lineup": lineup.to_string(), "difficulty": s.difficulty(), "barbarians": s.barbarian_level(),
             "needed": set.map(|o| o.marginal_victory), "decides": set.and_then(|o| o.protagonist()), "all_maps": all_maps,
-            "first": first, "turn": end.turn, "rounds": rounds, "ended": ended,
+            "told": over.then_some(told), "first": first, "turn": end.turn, "rounds": rounds, "ended": ended,
             "gaps": s.unported_reads(), "sides": out, "seconds": began.elapsed().as_secs_f64().round()})
     );
     Ok(())

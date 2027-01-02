@@ -140,8 +140,10 @@ four games a level. Who won 5 of 8 on some level, and not without orders, is jud
 | The Fall of Rome, the Visigoths' version | Visigoths | 0, 0 of 4, 5 of 8 | Chieftain | 71001 to 71024 |
 | 30 Years' War | Spanish | 0, 3, 7 of 8 | Chieftain | 71101 to 71124 |
 | 30 Years' War | Swedish | 0, 1, 8 of 8 | Chieftain | 71201 to 71224 |
+| Yom Kipur 1973 (`October War.scn`), after the miss on Warlord | United Arab Republic | 8 of 8 on Chieftain | Chieftain | 71301 to 71324 |
 
-**The British missed on Warlord, 4 of 24** (none without an order); that stays. Their second row, on Chieftain and on fresh seeds, was written after it and before its own games: it is another level, and the miss is no reason to hide it. Without orders none of them won a game on any level. The other version of Yom Kipur 1973, `2Players.scn` (0, 4, 8 of 8), is the same scenario and is not judged.
+**Two sides missed on Warlord, the British with 4 of 24 and the United Arab Republic with 10 of 24** (none without an order); that stays. Their second rows, on Chieftain and on fresh seeds, were written after it and before their own games: another level is another
+question, and the miss stands beside the answer. Without orders none of them won a game on any level. The other version of Yom Kipur 1973, `2Players.scn` (0, 4, 8 of 8), is the same scenario and is not judged.
 
 **A House Divided, the Confederates, is not judged.** By points they win 5 of 8 on Chieftain; but its author ends the game with "the South has won its independence" when Lincoln falls, or on turn 44 when the Union has not done enough, and that came in every
 game, also in all twelve without an order. By the rule above they win by themselves.
@@ -159,9 +161,11 @@ more than three quarters as often. A game that breaks off is lost; no side is pl
 | World War II, Europe | Axis | Chieftain | **21 of 24** | 0 | 0 of 24 | 70201 to 70224 | passed |
 | The Spanish Armada | Spanish | Chieftain | **18 of 24** | 0 | 0 of 24 | 70301 to 70324 | passed |
 | Congo! (`congo[C].scn`) | Congolese | Chieftain | **15 of 24** | 2 | 0 of 24 | 70401 to 70424 | passed |
+| Yom Kipur 1973 (`October War.scn`) | United Arab Republic | Warlord | **10 of 24** | 2 | 0 of 24 | 70501 to 70524 | missed |
 | The Boer War | Boers | Warlord | **17 of 24** | 1 | 0 of 24 | 72101 to 72124 | passed |
 | The American Revolution | British | Chieftain | **24 of 24** | 0 | 0 of 24 | 70601 to 70624 | passed |
 | Falklands War | Argentinians | Warlord | **19 of 24** | 5 | 0 of 24 | 70701 to 70724 | passed |
 | The Fall of Rome, the Francs' version | Francs | Chieftain | **19 of 24** | 19 | 0 of 24 | 70801 to 70824 | passed |
 | Great War of Africa (`congo[R].SCN`) | Rwandans | Chieftain | **21 of 24** | 1 | 0 of 24 | 70901 to 70924 | passed |
+| The Fall of Rome, the Visigoths' version | Visigoths | Chieftain | **12 of 24** | 4 | 0 of 24 | 71001 to 71024 | passed |
 <!-- levels: end -->

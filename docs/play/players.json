@@ -1600,6 +1600,38 @@
    "plan": "docs/play/standard-beside.md"
   },
   {
+   "id": "standard-fall-of-rome-visigoths",
+   "name": "the standard AI",
+   "scenario": "FallRome/SCN/ROMFALL_VIS.scn",
+   "mark": "72efbbbadc37c109",
+   "civ": 5,
+   "side": "Visigoths",
+   "module": "standard",
+   "uses": [
+    "plays_with_me"
+   ],
+   "measured": [
+    {
+     "won": 12,
+     "of": 24,
+     "seeds": "71001 to 71024",
+     "build": "7b0ea84f",
+     "day": "2 January 2027",
+     "against": "original-units-1",
+     "difficulty": 0,
+     "barbarians": 3,
+     "note": "on Chieftain; on Prince the same AI won none of 4",
+     "page": "docs/play/standard-partners.md",
+     "idle": [
+      0,
+      24
+     ]
+    }
+   ],
+   "note": "It is the game's own AI, without a plan for this scenario, and it knows the whole board when it chooses its marches.",
+   "plan": "docs/play/standard-beside.md"
+  },
+  {
    "id": "standard-games",
    "name": "the spaceship program",
    "world": {

@@ -49,6 +49,17 @@ class Counting(unittest.TestCase):
         near = [r.is_near({"won": won}, share) for won, share in ((1, None), (0, 0.6), (0, 0.59), (0, None))]
         self.assertEqual(near, [True, True, False, False])
 
+    def test_the_author_ends_a_game(self):
+        """The Confederates have too few points, and the author says that they have won; with other words, or another box, the points count."""
+        g = game(1, c1=(2, 2, 3, 0), c5=(9, 0, 3, 0), c6=(9, 0, 3, 0))
+        g["scenario"] = "x/AHD1861.scn"
+        won = lambda told: [r.side(c, [{**g, "told": told}])["won"] for c in (1, 5, 6)]
+        over = "Game over: scenario ENDGAME."
+        self.assertEqual(won(["THE SOUTH\n^HAS WON ITS", over]), [1, 0, 1])
+        self.assertEqual(won(["THE SOUTH HAS WON ITS"]), [0, 1, 1])
+        self.assertEqual(won(["a raid", over, "THE SOUTH HAS WON"]), [0, 1, 1])
+        self.assertEqual(won(None), [0, 1, 1])
+
     def test_the_page_allows_a_partner_without_a_scenario(self):
         """players.json has programs for new games too; they belong to no row here."""
         self.assertIn("# How the standard AI fares in every scenario", r.page([], {}))

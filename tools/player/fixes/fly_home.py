@@ -12,7 +12,7 @@ class FlyHome(Fix):
     symptom = "the advances for a spaceship are there, and nobody builds one"
     does = ("Once a town may build parts of a spaceship, the strongest build `frame` structurals, `pairs` of engine and fuel and one module of each kind, and gold hurries them. It flies when "
             "all are there, or with fewer pairs when the years run out. Until it arrives the capital is held by `guards` men.")
-    numbers = {"frame": 21, "pairs": 5, "guards": 5, "spend": 5000, "reserve": 30, "end": 521, "dear": 4.1, "stock": 22}
+    numbers = {"frame": 21, "pairs": 5, "guards": 5, "spend": 5000, "reserve": 30, "end": 521, "dear": 4.1, "stock": 30}
     costs = "All that the strong towns make for some ten turns: about 4,200 shields."
     harm = "A scenario without the race; a capital that will not hold for a dozen turns."
 
@@ -127,7 +127,7 @@ class FlyHome(Fix):
         """The town with the most in stock takes it up, so late that it is done when the last advance is there: it opens the race for everybody."""
         cities = seat.state["cities"]
         able = [c for c in cities if APOLLO in c["can_build"]["improvements"]]
-        if not able or self.days(seat) > 3:
+        if not able or self.days(seat) > 5:
             return
         stock = lambda c: (c["shield_box"] or 0) * ((c["building"] or {}).get("improvement", 0) >= STRUCTURAL)
         c = next((c for c in able if (c["building"] or {}).get("improvement") == APOLLO), None) or max(able, key=lambda c: (stock(c), c["shields"] or 0, -c["index"]))

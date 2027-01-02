@@ -17,13 +17,13 @@ class BuildUp(Fix):
     symptom = "small towns without Temple, Library or Marketplace, and soldiers made for nobody"
     does = ("Decides what the towns build in place of the program: a guard, Settlers while `grow_cities` knows a place for them, then what feeds, calms and teaches, "
             "in the order of what it brings there, and wonders in the strongest towns. What is above `reserve` gold buys the nearest to done.")
-    numbers = {"reserve": 40, "young": 80, "spend": 400, "dear": 3.2, "second": 60, "guards": 1, "late": 200, "two": 120, "wonders": 3, "traders": 1}
+    numbers = {"reserve": 40, "young": 80, "spend": 400, "dear": 3.2, "second": 60, "guards": 1, "late": 200, "two": 120, "wonders": 3, "traders": 1, "brave": 3}
     costs = "The program's own soldiers are not built: a side that is attacked needs more guards."
     harm = "War. A short scenario: a Library pays after fifty turns."
 
     def __init__(self, **numbers):
         super().__init__(**numbers)
-        self.plan, self.kept, self.near = {}, None, None
+        self.plan, self.kept, self.near, self.alarm = {}, None, None, {}
 
     def purse(self, seat):
         """A young side has nothing to save for."""
@@ -59,6 +59,10 @@ class BuildUp(Fix):
 
         if not here:
             return man(cheap=turn < self.set["second"])
+        if at(c) in self.threatened(seat):   # a second man, walls, and then as many as `brave`
+            order = man() if len(here) < 2 else improve(WALLS) or man() if len(here) < self.brave else improve(WALLS)
+            if order:
+                return order
         if state["scouts"] > 0 and turn < self.second and shields >= 2:
             state["scouts"] -= 1    # the land beyond has to be seen before anybody can settle it
             return man(cheap=True)
@@ -147,11 +151,19 @@ class BuildUp(Fix):
     def need(self, seat, p):
         """Real guards that the town is to have: more where an enemy in sight can come, and as the years go by."""
         turn = seat.state["turn"]
+        danger = self.brave if p in self.threatened(seat) else 0
+        return max(danger, 0 if turn < self.second else self.guards_wanted(turn))
+
+    def threatened(self, seat):
+        """Towns that an enemy in sight could come to, today or within the last turns."""
+        turn = seat.state["turn"]
         if self.near is None or self.near[0] != turn:
             view = board(seat)
-            self.near = (turn, {q for q in view.home if approached(view, q)})
-        danger = 2 if p in self.near[1] else 0
-        return max(danger, 0 if turn < self.second else self.guards_wanted(turn))
+            for q in view.home:
+                if approached(view, q):
+                    self.alarm[q] = turn
+            self.near = (turn, {q for q in view.home if turn - self.alarm.get(q, -99) < 12})
+        return self.near[1]
 
     def guards_wanted(self, turn):
         return self.set["guards"] + (turn > self.two)
@@ -176,7 +188,7 @@ class BuildUp(Fix):
             fly = next((f for f in self.kit.fixes if f.name == "fly_home"), None)
             if fly and fly.stocking:    # into what is to be a part of the ship, the nearest first
                 goals += sorted((c for c in seat.state["cities"] if c["index"] in fly.at_work and (c["building"] or {}).get("improvement", 0) > 39 and (c["shield_box"] or 0) < 270),
-                                key=lambda c: (seat.apart(at(u), at(c)), c["index"]))[:3]
+                                key=lambda c: ((c["shield_box"] or 0) // 80, seat.apart(at(u), at(c)), c["index"]))[:4]
             for c in goals:
                 way = seat.way(LAND, at(u), at(c)) if at(u) != at(c) else [at(c)]
                 if not way:
